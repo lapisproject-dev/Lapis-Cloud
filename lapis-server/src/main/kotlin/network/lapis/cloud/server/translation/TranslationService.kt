@@ -20,14 +20,10 @@ import network.lapis.cloud.server.ai.llm.LlmClient
 import network.lapis.cloud.server.ai.llm.LlmRequest
 import network.lapis.cloud.server.ai.llm.LlmResult
 import network.lapis.cloud.server.db.generated.EventTable
-import network.lapis.cloud.server.db.generated.OrganizationSettingsTable
 import network.lapis.cloud.server.events.EventStore
-import network.lapis.cloud.server.rpc.ORGANIZATION_SETTINGS_ID
 import network.lapis.cloud.server.translation.config.TranslateConfig
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.util.concurrent.ConcurrentHashMap
@@ -56,7 +52,7 @@ internal data class TranslationBatch(
  * scope and the NEXT request finds its result (the answer of the slow request is the original with `translationPending`).
  *
  * Guarantees, in the order a reviewer should check them:
- *  1. **Nothing leaves the server unless** the feature is operational, the event is public (see [EventTranslationEligibility]) and the author
+ *  1. **Nothing leaves the server unless** the feature is operational, the organisation switched it on (V1.9.344), the event is public (see [EventTranslationEligibility]) and the author
  *     consented (`event.translation_consent`). Only the four text fields are sent, never place, price, date or link.
  *  2. **Single flight**: any number of concurrent requests for the same (content, language pair, source hashes) share ONE model call.
  *  3. **Re-check at write time**: the job stores its result only if, under the event row lock, the event is still public, the consent is still
@@ -102,6 +98,8 @@ internal class TranslationService(
         val sourceLang: String,
         val fields: Map<TranslatableField, String>,
         val hashes: Map<TranslatableField, String>,
+        /** V1.9.344: the organisation's instance switch (`organization_settings.translation_enabled`). */
+        val orgEnabled: Boolean,
     )
 
     private val inFlight = HashMap<FlightKey, Deferred<JobResult>>()
@@ -115,6 +113,22 @@ internal class TranslationService(
 
     /** `true` iff a translation could be started at all (feature on, provider complete). */
     val isOperational: Boolean get() = operational
+
+    /** V1.9.344: `true` iff the operator configured the service AND the organisation switched it on (one short read). */
+    suspend fun isAvailable(): Boolean = operational && withContext(Dispatchers.IO) { transaction { OrganizationTranslationSwitch.load() } }
+
+    /**
+     * V1.9.344: could a translation of this event into [target] be delivered right now (public, consent, switch, operational, not the source
+     * language)? One read, NO cache access and NO job -- for the "show translation" link of the original view only.
+     */
+    suspend fun translationOffered(
+        eventId: Uuid,
+        target: String,
+    ): Boolean {
+        if (!operational || target !in TranslationLanguages.SUPPORTED) return false
+        val snapshot = withContext(Dispatchers.IO) { transaction { loadSnapshot(eventId) } }
+        return decide(snapshot = snapshot, requested = target) == null
+    }
 
     suspend fun translateEvent(
         eventId: Uuid,
@@ -185,12 +199,15 @@ internal class TranslationService(
      * most [maxNewJobs] new jobs start per call, the rest stays pending. All jobs of the call share ONE wait budget of
      * [TranslateConfig.waitTimeoutMs]. Not operational: only the content language is read, every entry is [TranslationState.DISABLED].
      * Same decision rules as [translateEvent] (one private [decide]); the model call stays at its one place under the semaphore.
+     * [waitMs] (V1.9.344) can only SHORTEN the wait budget ([TranslateConfig.waitTimeoutMs] is the ceiling; never negative).
+     * The organisation switch off: every entry is [TranslationState.DISABLED] at once, no cache access.
      */
     suspend fun translateEvents(
         eventIds: List<Uuid>,
         target: String,
         maySpend: () -> Boolean,
         maxNewJobs: Int = MAX_NEW_JOBS_PER_CALL,
+        waitMs: Long? = null,
     ): TranslationBatch {
         require(target in TranslationLanguages.SUPPORTED) { "unsupported target language" }
         val ids = eventIds.distinct()
@@ -296,7 +313,7 @@ internal class TranslationService(
             jobs[id] = job
         }
         // ONE wait budget for the whole call, not one per entry.
-        val deadline = TimeSource.Monotonic.markNow() + config.waitTimeoutMs.milliseconds
+        val deadline = TimeSource.Monotonic.markNow() + maxOf(0L, minOf(waitMs ?: config.waitTimeoutMs, config.waitTimeoutMs)).milliseconds
         for ((id, job) in jobs) {
             val snapshot = candidates.getValue(id)
             val remainingMs = (-deadline.elapsedNow()).inWholeMilliseconds
@@ -324,7 +341,7 @@ internal class TranslationService(
             !snapshot.isPublic -> TranslationState.NOT_PUBLIC
             requested == snapshot.sourceLang -> TranslationState.SAME_LANGUAGE
             !snapshot.consent -> TranslationState.NO_CONSENT
-            !operational -> TranslationState.DISABLED
+            !operational || !snapshot.orgEnabled -> TranslationState.DISABLED
             snapshot.hashes.isEmpty() -> TranslationState.SAME_LANGUAGE
             else -> null
         }
@@ -518,7 +535,8 @@ internal class TranslationService(
         snapshot: Snapshot,
         current: Snapshot,
     ): Boolean =
-        current.isPublic &&
+        current.orgEnabled &&
+            current.isPublic &&
             current.consent &&
             current.consentAt == snapshot.consentAt &&
             current.sourceLang == key.sourceLang &&
@@ -543,24 +561,25 @@ internal class TranslationService(
 
     /** All snapshots in ONE query plus the content language (read once). Unknown ids are absent from the map. */
     private fun loadSnapshots(ids: List<Uuid>): Pair<String, Map<Uuid, Snapshot>> {
-        val sourceLang = loadSourceLang()
+        val (sourceLang, orgEnabled) = loadSettings()
         if (ids.isEmpty()) return sourceLang to emptyMap()
         val rows = EventTable.selectAll().where { EventTable.id inList ids }.toList()
-        return sourceLang to rows.associate { it[EventTable.id] to currentSnapshot(row = it, sourceLang = sourceLang) }
+        return sourceLang to
+            rows.associate { it[EventTable.id] to currentSnapshot(row = it, sourceLang = sourceLang, orgEnabled = orgEnabled) }
     }
 
-    private fun loadSourceLang(): String =
-        TranslationLanguages.normalizeSource(
-            OrganizationSettingsTable
-                .select(OrganizationSettingsTable.contentLanguage)
-                .where { OrganizationSettingsTable.id eq ORGANIZATION_SETTINGS_ID }
-                .singleOrNull()
-                ?.get(OrganizationSettingsTable.contentLanguage),
-        )
+    private fun loadSourceLang(): String = loadSettings().first
+
+    /** Content language AND organisation switch in ONE read. */
+    private fun loadSettings(): Pair<String, Boolean> {
+        val (lang, enabled) = OrganizationTranslationSwitch.loadWithContentLanguage()
+        return TranslationLanguages.normalizeSource(lang) to enabled
+    }
 
     private fun currentSnapshot(
         row: ResultRow,
         sourceLang: String? = null,
+        orgEnabled: Boolean? = null,
     ): Snapshot {
         val fields =
             EventTranslationSource.fields(
@@ -569,7 +588,8 @@ internal class TranslationService(
                 description = row[EventTable.description],
                 coverImageAlt = row[EventTable.coverImageAlt],
             )
-        val resolvedSourceLang = sourceLang ?: loadSourceLang()
+        val settings = if (sourceLang == null || orgEnabled == null) loadSettings() else null
+        val resolvedSourceLang = sourceLang ?: settings!!.first
         return Snapshot(
             isPublic = EventTranslationEligibility.isPublic(row),
             consent = row[EventTable.translationConsent],
@@ -577,6 +597,7 @@ internal class TranslationService(
             sourceLang = resolvedSourceLang,
             fields = fields,
             hashes = EventTranslationSource.hashes(fields),
+            orgEnabled = orgEnabled ?: settings!!.second,
         )
     }
 

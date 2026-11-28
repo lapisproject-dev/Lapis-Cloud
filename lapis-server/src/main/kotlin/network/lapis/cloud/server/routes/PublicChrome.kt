@@ -180,6 +180,27 @@ internal data class PublicUiStrings(
     val committeeRolePressSpokesperson: String,
     val committeeRoleManagingDirector: String,
     val committeeRoleTreasurer: String,
+    /**
+     * Marking line above a machine-translated text (V1.9.344, with the eight fields below). Only the German reference is reviewed; the other seven
+     * are model-translated, not checked by a native speaker.
+     */
+    val mtLabel: String,
+    /** Link text "show original"; contains EXACTLY ONE `{0}` placeholder for the language name (split at it, never formatted). */
+    val mtShowOriginal: String,
+    /** Marking line above the original text when the visitor asked for it. */
+    val mtOriginalLabel: String,
+    /** Link text back to the translation. */
+    val mtShowTranslation: String,
+    /** Status line while the translation is still being prepared. */
+    val mtPending: String,
+    /** Short tag behind a translated list entry. */
+    val mtTag: String,
+    /** Note above a list that contains translated entries. */
+    val mtListNote: String,
+    /** Link text "show originals" of the list note. */
+    val mtShowOriginals: String,
+    /** Status line above a list with entries that are still being translated. */
+    val mtListPending: String,
 )
 
 internal object PublicChrome {
@@ -267,6 +288,15 @@ internal object PublicChrome {
                     committeeRolePressSpokesperson = "Pressesprecher",
                     committeeRoleManagingDirector = "Geschäftsführung",
                     committeeRoleTreasurer = "Finanzvorstand",
+                    mtLabel = "Maschinell übersetzt (KI)",
+                    mtShowOriginal = "Original ({0}) anzeigen",
+                    mtOriginalLabel = "Originaltext",
+                    mtShowTranslation = "Übersetzung anzeigen",
+                    mtPending = "Die Übersetzung wird vorbereitet. Laden Sie die Seite in Kürze neu.",
+                    mtTag = "KI-übersetzt",
+                    mtListNote = "Einige Einträge sind maschinell übersetzt (KI).",
+                    mtShowOriginals = "Originale anzeigen",
+                    mtListPending = "Einige Übersetzungen werden noch vorbereitet.",
                 ),
             PublicLanguage.EN to
                 PublicUiStrings(
@@ -332,6 +362,15 @@ internal object PublicChrome {
                     committeeRolePressSpokesperson = "Press Spokesperson",
                     committeeRoleManagingDirector = "Managing Director",
                     committeeRoleTreasurer = "Treasurer",
+                    mtLabel = "Machine-translated (AI)",
+                    mtShowOriginal = "Show original ({0})",
+                    mtOriginalLabel = "Original text",
+                    mtShowTranslation = "Show translation",
+                    mtPending = "The translation is being prepared. Please reload the page shortly.",
+                    mtTag = "AI-translated",
+                    mtListNote = "Some entries are machine-translated (AI).",
+                    mtShowOriginals = "Show originals",
+                    mtListPending = "Some translations are still being prepared.",
                 ),
             PublicLanguage.FR to
                 PublicUiStrings(
@@ -397,6 +436,15 @@ internal object PublicChrome {
                     committeeRolePressSpokesperson = "Porte-parole",
                     committeeRoleManagingDirector = "Direction générale",
                     committeeRoleTreasurer = "Trésorerie",
+                    mtLabel = "Traduit automatiquement (IA)",
+                    mtShowOriginal = "Afficher l'original ({0})",
+                    mtOriginalLabel = "Texte original",
+                    mtShowTranslation = "Afficher la traduction",
+                    mtPending = "La traduction est en cours de préparation. Veuillez recharger la page dans un instant.",
+                    mtTag = "Traduit par IA",
+                    mtListNote = "Certaines entrées sont traduites automatiquement (IA).",
+                    mtShowOriginals = "Afficher les originaux",
+                    mtListPending = "Certaines traductions sont encore en préparation.",
                 ),
             PublicLanguage.ES to
                 PublicUiStrings(
@@ -462,6 +510,15 @@ internal object PublicChrome {
                     committeeRolePressSpokesperson = "Portavoz",
                     committeeRoleManagingDirector = "Dirección Gerencial",
                     committeeRoleTreasurer = "Tesorería",
+                    mtLabel = "Traducido automáticamente (IA)",
+                    mtShowOriginal = "Mostrar original ({0})",
+                    mtOriginalLabel = "Texto original",
+                    mtShowTranslation = "Mostrar traducción",
+                    mtPending = "La traducción se está preparando. Vuelva a cargar la página en unos instantes.",
+                    mtTag = "Traducido por IA",
+                    mtListNote = "Algunas entradas están traducidas automáticamente (IA).",
+                    mtShowOriginals = "Mostrar originales",
+                    mtListPending = "Algunas traducciones aún se están preparando.",
                 ),
             PublicLanguage.IT to
                 PublicUiStrings(
@@ -527,6 +584,15 @@ internal object PublicChrome {
                     committeeRolePressSpokesperson = "Portavoce",
                     committeeRoleManagingDirector = "Direzione Generale",
                     committeeRoleTreasurer = "Tesoreria",
+                    mtLabel = "Tradotto automaticamente (IA)",
+                    mtShowOriginal = "Mostra originale ({0})",
+                    mtOriginalLabel = "Testo originale",
+                    mtShowTranslation = "Mostra traduzione",
+                    mtPending = "La traduzione è in preparazione. Ricarichi la pagina tra poco.",
+                    mtTag = "Tradotto con IA",
+                    mtListNote = "Alcune voci sono tradotte automaticamente (IA).",
+                    mtShowOriginals = "Mostra gli originali",
+                    mtListPending = "Alcune traduzioni sono ancora in preparazione.",
                 ),
             PublicLanguage.NL to
                 PublicUiStrings(
@@ -592,6 +658,15 @@ internal object PublicChrome {
                     committeeRolePressSpokesperson = "Woordvoerder",
                     committeeRoleManagingDirector = "Directie",
                     committeeRoleTreasurer = "Penningmeester",
+                    mtLabel = "Automatisch vertaald (AI)",
+                    mtShowOriginal = "Origineel ({0}) tonen",
+                    mtOriginalLabel = "Brontekst",
+                    mtShowTranslation = "Vertaling tonen",
+                    mtPending = "De vertaling wordt voorbereid. Laad de pagina zo opnieuw.",
+                    mtTag = "AI-vertaald",
+                    mtListNote = "Sommige items zijn automatisch vertaald (AI).",
+                    mtShowOriginals = "Originelen tonen",
+                    mtListPending = "Sommige vertalingen worden nog voorbereid.",
                 ),
             PublicLanguage.PL to
                 PublicUiStrings(
@@ -657,6 +732,15 @@ internal object PublicChrome {
                     committeeRolePressSpokesperson = "Rzecznik prasowy",
                     committeeRoleManagingDirector = "Dyrekcja Zarządzająca",
                     committeeRoleTreasurer = "Skarbnik",
+                    mtLabel = "Przetłumaczone maszynowo (AI)",
+                    mtShowOriginal = "Pokaż oryginał ({0})",
+                    mtOriginalLabel = "Tekst oryginalny",
+                    mtShowTranslation = "Pokaż tłumaczenie",
+                    mtPending = "Tłumaczenie jest przygotowywane. Proszę odświeżyć stronę za chwilę.",
+                    mtTag = "Tłumaczenie AI",
+                    mtListNote = "Niektóre wpisy są tłumaczone maszynowo (AI).",
+                    mtShowOriginals = "Pokaż oryginały",
+                    mtListPending = "Niektóre tłumaczenia są jeszcze przygotowywane.",
                 ),
             PublicLanguage.RU to
                 PublicUiStrings(
@@ -722,6 +806,15 @@ internal object PublicChrome {
                     committeeRolePressSpokesperson = "Пресс-секретарь",
                     committeeRoleManagingDirector = "Исполнительное руководство",
                     committeeRoleTreasurer = "Казначей",
+                    mtLabel = "Машинный перевод (ИИ)",
+                    mtShowOriginal = "Показать оригинал ({0})",
+                    mtOriginalLabel = "Оригинальный текст",
+                    mtShowTranslation = "Показать перевод",
+                    mtPending = "Перевод готовится. Пожалуйста, обновите страницу через некоторое время.",
+                    mtTag = "Перевод ИИ",
+                    mtListNote = "Некоторые записи переведены автоматически (ИИ).",
+                    mtShowOriginals = "Показать оригиналы",
+                    mtListPending = "Некоторые переводы ещё готовятся.",
                 ),
         )
 

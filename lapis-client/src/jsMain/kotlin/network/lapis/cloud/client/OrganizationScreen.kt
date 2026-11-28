@@ -99,6 +99,8 @@ private fun organizationSections(): List<OrganizationSection> =
                 renderPublicMemberCountSwitch(panel) { refresh() }
                 panel.h3(tr("Mitgliedsantrag")) { addCssClasses("h6 mt-3") }
                 renderMembershipApplicationSwitch(panel) { refresh() }
+                panel.h3(tr("Übersetzung öffentlicher Inhalte")) { addCssClasses("h6 mt-3") }
+                renderOrganizationTranslationSwitch(panel) { refresh() }
             },
         ),
         OrganizationSection(

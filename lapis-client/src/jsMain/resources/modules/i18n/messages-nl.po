@@ -34888,3 +34888,43 @@ msgstr "%1, %2 open"
 #: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt
 msgid "Der Text ist zu tief verschachtelt (zu viele Zitate, Listen oder Hervorhebungen ineinander). Bitte vereinfachen Sie die Gliederung."
 msgstr "De tekst is te diep genest (te veel citaten, lijsten of nadruk in elkaar). Vereenvoudig de structuur."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/TranslationConsentUi.kt
+msgid "Der öffentliche Text dieser Veranstaltung (Titel, Kurztext, Beschreibung, Bildbeschreibung) darf beim Aufruf in einer anderen Sprache an den Übersetzungsdienst des Betreibers gesendet werden. Übersetzte Texte sind als maschinell übersetzt gekennzeichnet. Ort, Preis, Datum und Links werden nie gesendet."
+msgstr "De openbare tekst van deze activiteit (titel, korte tekst, beschrijving, afbeeldingsbeschrijving) mag naar de vertaaldienst van de beheerder worden gestuurd wanneer de pagina in een andere taal wordt geopend. Vertaalde teksten zijn gemarkeerd als automatisch vertaald. Plaats, prijs, datum en links worden nooit verstuurd."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/TranslationConsentUi.kt
+msgid "Wirkt nur bei öffentlichen Veranstaltungen."
+msgstr "Werkt alleen bij openbare activiteiten."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/TranslationConsentUi.kt
+msgid "Beim Speichern werden die gespeicherten Übersetzungen gelöscht."
+msgstr "Bij het opslaan worden de opgeslagen vertalingen verwijderd."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/TranslationConsentUi.kt
+msgid "Automatische Übersetzung anbieten"
+msgstr "Automatische vertaling aanbieden"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationScreen.kt
+msgid "Übersetzung öffentlicher Inhalte"
+msgstr "Vertaling van openbare inhoud"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Wenn eingeschaltet, kann der Autor einer öffentlichen Veranstaltung erlauben, dass deren öffentlicher Text (Titel, Kurztext, Beschreibung, Bildbeschreibung) beim Aufruf in einer anderen Sprache maschinell übersetzt wird. Dazu wird der Text an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO). Übersetzte Texte sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung). Ohne die Einwilligung des Autors wird nichts gesendet; Ort, Preis, Datum und Links nie. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nach spätestens etwa 90 Sekunden nicht mehr angezeigt."
+msgstr "Indien ingeschakeld kan de auteur van een openbare activiteit toestaan dat de openbare tekst (titel, korte tekst, beschrijving, afbeeldingsbeschrijving) automatisch wordt vertaald wanneer de pagina in een andere taal wordt geopend. Daarvoor wordt de tekst naar de door de beheerder ingestelde vertaaldienst gestuurd (verwerking in opdracht volgens art. 28 AVG). Vertaalde teksten zijn gemarkeerd als automatisch vertaald (AI) (art. 50 AI-verordening). Zonder toestemming van de auteur wordt niets verstuurd; plaats, prijs, datum en links nooit. Uitschakelen stopt de doorgifte direct; opgeslagen vertalingen worden na hooguit ongeveer 90 seconden niet meer getoond."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Automatische Übersetzung öffentlicher Veranstaltungen erlauben"
+msgstr "Automatische vertaling van openbare activiteiten toestaan"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Der Betreiber hat keinen Übersetzungsdienst eingerichtet. Die Einstellung wirkt erst danach."
+msgstr "De beheerder heeft geen vertaaldienst ingesteld. De instelling werkt pas daarna."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Die automatische Übersetzung öffentlicher Veranstaltungen ist erlaubt."
+msgstr "Automatische vertaling van openbare activiteiten is toegestaan."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Die automatische Übersetzung öffentlicher Veranstaltungen ist ausgeschaltet."
+msgstr "Automatische vertaling van openbare activiteiten is uitgeschakeld."

@@ -6,9 +6,11 @@ import kotlinx.html.DD
 import kotlinx.html.DL
 import kotlinx.html.FORM
 import kotlinx.html.FlowContent
+import kotlinx.html.FlowOrPhrasingContent
 import kotlinx.html.FormMethod
 import kotlinx.html.OL
 import kotlinx.html.a
+import kotlinx.html.aside
 import kotlinx.html.body
 import kotlinx.html.br
 import kotlinx.html.button
@@ -156,6 +158,8 @@ internal object EventPublicHtml {
         ogMeta: EventOgMeta? = null,
         /** V1.9.259 -- the signed-in visitor (STANDARD mode only; the route passes `null` in EMBED mode and for a signed-out visitor). */
         viewer: EventPublicViewer? = null,
+        /** V1.9.344 -- the language choice of the page; `null` and [PublicContentMode.PLAIN] render exactly as before the translation existed. */
+        content: PublicEventContent? = null,
     ): String =
         skeleton(
             ctx = ctx,
@@ -165,7 +169,13 @@ internal object EventPublicHtml {
             canonicalPath = "/veranstaltung/${view.slug}",
             share = share,
             ogMeta = ogMeta,
+            translation = content?.takeIf { it.mode != PublicContentMode.PLAIN },
         ) {
+            // The language of the TEXT blocks: the translation's language, or the content language of the original (PENDING/ORIGINAL_VIEW).
+            val textLang =
+                content?.takeIf { it.mode != PublicContentMode.PLAIN }?.let {
+                    if (it.mode == PublicContentMode.TRANSLATED) it.deliveredLang else it.sourceLang
+                }
             val canRegister = !view.hasEnded && view.registrationOpen
             // The jump link only makes sense when the description pushes the form down (V1.9.140).
             val showJump = canRegister && view.description.isNotBlank()
@@ -194,9 +204,12 @@ internal object EventPublicHtml {
                 }
             }
             if (view.coverImageUrl != null) {
-                img(src = view.coverImageUrl, alt = view.coverImageAlt ?: view.title, classes = "event-cover")
+                img(src = view.coverImageUrl, alt = view.coverImageAlt ?: view.title, classes = "event-cover") {
+                    if (textLang != null) attributes["lang"] = textLang
+                }
             }
             div(classes = "event-description") {
+                if (textLang != null) attributes["lang"] = textLang
                 // Plain text only: one <p> per paragraph (empty line), single line breaks become <br>. Text nodes are escaped by kotlinx.html.
                 for (paragraph in EventText.paragraphs(EventText.normalizeMultiline(view.description))) {
                     p {
@@ -759,6 +772,8 @@ internal object EventPublicHtml {
         /** V1.9.217 -- only the 200 detail page passes it; a `noIndex` page or the EMBED mode never renders it. */
         share: ShareBarModel? = null,
         ogMeta: EventOgMeta? = null,
+        /** V1.9.344 -- the marking of a machine-translated / original / pending text; `null` = nothing is added to the page (byte-identical output). */
+        translation: PublicEventContent? = null,
         content: FlowContent.() -> Unit,
     ): String =
         createHTML(prettyPrint = false).html {
@@ -774,6 +789,8 @@ internal object EventPublicHtml {
                     when {
                         noIndex -> "noindex, nofollow"
                         ctx.isEmbed -> "noindex"
+                        // The original view of a translated page is a duplicate of the canonical page; the share bar and OG stay (no `nofollow`).
+                        translation?.mode == PublicContentMode.ORIGINAL_VIEW -> "noindex"
                         else -> null
                     }
                 if (robots != null) meta(name = "robots", content = robots)
@@ -852,7 +869,20 @@ internal object EventPublicHtml {
                         // The page content is German in every UI language (see PublicOverviewHtml's event list).
                         div {
                             attributes["lang"] = "de"
-                            h1(classes = "event-title") { +heading }
+                            if (translation != null) renderTranslationNote(ctx = ctx, translation = translation, slug = canonicalPath)
+                            h1(classes = "event-title") {
+                                if (translation != null) {
+                                    attributes["lang"] =
+                                        if (translation.mode ==
+                                            PublicContentMode.TRANSLATED
+                                        ) {
+                                            translation.deliveredLang
+                                        } else {
+                                            translation.sourceLang
+                                        }
+                                }
+                                +heading
+                            }
                             content()
                         }
                         // Outside the lang="de" wrapper on purpose: the labels follow the UI language (V1.9.217).
@@ -862,4 +892,67 @@ internal object EventPublicHtml {
                 }
             }
         }
+
+    /**
+     * V1.9.344 -- the marking line right above the heading. Every text in the chrome language inside the `lang="de"` wrapper carries its own `lang`.
+     * Links are site-relative and built from the page's own path plus a validated language code (never from request input).
+     */
+    private fun FlowContent.renderTranslationNote(
+        ctx: EventPageContext,
+        translation: PublicEventContent,
+        slug: String?,
+    ) {
+        val strings = PublicChrome.stringsFor(ctx.lang)
+        val path = slug ?: return
+        val withLang = PublicChrome.languageUrl(baseUrl = "", currentPath = path, lang = ctx.lang)
+        when (translation.mode) {
+            PublicContentMode.TRANSLATED -> {
+                val originalHref = withLang + (if (withLang.contains('?')) "&" else "?") + "original=1"
+                aside(classes = "mt-note") {
+                    attributes["role"] = "note"
+                    attributes["lang"] = ctx.lang.code
+                    +strings.mtLabel
+                    +" · "
+                    a(href = originalHref) { renderTemplate(template = strings.mtShowOriginal) { sourceName(translation.sourceLang) } }
+                }
+            }
+            PublicContentMode.ORIGINAL_VIEW ->
+                p(classes = "mt-note") {
+                    attributes["lang"] = ctx.lang.code
+                    +strings.mtOriginalLabel
+                    +" · "
+                    a(href = withLang) { +strings.mtShowTranslation }
+                }
+            PublicContentMode.PENDING ->
+                p(classes = "mt-note") {
+                    attributes["role"] = "status"
+                    attributes["lang"] = ctx.lang.code
+                    +strings.mtPending
+                }
+            PublicContentMode.PLAIN -> Unit
+        }
+    }
+
+    /** The language name in its own language, as a `lang`-marked span (for the "show original ({0})" link). */
+    private fun FlowOrPhrasingContent.sourceName(code: String) {
+        span {
+            attributes["lang"] = code
+            +(PublicLanguage.parse(code)?.nativeName ?: code)
+        }
+    }
+
+    /** Splits [template] at its ONE `{0}` and renders the placeholder through [placeholder]. Never formats (nothing in the template is trusted as a format). */
+    private fun FlowOrPhrasingContent.renderTemplate(
+        template: String,
+        placeholder: FlowOrPhrasingContent.() -> Unit,
+    ) {
+        val index = template.indexOf("{0}")
+        if (index < 0) {
+            +template
+            return
+        }
+        +template.substring(0, index)
+        placeholder()
+        +template.substring(index + 3)
+    }
 }

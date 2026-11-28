@@ -503,6 +503,105 @@ abstract class TranslationServiceScenarios(
             llm.callCount shouldBe 0
         }
 
+        test(
+            "V1.9.344: the organisation switch off: every entry is DISABLED, nothing is read from the cache, no model call, rows are kept",
+        ) {
+            val llm = ScriptedLlm()
+            val service = newService(llm)
+            val id = fixtures.event()
+            service
+                .translateEvents(eventIds = listOf(id), target = "fr", maySpend = { true })
+                .outcomes
+                .getValue(id)
+                .state shouldBe
+                TranslationState.TRANSLATED
+            val rows = fixtures.rowCount(id)
+            fixtures.setSwitch(false)
+            val batch = service.translateEvents(eventIds = listOf(id), target = "fr", maySpend = { true })
+            batch.outcomes.getValue(id).state shouldBe TranslationState.DISABLED
+            batch.outcomes
+                .getValue(id)
+                .fields
+                .getValue(TranslatableField.TITLE) shouldBe "Sommerfest"
+            service.translateEvent(eventId = id, preferences = listOf("fr")).state shouldBe TranslationState.DISABLED
+            llm.callCount shouldBe 1
+            fixtures.rowCount(id) shouldBe rows
+            service.isAvailable() shouldBe false
+            fixtures.setSwitch(true)
+            service.isAvailable() shouldBe true
+            service
+                .translateEvents(eventIds = listOf(id), target = "fr", maySpend = { true })
+                .outcomes
+                .getValue(id)
+                .state shouldBe
+                TranslationState.TRANSLATED
+        }
+
+        test("V1.9.344: the switch is turned off while the job waits for its permit: nothing is sent, nothing is stored") {
+            val entered = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            val llm = ScriptedLlm(latchedResponder(entered = entered, release = release))
+            // one call at a time: the second job waits for the permit of the first
+            val config = TranslateConfig.operationalForTest(waitTimeoutMs = 300, maxConcurrentCalls = 1)
+            val service = newService(llm, config)
+            val first = fixtures.event(title = "Erstes Fest")
+            val second = fixtures.event(title = "Zweites Fest")
+            service.translateEvents(eventIds = listOf(first, second), target = "fr", maySpend = { true })
+            withTimeout(60.seconds) { entered.await() }
+            fixtures.setSwitch(false)
+            release.complete(Unit)
+            delay(1_000)
+            // the running call returns, but the write-time re-check sees the switch off: nothing is stored; the waiting job never sends
+            llm.callCount shouldBe 1
+            fixtures.rowCount(first) shouldBe 0
+            fixtures.rowCount(second) shouldBe 0
+        }
+
+        test("V1.9.344: waitMs can only shorten the wait, never lengthen it; null means the configuration") {
+            val entered = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            val llm = ScriptedLlm(latchedResponder(entered = entered, release = release))
+            val service = newService(llm, TranslateConfig.operationalForTest(waitTimeoutMs = 1_000))
+            val id = fixtures.event()
+            val started = System.nanoTime()
+            val batch = service.translateEvents(eventIds = listOf(id), target = "fr", maySpend = { true }, waitMs = 50)
+            val tookMs = (System.nanoTime() - started) / 1_000_000
+            batch.outcomes.getValue(id).state shouldBe TranslationState.PENDING
+            (tookMs < 900) shouldBe true
+            val started2 = System.nanoTime()
+            service.translateEvents(eventIds = listOf(id), target = "fr", maySpend = { true }, waitMs = 60_000)
+            ((System.nanoTime() - started2) / 1_000_000 < 5_000) shouldBe true
+            service
+                .translateEvents(
+                    eventIds = listOf(id),
+                    target = "fr",
+                    maySpend = { true },
+                    waitMs = -5,
+                ).outcomes
+                .getValue(id)
+                .state shouldBe
+                TranslationState.PENDING
+            release.complete(Unit)
+        }
+
+        test("V1.9.344: translationOffered answers the decision rules without a cache read or a job") {
+            val llm = ScriptedLlm()
+            val service = newService(llm)
+            val ok = fixtures.event()
+            val noConsent = fixtures.event(consent = false)
+            val draft = fixtures.event(status = EventStatus.DRAFT)
+            service.translationOffered(eventId = ok, target = "fr") shouldBe true
+            service.translationOffered(eventId = ok, target = "de") shouldBe false
+            service.translationOffered(eventId = noConsent, target = "fr") shouldBe false
+            service.translationOffered(eventId = draft, target = "fr") shouldBe false
+            service.translationOffered(eventId = kotlin.uuid.Uuid.random(), target = "fr") shouldBe false
+            service.translationOffered(eventId = ok, target = "xx") shouldBe false
+            fixtures.setSwitch(false)
+            service.translationOffered(eventId = ok, target = "fr") shouldBe false
+            llm.callCount shouldBe 0
+            fixtures.rowCount(ok) shouldBe 0
+        }
+
         test("batch: an unsupported target is a programming error") {
             val service = newService(ScriptedLlm())
             var thrown = false

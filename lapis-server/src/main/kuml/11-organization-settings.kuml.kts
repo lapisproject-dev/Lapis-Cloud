@@ -578,6 +578,13 @@ classDiagram(name = "OrganizationSettings") {
             defaultValue = "'de'"
             stereotype("Column") { "columnName" to "content_language"; "sqlType" to "VARCHAR(8)" }
         }
+        // Welle V1.9.344 (V178__organization_translation_switch.sql). The instance switch of the just-in-time translation (NOT NULL, FALSE = off).
+        // NOT part of the generic updateOrganizationSettings write-set: settable ONLY through IOrganizationSettingsService.updateTranslationEnabled
+        // (ADMIN, audited on change); forced to FALSE on every restore.
+        attribute(name = "translationEnabled", type = "Boolean") {
+            defaultValue = "FALSE"
+            stereotype("Column") { "columnName" to "translation_enabled" }
+        }
         // Welle V1.9.143 (V106__pulpit_recording.sql). The instance switch of the optional pulpit recording in the encounter space (NOT NULL,
         // FALSE = off), the version of the operator notice the admin acknowledged when switching it on (NULL until then) and whether the
         // pulpit has to confirm before a recording starts (NOT NULL, TRUE). All three are NOT part of the generic updateOrganizationSettings

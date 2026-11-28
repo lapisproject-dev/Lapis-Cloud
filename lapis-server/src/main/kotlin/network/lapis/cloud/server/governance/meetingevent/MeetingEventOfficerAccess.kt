@@ -107,6 +107,8 @@ internal object MeetingEventOfficerAccess {
             reserved()
         }
         if (normalized.onlineUrlPublic != existing[EventTable.onlineUrlPublic]) reserved()
+        // V1.9.344: the consent to the automatic translation is the board's decision, never an officer's.
+        if (normalized.translationConsent != null && normalized.translationConsent != existing[EventTable.translationConsent]) reserved()
         val oldKind = existing[EventTable.onlineKind]
         if (normalized.onlineKind == EventOnlineKind.LAPIS_ENCOUNTER && oldKind != EventOnlineKind.LAPIS_ENCOUNTER) reserved()
         if (normalized.onlineKind == EventOnlineKind.LAPIS_ENCOUNTER &&

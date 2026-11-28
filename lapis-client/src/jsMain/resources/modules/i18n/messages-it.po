@@ -34776,3 +34776,43 @@ msgstr "%1, in attesa: %2"
 #: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt
 msgid "Der Text ist zu tief verschachtelt (zu viele Zitate, Listen oder Hervorhebungen ineinander). Bitte vereinfachen Sie die Gliederung."
 msgstr "Il testo è annidato troppo in profondità (troppe citazioni, elenchi o enfasi uno dentro l'altro). Semplifichi la struttura."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/TranslationConsentUi.kt
+msgid "Der öffentliche Text dieser Veranstaltung (Titel, Kurztext, Beschreibung, Bildbeschreibung) darf beim Aufruf in einer anderen Sprache an den Übersetzungsdienst des Betreibers gesendet werden. Übersetzte Texte sind als maschinell übersetzt gekennzeichnet. Ort, Preis, Datum und Links werden nie gesendet."
+msgstr "Il testo pubblico di questo evento (titolo, testo breve, descrizione, descrizione dell'immagine) può essere inviato al servizio di traduzione del gestore quando la pagina viene aperta in un'altra lingua. I testi tradotti sono contrassegnati come tradotti automaticamente. Luogo, prezzo, data e link non vengono mai inviati."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/TranslationConsentUi.kt
+msgid "Wirkt nur bei öffentlichen Veranstaltungen."
+msgstr "Ha effetto solo per gli eventi pubblici."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/TranslationConsentUi.kt
+msgid "Beim Speichern werden die gespeicherten Übersetzungen gelöscht."
+msgstr "Al salvataggio le traduzioni memorizzate vengono eliminate."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/TranslationConsentUi.kt
+msgid "Automatische Übersetzung anbieten"
+msgstr "Offrire la traduzione automatica"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationScreen.kt
+msgid "Übersetzung öffentlicher Inhalte"
+msgstr "Traduzione dei contenuti pubblici"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Wenn eingeschaltet, kann der Autor einer öffentlichen Veranstaltung erlauben, dass deren öffentlicher Text (Titel, Kurztext, Beschreibung, Bildbeschreibung) beim Aufruf in einer anderen Sprache maschinell übersetzt wird. Dazu wird der Text an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO). Übersetzte Texte sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung). Ohne die Einwilligung des Autors wird nichts gesendet; Ort, Preis, Datum und Links nie. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nach spätestens etwa 90 Sekunden nicht mehr angezeigt."
+msgstr "Se attivata, l'autore di un evento pubblico può consentire la traduzione automatica del suo testo pubblico (titolo, testo breve, descrizione, descrizione dell'immagine) quando la pagina viene aperta in un'altra lingua. A tale scopo il testo viene inviato al servizio di traduzione predisposto dal gestore (trattamento per conto terzi ai sensi dell'art. 28 GDPR). I testi tradotti sono contrassegnati come tradotti automaticamente (IA) (art. 50 del Regolamento sull'IA). Senza il consenso dell'autore non viene inviato nulla; luogo, prezzo, data e link mai. La disattivazione interrompe subito la trasmissione; le traduzioni memorizzate non vengono più mostrate al più tardi dopo circa 90 secondi."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Automatische Übersetzung öffentlicher Veranstaltungen erlauben"
+msgstr "Consentire la traduzione automatica degli eventi pubblici"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Der Betreiber hat keinen Übersetzungsdienst eingerichtet. Die Einstellung wirkt erst danach."
+msgstr "Il gestore non ha predisposto alcun servizio di traduzione. L'impostazione ha effetto solo dopo."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Die automatische Übersetzung öffentlicher Veranstaltungen ist erlaubt."
+msgstr "La traduzione automatica degli eventi pubblici è consentita."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Die automatische Übersetzung öffentlicher Veranstaltungen ist ausgeschaltet."
+msgstr "La traduzione automatica degli eventi pubblici è disattivata."

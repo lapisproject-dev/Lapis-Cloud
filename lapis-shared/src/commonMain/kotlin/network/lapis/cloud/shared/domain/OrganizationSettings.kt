@@ -273,6 +273,14 @@ data class OrganizationSettingsDto(
      * behaviour before V1.9.332.
      */
     val mailLanguage: String = "de",
+    /**
+     * V1.9.344 -- whether the organisation allows the public texts of events to be sent to the operator's translation provider (instance switch
+     * of the just-in-time translation). **Read-only here**: it changes only through
+     * [network.lapis.cloud.shared.rpc.IOrganizationSettingsService.updateTranslationEnabled] (ADMIN, audited). `false` = the behaviour before V1.9.344.
+     */
+    val translationEnabled: Boolean = false,
+    /** V1.9.344 -- whether the operator has configured a translation service at all (infrastructure fact, never stored; only shown to the admin). */
+    val translationOperatorReady: Boolean = false,
 )
 
 /** Replaces every field of the single [OrganizationSettingsDto] row wholesale (no partial update). */

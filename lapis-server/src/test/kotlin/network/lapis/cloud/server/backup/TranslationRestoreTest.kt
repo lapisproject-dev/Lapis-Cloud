@@ -43,4 +43,16 @@ class TranslationRestoreTest :
                     .message!! shouldContain "content_language"
             }
         }
+
+        test("V1.9.344 translation_enabled: always written off, an absent value too, a non-boolean is refused") {
+            withTranslationSwitchOff(row("translation_enabled" to JsonPrimitive(true)))["translation_enabled"] shouldBe JsonPrimitive(false)
+            withTranslationSwitchOff(row("translation_enabled" to JsonPrimitive(false)))["translation_enabled"] shouldBe
+                JsonPrimitive(false)
+            withTranslationSwitchOff(row())["translation_enabled"] shouldBe JsonPrimitive(false)
+            withTranslationSwitchOff(row("translation_enabled" to JsonNull))["translation_enabled"] shouldBe JsonPrimitive(false)
+            listOf(JsonPrimitive("yes"), JsonPrimitive("true"), JsonPrimitive(1)).forEach { bad ->
+                shouldThrow<RestoreIncompleteException> { withTranslationSwitchOff(row("translation_enabled" to bad)) }
+                    .message!! shouldContain "translation_enabled"
+            }
+        }
     })

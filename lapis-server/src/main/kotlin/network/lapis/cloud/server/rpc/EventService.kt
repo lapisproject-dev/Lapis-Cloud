@@ -65,6 +65,8 @@ import network.lapis.cloud.server.security.requireRole
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.server.time.ServerClock
+import network.lapis.cloud.server.translation.EventTranslationConsent
+import network.lapis.cloud.server.translation.OrganizationTranslationSwitch
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.AuditAction
 import network.lapis.cloud.shared.domain.AuditEntityType
@@ -202,6 +204,8 @@ class EventService(
     private val messageNotifier: EventRegistrationMessageNotifier = EventRegistrationMessageNotifier.DISABLED,
     // V1.9.335 -- the instance mail language, read at SEND time; every event mail is single-language in it. Fails to `de`, never throws.
     private val mailLanguage: () -> String = { MailLanguage.instanceLanguage() },
+    // V1.9.344 -- whether the operator configured a translation service at all (the organisation switch is read from the database).
+    private val translationOperatorReady: Boolean = false,
 ) : IEventService {
     private fun mailLang(): String = MailLanguage.instance(mailLanguage)
 
@@ -296,6 +300,8 @@ class EventService(
                     excludingEventId = null,
                 )
             }
+            // V1.9.344: refuse a consent the instance cannot honour BEFORE anything is written (the transaction would roll back anyway).
+            if (normalized.translationConsent == true) requireTranslationAvailable()
             val id = Uuid.random()
             // V1.9.280: newly created events are released by default (instance switch on + Lapis conference); an explicit "no" wins.
             val captureAllowed = EventCaptureDefaults.resolve(explicit = normalized.captureAllowed, onlineKind = normalized.onlineKind)
@@ -326,6 +332,14 @@ class EventService(
                 onlineKind = normalized.onlineKind,
                 encounterSpaceId = encounterSpaceId,
                 captureAllowed = captureAllowed,
+            )
+            // V1.9.344: the consent is written BEFORE every audit record (AuditLogRecorder.record is the last lock-taking operation).
+            applyTranslationConsent(
+                current = current,
+                eventId = id,
+                existingConsent = false,
+                wanted = normalized.translationConsent,
+                now = now,
             )
             // V1.9.280: AuditLogRecorder.record is the LAST lock-taking operation of the transaction.
             if (captureAllowed) EventCaptureDefaults.auditCreated(eventId = id, actor = current, explicit = normalized.captureAllowed)
@@ -383,6 +397,47 @@ class EventService(
                     ).withLinkedMeeting(row = updated, current = current, now = now)
                     .copy(manageScope = EventManageScope.MEETING_OFFICER)
             }
+        }
+    }
+
+    override suspend fun translationAvailable(): Boolean {
+        val current = resolveCurrentMember(call)
+        if (current.role !in EVENT_MANAGE_ROLES) return false
+        return translationOperatorReady && transaction { OrganizationTranslationSwitch.load() }
+    }
+
+    private fun requireTranslationAvailable() {
+        if (!translationOperatorReady || !OrganizationTranslationSwitch.load()) {
+            throw ConflictException("Die automatische Übersetzung ist auf dieser Instanz nicht eingeschaltet.")
+        }
+    }
+
+    /**
+     * V1.9.344 -- writes the author's translation consent (the ONLY writer is [EventTranslationConsent]). `null` or the stored value = nothing.
+     * Granting needs the instance switch and an operator service (only the transition false -> true is checked: an unchanged `true` must not block
+     * editing after the switch was turned off); revoking is always allowed and deletes the stored translations. A change is audited without any
+     * event text. Runs in the caller's transaction, BEFORE any audit record of the same transaction.
+     */
+    private fun applyTranslationConsent(
+        current: CurrentMember,
+        eventId: Uuid,
+        existingConsent: Boolean,
+        wanted: Boolean?,
+        now: LocalDateTime,
+    ) {
+        if (wanted == null || wanted == existingConsent) return
+        if (wanted) requireTranslationAvailable()
+        val changed = EventTranslationConsent.set(eventId = eventId, consent = wanted, actorId = current.memberId, now = now)
+        if (changed) {
+            AuditLogRecorder.record(
+                actorMemberId = current.memberId,
+                actorRole = current.role,
+                entityType = AuditEntityType.EVENT,
+                entityId = eventId,
+                action = AuditAction.UPDATE,
+                before = "{\"eventId\":\"$eventId\",\"translationConsent\":$existingConsent}",
+                after = "{\"eventId\":\"$eventId\",\"translationConsent\":$wanted}",
+            )
         }
     }
 
@@ -459,6 +514,16 @@ class EventService(
             newVisibility = normalized.visibility,
             previousRegistrationClosesAt = existing[EventTable.registrationClosesAt],
             newRegistrationClosesAt = normalized.registrationClosesAt,
+        )
+        // V1.9.344: the consent is written BEFORE every audit record (AuditLogRecorder.record is the last lock-taking operation).
+        val inLiveSeries = existing[EventTable.seriesId] != null && !existing[EventTable.seriesDetached]
+        applyTranslationConsent(
+            current = current,
+            eventId = eventId,
+            existingConsent = existing[EventTable.translationConsent],
+            // A series is not translatable: the field is ignored for an event that belongs to a series (not detached).
+            wanted = if (inLiveSeries) null else normalized.translationConsent,
+            now = now,
         )
         // V1.9.156: switching an event away from a Lapis conference withdraws its capture release (EventOnlineLifecycle). The audit trail of the release
         // (EVENT_CAPTURE) must show that, like every other change of it. AuditLogRecorder.record is the LAST lock-taking operation of the transaction.
@@ -1869,6 +1934,7 @@ private fun ResultRow.toEventDto(
         imported = this[EventTable.imported],
         onlineKind = onlineKind,
         captureAllowed = this[EventTable.captureAllowed],
+        translationConsent = this[EventTable.translationConsent],
         encounterSpaceId = encounterSpace?.get(EncounterSpaceTable.id)?.toString(),
         encounterSpaceTitle = encounterSpace?.get(EncounterSpaceTable.title),
         encounterSpaceMembersOnly = encounterSpace?.get(EncounterSpaceTable.guestPolicy) == "MEMBERS_ONLY",

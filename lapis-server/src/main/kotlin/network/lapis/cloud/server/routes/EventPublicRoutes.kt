@@ -56,6 +56,7 @@ import network.lapis.cloud.server.share.EventShareMeta
 import network.lapis.cloud.server.share.ShareConfig
 import network.lapis.cloud.server.share.barFor
 import network.lapis.cloud.server.time.OrganizationTimeZone
+import network.lapis.cloud.server.translation.TranslatableField
 import network.lapis.cloud.shared.domain.EventOnlineKind
 import network.lapis.cloud.shared.domain.EventRegistrationStatus
 import network.lapis.cloud.shared.domain.EventStatus
@@ -153,6 +154,8 @@ internal fun Route.registerEventPublicRoutes(
     noticeMailLimiter: EventNoticeMailLimiter = EventNoticeMailLimiter(),
     // V1.9.259 -- decides whether a FRIEND account's address counts for the member notice (verified address required or not).
     friendRegistrationConfig: FriendRegistrationConfig = FriendRegistrationConfig.load(),
+    // V1.9.344 -- the optional language choice of the detail page (`?lang=`); the default is switched off and never calls a model.
+    translation: EmbedFeedTranslation = EmbedFeedTranslation.disabled(),
 ) {
     val frameAncestors = embedFrameAncestors(embedConfig)
     val canonicalOrigin = runCatching { URI(baseUrl) }.getOrNull()
@@ -185,17 +188,34 @@ internal fun Route.registerEventPublicRoutes(
                 return@withEventPublicErrorHandling
             }
             val slug = call.parameters["slug"]
-            val view = slug?.let { loadPublicEventView(slug = it, baseUrl = baseUrl) }
-            if (view == null) {
+            val loadedView = slug?.let { loadPublicEventView(slug = it, baseUrl = baseUrl) }
+            if (loadedView == null) {
                 call.respondEventNotFound(ctx)
                 return@withEventPublicErrorHandling
             }
             // V1.9.259 -- the signed-in variant is personal: `private, no-store`, and every STANDARD response varies on the cookie so a
             // shared cache can never hand one visitor's page to another. EMBED never reads the cookie and keeps its headers.
             val viewer =
-                view.eventId?.let { call.resolveEventPublicViewer(isEmbed = ctx.isEmbed, eventId = it, now = DbClock.nowLocalDateTime()) }
+                loadedView.eventId?.let {
+                    call.resolveEventPublicViewer(isEmbed = ctx.isEmbed, eventId = it, now = DbClock.nowLocalDateTime())
+                }
             call.response.header(HttpHeaders.CacheControl, if (viewer != null) "private, no-store" else "no-store")
             if (!ctx.isEmbed) call.response.header(HttpHeaders.Vary, "Cookie")
+            // V1.9.344: the language choice. `no-store` above also covers a pending result; Accept-Language is never read (no `Vary` for it).
+            val languageContent =
+                loadedView.eventId?.let { translation.forPublicEventPage(call = call, eventId = it, isEmbed = ctx.isEmbed) }
+                    ?: PublicEventContent.PLAIN
+            val view =
+                if (languageContent.mode == PublicContentMode.TRANSLATED) {
+                    val f = languageContent.fields
+                    loadedView.copy(
+                        title = f[TranslatableField.TITLE] ?: loadedView.title,
+                        description = f[TranslatableField.DESCRIPTION] ?: loadedView.description,
+                        coverImageAlt = loadedView.coverImageAlt?.let { f[TranslatableField.COVER_IMAGE_ALT] ?: it },
+                    )
+                } else {
+                    loadedView
+                }
             // The cover image is same-origin (`/veranstaltung/{slug}/bild`), already covered by `img-src 'self'`.
             val shareUrl = PublicChrome.languageUrl(baseUrl = baseUrl, currentPath = "/veranstaltung/${view.slug}", lang = ctx.lang)
             val share =
@@ -226,7 +246,15 @@ internal fun Route.registerEventPublicRoutes(
                 }
             call.applyEventPageHeaders(ctx = ctx, scriptSrcSelf = share?.needsScript == true, referrerSameOrigin = viewer != null)
             call.respondText(
-                text = EventPublicHtml.eventPage(ctx = ctx, view = view, share = share, ogMeta = ogMeta, viewer = viewer),
+                text =
+                    EventPublicHtml.eventPage(
+                        ctx = ctx,
+                        view = view,
+                        share = share,
+                        ogMeta = ogMeta,
+                        viewer = viewer,
+                        content = languageContent,
+                    ),
                 contentType = HTML_CONTENT_TYPE,
             )
         }

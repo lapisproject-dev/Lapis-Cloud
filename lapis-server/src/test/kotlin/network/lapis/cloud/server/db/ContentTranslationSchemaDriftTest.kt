@@ -60,6 +60,8 @@ class ContentTranslationSchemaDriftTest :
             val entity = load("11-organization-settings.kuml.kts").entities.single { it.name == "organization_settings" }
             entity.attributes.single { it.name == "content_language" }.nullable shouldBe false
             transaction { nullability("organization_settings") }.getValue("content_language") shouldBe false
+            entity.attributes.single { it.name == "translation_enabled" }.nullable shouldBe false
+            transaction { nullability("organization_settings") }.getValue("translation_enabled") shouldBe false
             entity.attributes.map { it.name } shouldContainExactlyInAnyOrder OrganizationSettingsTable.columns.map { it.name }
         }
     })

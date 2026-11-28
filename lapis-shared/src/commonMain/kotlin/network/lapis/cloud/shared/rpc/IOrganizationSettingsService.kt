@@ -113,4 +113,11 @@ interface IOrganizationSettingsService {
      * [ConflictException]. A change writes one audit entry; setting the value it already has writes nothing.
      */
     suspend fun updateMailLanguage(language: String): OrganizationSettingsDto
+
+    /**
+     * V1.9.344. Role: ADMIN only. Switches the just-in-time translation of public event texts on or off for the whole organisation (default off).
+     * Off: no text leaves the server, stored translations are kept but not delivered. A change writes one audit entry; setting the value it
+     * already has writes nothing. Switching on is allowed even if the operator has no translation service yet (nothing is sent then).
+     */
+    suspend fun updateTranslationEnabled(enabled: Boolean): OrganizationSettingsDto
 }

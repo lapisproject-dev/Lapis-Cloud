@@ -978,7 +978,10 @@ private val R24B_JUSTIFIED: Map<String, List<String>> =
  * a checkbox whose value feeds `setEventCaptureAllowed` after the event is saved -- a genuine field, not a filter, so it cannot be justified). The new consent screen
  * (`EventCaptureConsent.kt`) and the guest page were built with the form grammar and add nothing here. 71 -> 72.
  */
-private const val R24B_REMAINING_MAX = 89
+private const val R24B_REMAINING_MAX = 90
+
+// +1 V1.9.344 (the consent tick "Automatische Übersetzung anbieten" of the event form, `TranslationConsentUi.kt`: a genuine field that feeds
+// `createEvent`/`updateEvent`, not a filter, so it cannot be justified; 89 -> 90).
 
 // +2 V1.9.324 (conversion-rate choice of the oracle configuration, deviation tick of the manual-rate dialog: genuine fields),
 // +1 V1.9.322 (the consent tick of the euro auction to partners: a genuine field),

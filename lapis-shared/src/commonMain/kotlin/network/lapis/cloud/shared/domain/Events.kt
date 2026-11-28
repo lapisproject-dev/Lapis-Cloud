@@ -92,6 +92,13 @@ data class EventInput(
      * while the instance switch is off). `updateEvent` and the series edit IGNORE it; the only way to change a release afterwards is `setEventCaptureAllowed`.
      */
     val captureAllowed: Boolean? = null,
+    /**
+     * V1.9.344 -- the author's consent to have the public text of THIS event machine-translated. `null` = unchanged (and `false` on create). Only
+     * `createEvent` and `updateEvent` evaluate it; `createEventSeries` and the series edit IGNORE it (a series is not translatable in this wave).
+     * Switching it on needs the instance switch AND an operator-configured service ([network.lapis.cloud.shared.rpc.IEventService.translationAvailable]);
+     * switching it off is always allowed and deletes the stored translations.
+     */
+    val translationConsent: Boolean? = null,
 )
 
 @Serializable
@@ -178,6 +185,8 @@ data class EventDto(
      * older server never shows a management screen to a plain member.
      */
     val manageScope: EventManageScope = EventManageScope.NONE,
+    /** V1.9.344 -- mirrors [EventInput.translationConsent] (the stored decision of the author). */
+    val translationConsent: Boolean = false,
 )
 
 /**

@@ -726,8 +726,9 @@ translated. **Off by default** and only for events whose author consented (see `
   translated.
 * Headers: `Vary: Origin, Accept-Language`; `Content-Language` (delivered languages); `Cache-Control: public, max-age=60` only if at
   least one entry is translated and none is pending, otherwise `no-store` (exactly one value in every case).
-* The bundled `events` widget sends the browser language automatically and does not label machine translations yet: do not enable
-  the translation before the labelling wave (T3).
+* The bundled `events` widget (V1.9.344) labels a machine-translated own entry with "Machine-translated (AI)" in the entry's language
+  (behind the link) and links it to the translated page (`?lang=`). A still pending entry shows a status line and the widget asks once
+  more after 10 seconds. Partner entries are never marked.
 
 [[events-list-hydration]]
 === The `events` widget (wave V1.9.248)
@@ -780,7 +781,7 @@ NOTE: These attributes carry no `lapis` prefix, unlike `data-lapis-event-slug`, 
 * **Everything is text.** The widget never uses `innerHTML` or similar; feed text (also foreign text) is set as `textContent`, and only the validated URLs reach an `href` (`EmbedAssetTest` pins that the file contains none of `innerHTML`, `insertAdjacentHTML`, `outerHTML`, `eval(`, `setAttribute("style"`, `new Function`).
 * **Accessibility.** A `ul` with an accessible name, one `li` per event (at least 44 px high), a `time` element with `datetime`, a visible focus ring. The three extra custom properties (`--lapis-embed-text`, `--lapis-embed-muted`, `--lapis-embed-border`) are described under <<_styling,Styling>>.
 * **CSP of the embedding page.** `connect-src` must allow the Lapis origin, as for the donation and event widgets. The widget's `<style>` lives inside its Shadow DOM, the same contract as for the other widgets (see <<cors-and-csp-contract>>).
-* **Size.** The bundle now has a budget of 24576 bytes (unminified). The next widget is to be loaded as a separate file, with a Subresource Integrity concept for hosts that pin the main script, rather than squeezed in here.
+* **Size.** The bundle now has a budget of 28672 bytes (unminified; raised from 24576 in V1.9.344 for the marking of machine translations). The next widget is to be loaded as a separate file, with a Subresource Integrity concept for hosts that pin the main script, rather than squeezed in here.
 
 [[events-feed-partner-events]]
 === `?quelle=alle`: partner events in the feed (wave V1.9.248)

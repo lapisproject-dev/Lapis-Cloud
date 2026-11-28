@@ -66,4 +66,17 @@ class LanguageNegotiationTest :
             header((1..20).joinToString(",") { "xx" } + ",fr") shouldBe fromHeader("en")
             LanguageNegotiation.choose(langParams = null, acceptLanguage = listOf("ja", "it;q=0.9")) shouldBe fromHeader("it")
         }
+
+        test("V1.9.344 forPublicPage: exactly one exact supported code is a target, everything else is no preference") {
+            LanguageNegotiation.forPublicPage(null) shouldBe LanguageChoice.NoPreference
+            LanguageNegotiation.forPublicPage(emptyList()) shouldBe LanguageChoice.NoPreference
+            LanguageNegotiation.forPublicPage(listOf("")) shouldBe LanguageChoice.NoPreference
+            LanguageNegotiation.forPublicPage(listOf("xx")) shouldBe LanguageChoice.NoPreference
+            LanguageNegotiation.forPublicPage(listOf("FR")) shouldBe LanguageChoice.NoPreference
+            LanguageNegotiation.forPublicPage(listOf("fr-FR")) shouldBe LanguageChoice.NoPreference
+            LanguageNegotiation.forPublicPage(listOf(" fr")) shouldBe LanguageChoice.NoPreference
+            LanguageNegotiation.forPublicPage(listOf("fr", "en")) shouldBe LanguageChoice.NoPreference
+            LanguageNegotiation.forPublicPage(listOf("fr")) shouldBe LanguageChoice.Target(target = "fr", explicit = true)
+            LanguageNegotiation.forPublicPage(listOf("de")) shouldBe LanguageChoice.Target(target = "de", explicit = true)
+        }
     })

@@ -417,6 +417,8 @@ private class EventFormFieldRefs(
     val summaryInput: Text,
     /** V1.9.82 -- alt text of the cover image; only exists in the edit form (a cover can only be added to a saved event). */
     val coverImageAltInput: Text?,
+    /** V1.9.344 -- the author's consent to the automatic translation of this event's public text. */
+    val translationConsent: TranslationConsentRefs,
 )
 
 private fun buildEventFormFields(
@@ -487,7 +489,20 @@ private fun buildEventFormFields(
             label = tr("Sichtbarkeit"),
         )
     visibilityHolder = visibilitySelect
-    visibilitySelect.subscribe { online.refresh() }
+    // V1.9.344: below the visibility (the hint depends on it). A series event (not detached) never offers it: the server ignores it there.
+    val translationConsent =
+        buildTranslationConsentBox(
+            panel = panel,
+            prefill = prefill,
+            visibility = {
+                visibilitySelect.value?.let { runCatching { EventVisibility.valueOf(it) }.getOrNull() } ?: EventVisibility.MEMBERS_ONLY
+            },
+            seriesLocked = prefill?.let { it.seriesId != null && !it.seriesDetached } == true,
+        )
+    visibilitySelect.subscribe {
+        online.refresh()
+        translationConsent.onVisibilityChanged()
+    }
     online.refresh()
     val roomSelect =
         panel.select(
@@ -526,6 +541,7 @@ private fun buildEventFormFields(
         lockedFeeAmount = lockedFeeAmount,
         summaryInput = summaryInput,
         coverImageAltInput = coverImageAltInput,
+        translationConsent = translationConsent,
     )
 }
 
@@ -618,6 +634,8 @@ private fun renderEventCreationForm(
     val fields = buildEventFormFields(panel, prefill = null, rooms = rooms)
     onRoomSelect(fields.roomSelect)
     val recurrenceEditor = renderRecurrenceEditor(panel, fields.startsAtInput, fields.endsAtInput)
+    // A series is not translatable: hide the consent box while the recurrence is on (otherwise the tick would be dropped silently).
+    recurrenceEditor.onEnabledChanged { fields.translationConsent.onSeriesPendingChanged(it) }
     val errorBox =
         panel.div().apply {
             addCssClass("text-danger")
@@ -631,6 +649,7 @@ private fun renderEventCreationForm(
         val input =
             readEventForm(fields, errorBox, existingStartsAt = null)?.copy(captureAllowed = fields.capture.createValue()) ?: return@onClick
         if (recurrenceEditor.isEnabled) {
+            // A series is not translatable in V1.9.344: the consent is not sent (the server would ignore it anyway).
             val rule = recurrenceEditor.currentRule()
             if (rule == null) {
                 errorBox.content = tr("Bitte die Wiederholungsregel prüfen -- sie kann so nicht angelegt werden.")
@@ -656,7 +675,10 @@ private fun renderEventCreationForm(
         } else {
             createButton.disabled = true
             AppScope.launch {
-                val result = guarded { rpcService<IEventService>().createEvent(input) }
+                val result =
+                    guarded {
+                        rpcService<IEventService>().createEvent(input.copy(translationConsent = fields.translationConsent.inputValue()))
+                    }
                 createButton.disabled = false
                 if (result != null) {
                     notifySuccess(gettext("Veranstaltung \"%1\" wurde angelegt.", input.title))
@@ -688,6 +710,7 @@ private fun EventFormFieldRefs.snapshotValues(): List<String> =
         summaryInput.value,
         coverImageAltInput?.value,
         if (online.onlineUrlPublicCheck.value) "1" else "0",
+        translationConsent.fingerprint(),
     ).map { it.orEmpty() }
 
 internal fun renderEventEditForm(
@@ -745,7 +768,13 @@ internal fun renderEventEditForm(
         }
         saveButton.disabled = true
         AppScope.launch {
-            val result = guarded { rpcService<IEventService>().updateEvent(id = event.id, input = input) }
+            val result =
+                guarded {
+                    rpcService<IEventService>().updateEvent(
+                        id = event.id,
+                        input = input.copy(translationConsent = fields.translationConsent.inputValue()),
+                    )
+                }
             saveButton.disabled = false
             if (result != null) {
                 applyEventCaptureRelease(eventId = event.id, refs = fields.capture)

@@ -94,6 +94,9 @@ internal class TranslationFixtures {
         fee: BigDecimal = BigDecimal("12.50"),
     ): Uuid {
         val id = Uuid.random()
+        // V1.9.344: the instance switch is off by default; every event of these fixtures belongs to an organisation that switched it on
+        // (tests of the switch itself call [setSwitch]).
+        setSwitch(true)
         transaction {
             EventStore.insertEvent(
                 id = id,
@@ -135,6 +138,11 @@ internal class TranslationFixtures {
     fun rowCount(eventId: Uuid): Long =
         transaction { ContentTranslationTable.selectAll().where { ContentTranslationTable.contentId eq eventId }.count() }
 
+    /** The organisation's instance switch (V1.9.344), written through its one writer. */
+    fun setSwitch(enabled: Boolean) {
+        transaction { OrganizationTranslationSwitch.set(enabled) }
+    }
+
     fun setContentLanguage(code: String) {
         transaction {
             OrganizationSettingsTable.update({ OrganizationSettingsTable.id eq ORGANIZATION_SETTINGS_ID }) {
@@ -146,6 +154,7 @@ internal class TranslationFixtures {
 
     fun cleanup() {
         setContentLanguage("de")
+        setSwitch(false)
         transaction {
             if (eventIds.isNotEmpty()) {
                 ContentTranslationTable.deleteWhere { contentId inList eventIds }

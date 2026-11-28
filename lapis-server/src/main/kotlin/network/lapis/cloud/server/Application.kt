@@ -2842,6 +2842,7 @@ internal fun Application.module(
                 recordingInfrastructureAvailable = conferenceRecordingConfig.enabled && conferenceConfig.enabled,
                 broadcastViewCountRateLimiter = broadcastViewDefaultCountRateLimiter,
                 broadcastViewApplyRateLimiter = broadcastViewDefaultApplyRateLimiter,
+                translationOperatorReady = translationService.isOperational,
             )
         }
         registerService(IOrganizationTimeZoneService::class) { call -> OrganizationTimeZoneService(call) }
@@ -3183,6 +3184,7 @@ internal fun Application.module(
                 seriesPreviewRateLimiter = eventSeriesPreviewRateLimiter,
                 eventOnline = eventOnline,
                 messageNotifier = eventMessageNotifier,
+                translationOperatorReady = translationService.isOperational,
             )
         }
         // Welle V1.4.5.1 "Kontoauszugs-Import (CSV/MT940)".
@@ -3626,6 +3628,7 @@ internal fun Application.module(
             readRateLimiter = publicEventsOverviewRateLimiter,
             branding = resolvedBranding,
             navAvailability = publicNavAvailability,
+            translation = EmbedFeedTranslation(service = translationService, ipLimiter = translationIpRateLimiter),
         )
         // Welle V1.9.20 "Öffentliche Seiten" -- literal routes (/vorstand, /politiker, /landesverbaende),
         // same "registered before staticFiles" reasoning. Never cached (personal data under a revocable consent).
@@ -3685,6 +3688,7 @@ internal fun Application.module(
             messageNotifier = eventMessageNotifier,
             shareConfig = shareConfig,
             noticeMailLimiter = eventNoticeMailLimiter,
+            translation = EmbedFeedTranslation(service = translationService, ipLimiter = translationIpRateLimiter),
         )
         // Welle V1.9.113 "Online-Teilnahme an Veranstaltungen" -- the two account-less literal routes (/api/events/{slug}/online-*).
         registerEventOnlineGuestRoutes(

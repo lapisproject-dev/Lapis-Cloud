@@ -373,7 +373,22 @@
     more: "Alle Veranstaltungen", online: "Online", series: "Reihe: ", partner: "Partnerserver: ",
     ext: " (externe Seite)", uhr: " Uhr"
   };
+  // V1.9.344: nur diese acht Codes duerfen je in ein lang-Attribut oder eine URL (alles andere wird ignoriert).
+  var LANGS = ["de", "en", "fr", "es", "it", "nl", "pl", "ru"];
+  function evLang(v) { return typeof v === "string" && LANGS.indexOf(v) > -1 ? v : null; }
+  // Kennzeichnung maschineller Uebersetzung / laufender Vorbereitung, je in der Sprache des Eintrags bzw. des Browsers.
+  var MT = {
+    de: "Maschinell übersetzt (KI)", en: "Machine-translated (AI)", fr: "Traduit automatiquement (IA)", es: "Traducido automáticamente (IA)",
+    it: "Tradotto automaticamente (IA)", nl: "Automatisch vertaald (AI)", pl: "Przetłumaczone maszynowo (AI)", ru: "Машинный перевод (ИИ)"
+  };
+  var MTP = {
+    de: "Übersetzung wird vorbereitet.", en: "Translation is being prepared.", fr: "La traduction est en cours de préparation.",
+    es: "La traducción se está preparando.", it: "La traduzione è in preparazione.", nl: "De vertaling wordt voorbereid.",
+    pl: "Tłumaczenie jest przygotowywane.", ru: "Перевод готовится."
+  };
+  var RETRY_MS = 10000;
   var VCSS =
+    ".mt{display:block;color:var(--lapis-embed-muted,#5B6472);font-size:.8125em}" +
     ":host{display:block}ul{list-style:none;margin:0;padding:0}" +
     "li{min-height:44px;border-bottom:1px solid var(--lapis-embed-border,#D9DDE3)}" +
     "a{color:var(--lapis-embed-accent,#1E56C8)}li>a{display:block;padding:.5rem 0}" +
@@ -426,7 +441,12 @@
         var href = k ? evPartnerUrl(e.url, e.originHost) :
           (typeof e.registrationUrl === "string" && e.registrationUrl.indexOf(prefix) === 0 ? e.registrationUrl : null);
         if (isNaN(t) || !href || typeof e.title !== "string" || !e.title) return;
-        items.push({ t: t, k: k, i: i, s: e.startsAt, z: k ? evZone(e.timezone) : zone, title: cut(e.title, 200), href: href,
+        var ml = !k && e.machineTranslated === true ? evLang(e.lang) : null;
+        if (ml) {
+          // Eigener, uebersetzter Eintrag: der Link fuehrt auf die uebersetzte Seite (?lang=). Nur nach bestandener Praefixpruefung.
+          try { var u = new URL(href); u.searchParams.set("lang", ml); href = u.href; } catch (err) { ml = null; }
+        }
+        items.push({ ml: ml, pend: !k && e.translationPending === true, t: t, k: k, i: i, s: e.startsAt, z: k ? evZone(e.timezone) : zone, title: cut(e.title, 200), href: href,
           loc: cut(e.locationText, 120) || (e.online === true ? EVS.online : ""),
           series: cut(e.seriesText, 120), name: cut(e.originName, 80) });
       });
@@ -449,6 +469,7 @@
       var shown = it.k === 1 && it.z !== zone;
       li.appendChild(el("time", { dateTime: it.s, textContent: evWhen(it.s, it.z, shown) }));
       var a = el("a", { href: it.href, textContent: it.title });
+      if (it.ml) a.lang = it.ml;
       if (it.k === 1) {
         a.rel = "noopener noreferrer external";
         a.referrerPolicy = "no-referrer";
@@ -457,6 +478,8 @@
         a.appendChild(el("span", { className: "vh", textContent: EVS.ext }));
       }
       li.appendChild(a);
+      // Als Geschwister HINTER dem Link: der Linkname bleibt der Titel.
+      if (it.ml) li.appendChild(el("span", { className: "mt", lang: it.ml, textContent: MT[it.ml] }));
       [it.loc, it.series && EVS.series + it.series, it.name && EVS.partner + it.name].forEach(function (m) {
         if (m) li.appendChild(el("span", { className: "m", textContent: m }));
       });
@@ -464,6 +487,14 @@
     });
     root.appendChild(ul);
     root.appendChild(more);
+    if (items.some(function (it) { return it.pend; })) {
+      var nl = evLang(String(navigator.language || "en").slice(0, 2).toLowerCase()) || "en";
+      var st = el("p", { className: "w", lang: nl, textContent: MTP[nl] });
+      st.setAttribute("role", "status");
+      root.appendChild(st);
+      return true;
+    }
+    return false;
   }
 
   function hydrateEvents(host) {
@@ -471,22 +502,37 @@
     var src = host.getAttribute("data-source");
     var all = src === "all" || src === "alle";
     var zone = evZone(host.getAttribute("data-time-zone") || "Europe/Berlin");
-    var ctl = window.AbortController ? new AbortController() : null;
-    var done = false;
-    var timer = window.setTimeout(function () { done = true; if (ctl) ctl.abort(); }, 5000);
-    fetch(LAPIS_ORIGIN + "/api/embed/v1/events" + (all ? "?quelle=alle" : ""), {
-      credentials: "omit", signal: ctl ? ctl.signal : undefined
-    }).then(function (res) {
-      if (done || res.status !== 200) return null;
-      return res.json();
-    }).then(function (d) {
-      window.clearTimeout(timer);
-      if (done || !d || !Array.isArray(d.events)) return;
-      done = true;
-      var root = mount(host);
-      root.querySelector("style").textContent += VCSS;
-      evRender(root, d, host, zone, all);
-    }).catch(function () { window.clearTimeout(timer); });
+    var root = null;
+    // attempt 0: erster Abruf (mountet erst nach gueltiger Antwort). attempt 1: GENAU EIN Neuversuch nach 10 s, nur wenn Uebersetzungen
+    // noch vorbereitet wurden; er ersetzt den Inhalt nur, wenn der Fokus nicht im Widget liegt, und es folgt nie ein weiterer.
+    function load(attempt) {
+      var ctl = window.AbortController ? new AbortController() : null;
+      var done = false;
+      var timer = window.setTimeout(function () { done = true; if (ctl) ctl.abort(); }, 5000);
+      fetch(LAPIS_ORIGIN + "/api/embed/v1/events" + (all ? "?quelle=alle" : ""), {
+        credentials: "omit", signal: ctl ? ctl.signal : undefined
+      }).then(function (res) {
+        if (done || res.status !== 200) return null;
+        return res.json();
+      }).then(function (d) {
+        window.clearTimeout(timer);
+        if (done || !d || !Array.isArray(d.events)) return;
+        done = true;
+        if (attempt === 0) {
+          root = mount(host);
+          root.querySelector("style").textContent += VCSS;
+        } else {
+          // Der Fokus eines geschlossenen Shadow-Roots liegt am Host.
+          var ae = document.activeElement;
+          if (ae === host || (ae && host.contains(ae))) return;
+          var kids = Array.prototype.slice.call(root.childNodes);
+          kids.forEach(function (n) { if (n.nodeName !== "STYLE") root.removeChild(n); });
+        }
+        var pending = evRender(root, d, host, zone, all);
+        if (pending && attempt === 0) window.setTimeout(function () { load(1); }, RETRY_MS);
+      }).catch(function () { window.clearTimeout(timer); });
+    }
+    load(0);
   }
 
   function scan() {

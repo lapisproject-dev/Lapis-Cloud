@@ -291,4 +291,11 @@ interface IEventService {
         eventId: String,
         consent: EventCaptureAcknowledgmentInput,
     ): EventCaptureStateDto
+
+    /**
+     * V1.9.344. Whether the author may switch on the automatic translation of an event (the consent box is only offered then): the caller must be
+     * BOARD/ADMIN, the operator must have configured a translation service and the organisation must have switched it on. Never throws for a
+     * missing right (answers `false`).
+     */
+    suspend fun translationAvailable(): Boolean
 }

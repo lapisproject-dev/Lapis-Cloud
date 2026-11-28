@@ -79,4 +79,21 @@ internal object LanguageNegotiation {
         if (preferences.isEmpty()) return LanguageChoice.NoPreference
         return LanguageChoice.Target(target = TranslationLanguages.resolveTarget(preferences), explicit = false)
     }
+
+    /**
+     * Public HTML pages (V1.9.344, T3): exactly ONE value that is exactly one of the supported codes (the same exact-match rule as the page chrome,
+     * `PublicLanguage.parse`: no case folding, no region tags) gives [LanguageChoice.Target] (`explicit = true`); an absent, invalid, differently
+     * cased or repeated value gives [LanguageChoice.NoPreference] (= the original). Never the English fallback; `Accept-Language` is never read
+     * (a page that varied by header would need `Vary` and could not be cached safely).
+     */
+    fun forPublicPage(langParams: List<String>?): LanguageChoice {
+        val value = langParams?.singleOrNull() ?: return LanguageChoice.NoPreference
+        return if (value in
+            TranslationLanguages.SUPPORTED
+        ) {
+            LanguageChoice.Target(target = value, explicit = true)
+        } else {
+            LanguageChoice.NoPreference
+        }
+    }
 }

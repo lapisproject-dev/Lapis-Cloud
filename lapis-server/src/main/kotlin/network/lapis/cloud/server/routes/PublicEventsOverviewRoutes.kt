@@ -1,6 +1,7 @@
 package network.lapis.cloud.server.routes
 
 import io.github.oshai.kotlinlogging.KotlinLogging
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
 import io.ktor.server.plugins.origin
 import io.ktor.server.routing.Route
@@ -37,10 +38,20 @@ private data class EventsOverviewKey(
     val lang: PublicLanguage,
     val source: PublicOverviewHtml.EventSource,
     val epoch: Long,
+    /** V1.9.344 -- the original view of a translated page is a different body. */
+    val originalView: Boolean = false,
+)
+
+/** A rendered overview body and the facts the response headers depend on. A body with entries still being translated is never memoized. */
+private class RenderedEventsBody(
+    val body: String,
+    val anyTranslated: Boolean,
+    val anyPending: Boolean,
 )
 
 private data class CachedEventsOverviewBody(
     val body: String,
+    val anyTranslated: Boolean,
     val expiresAt: Instant,
 )
 
@@ -55,10 +66,12 @@ private data class CachedEventsOverviewBody(
  * `/veranstaltung.ics` and `/veranstaltung/{slug}` are UNTOUCHED by this wave -- this route only adds
  * a THIRD, human-readable entry point onto the exact same underlying data.
  */
-fun Route.registerPublicEventsOverviewRoutes(
+internal fun Route.registerPublicEventsOverviewRoutes(
     readRateLimiter: FederationInboxRateLimiter,
     branding: ResolvedBranding,
     navAvailability: PublicNavAvailabilityProvider,
+    // V1.9.344 -- the optional language choice (`?lang=`); the default is switched off and never calls a model.
+    translation: EmbedFeedTranslation = EmbedFeedTranslation.disabled(),
 ) {
     val baseUrl = FederationConfig.publicBaseUrl.trimEnd('/')
     val cachedBody = ConcurrentHashMap<EventsOverviewKey, CachedEventsOverviewBody>()
@@ -77,11 +90,16 @@ fun Route.registerPublicEventsOverviewRoutes(
                     else -> PublicOverviewHtml.EventSource.ALL
                 }
             val sourceValid = sourceParam == null || (sourceParam.size == 1 && sourceParam[0] == "eigene")
-            if (!call.hasOnlyAllowedQueryParams(allowed = setOf("lang", "quelle")) ||
+            // V1.9.344: `original=1` (exactly one value) shows the original titles of a translated page; any other shape is dropped by a redirect.
+            val originalParam = call.request.queryParameters.getAll("original")
+            val originalValid = originalParam == null || (originalParam.size == 1 && originalParam[0] == "1")
+            val originalView = originalParam != null && originalValid
+            if (!call.hasOnlyAllowedQueryParams(allowed = setOf("lang", "quelle", "original")) ||
                 call.publicLangNeedsCanonicalization() ||
-                !sourceValid
+                !sourceValid ||
+                !originalValid
             ) {
-                val path =
+                val basePath =
                     if (sourceValid &&
                         source == PublicOverviewHtml.EventSource.OWN
                     ) {
@@ -89,43 +107,65 @@ fun Route.registerPublicEventsOverviewRoutes(
                     } else {
                         "/veranstaltungen"
                     }
+                val path =
+                    if (originalValid &&
+                        originalView
+                    ) {
+                        basePath + (if (basePath.contains('?')) "&" else "?") + "original=1"
+                    } else {
+                        basePath
+                    }
                 call.respondPublicCanonicalRedirect(
                     canonicalUrl = PublicChrome.languageUrl(baseUrl = baseUrl, currentPath = path, lang = call.resolvePublicLanguage()),
                 )
                 return@withPublicErrorHandling
             }
             val lang = call.resolvePublicLanguage()
-            val body =
+            val rendered =
                 renderCachedEventsBody(
+                    call = call,
                     cachedBody = cachedBody,
                     source = source,
                     lang = lang,
                     baseUrl = baseUrl,
                     branding = branding,
                     navAvailability = navAvailability,
+                    translation = translation,
+                    originalView = originalView,
                 )
             call.respondPublicCacheable(
-                body = body,
+                body = rendered.body,
                 contentType = HTML_CONTENT_TYPE,
-                cacheControl = "public, max-age=300",
+                // Pending is never stored; translated titles may be reused for a minute only (a revoke must show up quickly); else as before.
+                cacheControl =
+                    when {
+                        rendered.anyPending -> "no-store"
+                        rendered.anyTranslated -> "public, max-age=60"
+                        else -> "public, max-age=300"
+                    },
                 imgSrcSelf = branding.servesAnyLogo,
             )
         }
     }
 }
 
-private fun renderCachedEventsBody(
+private suspend fun renderCachedEventsBody(
+    call: ApplicationCall,
     cachedBody: ConcurrentHashMap<EventsOverviewKey, CachedEventsOverviewBody>,
     source: PublicOverviewHtml.EventSource,
     lang: PublicLanguage,
     baseUrl: String,
     branding: ResolvedBranding,
     navAvailability: PublicNavAvailabilityProvider,
-): String {
+    translation: EmbedFeedTranslation,
+    originalView: Boolean,
+): RenderedEventsBody {
     val now = Clock.System.now()
     val epoch = PartnerDisplayEpoch.current()
-    val key = EventsOverviewKey(lang = lang, source = source, epoch = epoch)
-    cachedBody[key]?.let { cached -> if (cached.expiresAt > now) return cached.body }
+    val key = EventsOverviewKey(lang = lang, source = source, epoch = epoch, originalView = originalView)
+    cachedBody[key]?.let { cached ->
+        if (cached.expiresAt > now) return RenderedEventsBody(body = cached.body, anyTranslated = cached.anyTranslated, anyPending = false)
+    }
     val nav = navAvailability.current()
     var partnerEvents: List<PartnerEventView> = emptyList()
     val items =
@@ -139,6 +179,9 @@ private fun renderCachedEventsBody(
             }
             rows.mapNotNull { row -> row.toEventItem(stats) }
         }
+    // Translation runs AFTER the read transaction (provider HTTP never inside a transaction). Only own events; partner events never (T4).
+    val languageContent =
+        translation.forPublicOverview(call = call, eventIds = items.mapNotNull { it.eventId }, originalView = originalView)
     val body =
         PublicOverviewHtml.eventsPage(
             items = items,
@@ -150,11 +193,16 @@ private fun renderCachedEventsBody(
             source = source,
             // The filter only appears when it has something to filter: foreign events exist, or the visitor already chose.
             showFilter = partnerEvents.isNotEmpty() || source == PublicOverviewHtml.EventSource.OWN,
+            translation = languageContent,
         )
-    // Entries of an older epoch can never be hit again: drop them so the map stays small.
-    cachedBody.keys.removeIf { it.epoch != epoch }
-    cachedBody[key] = CachedEventsOverviewBody(body = body, expiresAt = now + EVENTS_OVERVIEW_CACHE_TTL)
-    return body
+    val anyTranslated = languageContent.translated.isNotEmpty()
+    // A body with entries still being translated is never memoized: the next request must find the finished job's result.
+    if (!languageContent.anyPending) {
+        // Entries of an older epoch can never be hit again: drop them so the map stays small.
+        cachedBody.keys.removeIf { it.epoch != epoch }
+        cachedBody[key] = CachedEventsOverviewBody(body = body, anyTranslated = anyTranslated, expiresAt = now + EVENTS_OVERVIEW_CACHE_TTL)
+    }
+    return RenderedEventsBody(body = body, anyTranslated = anyTranslated, anyPending = languageContent.anyPending)
 }
 
 private fun ResultRow.toEventItem(stats: Map<Uuid, PublicSeriesQueries.SeriesStats>): PublicOverviewHtml.EventItem? {
@@ -179,5 +227,11 @@ private fun ResultRow.toEventItem(stats: Map<Uuid, PublicSeriesQueries.SeriesSta
                 lastStartsAt = it.lastStartsAt,
             )
         }
-    return PublicOverviewHtml.EventItem(title = this[EventTable.title], slug = slug, startsAt = this[EventTable.startsAt], series = teaser)
+    return PublicOverviewHtml.EventItem(
+        title = this[EventTable.title],
+        slug = slug,
+        startsAt = this[EventTable.startsAt],
+        series = teaser,
+        eventId = this[EventTable.id],
+    )
 }

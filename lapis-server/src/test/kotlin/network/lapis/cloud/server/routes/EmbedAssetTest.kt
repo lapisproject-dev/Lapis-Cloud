@@ -145,7 +145,7 @@ class EmbedAssetTest :
 
         test(
             "donationRange prelude: present with the correct min/max JSON when the PSP is Configured " +
-                "and the range is usable, and the served bundle stays within the 24576-byte budget " +
+                "and the range is usable, and the served bundle stays within the 28672-byte budget " +
                 "INCLUDING this line (Review MINOR, Round 3 -- the pre-existing budget tests below never " +
                 "exercised this branch, because testApp hardcodes PspConfigState.NotConfigured; see their " +
                 "own comment for why the budget itself had to move to accommodate this)",
@@ -156,7 +156,7 @@ class EmbedAssetTest :
                 // EmbedDonationLimits.effectiveMaxAmountEur -- and both bounds are stripped of their
                 // trailing ".00" (Review TRIVIAL fix, EmbedAssets.widgetJs).
                 body shouldContain """window.__lapisEmbedDonationRangeV1={"min":"5","max":"500"};"""
-                body.toByteArray(Charsets.UTF_8).size.toLong() shouldBeLessThanOrEqualTo 24576L
+                body.toByteArray(Charsets.UTF_8).size.toLong() shouldBeLessThanOrEqualTo 28672L
             }
         }
 
@@ -213,13 +213,16 @@ class EmbedAssetTest :
         // 5 s timeout, merge of own and partner events, URL validation of foreign links, German copy, own CSS for the list and the visually
         // hidden "external page" hint) added about 6.0 KB (the first estimate was 5 KB). Still unminified. The growth guard below pins that
         // this wave did not add more than that; the next widget is loaded as a separate file (with an SRI concept), not squeezed in here.
-        test("lapis-widgets.js resource file is at most 24576 bytes unminified") {
+        test("lapis-widgets.js resource file is at most 28672 bytes unminified") {
             widgetsJs.exists() shouldBe true
-            widgetsJs.readBytes().size.toLong() shouldBeLessThanOrEqualTo 24576L
+            widgetsJs.readBytes().size.toLong() shouldBeLessThanOrEqualTo 28672L
         }
 
-        test("the events widget grew the file by no more than 6144 bytes over the V1.9.247 base of 18248") {
-            widgetsJs.readBytes().size.toLong() shouldBeLessThanOrEqualTo 18248L + 6144L
+        // Raised a sixth time, 24576 -> 28672 bytes, in Welle V1.9.344: the marking of machine-translated entries (eight language versions of the
+        // label and of the "being prepared" line, the checked language code, the link to the translated page and the one retry after 10 s)
+        // added about 3.0 KB. Still unminified. The guard below pins that this wave did not add more than 3072 bytes to the V1.9.248 state.
+        test("the events widget grew the file by no more than 6144 bytes over the V1.9.247 base of 18248, plus 3072 bytes of V1.9.344") {
+            widgetsJs.readBytes().size.toLong() shouldBeLessThanOrEqualTo 18248L + 6144L + 3072L
         }
 
         test("the events widget: pinned endpoint, credentials, link rel, and no HTML-injecting API anywhere in the file") {
@@ -243,10 +246,10 @@ class EmbedAssetTest :
             js shouldContain "function renderJoin(host)"
         }
 
-        test("served bundle body is at most 24576 bytes INCLUDING the origin-allowlist prelude") {
+        test("served bundle body is at most 28672 bytes INCLUDING the origin-allowlist prelude") {
             testApp {
                 val body = client.get("/embed/v1/lapis-widgets.js").bodyAsText()
-                body.toByteArray(Charsets.UTF_8).size.toLong() shouldBeLessThanOrEqualTo 24576L
+                body.toByteArray(Charsets.UTF_8).size.toLong() shouldBeLessThanOrEqualTo 28672L
             }
         }
 
@@ -418,7 +421,7 @@ class EmbedAssetTest :
             text shouldContain "accepted: \"Danke. Wir haben Ihnen eine E-Mail geschickt."
             // the donate widget keeps its redirect
             text shouldContain "window.location.assign(d.redirectUrl)"
-            widgetsJs.readBytes().size.toLong() shouldBeLessThanOrEqualTo 24300L
+            widgetsJs.readBytes().size.toLong() shouldBeLessThanOrEqualTo 24300L + 3072L
         }
 
         test(

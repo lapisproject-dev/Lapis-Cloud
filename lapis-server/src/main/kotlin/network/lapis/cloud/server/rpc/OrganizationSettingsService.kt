@@ -24,6 +24,7 @@ import network.lapis.cloud.server.security.requireRole
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.server.time.ServerClock
+import network.lapis.cloud.server.translation.OrganizationTranslationSwitch
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.AgreementTextKind
 import network.lapis.cloud.shared.domain.AuditAction
@@ -100,6 +101,8 @@ class OrganizationSettingsService(
     private val broadcastViewCountRateLimiter: FederationInboxRateLimiter = DEFAULT_BROADCAST_VIEW_COUNT_LIMITER,
     /** V1.9.262: budget of [applyBroadcastViewDefaultToExistingRooms]; same companion-default reasoning as the count limiter. */
     private val broadcastViewApplyRateLimiter: FederationInboxRateLimiter = DEFAULT_BROADCAST_VIEW_APPLY_LIMITER,
+    /** V1.9.344: whether the operator configured a translation service at all (only shown to the admin, never stored). */
+    private val translationOperatorReady: Boolean = false,
 ) : IOrganizationSettingsService {
     private companion object {
         val DEFAULT_BROADCAST_VIEW_COUNT_LIMITER = FederationInboxRateLimiter(maxRequests = 10, window = 1.minutes)
@@ -433,7 +436,40 @@ class OrganizationSettingsService(
     }
 
     private fun OrganizationSettingsDto.withInfrastructure(): OrganizationSettingsDto =
-        copy(pulpitRecordingInfrastructureAvailable = recordingInfrastructureAvailable)
+        copy(
+            pulpitRecordingInfrastructureAvailable = recordingInfrastructureAvailable,
+            // the service's own constructor value (the DTO has a property of the same name, which would shadow it)
+            translationOperatorReady = this@OrganizationSettingsService.translationOperatorReady,
+        )
+
+    /**
+     * V1.9.344 -- the ONLY way to change [OrganizationSettingsDto.translationEnabled] (ADMIN): the instance switch of the just-in-time translation
+     * of public event texts. A change writes one [AuditEntityType.ORGANIZATION_SETTINGS] `UPDATE` entry (before/after as a one-field JSON
+     * snapshot); setting the value it already has writes neither a row nor an audit entry. The generic [updateOrganizationSettings] never touches
+     * the column. Switching on is allowed while the operator has no service yet (nothing is sent then).
+     */
+    override suspend fun updateTranslationEnabled(enabled: Boolean): OrganizationSettingsDto {
+        val current = resolveCurrentMember(call)
+        current.requireRole(AccountRole.ADMIN)
+        val result =
+            transaction {
+                val before = OrganizationTranslationSwitch.set(enabled)
+                if (before != enabled) {
+                    AuditLogRecorder.record(
+                        actorMemberId = current.memberId,
+                        actorRole = current.role,
+                        entityType = AuditEntityType.ORGANIZATION_SETTINGS,
+                        entityId = ORGANIZATION_SETTINGS_ID,
+                        action = AuditAction.UPDATE,
+                        before = "{\"translationEnabled\":$before}",
+                        after = "{\"translationEnabled\":$enabled}",
+                    )
+                }
+                loadOrganizationSettings().withInfrastructure() to (before != enabled)
+            }
+        if (result.second) logger.info { "translation switch set to $enabled by ${current.memberId}" }
+        return result.first
+    }
 
     /**
      * V1.9.143 -- the ONLY way to switch the optional pulpit recording on or off (ADMIN). The legal admissibility of a recording depends on the
@@ -1076,6 +1112,8 @@ fun ResultRow.toOrganizationSettingsDto(): OrganizationSettingsDto =
         membershipApplicationEnabled = this[OrganizationSettingsTable.membershipApplicationEnabled],
         // V1.9.332 -- read-only here, set only through updateMailLanguage. A foreign value in the column reads as the default.
         mailLanguage = MembershipDecisionTexts.normalize(this[OrganizationSettingsTable.mailLanguage]),
+        // V1.9.344 -- read-only here, set only through updateTranslationEnabled.
+        translationEnabled = this[OrganizationSettingsTable.translationEnabled],
     )
 
 /**

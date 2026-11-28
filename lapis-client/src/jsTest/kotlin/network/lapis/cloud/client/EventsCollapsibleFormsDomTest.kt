@@ -55,6 +55,12 @@ class EventsCollapsibleFormsDomTest {
 
     private fun HTMLElement.shows(text: String): Boolean = textContent.orEmpty().contains(text)
 
+    private fun HTMLElement.consentCheck(): HTMLElement? =
+        allOf("input[type=checkbox]").firstOrNull { box ->
+            val label = box.parentElement?.textContent.orEmpty()
+            label.contains("Automatische Übersetzung anbieten")
+        }
+
     private fun HTMLElement.formOpen(formId: String): Boolean = (querySelector("[id='$formId']")?.childElementCount ?: 0) > 0
 
     private fun escape(target: HTMLElement) {
@@ -263,6 +269,34 @@ class EventsCollapsibleFormsDomTest {
                     awaitDiscardDialog().buttonNamed("Weiter bearbeiten").click()
                     awaitUntil("the dialog is gone") { document.querySelector(".modal.show") == null }
                     assertTrue(screen.formOpen("lapis-create-event"), "the form is still open")
+                }
+            }
+        }
+
+    @Test
+    fun events_theTranslationConsentBoxIsHiddenWhileTheRecurrenceIsOnAndBackWhenItIsOff(): Promise<Unit> =
+        formTest {
+            AppState.setSession(boardSession())
+            val list = routeOf { rpcService<IEventService>().listEvents() }
+            val available = routeOf { rpcService<IEventService>().translationAvailable() }
+            withFetchStub(
+                respond = { request ->
+                    when {
+                        request.isRpc && request.rpcRoute == list -> request.answerWith(page(emptyList()))
+                        request.isRpc && request.rpcRoute == available -> request.answerWith("true")
+                        else -> request.answerWith("[]")
+                    }
+                },
+            ) { _ ->
+                mountedForm("r36b-events-translation-series") { root, element ->
+                    renderEventsScreen(root)
+                    awaitUntil("the empty list is shown") { element().shows("Noch keine Veranstaltungen.") }
+                    val host = openForm(element(), "lapis-create-event")
+                    awaitUntil("the consent box is visible") { host.consentCheck()?.offsetParent != null }
+                    host.tick("Wiederkehrende Veranstaltung")
+                    awaitUntil("the consent box is hidden while the series is on") { host.consentCheck()?.offsetParent == null }
+                    (host.controlOf("Wiederkehrende Veranstaltung", 0) as HTMLInputElement).click()
+                    awaitUntil("the consent box is back after the series is switched off") { host.consentCheck()?.offsetParent != null }
                 }
             }
         }

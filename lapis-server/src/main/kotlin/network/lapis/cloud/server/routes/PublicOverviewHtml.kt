@@ -21,6 +21,7 @@ import network.lapis.cloud.server.branding.ResolvedBranding
 import network.lapis.cloud.server.events.series.SeriesTeaser
 import network.lapis.cloud.server.partner.PartnerEventView
 import network.lapis.cloud.server.theme.publicStylesheetLinks
+import kotlin.uuid.Uuid
 
 /**
  * Welle V1.9.11 "Öffentliche Icon-Navigation" -- server-rendered public overview pages for the two
@@ -59,6 +60,8 @@ internal object PublicOverviewHtml {
         val startsAt: LocalDateTime,
         /** V1.9.243 -- non-null when this entry stands for a whole series (its next occurrence is the entry); `null` for a single event. */
         val series: SeriesTeaser? = null,
+        /** V1.9.344 -- the event's id, only to look up its translated title; never rendered. */
+        val eventId: Uuid? = null,
     )
 
     fun articlesPage(
@@ -109,9 +112,12 @@ internal object PublicOverviewHtml {
         partnerEvents: List<PartnerEventView> = emptyList(),
         source: EventSource = EventSource.ALL,
         showFilter: Boolean = false,
+        /** V1.9.344 -- the language choice of the page; `null` (or nothing translated, nothing pending, not the original view) renders as before. */
+        translation: PublicOverviewContent? = null,
     ): String {
         val strings = PublicChrome.stringsFor(lang)
         val entries = mergedEntries(items = items, partnerEvents = partnerEvents)
+        val translatedTitles = translation?.translated ?: emptyMap()
         return skeleton(
             baseUrl = baseUrl,
             branding = branding,
@@ -120,9 +126,32 @@ internal object PublicOverviewHtml {
             heading = strings.navEvents,
             active = PublicChrome.NavTarget.EVENTS,
             nav = nav,
-            robots = if (source == EventSource.OWN) "noindex,follow" else "index,follow",
+            robots = if (source == EventSource.OWN || translation?.originalView == true) "noindex,follow" else "index,follow",
         ) {
             if (showFilter) sourceFilter(baseUrl = baseUrl, lang = lang, source = source)
+            if (translation != null && translatedTitles.isNotEmpty()) {
+                val originalsHref =
+                    PublicChrome
+                        .languageUrl(
+                            baseUrl = baseUrl,
+                            currentPath = if (source == EventSource.OWN) "/veranstaltungen?quelle=eigene" else "/veranstaltungen",
+                            lang = lang,
+                        ).let { it + (if (it.contains('?')) "&" else "?") + "original=1" }
+                p(classes = "mt-note") {
+                    attributes["role"] = "note"
+                    attributes["lang"] = lang.code
+                    +strings.mtListNote
+                    +" · "
+                    a(href = originalsHref) { +strings.mtShowOriginals }
+                }
+            }
+            if (translation?.anyPending == true) {
+                p(classes = "mt-note") {
+                    attributes["role"] = "status"
+                    attributes["lang"] = lang.code
+                    +strings.mtListPending
+                }
+            }
             if (entries.isEmpty()) {
                 p { +(if (source == EventSource.OWN) "Derzeit keine eigenen Veranstaltungen." else strings.eventsEmpty) }
             } else {
@@ -131,7 +160,13 @@ internal object PublicOverviewHtml {
                     entries.forEach { entry ->
                         when (entry) {
                             is OverviewEntry.Partner -> partnerEventItem(entry.view)
-                            is OverviewEntry.Own -> ownEventItem(item = entry.item, baseUrl = baseUrl, lang = lang)
+                            is OverviewEntry.Own ->
+                                ownEventItem(
+                                    item = entry.item,
+                                    baseUrl = baseUrl,
+                                    lang = lang,
+                                    translatedTitle = entry.item.eventId?.let { translatedTitles[it] },
+                                )
                         }
                     }
                 }
@@ -193,6 +228,7 @@ internal object PublicOverviewHtml {
         item: EventItem,
         baseUrl: String,
         lang: PublicLanguage,
+        translatedTitle: String? = null,
     ) {
         li {
             a(
@@ -203,8 +239,16 @@ internal object PublicOverviewHtml {
                         lang = lang,
                     ),
             ) {
-                attributes["hreflang"] = "de"
-                +item.title
+                // A translated title is in the visitor's language (the page was asked for it); the link then leads to the translated page.
+                attributes["hreflang"] = if (translatedTitle != null) lang.code else "de"
+                if (translatedTitle != null) attributes["lang"] = lang.code
+                +(translatedTitle ?: item.title)
+            }
+            if (translatedTitle != null) {
+                span(classes = "mt-tag") {
+                    attributes["lang"] = lang.code
+                    +PublicChrome.stringsFor(lang).mtTag
+                }
             }
             val series = item.series
             if (series != null) {

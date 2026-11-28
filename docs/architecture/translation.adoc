@@ -57,6 +57,7 @@ classDiagram(name = "Translation -- tables") {
     }
     val settings = classOf(name = "organization_settings") {
         attribute(name = "content_language", type = "String")
+        attribute(name = "translation_enabled", type = "Boolean")
     }
     association(from = member, to = event)
 }
@@ -64,7 +65,8 @@ classDiagram(name = "Translation -- tables") {
 
 * `content_translation` is keyed by content, field, the SHA-256 of the exact source text and the language pair. A changed source text has a new hash, so a stale row is never served; `EventStore.updateEvent` additionally deletes the rows that can no longer be hit. `content_id` has **no foreign key** because the column is polymorphic; the delete hooks (`deleteEventHard`, visibility and status changes, revoke) plus a tripwire test replace it. `model_profile` is `<provider>:<model>`, never a URL or key.
 * `event.translation_consent` defaults to false for every existing and every new, imported, copied or series event. `_by` and `_at` hold the **last decision** (grant or revoke); a check constraint requires both while the consent is true. Written only by `EventTranslationConsent`. In T1 no RPC method calls it (that is T3); the audit entry comes with the RPC.
-* `organization_settings.content_language` (default `de`) is the language the instance writes its public content in. There is no setter yet (T3).
+* `organization_settings.content_language` (default `de`) is the language the instance writes its public content in. **There is no setter** (not built in T3, an open point; every instance is `de`).
+* `organization_settings.translation_enabled` (V178, default false) is the organisation's switch. Read and written only by `OrganizationTranslationSwitch` (a tripwire pins that); changed only by `IOrganizationSettingsService.updateTranslationEnabled` (ADMIN, audited on a real change, `ORGANIZATION_SETTINGS`/`UPDATE`); the generic settings update never touches it; a restore **forces it to false**.
 
 == Flow of a request
 
@@ -114,6 +116,22 @@ Wave V1.9.343 (T2) wires the service into **one** place: `GET /api/embed/v1/even
 
 *Cost bounds on the public path.* The service call happens after the transaction that builds the entries. `translateEvents` reads all snapshots and the content language in one query and all cache hits in one query. The per-IP limiter (`LAPIS_TRANSLATE_RATE_PER_IP_MINUTE`) is asked **once per request and only when a new job would start**; cache hits, joined jobs and cooldown entries are free. At most 8 new jobs start per request (`MAX_NEW_JOBS_PER_CALL`), the rest of the entries stay pending and fill in over later requests. All jobs of one request share one wait budget (`LAPIS_TRANSLATE_WAIT_MS`), not one each. A failure of the translation layer gives the originals, never a 500.
 
+== Public pages and UI (T3)
+
+Wave V1.9.344 (migration `V178`). Two more callers of `translateEvents` (a tripwire lists exactly the embed feed and `routes/PublicEventTranslation.kt`, both outside `transaction {}`).
+
+*Second lock in the core.* `decide` answers `DISABLED` if the operator service is off **or the organisation switch is off**; `stillAllowed` re-checks the switch both right before the text is sent and under the row lock before it is stored. Switching off therefore also stops a job that waits for its permit. The content language and the switch are read in **one** query (`OrganizationTranslationSwitch.loadWithContentLanguage`). `isOperational` stays pure configuration (it decides whether the embed feed emits the new fields); `isAvailable()` adds the switch; `translationOffered()` answers "could a translation be delivered" with one read, no cache access and no job (for the "show translation" link). `translateEvents(waitMs = ...)` can only shorten the wait.
+
+*Consent in the RPC.* `EventInput.translationConsent` (`null` = unchanged) is evaluated by `createEvent` and `updateEvent` only; `EventService.applyTranslationConsent` runs inside the transaction **before any audit record** (the audit record must stay the last lock-taking operation). Only the transition false to true needs `translationOperatorReady` and the switch (`ConflictException` otherwise), so an unchanged `true` never blocks editing after the switch was turned off; withdrawing is always allowed. `EventTranslationConsent` stays the only writer; the audit entry (`EVENT`/`UPDATE`) holds the event id and the value, never a text. An officer of a meeting cannot change it (`MeetingEventFieldReservedException`). `createEventSeries` and the series edit ignore it. `translationAvailable()` is `true` only for BOARD/ADMIN on an instance that can translate.
+
+*Language choice on HTML pages.* `LanguageNegotiation.forPublicPage`: exactly one value that is exactly a supported code, otherwise no preference (the original). It never reads `Accept-Language` (a page that varied by header would need `Vary` and could not be cached safely), and it does not fold case: the chrome (`PublicLanguage.parse`) and the content must agree on `?lang=FR`. `PublicEventTranslation.kt` gives `PublicEventContent` (`PLAIN`, `TRANSLATED`, `ORIGINAL_VIEW`, `PENDING`); any failure gives `PLAIN`. The detail page keeps `Cache-Control: no-store` / `private, no-store` and `Vary: Cookie`, so a pending result is never stored.
+
+*Markup rules.* Without a translation the page is byte-identical (golden test). The wrapper of the page content is `lang="de"` (the field labels are German), so every text in the chrome language inside it carries its own `lang`, and the heading, description and picture carry the language of the text. The marking is plain (`.mt-note`, `.mt-tag`): no accent colour, no icon. Translated text goes through the escaping `kotlinx.html` calls only. The original view sets `noindex` only (not `nofollow`, which would trip the share-bar check).
+
+*Overview.* `original=1` is valid only as exactly one value; anything else is redirected to the canonical URL. The page body memo is keyed by the original view as well and **a body with pending entries is never memoized**. `Cache-Control`: `no-store` while something is pending, `public, max-age=60` if at least one title is translated, else `public, max-age=300` as before. A revoke can therefore stay visible for up to 30 s (memo) plus 60 s (HTTP cache).
+
+*Widget.* Only the eight codes may reach a `lang` attribute or the link; the label is a sibling after the link; the retry runs once after 10 s, re-renders inside the existing (closed) shadow root (never `attachShadow` again) and only if the focus is not in the widget (a closed root redirects the focus to the host).
+
 == Prompt isolation and validation
 
 * The system prompt is a constant template; only the two language names (taken from the supported-language list, never from user data) are inserted. The texts travel as the user message, a JSON object built with kotlinx.serialization; its string values are declared untrusted data. No tool, history or memory is sent (given by the shape of `LlmClient`).
@@ -123,12 +141,14 @@ Wave V1.9.343 (T2) wires the service into **one** place: `GET /api/embed/v1/even
 
 == Backup and data protection
 
-* `content_translation` is **not** part of a backup (a refillable cache; a restore would bring back translations whose consent may have been revoked meanwhile). The consent column **is** backed up and kept on restore: it is the author's documented decision, and the outflow additionally depends on the operator switch, which is not in the backup. A bundle row without the column gets `false`; a value that is not a boolean is refused. `organization_settings.content_language` is validated like `mail_language`. The schema checksum changes, so older bundles are refused as before.
+* `content_translation` is **not** part of a backup (a refillable cache; a restore would bring back translations whose consent may have been revoked meanwhile). The consent column **is** backed up and kept on restore: it is the author's documented decision, and the outflow additionally depends on the operator switch, which is not in the backup. The organisation switch `translation_enabled` **is** in the backup but is **forced to false on every restore** (`withTranslationSwitchOff`; an absent value is false, a non-boolean is refused): a restore never switches a text outflow on. A bundle row without the column gets `false`; a value that is not a boolean is refused. `organization_settings.content_language` is validated like `mail_language`. The schema checksum changes, so older bundles are refused as before.
 * Export of personal data lists the member's own consent decisions (event, title, value, time). Erasure retains them (proof of consent, Art. 7 (1) GDPR; the event describes no person).
 * Logs carry counts, durations and the result enum only: never a text, a prompt, an answer, a key or a URL.
 
 == Limits and open questions
 
+* **Not built in T3:** an instance-wide default for new events, the EMBED mode of the detail page (it is not translated), a setter for the content language, series and partner entries (T4), the archive feed `/events/past` (it would have needed a generic refactor of the feed helper). The archive is still untranslated and the tripwire says so.
+* The eight language versions of the new marking texts are model-translated and not checked by a native speaker.
 * The daily budget and the cooldowns are in memory (per JVM).
 * The legal questions are open and block neither the build nor the default: a processing agreement with the provider (Art. 28 GDPR), the roles toward the provider and partner servers (Art. 26), the labelling duty for machine-generated text (AI Regulation Art. 50), and copyright of translated text. They must be settled before an operator switches the feature on.
 * Never tested against a real provider, also not against xAI.

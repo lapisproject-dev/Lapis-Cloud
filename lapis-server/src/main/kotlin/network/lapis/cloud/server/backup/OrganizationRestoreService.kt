@@ -91,6 +91,26 @@ internal fun withValidContentLanguage(row: JsonObject): JsonObject {
 }
 
 /**
+ * V1.9.344 -- the `translation_enabled` instance switch of a restored `organization_settings` row is ALWAYS written off: a restore must never
+ * switch a text outflow to the operator's translation provider on (the admin decides again on the target instance). An absent value takes the
+ * default `false`; a value that is not a JSON boolean is refused.
+ */
+internal fun withTranslationSwitchOff(row: JsonObject): JsonObject {
+    val value = row["translation_enabled"]
+    if (value == null || value == JsonNull) {
+        return JsonObject(row + ("translation_enabled" to JsonPrimitive(false)))
+    }
+    val text = (value as? JsonPrimitive)?.takeIf { !it.isString }?.content
+    if (text != "true" && text != "false") {
+        throw RestoreIncompleteException(
+            "Column 'translation_enabled' of table 'organization_settings' does not hold a boolean -- the bundle is invalid " +
+                "or comes from an incompatible version. The target instance now holds a partial restore and should be discarded.",
+        )
+    }
+    return JsonObject(row + ("translation_enabled" to JsonPrimitive(false)))
+}
+
+/**
  * V1.9.342 -- the `translation_consent` value of a restored `event` row. An absent value (a bundle from before the column existed) means "no
  * consent" (an absent key would otherwise be bound as NULL against a NOT NULL column); a value that is not a JSON boolean is refused. The
  * consent is KEPT otherwise (the author's documented decision; the outflow additionally depends on the operator switch, which is not in the
@@ -561,6 +581,7 @@ class OrganizationRestoreService(
                 var result = row
                 result = withValidMailLanguage(result)
                 result = withValidContentLanguage(result)
+                result = withTranslationSwitchOff(result)
                 if ((result["carpool_federation_enabled"] as? JsonPrimitive)?.contentOrNull == "true") {
                     counter.incrementAndGet()
                     result = JsonObject(result + ("carpool_federation_enabled" to JsonPrimitive(false)))

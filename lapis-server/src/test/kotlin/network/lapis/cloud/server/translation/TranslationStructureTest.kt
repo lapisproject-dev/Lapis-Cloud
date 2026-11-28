@@ -153,12 +153,16 @@ class TranslationStructureTest :
             lines[open] shouldNotContain "transaction"
         }
 
-        test("T2: only the embed events feed calls translateEvents, outside any transaction block, and owns its own Cache-Control") {
+        test(
+            "T2/T3: only the embed events feed and the public page helper call translateEvents, outside any transaction block, and the feed owns its own Cache-Control",
+        ) {
             val callers =
                 allMainSources()
                     .filter { (_, t) -> t.contains(".translateEvents(") }
                     .map { it.first }
-            callers shouldBe listOf("routes/EmbedEventsFeedRoutes.kt")
+                    .sorted()
+            callers shouldBe listOf("routes/EmbedEventsFeedRoutes.kt", "routes/PublicEventTranslation.kt")
+            allMainSources().single { it.first == "routes/PublicEventTranslation.kt" }.second shouldNotContain "transaction {"
             val feed = allMainSources().single { it.first == "routes/EmbedEventsFeedRoutes.kt" }.second
             // the call sits in a suspend helper that is invoked after the transaction that builds the DTOs
             val helper = feed.substringAfter("private suspend fun applyLanguageChoice(")
@@ -332,5 +336,50 @@ class TranslationSecretsNotLoggedTest :
             } finally {
                 fixtures.cleanup()
             }
+        }
+
+        test("T3: OrganizationTranslationSwitch is the only writer of translation_enabled, and only it and the DTO mapping read it") {
+            val write = Regex("""\[(OrganizationSettingsTable\.)?translationEnabled\]\s*=[^=]""")
+            allMainSources()
+                .filter { (_, t) -> t.lines().any { write.containsMatchIn(it) } }
+                .map { it.first } shouldBe listOf("translation/OrganizationTranslationSwitch.kt")
+            val readers =
+                allMainSources()
+                    .filter { (_, t) -> t.contains("OrganizationSettingsTable") && t.contains("translationEnabled") }
+                    .map { it.first }
+                    .filterNot { it == "db/generated/OrganizationSettingsTable.kt" }
+                    .sorted()
+            readers shouldBe listOf("rpc/OrganizationSettingsService.kt", "translation/OrganizationTranslationSwitch.kt")
+            // the generic settings update never names the column
+            val settings = allMainSources().single { it.first == "rpc/OrganizationSettingsService.kt" }.second
+            val generic =
+                settings
+                    .substringAfter(
+                        "override suspend fun updateOrganizationSettings(",
+                    ).substringBefore("\n    }\n")
+            generic shouldNotContain "translationEnabled"
+        }
+
+        test("T3: the public pages never read Accept-Language and never log a language value") {
+            val files = listOf("routes/EventPublicRoutes.kt", "routes/PublicEventsOverviewRoutes.kt", "routes/PublicEventTranslation.kt")
+            files.forEach { path ->
+                val text = allMainSources().single { it.first == path }.second
+                text shouldNotContain "AcceptLanguage"
+                text.lines().filter { it.contains("logger.") }.forEach {
+                    it shouldNotContain "lang"
+                    it shouldNotContain "Lang"
+                }
+            }
+            translationSources().single { it.first == "LanguageNegotiation.kt" }.second shouldNotContain "logger"
+        }
+
+        test("T3: unsafe HTML only in the JSON-LD block of the event page; no innerHTML in the widgets") {
+            val html = allMainSources().single { it.first == "routes/EventPublicHtml.kt" }.second
+            html.lines().filter { it.contains("unsafe { +") }.size shouldBe 1
+            val widgets =
+                File("src/main/resources/embed/lapis-widgets.js")
+                    .let { if (it.exists()) it else File("lapis-server/src/main/resources/embed/lapis-widgets.js") }
+                    .readText()
+            widgets shouldNotContain "innerHTML"
         }
     })

@@ -77,6 +77,11 @@ class RecurrenceEditor internal constructor(
 ) {
     val isEnabled: Boolean get() = enabledCheck.value
 
+    /** Calls [handler] with the new state whenever the "Wiederkehrende Veranstaltung" checkbox is toggled. */
+    fun onEnabledChanged(handler: (Boolean) -> Unit) {
+        enabledCheck.subscribe { handler(enabledCheck.value) }
+    }
+
     /**
      * One string over every user-changeable control of the editor (checkbox, preset, frequency, interval, weekday chips, monthly variant,
      * end type, count, until). The weekday chips are buttons, not fields, so a form snapshot that only reads field values would miss them

@@ -290,6 +290,7 @@ class MeetingEventOfficerGrantTest :
                                                 onlineUrlPublic = q["urlPublic"]?.toBooleanStrict() ?: d.onlineUrlPublic,
                                                 onlineKind = q["kind"]?.let { EventOnlineKind.valueOf(it) } ?: d.onlineKind,
                                                 encounterSpaceId = d.encounterSpaceId,
+                                                translationConsent = q["consent"]?.toBooleanStrict(),
                                             )
                                         es.updateEvent(id = q["e"]!!, input = input).title
                                     }
@@ -475,6 +476,9 @@ class MeetingEventOfficerGrantTest :
                 call(chair, "update", "e=$event&summary=Anders") shouldContain "ERR:MeetingEventFieldReservedException"
                 call(chair, "update", "e=$event&urlPublic=true") shouldContain "ERR:MeetingEventFieldReservedException"
                 call(chair, "update", "e=$event&kind=LAPIS_ENCOUNTER") shouldContain "ERR:MeetingEventFieldReservedException"
+                // V1.9.344: the translation consent is the board's decision, never an officer's (granting is refused as reserved, nothing is written).
+                call(chair, "update", "e=$event&consent=true") shouldContain "ERR:MeetingEventFieldReservedException"
+                row(event)[EventTable.translationConsent] shouldBe false
                 // Same value in a different scale / with blanks is NOT a change.
                 call(chair, "update", "e=$event&fee=10.0&summary=%20Kurz%20") shouldContain "MOG-Test"
                 row(event)[EventTable.feeAmount].compareTo(BigDecimal("10.00")) shouldBe 0

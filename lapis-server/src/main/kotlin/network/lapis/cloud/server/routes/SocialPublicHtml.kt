@@ -123,6 +123,9 @@ internal object SocialPublicHtml {
         .rank-list { padding-left: 1.6rem; }
         .rank-list li { padding: 0.2rem 0; }
         .section-note { color: var(--lapis-muted); font-size: 0.8rem; font-style: italic; }
+        /* V1.9.344 -- marking of machine-translated texts: plain, neutral, no accent colour, no symbol. */
+        .mt-note { font-size: 0.875rem; border-left: 3px solid var(--lapis-border); padding-left: 0.5rem; margin: 0 0 0.5rem 0; color: var(--lapis-text); }
+        .mt-tag { font-size: 0.8125rem; margin-left: 0.4em; color: var(--lapis-muted); }
 
         /* V1.9.243 "Eine Serie, ein Eintrag" -- the repeat mark on /veranstaltungen (CSS-only tooltip from data-tip, never title=;
            the mark is aria-hidden because the same sentence is printed in the row below it) and the series block of the detail page. */
