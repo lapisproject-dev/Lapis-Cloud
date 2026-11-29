@@ -20,6 +20,12 @@ internal enum class CarpoolAction(
 
     /** V1.9.139 -- ride messages: ten per minute and member. */
     MESSAGE(limit = 10, window = 1.minutes),
+
+    /**
+     * V1.9.347 (T6): thirty list calls per member and hour that may start NEW translation jobs (one token per call; a call starts at most
+     * MAX_NEW_JOBS_PER_CALL jobs, so up to 240 jobs per hour), on top of the global budgets of the service.
+     */
+    TRANSLATE(limit = 30, window = 1.hours),
 }
 
 /**

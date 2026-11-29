@@ -107,7 +107,8 @@ class TranslationStructureTest :
         }
 
         test("no ARTICLE content type and no import from the articles package") {
-            TranslatableContentType.entries.map { it.name } shouldBe listOf("EVENT", "PARTNER_EVENT", "AUCTION", "PARTNER_AUCTION")
+            TranslatableContentType.entries.map { it.name } shouldBe
+                listOf("EVENT", "PARTNER_EVENT", "AUCTION", "PARTNER_AUCTION", "CARPOOL")
             translationSources()
                 .filter { (_, t) ->
                     t.lines().any { it.startsWith("import ") && it.contains(".articles.") }
@@ -217,6 +218,116 @@ class TranslationStructureTest :
                 ).map { body.indexOf(it) }
             order.forEach { (it >= 0) shouldBe true }
             order shouldBe order.sorted()
+        }
+
+        test("T6: translateCarpoolPostings has ONE caller, which is not inside any transaction block") {
+            allMainSources()
+                .filter { (_, t) -> t.contains(".translateCarpoolPostings(") }
+                .map { it.first } shouldBe listOf("rpc/CarpoolService.kt")
+            val lines = allMainSources().single { it.first == "rpc/CarpoolService.kt" }.second.lines()
+            val callAt = lines.indexOfFirst { it.contains(".translateCarpoolPostings(") }
+            var indent = lines[callAt].takeWhile { it == ' ' }.length
+            var index = callAt - 1
+            while (index >= 0) {
+                val line = lines[index]
+                val lineIndent = line.takeWhile { it == ' ' }.length
+                if (line.isNotBlank() && lineIndent < indent) {
+                    line shouldNotContain "transaction"
+                    indent = lineIndent
+                    if (indent == 0) break
+                }
+                index--
+            }
+        }
+
+        test("T6: CarpoolTranslationConsent is the only writer of carpool_posting.translation_consent*") {
+            val write = Regex("""\[(CarpoolPostingTable\.)?translationConsent(By|At)?\]\s*=[^=]""")
+            val offenders =
+                allMainSources()
+                    .filter { (_, t) -> t.contains("CarpoolPostingTable") && t.lines().any { write.containsMatchIn(it) } }
+                    .map { it.first }
+            offenders shouldBe listOf("translation/CarpoolTranslationConsent.kt")
+        }
+
+        test("T6: OrganizationTranslationSwitch is the only writer of carpool_translation_enabled; only it and the DTO mapping name it") {
+            val write = Regex("""\[(OrganizationSettingsTable\.)?carpoolTranslationEnabled\]\s*=[^=]""")
+            allMainSources()
+                .filter { (_, t) -> t.lines().any { write.containsMatchIn(it) } }
+                .map { it.first } shouldBe listOf("translation/OrganizationTranslationSwitch.kt")
+            allMainSources()
+                .filter { (_, t) -> t.contains("OrganizationSettingsTable") && t.contains("carpoolTranslationEnabled") }
+                .map { it.first }
+                .filterNot { it == "db/generated/OrganizationSettingsTable.kt" }
+                .sorted() shouldBe listOf("rpc/OrganizationSettingsService.kt", "translation/OrganizationTranslationSwitch.kt")
+            val settings = allMainSources().single { it.first == "rpc/OrganizationSettingsService.kt" }.second
+            settings
+                .substringAfter("override suspend fun updateOrganizationSettings(")
+                .substringBefore("\n    }\n") shouldNotContain "carpoolTranslationEnabled"
+        }
+
+        test("T6: the carpool files reach content_translation only through CarpoolTranslationCleanup") {
+            val carpoolFiles =
+                allMainSources().filter { (path, _) ->
+                    path.startsWith("carpool/") || path == "rpc/CarpoolService.kt" || path == "dsgvo/CarpoolPersonalData.kt"
+                }
+            (carpoolFiles.size > 20) shouldBe true
+            carpoolFiles.filter { (_, t) -> t.contains("ContentTranslationStore") || t.contains("ContentTranslationTable") }.shouldBeEmpty()
+            // every file that deletes trips also drops their translations
+            allMainSources()
+                .filter { (_, t) -> t.contains("CarpoolPostingTable.deleteWhere") }
+                .filterNot { (_, t) -> t.contains("CarpoolTranslationCleanup.onDeleted(") }
+                .map { it.first }
+                .shouldBeEmpty()
+            // an edit of the notes drops the stale rows under the trip lock
+            allMainSources().single { it.first == "rpc/CarpoolService.kt" }.second shouldContain "CarpoolTranslationCleanup.onNotesChanged("
+        }
+
+        test("T6: no partner carpool content type, and the carpool teaser and the received hint carry no free text") {
+            translationSources().filter { (_, t) -> t.contains("PARTNER_CARPOOL") }.shouldBeEmpty()
+            network.lapis.cloud.shared.domain.CarpoolTeaser::class.java.declaredFields
+                .filter {
+                    !it.isSynthetic &&
+                        !java.lang.reflect.Modifier
+                            .isStatic(it.modifiers)
+                }.map { it.name }
+                .toSet() shouldBe setOf("teaserId", "departureDate", "fromPostcodeArea", "toPostcodeArea")
+            network.lapis.cloud.shared.domain.PartnerCarpoolHintDto::class.java.declaredFields
+                .filter {
+                    !it.isSynthetic &&
+                        !java.lang.reflect.Modifier
+                            .isStatic(it.modifiers)
+                }.map { it.name }
+                .toSet() shouldBe setOf("departureDate", "fromPostcodeArea", "toPostcodeArea", "originHost")
+        }
+
+        test("T6: only the notes of a trip are read for a prompt (no place, no meeting point, no name)") {
+            val source = translationSources().single { it.first == "CarpoolTranslationSource.kt" }.second
+            listOf("fromPlace", "toPlace", "meetingNote", "displayName", "authorDisplayName").forEach {
+                source.substringAfter("internal object CarpoolTranslationSource") shouldNotContain it
+            }
+            val service = translationSources().single { it.first == "TranslationService.kt" }.second
+            val load = service.substringAfter("private fun loadCarpoolSnapshots(").substringBefore("private fun stillAllowedCarpool(")
+            load shouldContain "CarpoolPostingTable.notes"
+            listOf("fromPlace", "toPlace", "meetingNote", "MemberTable").forEach { load shouldNotContain it }
+            CarpoolTranslationSource.MAX_NOTES shouldBe network.lapis.cloud.server.rpc.CarpoolValidation.MAX_NOTES_LENGTH
+        }
+
+        test("T6: the carpool gates are written once, in decideCarpool, in the agreed order") {
+            val service = translationSources().single { it.first == "TranslationService.kt" }.second
+            val body = service.substringAfter("private fun decideCarpool(").substringBefore("/** The outcome of a carpool entry")
+            val order =
+                listOf(
+                    "TranslationState.DISABLED",
+                    "TranslationState.NOT_FOUND",
+                    "TranslationState.OWN_CONTENT",
+                    "TranslationState.NOT_OPEN",
+                    "TranslationState.SAME_LANGUAGE",
+                    "TranslationState.NO_CONSENT",
+                    "TranslationState.NOT_TRANSLATABLE",
+                ).map { body.indexOf(it) }
+            order.forEach { (it >= 0) shouldBe true }
+            order shouldBe order.sorted()
+            (body.lastIndexOf("TranslationState.SAME_LANGUAGE") > order.last()) shouldBe true
         }
 
         test("T2: the article feed and the archive do not know the translation layer") {

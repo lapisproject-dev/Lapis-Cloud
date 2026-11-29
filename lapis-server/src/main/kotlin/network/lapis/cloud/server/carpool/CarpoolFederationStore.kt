@@ -18,6 +18,7 @@ import network.lapis.cloud.shared.domain.MemberStatusSets
 import network.lapis.cloud.shared.domain.PartnerAuditKind
 import network.lapis.cloud.shared.domain.PartnerAuditSnapshot
 import network.lapis.cloud.shared.domain.clampHopLimit
+import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
@@ -138,7 +139,8 @@ internal object CarpoolFederationStore {
         scanLimit: Int,
     ): List<CarpoolTeaserCandidate> =
         CarpoolPostingTable
-            .innerJoin(MemberTable)
+            // Explicit: since V181 the trip has TWO foreign keys to the member (author, translation decider), so the implicit join is ambiguous.
+            .join(MemberTable, JoinType.INNER, CarpoolPostingTable.authorMemberId, MemberTable.id)
             .selectAll()
             .where {
                 (CarpoolPostingTable.federationOptIn eq true) and
@@ -626,7 +628,8 @@ internal object CarpoolFederationStore {
     /** Opted-in trips whose author is no longer an active member -- the same author rule as [teaserCandidates]. At most [limit]. */
     fun optedInWithInactiveAuthor(limit: Int): List<CarpoolWithdrawalTarget> =
         CarpoolPostingTable
-            .innerJoin(MemberTable)
+            // Explicit: since V181 the trip has TWO foreign keys to the member (author, translation decider), so the implicit join is ambiguous.
+            .join(MemberTable, JoinType.INNER, CarpoolPostingTable.authorMemberId, MemberTable.id)
             .selectAll()
             .where {
                 (CarpoolPostingTable.federationOptIn eq true) and

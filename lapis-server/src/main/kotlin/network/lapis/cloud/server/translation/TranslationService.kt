@@ -19,14 +19,18 @@ import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.server.ai.llm.LlmClient
 import network.lapis.cloud.server.ai.llm.LlmRequest
 import network.lapis.cloud.server.ai.llm.LlmResult
+import network.lapis.cloud.server.carpool.CarpoolParticipations
 import network.lapis.cloud.server.db.DbClock
+import network.lapis.cloud.server.db.generated.CarpoolPostingTable
 import network.lapis.cloud.server.db.generated.EventTable
 import network.lapis.cloud.server.events.EventStore
 import network.lapis.cloud.server.partner.PartnerEventDisplay
 import network.lapis.cloud.server.partner.PartnerServerStore
+import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.server.translation.config.TranslateConfig
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.util.concurrent.ConcurrentHashMap
@@ -116,6 +120,14 @@ internal class TranslationService(
         val orgEnabled: Boolean,
         /** V1.9.345 (T4): only for a partner event. */
         val partner: PartnerFacts? = null,
+        /** V1.9.347 (T6): only for a carpool trip. */
+        val carpool: CarpoolFacts? = null,
+    )
+
+    /** What the carpool rules need besides the text: who wrote the note (never shown, only compared with the viewer) and the hostile-text verdict. */
+    private class CarpoolFacts(
+        val authorId: Uuid,
+        val textAcceptable: Boolean,
     )
 
     /** What the partner-event rules need besides the text; every field is decided by [PartnerEventDisplay.loadTranslationFacts] and the guard. */
@@ -357,6 +369,139 @@ internal class TranslationService(
     }
 
     /**
+     * V1.9.347 (T6): the batch form for the `notes` of CARPOOL trips, for the MEMBERS' carpool list only (one caller, outside every transaction).
+     * [postingIds] are the trips about to be shown (distinct, at most [MAX_CARPOOL_IDS]). Same contract as [translateEvents] (never throws for an
+     * operational reason, [maySpend] asked at most once and only before the first NEW job, [maxNewJobs] and one wait budget), with the gates of
+     * [decideCarpool], whose order is pinned by a test. The viewer is only compared with the author: nobody translates their own note.
+     * Not operational, or the main switch or the carpool switch off: every entry is [TranslationState.DISABLED] and no cache is read.
+     */
+    suspend fun translateCarpoolPostings(
+        postingIds: List<Uuid>,
+        viewerMemberId: Uuid,
+        target: String,
+        maySpend: () -> Boolean,
+        maxNewJobs: Int = MAX_NEW_JOBS_PER_CALL,
+        waitMs: Long? = null,
+    ): TranslationBatch {
+        require(target in TranslationLanguages.SUPPORTED) { "unsupported target language" }
+        val ids = postingIds.distinct().take(MAX_CARPOOL_IDS)
+
+        fun disabled(source: String) =
+            TranslationBatch(
+                sourceLang = source,
+                outcomes =
+                    ids.associateWith {
+                        carpoolOutcome(
+                            snapshot = null,
+                            requested = target,
+                            state = TranslationState.DISABLED,
+                            source = source,
+                        )
+                    },
+            )
+        if (!operational || ids.isEmpty()) return disabled(TranslationLanguages.normalizeSource(null))
+        val (settings, snapshots) = withContext(Dispatchers.IO) { transaction { loadCarpoolSnapshots(ids) } }
+        val sourceLang = TranslationLanguages.normalizeSource(settings.contentLanguage)
+        if (!settings.effective) return disabled(sourceLang)
+        val outcomes = LinkedHashMap<Uuid, TranslationOutcome>()
+        val candidates = LinkedHashMap<Uuid, Snapshot>()
+        for (id in ids) {
+            val snapshot = snapshots[id]
+            val state = decideCarpool(snapshot = snapshot, requested = target, viewerMemberId = viewerMemberId)
+            if (state != null) {
+                outcomes[id] = carpoolOutcome(snapshot = snapshot, requested = target, state = state, source = sourceLang)
+            } else {
+                candidates[id] = checkNotNull(snapshot)
+            }
+        }
+        val cached =
+            if (candidates.isEmpty()) {
+                emptyMap()
+            } else {
+                withContext(Dispatchers.IO) {
+                    transaction {
+                        ContentTranslationStore.findAllForMany(
+                            type = TranslatableContentType.CARPOOL,
+                            hashesById = candidates.mapValues { it.value.hashes },
+                            sourceLang = sourceLang,
+                            targetLang = target,
+                        )
+                    }
+                }
+            }
+
+        fun translated(
+            snapshot: Snapshot,
+            translations: Map<TranslatableField, String>,
+        ) = TranslationOutcome(
+            deliveredLang = target,
+            sourceLang = sourceLang,
+            requestedLang = target,
+            state = TranslationState.TRANSLATED,
+            fields = snapshot.fields + translations,
+        )
+
+        val jobs = LinkedHashMap<Uuid, Deferred<JobResult>>()
+        var started = 0
+        var spendAnswer: Boolean? = null
+        for ((id, snapshot) in candidates) {
+            val have = cached[id] ?: emptyMap()
+            val missing = snapshot.hashes.filterKeys { it !in have }
+            if (missing.isEmpty()) {
+                outcomes[id] = translated(snapshot, have)
+                continue
+            }
+            val key =
+                FlightKey(
+                    type = TranslatableContentType.CARPOOL,
+                    id = id,
+                    sourceLang = sourceLang,
+                    targetLang = target,
+                    hashes = missing,
+                )
+            val pending = carpoolOutcome(snapshot = snapshot, requested = target, state = TranslationState.PENDING, source = sourceLang)
+            val cooldown = cooldownUntil[key]
+            if (cooldown != null) {
+                if (now() < cooldown) {
+                    outcomes[id] = pending
+                    continue
+                }
+                cooldownUntil.remove(key, cooldown)
+            }
+            val running = startOrJoin(key = key, snapshot = snapshot, allowCreate = false)
+            if (running != null) {
+                jobs[id] = running
+                continue
+            }
+            if (started >= maxNewJobs) {
+                outcomes[id] = pending
+                continue
+            }
+            val allowed = spendAnswer ?: maySpend().also { spendAnswer = it }
+            val job = if (allowed) startOrJoin(key = key, snapshot = snapshot, allowCreate = true) else null
+            if (job == null) {
+                outcomes[id] = pending
+                continue
+            }
+            started++
+            jobs[id] = job
+        }
+        val deadline = TimeSource.Monotonic.markNow() + maxOf(0L, minOf(waitMs ?: config.waitTimeoutMs, config.waitTimeoutMs)).milliseconds
+        for ((id, job) in jobs) {
+            val snapshot = candidates.getValue(id)
+            val remainingMs = (-deadline.elapsedNow()).inWholeMilliseconds
+            val result = awaitJob(job = job, timeoutMs = remainingMs)
+            outcomes[id] =
+                if (result is JobResult.Translated) {
+                    translated(snapshot, (cached[id] ?: emptyMap()) + result.fields)
+                } else {
+                    carpoolOutcome(snapshot = snapshot, requested = target, state = TranslationState.PENDING, source = sourceLang)
+                }
+        }
+        return TranslationBatch(sourceLang = sourceLang, outcomes = ids.associateWith { outcomes.getValue(it) }, newJobsStarted = started)
+    }
+
+    /**
      * V1.9.345 (T4): the batch form for PARTNER events. [keys] are `translation_key` values ([PartnerTranslationKey]) of rows the caller is about to
      * show (distinct, at most [network.lapis.cloud.server.partner.PartnerEventDisplay.MAX_PARTNER_ITEMS]). Same contract as [translateEvents]
      * (never throws for an operational reason, [maySpend] asked at most once and only before the first NEW job, one wait budget), with the gates of
@@ -484,6 +629,101 @@ internal class TranslationService(
         return PartnerTranslationBatch(outcomes = ids.associateWith { outcomes.getValue(it) }, newJobsStarted = started)
     }
 
+    /**
+     * V1.9.347 (T6): the gates of a carpool note, in this order -- the first one that is red ends the check. `null` = the note may be translated
+     * (cache lookup / job). The order is pinned by `CarpoolTranslationCoreTest`.
+     */
+    private fun decideCarpool(
+        snapshot: Snapshot?,
+        requested: String,
+        viewerMemberId: Uuid,
+    ): TranslationState? {
+        val carpool = snapshot?.carpool
+        return when {
+            !operational || snapshot?.orgEnabled == false -> TranslationState.DISABLED
+            snapshot == null || carpool == null -> TranslationState.NOT_FOUND
+            carpool.authorId == viewerMemberId -> TranslationState.OWN_CONTENT
+            !snapshot.isPublic -> TranslationState.NOT_OPEN
+            requested == snapshot.sourceLang -> TranslationState.SAME_LANGUAGE
+            !snapshot.consent -> TranslationState.NO_CONSENT
+            !carpool.textAcceptable -> TranslationState.NOT_TRANSLATABLE
+            snapshot.hashes.isEmpty() -> TranslationState.SAME_LANGUAGE
+            else -> null
+        }
+    }
+
+    /** The outcome of a carpool entry that is NOT translated: the original note (never the text of a trip that is not open any more). */
+    private fun carpoolOutcome(
+        snapshot: Snapshot?,
+        requested: String,
+        state: TranslationState,
+        source: String,
+    ): TranslationOutcome =
+        TranslationOutcome(
+            deliveredLang = source,
+            sourceLang = source,
+            requestedLang = requested,
+            state = state,
+            fields =
+                if (snapshot == null || state == TranslationState.NOT_OPEN || state == TranslationState.DISABLED) {
+                    emptyMap()
+                } else {
+                    snapshot.fields
+                },
+        )
+
+    /** ONE read of the carpool switches plus the snapshots of the trips [ids]. Absent id = no such trip. Only the columns the rules need are read. */
+    private fun loadCarpoolSnapshots(ids: List<Uuid>): Pair<OrganizationTranslationSwitch.CarpoolSettings, Map<Uuid, Snapshot>> {
+        val settings = OrganizationTranslationSwitch.loadCarpool()
+        if (ids.isEmpty()) return settings to emptyMap()
+        val sourceLang = TranslationLanguages.normalizeSource(settings.contentLanguage)
+        val today = OrganizationTimeZone.today()
+        val rows =
+            CarpoolPostingTable
+                .select(
+                    CarpoolPostingTable.id,
+                    CarpoolPostingTable.authorMemberId,
+                    CarpoolPostingTable.departureDate,
+                    CarpoolPostingTable.notes,
+                    CarpoolPostingTable.translationConsent,
+                    CarpoolPostingTable.translationConsentAt,
+                ).where { CarpoolPostingTable.id inList ids }
+                .toList()
+        return settings to
+            rows.associate { row ->
+                val fields = CarpoolTranslationSource.fields(row[CarpoolPostingTable.notes])
+                row[CarpoolPostingTable.id] to
+                    Snapshot(
+                        isPublic = CarpoolTranslationEligibility.isOpen(row = row, today = today),
+                        consent = row[CarpoolPostingTable.translationConsent],
+                        consentAt = row[CarpoolPostingTable.translationConsentAt],
+                        sourceLang = sourceLang,
+                        fields = fields,
+                        hashes = CarpoolTranslationSource.hashes(fields),
+                        orgEnabled = settings.effective,
+                        carpool =
+                            CarpoolFacts(
+                                authorId = row[CarpoolPostingTable.authorMemberId],
+                                textAcceptable = CarpoolTranslationSource.acceptable(row[CarpoolPostingTable.notes]),
+                            ),
+                    )
+            }
+    }
+
+    /** The write-time twin of [decideCarpool]: every gate that can change while a job runs, compared with what the job was started for. */
+    private fun stillAllowedCarpool(
+        key: FlightKey,
+        snapshot: Snapshot,
+        current: Snapshot,
+    ): Boolean =
+        current.orgEnabled &&
+            current.isPublic &&
+            current.consent &&
+            current.consentAt == snapshot.consentAt &&
+            current.carpool?.textAcceptable == true &&
+            current.sourceLang == key.sourceLang &&
+            key.hashes.all { (field, hash) -> current.hashes[field] == hash }
+
     /** The outcome of a partner entry that is NOT translated: the original (an empty source language = unknown), never fields of a hidden event. */
     private fun partnerOutcome(
         snapshot: Snapshot?,
@@ -609,15 +849,21 @@ internal class TranslationService(
                     when {
                         result.reason == "budget" -> BUDGET_COOLDOWN
                         // A text the model refuses or cannot answer correctly will not do better in ten minutes: a partner controls its own text.
-                        key.type == TranslatableContentType.PARTNER_EVENT && result.reason in setOf("invalid-answer", "too-large") ->
-                            PARTNER_INVALID_COOLDOWN
+                        // V1.9.347: the same holds for a carpool note (bound to its hash: an edit is a new key).
+                        (key.type == TranslatableContentType.PARTNER_EVENT || key.type == TranslatableContentType.CARPOOL) &&
+                            result.reason in setOf("invalid-answer", "too-large") -> PARTNER_INVALID_COOLDOWN
                         else -> FAILURE_COOLDOWN
                     },
             )
         }
         val millis = (now() - started).inWholeMilliseconds
         // Never the host, the text, the key or a language code of a partner: counts and enum names only.
-        val label = if (key.type == TranslatableContentType.PARTNER_EVENT) "partner_event" else "event"
+        val label =
+            when (key.type) {
+                TranslatableContentType.PARTNER_EVENT -> "partner_event"
+                TranslatableContentType.CARPOOL -> "carpool"
+                else -> "event"
+            }
         logger.info { "translation $label fields=${sources.size} chars=$chars result=${result::class.simpleName} ms=$millis" }
         return result
     }
@@ -661,7 +907,8 @@ internal class TranslationService(
             sources.mapValues { (_, text) ->
                 TranslationValidator.SourceField(
                     original = text,
-                    masked = LinkPlaceholders.mask(text = text),
+                    // Phone numbers travel as tokens only for a carpool note (members put them into the free text); events stay byte-identical.
+                    masked = LinkPlaceholders.mask(text = text, maskPhones = key.type == TranslatableContentType.CARPOOL),
                 )
             }
         val request =
@@ -676,16 +923,21 @@ internal class TranslationService(
                 val stillValid =
                     withContext(Dispatchers.IO) {
                         transaction {
-                            if (key.type == TranslatableContentType.PARTNER_EVENT) {
-                                loadPartnerSnapshots(listOf(key.id))
-                                    .second[key.id]
-                                    ?.let { stillAllowedPartner(key = key, snapshot = snapshot, current = it) } ?: false
-                            } else {
-                                EventStore
-                                    .getEventOrNull(
-                                        key.id,
-                                    )?.let { stillAllowed(key = key, snapshot = snapshot, current = currentSnapshot(row = it)) }
-                                    ?: false
+                            when (key.type) {
+                                TranslatableContentType.PARTNER_EVENT ->
+                                    loadPartnerSnapshots(listOf(key.id))
+                                        .second[key.id]
+                                        ?.let { stillAllowedPartner(key = key, snapshot = snapshot, current = it) } ?: false
+                                TranslatableContentType.CARPOOL ->
+                                    loadCarpoolSnapshots(listOf(key.id))
+                                        .second[key.id]
+                                        ?.let { stillAllowedCarpool(key = key, snapshot = snapshot, current = it) } ?: false
+                                else ->
+                                    EventStore
+                                        .getEventOrNull(
+                                            key.id,
+                                        )?.let { stillAllowed(key = key, snapshot = snapshot, current = currentSnapshot(row = it)) }
+                                        ?: false
                             }
                         }
                     }
@@ -697,7 +949,9 @@ internal class TranslationService(
                 is LlmResult.Success -> answer.text
                 is LlmResult.Failure -> return JobResult.Failed("llm-${answer.kind.name.lowercase()}")
             }
-        val validated = TranslationValidator.validate(source = masked, raw = raw) ?: return JobResult.Failed("invalid-answer")
+        val validated =
+            TranslationValidator.validate(source = masked, raw = raw, policy = policyFor(key.type))
+                ?: return JobResult.Failed("invalid-answer")
         return withContext(Dispatchers.IO) { store(key = key, snapshot = snapshot, translations = validated) }
     }
 
@@ -708,7 +962,12 @@ internal class TranslationService(
         translations: Map<TranslatableField, String>,
     ): JobResult =
         transaction {
-            if (key.type == TranslatableContentType.PARTNER_EVENT) {
+            if (key.type == TranslatableContentType.CARPOOL) {
+                // Lock order: the trip row first, content_translation LAST.
+                CarpoolParticipations.lockPosting(key.id) ?: return@transaction JobResult.Stale
+                val current = loadCarpoolSnapshots(listOf(key.id)).second[key.id] ?: return@transaction JobResult.Stale
+                if (!stillAllowedCarpool(key = key, snapshot = snapshot, current = current)) return@transaction JobResult.Stale
+            } else if (key.type == TranslatableContentType.PARTNER_EVENT) {
                 // Lock order: the ROOT partner row first (every switch-off and every fetch result takes it), content_translation LAST.
                 val root = snapshot.partner?.rootPartnerId ?: return@transaction JobResult.Stale
                 PartnerServerStore.lockPartner(root) ?: return@transaction JobResult.Stale
@@ -818,6 +1077,13 @@ internal class TranslationService(
         }
     }
 
+    /** The structure/number rules per content type: carpool notes are strict about numbers, units, times and dates; everything else is plain text. */
+    private fun policyFor(type: TranslatableContentType): StructurePolicy =
+        when (type) {
+            TranslatableContentType.CARPOOL -> StructurePolicy.CARPOOL
+            else -> StructurePolicy.PLAIN_TEXT
+        }
+
     private fun recordCooldown(
         key: FlightKey,
         duration: Duration,
@@ -886,6 +1152,9 @@ internal class TranslationService(
         const val MAX_NEW_JOBS_PER_CALL = 8
         const val MAX_COOLDOWN_ENTRIES = 10_000
         private const val MAX_PARTNER_KEYS = 50
+
+        /** V1.9.347 (T6): the carpool list shows at most 200 trips. */
+        const val MAX_CARPOOL_IDS = 200
         private const val MODEL_PROFILE_MAX = 200
         private const val TITLE_MAX = 200
         private const val SUMMARY_MAX = 300

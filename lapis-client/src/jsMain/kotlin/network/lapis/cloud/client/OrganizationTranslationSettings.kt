@@ -67,21 +67,74 @@ private fun renderOrganizationTranslationSwitchBody(
             className = "text-warning small",
         )
     }
+    translationSwitchHandler(
+        switch = switch,
+        save = { wanted -> guarded { rpcService<IOrganizationSettingsService>().updateTranslationEnabled(wanted) } },
+        isOn = { it.translationEnabled },
+        onMessage = { gettext("Die automatische Übersetzung öffentlicher Veranstaltungen ist erlaubt.") },
+        offMessage = { gettext("Die automatische Übersetzung öffentlicher Veranstaltungen ist ausgeschaltet.") },
+        onChanged = onChanged,
+    )
+    renderCarpoolTranslationSwitch(panel = panel, initial = initial, onChanged = onChanged)
+}
+
+/**
+ * V1.9.347 (T6) -- the second switch: the translation of the free-text note of carpool trips (members only). Effective only together with the
+ * main switch above (fail closed on the server). Writes ONLY through `updateCarpoolTranslationEnabled` (ADMIN, audited on change).
+ */
+private fun renderCarpoolTranslationSwitch(
+    panel: SimplePanel,
+    initial: OrganizationSettingsDto,
+    onChanged: () -> Unit,
+) {
+    val serial = ++translationSwitchSerial
+    val labelId = "lapis-carpool-translation-switch-label-$serial"
+    val helpId = "lapis-carpool-translation-switch-help-$serial"
+    val help =
+        panel.p(
+            tr(
+                "Wenn eingeschaltet, kann der Autor einer Fahrt in der Mitfahrzentrale erlauben, dass seine Notiz für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt wird. Dazu wird nur der Text der Notiz an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Orte, Uhrzeiten, Treffpunkt, Kontaktdaten und der Name des Autors nie. Übersetzte Notizen sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung) und nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt.",
+            ),
+            className = "text-muted small",
+        )
+    help.setAttribute("id", helpId)
+    val line = panel.div(className = "lapis-noise-suppression-line")
+    val label = line.span(tr("Automatische Übersetzung der Notizen in der Mitfahrzentrale erlauben"))
+    label.setAttribute("id", labelId)
+    val switch: Button = line.button("", className = "lapis-noise-switch")
+    switch.setAttribute("type", "button")
+    switch.setAttribute("role", "switch")
+    switch.setAttribute("aria-checked", initial.carpoolTranslationEnabled.toString())
+    switch.setAttribute("aria-labelledby", labelId)
+    switch.setAttribute("aria-describedby", helpId)
+    translationSwitchHandler(
+        switch = switch,
+        save = { wanted -> guarded { rpcService<IOrganizationSettingsService>().updateCarpoolTranslationEnabled(wanted) } },
+        isOn = { it.carpoolTranslationEnabled },
+        onMessage = { gettext("Die automatische Übersetzung der Notizen in der Mitfahrzentrale ist erlaubt.") },
+        offMessage = { gettext("Die automatische Übersetzung der Notizen in der Mitfahrzentrale ist ausgeschaltet.") },
+        onChanged = onChanged,
+    )
+}
+
+/** The shared click handler of both switches: save at once, show the answer of the server, tell the page. */
+private fun translationSwitchHandler(
+    switch: Button,
+    save: suspend (Boolean) -> OrganizationSettingsDto?,
+    isOn: (OrganizationSettingsDto) -> Boolean,
+    onMessage: () -> String,
+    offMessage: () -> String,
+    onChanged: () -> Unit,
+) {
     switch.onClick {
         val wanted = switch.getAttribute("aria-checked") != "true"
         runGuardedAction(switch) {
-            val saved = guarded { rpcService<IOrganizationSettingsService>().updateTranslationEnabled(wanted) }
+            val saved = save(wanted)
             if (saved == null) {
                 switch.setAttribute("aria-checked", (!wanted).toString())
             } else {
-                switch.setAttribute("aria-checked", saved.translationEnabled.toString())
-                notifySuccess(
-                    if (saved.translationEnabled) {
-                        gettext("Die automatische Übersetzung öffentlicher Veranstaltungen ist erlaubt.")
-                    } else {
-                        gettext("Die automatische Übersetzung öffentlicher Veranstaltungen ist ausgeschaltet.")
-                    },
-                )
+                switch.setAttribute("aria-checked", isOn(saved).toString())
+                notifySuccess(if (isOn(saved)) onMessage() else offMessage())
                 onChanged()
             }
         }

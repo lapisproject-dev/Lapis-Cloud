@@ -45,6 +45,10 @@ class CarpoolAccessTripwireTest :
                 "setCarpoolPostingFederationOptIn",
                 "listPartnerCarpoolHints",
                 "getCarpoolFederationReach",
+                // V1.9.347 (T6): appended at the END; ACTIVE-only (a guest or friend never gets a note, so there is nothing to translate for them).
+                "carpoolTranslationAvailable",
+                "setCarpoolPostingTranslationConsent",
+                "listPostingsInLanguage",
             )
         val passengerAllowlist =
             setOf(
@@ -72,7 +76,7 @@ class CarpoolAccessTripwireTest :
             return if (next == null) rest else rest.substring(0, next.range.first)
         }
 
-        test("the RPC surface is exactly the known twenty-three methods, in the pinned order") {
+        test("the RPC surface is exactly the known twenty-six methods (the last three added by V1.9.347)") {
             ICarpoolService::class.java.declaredMethods
                 .filter { !it.isSynthetic && '$' !in it.name }
                 .map { it.name }

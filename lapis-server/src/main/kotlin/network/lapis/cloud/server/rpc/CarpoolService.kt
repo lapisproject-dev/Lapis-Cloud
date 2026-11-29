@@ -1,6 +1,7 @@
 package network.lapis.cloud.server.rpc
 
 import io.ktor.server.application.ApplicationCall
+import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -30,6 +31,13 @@ import network.lapis.cloud.server.partner.PartnerServerStore
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.server.time.OrganizationTimeZone
+import network.lapis.cloud.server.translation.CarpoolTranslationCleanup
+import network.lapis.cloud.server.translation.CarpoolTranslationConsent
+import network.lapis.cloud.server.translation.OrganizationTranslationSwitch
+import network.lapis.cloud.server.translation.TranslatableContentType
+import network.lapis.cloud.server.translation.TranslatableField
+import network.lapis.cloud.server.translation.TranslationLanguages
+import network.lapis.cloud.server.translation.TranslationState
 import network.lapis.cloud.shared.domain.AuditAction
 import network.lapis.cloud.shared.domain.AuditEntityType
 import network.lapis.cloud.shared.domain.CarpoolFederationAvailabilityDto
@@ -48,6 +56,7 @@ import network.lapis.cloud.shared.domain.CarpoolPostingInput
 import network.lapis.cloud.shared.domain.CarpoolPostingType
 import network.lapis.cloud.shared.domain.CarpoolPrivacy
 import network.lapis.cloud.shared.domain.CarpoolTeaser
+import network.lapis.cloud.shared.domain.CarpoolTranslationConsentAuditSnapshot
 import network.lapis.cloud.shared.domain.DirectMessageDto
 import network.lapis.cloud.shared.domain.MemberStatusSets
 import network.lapis.cloud.shared.domain.PartnerCarpoolHintDto
@@ -75,6 +84,9 @@ import kotlin.uuid.Uuid
 
 private const val MAX_FEED_SIZE = 200
 private const val MAX_MEETING_NOTE_LENGTH = 200
+
+/** V1.9.347: the list waits at most this long for the translation jobs of ONE request (further capped by the service's own budget). */
+private const val TRANSLATION_WAIT_MS = 1500L
 
 /**
  * Welle V1.9.12 "Mitfahrzentrale" -- Fahrten anbieten/suchen, bearbeiten, löschen und die Kontaktaufnahme sind ORGANIZATION_MEMBER-
@@ -116,23 +128,31 @@ class CarpoolService internal constructor(
         val current = resolveCurrentMember(call)
         return transaction {
             val status = requireCarpoolPassengerMembership(memberId = current.memberId)
-            val isMember = status in MemberStatusSets.CARPOOL_DRIVER
-            val today = OrganizationTimeZone.today()
-            // A guest or friend only ever sees offers (a request is a member's own search) -- the type filter is ignored for them.
-            val effectiveType = if (isMember) type else CarpoolPostingType.OFFER
-            val rows =
-                baseQuery()
-                    .where {
-                        (CarpoolPostingTable.departureDate greaterEq today) and
-                            (effectiveType?.let { CarpoolPostingTable.type eq it } ?: Op.TRUE)
-                    }.orderBy(
-                        CarpoolPostingTable.departureDate to SortOrder.ASC,
-                        CarpoolPostingTable.departureTime to SortOrder.ASC_NULLS_LAST,
-                        CarpoolPostingTable.createdAt to SortOrder.ASC,
-                    ).limit(MAX_FEED_SIZE)
-                    .toList()
-            toDtos(rows = rows, currentMemberId = current.memberId, today = today, isMember = isMember)
+            loadFeed(memberId = current.memberId, type = type, isMember = status in MemberStatusSets.CARPOOL_DRIVER)
         }
+    }
+
+    /** The feed of [listPostings] and [listPostingsInLanguage] (one query shape, one place). Must run inside a `transaction {}`. */
+    private fun loadFeed(
+        memberId: Uuid,
+        type: CarpoolPostingType?,
+        isMember: Boolean,
+    ): List<CarpoolPostingDto> {
+        val today = OrganizationTimeZone.today()
+        // A guest or friend only ever sees offers (a request is a member's own search) -- the type filter is ignored for them.
+        val effectiveType = if (isMember) type else CarpoolPostingType.OFFER
+        val rows =
+            baseQuery()
+                .where {
+                    (CarpoolPostingTable.departureDate greaterEq today) and
+                        (effectiveType?.let { CarpoolPostingTable.type eq it } ?: Op.TRUE)
+                }.orderBy(
+                    CarpoolPostingTable.departureDate to SortOrder.ASC,
+                    CarpoolPostingTable.departureTime to SortOrder.ASC_NULLS_LAST,
+                    CarpoolPostingTable.createdAt to SortOrder.ASC,
+                ).limit(MAX_FEED_SIZE)
+                .toList()
+        return toDtos(rows = rows, currentMemberId = memberId, today = today, isMember = isMember)
     }
 
     override suspend fun listMyPostings(): List<CarpoolPostingDto> {
@@ -221,6 +241,8 @@ class CarpoolService internal constructor(
                     if (validated.type == CarpoolPostingType.REQUEST) it[meetingNote] = null
                     it[updatedAt] = DbClock.nowLocalDateTime()
                 }
+                // V1.9.347: a changed note has a new hash -- the translations of the old text go (the consent stays, like for an event).
+                CarpoolTranslationCleanup.onNotesChanged(postingId = postingId, newNotes = validated.notes)
                 // V1.9.311: a REQUEST can never be shared -- the consent ends with the type change (the store keeps the monopoly on the column).
                 // V1.9.313: a trip that is no longer shareable (a request, or without a postal code) is reported as withdrawn, with the OLD date (what a
                 // partner may have cached). A trip that stays shareable gets no tombstone: the same hint id carries the new content in the next snapshot.
@@ -296,6 +318,8 @@ class CarpoolService internal constructor(
                 }
                 // Explicit delete first: correct whatever the foreign key's ON DELETE rule is.
                 CarpoolParticipations.deleteAllOf(postingId)
+                // V1.9.347: the stored translations of the note go with the trip (content_translation LAST in the lock order).
+                CarpoolTranslationCleanup.onDeleted(listOf(postingId))
                 CarpoolPostingTable.deleteWhere { CarpoolPostingTable.id eq postingId }
                 affected.map {
                     CarpoolNotice(
@@ -631,6 +655,117 @@ class CarpoolService internal constructor(
     }
 
     // ---------------------------------------------------------------------------------------------------------------------------------
+    // V1.9.347 (T6) "Uebersetzung der Mitfahrzentrale": ONLY the free text `notes`, ONLY for members, never for the author. The three methods
+    // are appended at the END of ICarpoolService (route numbers) -- they are declared here next to the related ones.
+    // ---------------------------------------------------------------------------------------------------------------------------------
+
+    override suspend fun carpoolTranslationAvailable(): Boolean {
+        val current = resolveCurrentMember(call)
+        return transaction {
+            requireActiveMembership(memberId = current.memberId)
+            translationAvailable()
+        }
+    }
+
+    /** The operator's service is ready AND the main switch AND the carpool switch are on. Inside a `transaction {}`. */
+    private fun translationAvailable(): Boolean =
+        deps.translation?.isOperational == true && OrganizationTranslationSwitch.loadCarpool().effective
+
+    override suspend fun setCarpoolPostingTranslationConsent(
+        postingId: String,
+        consent: Boolean,
+    ): CarpoolPostingDto {
+        val current = resolveCurrentMember(call)
+        deps.rateLimiter.checkAndRecord(memberId = current.memberId, action = CarpoolAction.DECIDE)
+        val id = CarpoolParticipations.parseId(postingId)
+        val dto =
+            transaction {
+                requireActiveMembership(memberId = current.memberId)
+                val today = OrganizationTimeZone.today()
+                // The trip lock comes first; the translation rows are touched last.
+                val posting = CarpoolParticipations.lockPosting(id) ?: CarpoolParticipations.notFound()
+                // A foreign trip (also for an admin) gets the constant not-found answer: nothing can be enumerated.
+                if (posting[CarpoolPostingTable.authorMemberId] != current.memberId) CarpoolParticipations.notFound()
+                if (consent && !translationAvailable()) {
+                    throw ConflictException("Die automatische Übersetzung ist nicht eingeschaltet.")
+                }
+                // Withdrawal is always allowed. Unchanged = no write and no audit.
+                val changed =
+                    CarpoolTranslationConsent.set(
+                        postingId = id,
+                        consent = consent,
+                        actorId = current.memberId,
+                        now = DbClock.nowLocalDateTime(),
+                    )
+                if (changed) {
+                    AuditLogRecorder.record(
+                        actorMemberId = current.memberId,
+                        actorRole = current.role,
+                        entityType = AuditEntityType.CARPOOL_TRANSLATION_CONSENT,
+                        entityId = id,
+                        action = AuditAction.UPDATE,
+                        after =
+                            Json.encodeToString(
+                                CarpoolTranslationConsentAuditSnapshot.serializer(),
+                                CarpoolTranslationConsentAuditSnapshot(consent),
+                            ),
+                    )
+                }
+                singleDto(id = id, currentMemberId = current.memberId, today = today)
+            }
+        // Best effort, AFTER the commit: the real guarantee against a late write is the re-check under the trip lock.
+        if (!consent) deps.translation?.cancelInFlight(type = TranslatableContentType.CARPOOL, id = id)
+        return dto
+    }
+
+    override suspend fun listPostingsInLanguage(
+        type: CarpoolPostingType?,
+        lang: String,
+    ): List<CarpoolPostingDto> {
+        val current = resolveCurrentMember(call)
+        // ACTIVE only (not the passenger allowlist): a guest or friend never gets a note, so there is nothing to translate for them.
+        val dtos =
+            transaction {
+                requireActiveMembership(memberId = current.memberId)
+                loadFeed(memberId = current.memberId, type = type, isMember = true)
+            }
+        val service = deps.translation
+        if (service == null || lang !in TranslationLanguages.SUPPORTED) return dtos
+        // Never the author's own trip, never a trip without a note. The model call happens HERE, after the transaction is closed.
+        val candidates = dtos.filter { !it.isOwn && it.notes != null }.map { Uuid.parse(it.id) }
+        if (candidates.isEmpty()) return dtos
+        val batch =
+            try {
+                service.translateCarpoolPostings(
+                    postingIds = candidates,
+                    viewerMemberId = current.memberId,
+                    target = lang,
+                    maySpend = { deps.rateLimiter.tryAcquire(memberId = current.memberId, action = CarpoolAction.TRANSLATE) },
+                    waitMs = minOf(TRANSLATION_WAIT_MS, service.waitBudgetMs),
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // A translation is a convenience: any operational failure means the originals (never a failed list, never a log of the language).
+                return dtos
+            }
+        return dtos.map { dto ->
+            val outcome = batch.outcomes[Uuid.parse(dto.id)]
+            val translated = outcome?.takeIf { it.state == TranslationState.TRANSLATED }?.fields?.get(TranslatableField.NOTES)
+            if (outcome == null || translated == null) {
+                dto
+            } else {
+                dto.copy(
+                    notesTranslated = translated,
+                    notesMachineTranslated = true,
+                    notesSourceLang = outcome.sourceLang,
+                    notesTargetLang = outcome.requestedLang,
+                )
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------------------------
     // V1.9.139 "Mitfahr-Nachrichten"
     // ---------------------------------------------------------------------------------------------------------------------------------
 
@@ -792,6 +927,8 @@ class CarpoolService internal constructor(
                 openRequests = if (isOwn) openRequests[postingId] ?: 0 else 0,
                 // Only the owner sees the consent flag; everybody else (also guests and friends) always gets false.
                 federationOptIn = isOwn && row[CarpoolPostingTable.federationOptIn],
+                // V1.9.347: same rule -- only the author sees the flag of the translation consent.
+                translationConsent = isOwn && row[CarpoolPostingTable.translationConsent],
             )
         }
     }

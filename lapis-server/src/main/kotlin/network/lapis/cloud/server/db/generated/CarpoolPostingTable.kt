@@ -31,6 +31,10 @@ public object CarpoolPostingTable : Table("carpool_posting") {
     public val meetingNote: Column<String?> = varchar("meeting_note", 200).nullable()
     public val federationOptIn: Column<Boolean> = bool("federation_opt_in").default(false)
     public val federationOptInAt: Column<LocalDateTime?> = datetime("federation_opt_in_at").nullable()
+    // V1.9.347 (V181) -- hand-edited, see 57-carpool.kuml.kts.
+    public val translationConsent: Column<Boolean> = bool("translation_consent").default(false)
+    public val translationConsentBy: Column<Uuid?> = reference("translation_consent_by", MemberTable.id).nullable()
+    public val translationConsentAt: Column<LocalDateTime?> = datetime("translation_consent_at").nullable()
 
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 

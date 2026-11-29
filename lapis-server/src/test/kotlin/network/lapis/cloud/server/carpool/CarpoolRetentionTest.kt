@@ -13,6 +13,10 @@ import network.lapis.cloud.server.db.generated.AccountTable
 import network.lapis.cloud.server.db.generated.CarpoolPostingTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.testdb.legacyAccountRole
+import network.lapis.cloud.server.translation.ContentTranslationRow
+import network.lapis.cloud.server.translation.ContentTranslationStore
+import network.lapis.cloud.server.translation.TranslatableContentType
+import network.lapis.cloud.server.translation.TranslatableField
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.CarpoolPostingType
 import network.lapis.cloud.shared.domain.MemberStatus
@@ -142,5 +146,31 @@ class CarpoolRetentionTest :
             val deleted = CarpoolRetention.deleteDueRows(fixedNow)
 
             deleted shouldBe 2
+        }
+
+        test("V1.9.347 a due posting takes the stored translations of its note with it; those of a kept posting stay") {
+            val memberId = newMember()
+            val due = insertPosting(authorMemberId = memberId, departureDate = fixedNow.date.minus(DatePeriod(days = 20)))
+            val kept = insertPosting(authorMemberId = memberId, departureDate = fixedNow.date.plus(DatePeriod(days = 3)))
+            transaction {
+                ContentTranslationStore.insertIgnoringDuplicates(
+                    listOf(due, kept).map { id ->
+                        ContentTranslationRow(
+                            contentType = TranslatableContentType.CARPOOL,
+                            contentId = id,
+                            field = TranslatableField.NOTES,
+                            sourceSha256 = "e".repeat(64),
+                            sourceLang = "de",
+                            targetLang = "en",
+                            translatedText = "x",
+                            modelProfile = "m",
+                        )
+                    },
+                )
+            }
+            CarpoolRetention.deleteDueRows(fixedNow)
+            transaction { ContentTranslationStore.listForContents(type = TranslatableContentType.CARPOOL, ids = listOf(due, kept)) }
+                .map { it.contentId } shouldBe listOf(kept)
+            transaction { ContentTranslationStore.deleteForContent(type = TranslatableContentType.CARPOOL, id = kept) }
         }
     })

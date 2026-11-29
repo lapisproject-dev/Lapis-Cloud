@@ -6,6 +6,7 @@ import io.kvision.html.ButtonStyle
 import io.kvision.html.InputType
 import io.kvision.html.div
 import io.kvision.html.h2
+import io.kvision.i18n.I18n
 import io.kvision.i18n.gettext
 import io.kvision.i18n.tr
 import io.kvision.panel.SimplePanel
@@ -106,6 +107,7 @@ fun renderCarpoolScreen(container: SimplePanel) {
     }
 
     root.h2(tr("Fahrten")) { addCssClass("h5") }
+    var translationAvailable: Boolean? = null
     lateinit var feedSection: DataSection
     feedSection =
         root.dataSection<List<CarpoolPostingDto>>(
@@ -138,7 +140,18 @@ fun renderCarpoolScreen(container: SimplePanel) {
                     // `listMyPostings` takes no type: the narrowing happens here, on the (small, capped) list of the own entries.
                     guarded { rpcService<ICarpoolService>().listMyPostings() }?.filter { type == null || it.type == type }
                 } else {
-                    guarded { rpcService<ICarpoolService>().listPostings(type) }
+                    // V1.9.347: a member asks for the notes in the UI language -- but only while the instance can translate at all (read once per
+                    // page; without it the plain list is requested, exactly as before). A translation is delivered only where the author agreed.
+                    val wanted = if (isMember) MachineTranslatedTextUi.requestLanguage(I18n.language) else null
+                    if (wanted != null && translationAvailable == null) {
+                        translationAvailable = quietly { readCarpoolTranslationAvailable() } ?: false
+                    }
+                    val language = wanted?.takeIf { translationAvailable == true }
+                    if (language != null) {
+                        guarded { rpcService<ICarpoolService>().listPostingsInLanguage(type, language) }
+                    } else {
+                        guarded { rpcService<ICarpoolService>().listPostings(type) }
+                    }
                 }
             },
             render = { panel, postings ->
@@ -246,7 +259,15 @@ private fun renderCarpoolCard(
     row.div(formatDate(posting.departureDate) + carpoolDepartureTimeSuffix(posting.departureTime)) { addCssClasses("text-muted small") }
 
     carpoolSeatsText(posting)?.let { text -> row.div(text) }
-    posting.notes?.takeIf { it.isNotBlank() }?.let { notes -> row.untrustedDiv(notes) { addCssClasses("small") } }
+    posting.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+        // V1.9.347: a machine translation (only ever for somebody else's trip) is marked and can be switched back to the original on the same spot.
+        row.machineTranslatedText(
+            original = notes,
+            translated = posting.notesTranslated.takeIf { posting.notesMachineTranslated },
+            sourceLang = posting.notesSourceLang,
+            targetLang = posting.notesTargetLang,
+        )
+    }
     row.untrustedDiv(gettext("von %1", posting.authorDisplayName)) { addCssClasses("text-muted small") }
     posting.meetingNote?.takeIf { it.isNotBlank() }?.let { renderMeetingNoteLine(row, it) }
 
@@ -448,6 +469,16 @@ private fun buildCarpoolForm(
     syncSeatsVisibility()
     typeField.subscribe { syncSeatsVisibility() }
 
+    // V1.9.347: the consent to the machine translation of the note (any trip type, only while the instance can translate). Starts unticked for a
+    // new and a duplicated trip. Directly below the note, above the partner consent -- two separate, independent consents.
+    val translation =
+        CarpoolTranslationConsentBox(
+            form = form,
+            stored = CarpoolTranslationUiLogic.initialConsent(prefill),
+            readAvailable = { readCarpoolTranslationAvailable() },
+        )
+    translation.load()
+
     // V1.9.311: the consent box (only for an OFFER while the exchange is on). Always starts unticked for a new and a duplicated trip.
     val federation =
         CarpoolFederationOptIn(
@@ -502,6 +533,21 @@ private fun buildCarpoolForm(
                     }
                 }
             if (result != null) {
+                // V1.9.347: first the translation consent, then the partner consent; each is a separate call, made only when its value changed.
+                translation.valueToSave()?.let { wantedTranslation ->
+                    val saved =
+                        guarded {
+                            rpcService<ICarpoolService>().setCarpoolPostingTranslationConsent(
+                                postingId = result.id,
+                                consent = wantedTranslation,
+                            )
+                        }
+                    if (saved == null) {
+                        notifyError(
+                            tr("Die Fahrt wurde gespeichert, aber die Übersetzungseinstellung nicht. Bitte versuchen Sie es erneut."),
+                        )
+                    }
+                }
                 // V1.9.311: the consent is a separate call, made only when it changed. If it fails the trip stays saved and NOT shared.
                 if (CarpoolFederationUiLogic.mustCallSetOptIn(
                         initial = CarpoolFederationUiLogic.initialOptIn(prefill),

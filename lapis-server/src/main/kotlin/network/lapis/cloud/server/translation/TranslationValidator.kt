@@ -11,6 +11,8 @@ internal data class StructurePolicy(
     val allowHtmlLikeMarkup: Boolean,
     /** V1.9.346 (T5): trade-relevant texts (auctions): numbers, units, currencies and invisible/foreign digits are checked strictly. */
     val commerceStrict: Boolean = false,
+    /** V1.9.347 (T6): every time of day and every date of the source must survive as the exact same string (see [CarpoolTimeCheck]). */
+    val timesAndDatesStrict: Boolean = false,
 ) {
     companion object {
         /** Event texts: no Markdown, no HTML (see `EventText`). */
@@ -18,6 +20,9 @@ internal data class StructurePolicy(
 
         /** Auction texts: plain text plus the strict number/unit/currency rules of [AuctionCommerceCheck]. */
         val COMMERCE = PLAIN_TEXT.copy(commerceStrict = true)
+
+        /** V1.9.347 (T6) carpool notes: the commerce rules plus verbatim times and dates (a wrong departure time is worse than no translation). */
+        val CARPOOL = COMMERCE.copy(timesAndDatesStrict = true)
     }
 }
 
@@ -36,6 +41,7 @@ internal object TranslationValidator {
             TranslatableField.SUMMARY to 900,
             TranslatableField.COVER_IMAGE_ALT to 1500,
             TranslatableField.DESCRIPTION to 20_000,
+            TranslatableField.NOTES to 1500,
         )
 
     class SourceField(
@@ -84,7 +90,7 @@ internal object TranslationValidator {
         answer: String,
         policy: StructurePolicy,
     ): String? {
-        val multiline = field == TranslatableField.DESCRIPTION
+        val multiline = field == TranslatableField.DESCRIPTION || field == TranslatableField.NOTES
         // 0. Commerce: invisible controls and foreign digits in the RAW answer, before any normalization could drop them.
         if (policy.commerceStrict && !AuctionCommerceCheck.rawAnswerAcceptable(raw = answer, source = src.original)) return null
         // 1. Control and bidi characters out; an empty result for a non-empty source is a failure.
@@ -136,6 +142,8 @@ internal object TranslationValidator {
         val relativeLimit = maxOf(3 * src.original.length, src.original.length + 200)
         if (restored.length > relativeLimit || restored.length > (HARD_LIMIT[field] ?: return null)) return null
         if (policy.commerceStrict && !AuctionCommerceCheck.sameCommerceFacts(source = src.original, answer = restored)) return null
+        // 6c. Times of day and dates survive as the exact same strings (after the length checks: the regexes never see an oversized answer).
+        if (policy.timesAndDatesStrict && !CarpoolTimeCheck.sameTimesAndDates(source = src.original, answer = restored)) return null
         return restored
     }
 

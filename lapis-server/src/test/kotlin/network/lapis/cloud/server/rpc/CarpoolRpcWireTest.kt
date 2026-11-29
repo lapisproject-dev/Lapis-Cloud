@@ -27,7 +27,7 @@ private const val NULL = "\"null\""
 
 /**
  * V1.9.125 -- the Kilua RPC wire of the carpool service against the FULL `module()`: the route index (`/rpc/routeCarpoolServiceManagerN`) is the
- * 0-based position of the method in `ICarpoolService`. New methods were appended at the END (indices 6..22) and the six originals did not move;
+ * 0-based position of the method in `ICarpoolService`. New methods were appended at the END (indices 6..25) and the six originals did not move;
  * a reordering would silently re-point every deployed client, so the indices are pinned here against observable behaviour (a guest is let
  * through exactly where the allowlist says, and refused everywhere else).
  */
@@ -50,7 +50,7 @@ class CarpoolRpcWireTest :
                 setBody("""{"id":1,"jsonrpc":"2.0","method":"$method","params":$params}""")
             }.bodyAsText()
 
-        test("the route indices 0..22 belong to the methods in declaration order: a guest passes exactly the allowlist") {
+        test("the route indices 0..25 belong to the methods in declaration order: a guest passes exactly the allowlist") {
             testApplication {
                 application { module() }
                 val driver = data.member(label = "wire-driver", displayName = "Wire Fahrer")
@@ -80,6 +80,10 @@ class CarpoolRpcWireTest :
                 client.rpc(21, "listPartnerCarpoolHints", guest, "[0]") shouldContain "ForbiddenException"
                 client.rpc(21, "listPartnerCarpoolHints", guest, "[99]") shouldContain "ForbiddenException"
                 client.rpc(22, "getCarpoolFederationReach", guest, "[]") shouldContain "ForbiddenException"
+                // V1.9.347: the three translation routes (23, 24, 25) are ACTIVE-only: a guest is refused (and gets no note, translated or not).
+                client.rpc(23, "carpoolTranslationAvailable", guest, "[]") shouldContain "ForbiddenException"
+                client.rpc(24, "setCarpoolPostingTranslationConsent", guest, "[$bogus,false]") shouldContain "ForbiddenException"
+                client.rpc(25, "listPostingsInLanguage", guest, "[$NULL,${str("en")}]") shouldContain "ForbiddenException"
                 // Everything else: Forbidden.
                 client.rpc(1, "listMyPostings", guest, "[]") shouldContain "ForbiddenException"
                 client.rpc(7, "findInvitee", guest, "[${str("Maria")},${str("Muster")}]") shouldContain "ForbiddenException"

@@ -622,6 +622,8 @@ fun decodeAuditSnapshot(
             AuditEntityType.TRAVEL_EXPENSE_LTR_PAYOUT -> null
             // V1.9.328 -- a donation row (ids and the booking day, never an amount or an IBAN), raw-text display.
             AuditEntityType.DONATION -> null
+            // V1.9.347 -- {"translationConsent":<bool>} only, raw-text display.
+            AuditEntityType.CARPOOL_TRANSLATION_CONSENT -> null
             // V1.9.225 -- PartgValueAuditSnapshot / PartgImportAuditSnapshot / PartgPositionHintSnapshot (year, unit key, position code, cents;
             // never a file name beyond the shortened import entry), raw-text display like the other backend-written snapshots.
             AuditEntityType.PARTG_REPORT_SHEET -> null

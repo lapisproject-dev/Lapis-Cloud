@@ -34855,3 +34855,47 @@ msgstr "La limite quotidienne de traductions pour ce partenaire est atteinte."
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
 msgid "Übersetzung ist auf diesem Server ausgeschaltet. Die Partner-Einstellung wirkt erst, wenn sie eingeschaltet wird."
 msgstr "La traduction est désactivée sur ce serveur. Le réglage du partenaire ne prend effet qu'une fois la traduction activée."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MachineTranslatedTextUi.kt
+msgid "Maschinell übersetzt"
+msgstr "Traduit automatiquement"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MachineTranslatedTextUi.kt
+msgid "Original anzeigen"
+msgstr "Afficher l'original"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MachineTranslatedTextUi.kt
+msgid "Übersetzung anzeigen"
+msgstr "Afficher la traduction"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolTranslationUi.kt
+msgid "Notiz automatisch übersetzen lassen"
+msgstr "Autoriser la traduction automatique de la note"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolTranslationUi.kt
+msgid "Die Notiz darf beim Aufruf in einer anderen Sprache an den Übersetzungsdienst des Betreibers gesendet werden und wird dann als maschinell übersetzt gekennzeichnet; Orte, Uhrzeiten, Treffpunkt, Kontaktdaten und Ihr Name werden nie gesendet."
+msgstr "Lors de la consultation dans une autre langue, la note peut être envoyée au service de traduction de l'opérateur et est alors signalée comme traduite automatiquement ; les lieux, les heures, le point de rendez-vous, les coordonnées et votre nom ne sont jamais envoyés."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolScreen.kt
+msgid "Die Fahrt wurde gespeichert, aber die Übersetzungseinstellung nicht. Bitte versuchen Sie es erneut."
+msgstr "Le trajet a été enregistré, mais pas le réglage de traduction. Veuillez réessayer."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
+msgid "Mitfahrzentrale: automatische Übersetzung der Notiz"
+msgstr "Covoiturage : traduction automatique de la note"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Automatische Übersetzung der Notizen in der Mitfahrzentrale erlauben"
+msgstr "Autoriser la traduction automatique des notes du covoiturage"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Die automatische Übersetzung der Notizen in der Mitfahrzentrale ist erlaubt."
+msgstr "La traduction automatique des notes du covoiturage est autorisée."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Die automatische Übersetzung der Notizen in der Mitfahrzentrale ist ausgeschaltet."
+msgstr "La traduction automatique des notes du covoiturage est désactivée."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Wenn eingeschaltet, kann der Autor einer Fahrt in der Mitfahrzentrale erlauben, dass seine Notiz für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt wird. Dazu wird nur der Text der Notiz an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Orte, Uhrzeiten, Treffpunkt, Kontaktdaten und der Name des Autors nie. Übersetzte Notizen sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung) und nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt."
+msgstr "Si l'option est activée, l'auteur d'un trajet dans la centrale de covoiturage peut autoriser la traduction automatique de sa note pour les membres qui utilisent une autre langue. Seul le texte de la note est envoyé au service de traduction mis en place par l'opérateur (sous-traitance au sens de l'art. 28 RGPD) ; les lieux, les heures, le point de rendez-vous, les coordonnées et le nom de l'auteur ne le sont jamais. Les notes traduites sont signalées comme traduites automatiquement (IA) (art. 50 du règlement sur l'IA) et ne sont visibles que des membres. Le commutateur n'a d'effet que si la traduction des événements publics est également activée. La désactivation arrête immédiatement la transmission ; les traductions enregistrées ne sont plus affichées."

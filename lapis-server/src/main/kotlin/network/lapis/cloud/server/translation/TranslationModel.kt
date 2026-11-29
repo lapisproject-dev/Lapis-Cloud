@@ -1,5 +1,6 @@
 package network.lapis.cloud.server.translation
 
+import kotlinx.datetime.LocalDateTime
 import kotlin.uuid.Uuid
 
 /**
@@ -16,9 +17,12 @@ internal enum class TranslatableContentType {
 
     /** V1.9.346 (T5): the TITLE of an auction hint received from a DIRECT partner; its `content_id` is [PartnerTranslationKey.ofAuction]. */
     PARTNER_AUCTION,
+
+    /** V1.9.347 (T6): the `notes` of a carpool trip (members only, only while the trip is not past, never for the author). `content_id` = the trip id. */
+    CARPOOL,
 }
 
-internal enum class TranslatableField { TITLE, SUMMARY, DESCRIPTION, COVER_IMAGE_ALT }
+internal enum class TranslatableField { TITLE, SUMMARY, DESCRIPTION, COVER_IMAGE_ALT, NOTES }
 
 internal enum class TranslationState {
     TRANSLATED,
@@ -43,6 +47,9 @@ internal enum class TranslationState {
 
     /** V1.9.346 (T5): the partner auction hint did not come from a direct partner (hop 1). */
     HOP_NOT_DIRECT,
+
+    /** V1.9.347 (T6): the viewer is the author of the content; the original is shown (nobody translates their own text for themselves). */
+    OWN_CONTENT,
 }
 
 /**
@@ -70,4 +77,6 @@ internal data class ContentTranslationRow(
     val targetLang: String,
     val translatedText: String,
     val modelProfile: String,
+    /** Only filled when read back from the store (V1.9.347, data export); a row to insert leaves it `null` (the store stamps it). */
+    val createdAt: LocalDateTime? = null,
 )

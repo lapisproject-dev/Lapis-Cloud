@@ -13,6 +13,12 @@ import network.lapis.cloud.server.db.generated.CarpoolMessageThreadTable
 import network.lapis.cloud.server.db.generated.CarpoolParticipationTable
 import network.lapis.cloud.server.db.generated.CarpoolPostingTable
 import network.lapis.cloud.server.rpc.CarpoolTestData
+import network.lapis.cloud.server.time.ServerClock
+import network.lapis.cloud.server.translation.CarpoolTranslationConsent
+import network.lapis.cloud.server.translation.ContentTranslationRow
+import network.lapis.cloud.server.translation.ContentTranslationStore
+import network.lapis.cloud.server.translation.TranslatableContentType
+import network.lapis.cloud.server.translation.TranslatableField
 import network.lapis.cloud.shared.domain.CarpoolMessageSide
 import network.lapis.cloud.shared.domain.CarpoolParticipationStatus
 import network.lapis.cloud.shared.domain.ErasureMode
@@ -133,5 +139,59 @@ class CarpoolPersonalDataTest :
             data.message(participationId = pid2, side = CarpoolMessageSide.DRIVER, body = "weg")
             transaction { CarpoolPersonalData.eraseMember(memberId = driver2, mode = ErasureMode.ANONYMIZE) }
             data.messageCount(pid2) shouldBe 0
+        }
+
+        test("V1.9.347 the export lists the translation consent and the stored translations of the own notes; the erasure removes both") {
+            val author = data.member(label = "pd5-author")
+            val other = data.member(label = "pd5-other")
+            val own = data.posting(author = author, notes = "Abfahrt 18:30")
+            val foreign = data.posting(author = other, notes = "Fremde Notiz")
+            transaction {
+                CarpoolTranslationConsent.set(postingId = own, consent = true, actorId = author, now = ServerClock.now())
+                ContentTranslationStore.insertIgnoringDuplicates(
+                    listOf(own, foreign).map { id ->
+                        ContentTranslationRow(
+                            contentType = TranslatableContentType.CARPOOL,
+                            contentId = id,
+                            field = TranslatableField.NOTES,
+                            sourceSha256 = "d".repeat(64),
+                            sourceLang = "de",
+                            targetLang = "en",
+                            translatedText = if (id == own) "Departure 18:30" else "Foreign note",
+                            modelProfile = "m",
+                        )
+                    },
+                )
+            }
+
+            val export = transaction { CarpoolPersonalData.exportMember(author) }.jsonObject
+            val posting =
+                export
+                    .getValue("carpoolPostings")
+                    .jsonArray
+                    .single()
+                    .jsonObject
+            posting.getValue("translationConsent").jsonPrimitive.content shouldBe "true"
+            (
+                posting
+                    .getValue("translationConsentAt")
+                    .jsonPrimitive.content
+                    .isNotEmpty()
+            ) shouldBe true
+            val translation =
+                export
+                    .getValue("carpoolNoteTranslations")
+                    .jsonArray
+                    .single()
+                    .jsonObject
+            translation.getValue("postingId").jsonPrimitive.content shouldBe own.toString()
+            translation.getValue("translatedText").jsonPrimitive.content shouldBe "Departure 18:30"
+            export.toString() shouldNotContain "Foreign note"
+
+            val outcome = transaction { CarpoolPersonalData.eraseMember(memberId = author, mode = ErasureMode.ANONYMIZE) }
+            outcome.first { it.table == "content_translation" }.rowsDeleted shouldBe 1
+            transaction { ContentTranslationStore.listForContents(type = TranslatableContentType.CARPOOL, ids = listOf(own, foreign)) }
+                .map { it.contentId } shouldBe listOf(foreign)
+            transaction { ContentTranslationStore.deleteForContent(type = TranslatableContentType.CARPOOL, id = foreign) }
         }
     })

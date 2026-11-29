@@ -9,6 +9,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import network.lapis.cloud.server.db.DbClock
+import network.lapis.cloud.server.time.OrganizationTimeZone
+import network.lapis.cloud.server.translation.CarpoolTranslationCleanup
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import kotlin.time.Duration.Companion.hours
 
@@ -46,6 +48,10 @@ internal class CarpoolRetentionPoller(
         runCatching { CarpoolRetention.deleteDueRows(now) }
             .onSuccess { deleted -> if (deleted > 0) logger.info { "carpool posting retention: deleted $deleted row(s)" } }
             .onFailure { e -> logger.error(e) { "carpool posting retention tick failed" } }
+        // V1.9.347: a past trip (or a vanished one) loses the stored translations of its note at once, not only after the 7 retention days.
+        runCatching { transaction { CarpoolTranslationCleanup.deleteExpired(today = OrganizationTimeZone.dateOf(now)) } }
+            .onSuccess { deleted -> if (deleted > 0) logger.info { "carpool translations: deleted $deleted expired row(s)" } }
+            .onFailure { e -> logger.error(e) { "carpool translation cleanup tick failed" } }
         // V1.9.313: expired tombstones go (a partner no longer needs them), then opted-in trips of authors who left are withdrawn.
         runCatching { drain { transaction { CarpoolFederationStore.deleteExpiredTombstones(now = now, limit = BATCH) } } }
             .onSuccess { deleted -> if (deleted > 0) logger.info { "carpool tombstones: deleted $deleted expired row(s)" } }

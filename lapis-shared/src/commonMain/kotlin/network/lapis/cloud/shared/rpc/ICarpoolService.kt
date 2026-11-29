@@ -140,4 +140,30 @@ interface ICarpoolService {
 
     /** ACTIVE: the labels of the direct partners that can really pull our feed, and the reach of the pass-on; empty / 0 while the exchange is off. */
     suspend fun getCarpoolFederationReach(): CarpoolFederationReachDto
+
+    // ---- V1.9.347 (T6) "Uebersetzung der Mitfahrzentrale": appended at the END (Kilua RPC numbers the routes by declaration order). ----
+
+    /** ACTIVE: can a note be translated on this server right now (the operator's service is ready AND the main switch AND the carpool switch are on)? */
+    suspend fun carpoolTranslationAvailable(): Boolean
+
+    /**
+     * ACTIVE, author only (a foreign trip is the constant not-found answer, also for an admin): gives or withdraws the consent to a machine translation
+     * of the note of this trip (any trip type). `true` needs [carpoolTranslationAvailable] (otherwise a conflict); `false` is always allowed and deletes the
+     * stored translations of the trip. Unchanged = no write and no audit. The note itself is never changed.
+     */
+    suspend fun setCarpoolPostingTranslationConsent(
+        postingId: String,
+        consent: Boolean,
+    ): CarpoolPostingDto
+
+    /**
+     * ACTIVE only (NOT on the passenger allowlist -- guests and friends get no note at all): the feed of [listPostings] with the notes of other
+     * members' trips translated into [lang] where that is allowed (consent, switches, trip open). [lang] outside the eight supported codes yields the
+     * originals. The original stays in `notes`; a translation arrives in `notesTranslated`. A translation that is not ready within a short wait is
+     * simply absent (the next load finds it).
+     */
+    suspend fun listPostingsInLanguage(
+        type: CarpoolPostingType?,
+        lang: String,
+    ): List<CarpoolPostingDto>
 }

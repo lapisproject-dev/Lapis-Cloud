@@ -34907,3 +34907,47 @@ msgstr "Daily limit for translations of this partner reached."
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
 msgid "Übersetzung ist auf diesem Server ausgeschaltet. Die Partner-Einstellung wirkt erst, wenn sie eingeschaltet wird."
 msgstr "Translation is switched off on this server. The partner setting only takes effect once it is switched on."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MachineTranslatedTextUi.kt
+msgid "Maschinell übersetzt"
+msgstr "Machine translated"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MachineTranslatedTextUi.kt
+msgid "Original anzeigen"
+msgstr "Show original"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MachineTranslatedTextUi.kt
+msgid "Übersetzung anzeigen"
+msgstr "Show translation"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolTranslationUi.kt
+msgid "Notiz automatisch übersetzen lassen"
+msgstr "Have the note translated automatically"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolTranslationUi.kt
+msgid "Die Notiz darf beim Aufruf in einer anderen Sprache an den Übersetzungsdienst des Betreibers gesendet werden und wird dann als maschinell übersetzt gekennzeichnet; Orte, Uhrzeiten, Treffpunkt, Kontaktdaten und Ihr Name werden nie gesendet."
+msgstr "When viewed in another language, the note may be sent to the operator's translation service and is then marked as machine translated; places, times, meeting point, contact details and your name are never sent."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolScreen.kt
+msgid "Die Fahrt wurde gespeichert, aber die Übersetzungseinstellung nicht. Bitte versuchen Sie es erneut."
+msgstr "The trip was saved, but the translation setting was not. Please try again."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
+msgid "Mitfahrzentrale: automatische Übersetzung der Notiz"
+msgstr "Carpool: automatic translation of the note"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Automatische Übersetzung der Notizen in der Mitfahrzentrale erlauben"
+msgstr "Allow automatic translation of carpool notes"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Die automatische Übersetzung der Notizen in der Mitfahrzentrale ist erlaubt."
+msgstr "Automatic translation of carpool notes is allowed."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Die automatische Übersetzung der Notizen in der Mitfahrzentrale ist ausgeschaltet."
+msgstr "Automatic translation of carpool notes is switched off."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Wenn eingeschaltet, kann der Autor einer Fahrt in der Mitfahrzentrale erlauben, dass seine Notiz für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt wird. Dazu wird nur der Text der Notiz an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Orte, Uhrzeiten, Treffpunkt, Kontaktdaten und der Name des Autors nie. Übersetzte Notizen sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung) und nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt."
+msgstr "When switched on, the author of a trip in the carpool centre can allow their note to be machine translated for members who use another language. Only the text of the note is sent to the translation service set up by the operator (data processing under Art. 28 GDPR); places, times, meeting point, contact details and the author's name never. Translated notes are marked as machine translated (AI) (Art. 50 AI Act) and are visible to members only. The switch only takes effect while the translation of public events is also switched on. Switching off stops the transmission at once; stored translations are no longer shown."

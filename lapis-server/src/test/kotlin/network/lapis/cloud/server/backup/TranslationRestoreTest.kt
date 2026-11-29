@@ -81,6 +81,43 @@ class TranslationRestoreTest :
             }
         }
 
+        test("V1.9.347 carpool_translation_enabled: always written off, an absent value too, a non-boolean is refused") {
+            val off = JsonPrimitive(false)
+            val key = "carpool_translation_enabled"
+            withCarpoolTranslationSwitchOff(row(key to JsonPrimitive(true)))[key] shouldBe off
+            withCarpoolTranslationSwitchOff(row())[key] shouldBe off
+            withCarpoolTranslationSwitchOff(row(key to JsonNull))[key] shouldBe off
+            listOf(JsonPrimitive("yes"), JsonPrimitive("true"), JsonPrimitive(1)).forEach { bad ->
+                shouldThrow<RestoreIncompleteException> { withCarpoolTranslationSwitchOff(row(key to bad)) }
+                    .message!! shouldContain key
+            }
+        }
+
+        test(
+            "V1.9.347 carpool_posting.translation_consent: absent or NULL gives false without decider and time, a boolean is kept, a non-boolean is refused",
+        ) {
+            val key = "translation_consent"
+            listOf(row(), row(key to JsonNull)).forEach {
+                val result = withDefaultCarpoolTranslationConsent(it)
+                result[key] shouldBe JsonPrimitive(false)
+                result["translation_consent_by"] shouldBe JsonNull
+                result["translation_consent_at"] shouldBe JsonNull
+            }
+            val yes =
+                row(
+                    key to JsonPrimitive(true),
+                    "translation_consent_by" to JsonPrimitive("m"),
+                    "translation_consent_at" to JsonPrimitive("t"),
+                )
+            withDefaultCarpoolTranslationConsent(yes) shouldBe yes
+            val no = row(key to JsonPrimitive(false))
+            withDefaultCarpoolTranslationConsent(no) shouldBe no
+            listOf(JsonPrimitive("true"), JsonPrimitive(1), JsonObject(emptyMap())).forEach { bad ->
+                shouldThrow<RestoreIncompleteException> { withDefaultCarpoolTranslationConsent(row(key to bad)) }
+                    .message!! shouldContain key
+            }
+        }
+
         test(
             "V1.9.345 partner_server.translation_allowed: an absent value (a bundle from before V179) restores as false, a present boolean is kept",
         ) {

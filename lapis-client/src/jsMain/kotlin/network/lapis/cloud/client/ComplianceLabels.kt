@@ -251,6 +251,8 @@ fun auditEntityTypeLabel(entityType: AuditEntityType): String =
         AuditEntityType.TRAVEL_EXPENSE_LTR_PAYOUT -> gettext("Reisekostenerstattung in LTR")
         // V1.9.328 -- a donation row created on its first conversion.
         AuditEntityType.DONATION -> gettext("Spende")
+        // V1.9.347 -- the author of a trip gave or withdrew the consent to the machine translation of the note; the entry never carries a text.
+        AuditEntityType.CARPOOL_TRANSLATION_CONSENT -> gettext("Mitfahrzentrale: automatische Übersetzung der Notiz")
     }
 
 fun auditEntityTypeColor(entityType: AuditEntityType): String =
@@ -422,6 +424,7 @@ fun auditEntityTypeColor(entityType: AuditEntityType): String =
         AuditEntityType.PRICE_ORACLE_CONVERSION -> "warning"
         AuditEntityType.TRAVEL_EXPENSE_LTR_PAYOUT -> "warning"
         AuditEntityType.DONATION -> "warning"
+        AuditEntityType.CARPOOL_TRANSLATION_CONSENT -> "secondary"
     }
 
 // ------------------------------------------------------------------------------------------------

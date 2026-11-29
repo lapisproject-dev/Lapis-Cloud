@@ -64,6 +64,25 @@ data class CarpoolPostingDto(
     val openRequests: Int = 0,
     /** V1.9.311: the owner's consent to pass a short hint to partner organisations. ONLY filled on the caller's OWN trip, otherwise always false. */
     val federationOptIn: Boolean = false,
+    /**
+     * V1.9.347 (T6): the machine translation of [notes] into the language asked for with `listPostingsInLanguage`, or null. [notes] always stays the
+     * original. Only ever filled for a trip of somebody else, for a member, while the trip is open and the author consented.
+     */
+    val notesTranslated: String? = null,
+    /** V1.9.347: true exactly when [notesTranslated] is set. The client marks the text as machine translated. */
+    val notesMachineTranslated: Boolean = false,
+    /** V1.9.347: one of the eight supported language codes, only with [notesTranslated]. */
+    val notesSourceLang: String? = null,
+    /** V1.9.347: one of the eight supported language codes, only with [notesTranslated]. */
+    val notesTargetLang: String? = null,
+    /** V1.9.347: the author's consent to the machine translation of the note. ONLY filled on the caller's OWN trip, otherwise always false. */
+    val translationConsent: Boolean = false,
+)
+
+/** V1.9.347 -- after-snapshot of an [AuditEntityType.CARPOOL_TRANSLATION_CONSENT] entry: the new state only -- no note, no place, no date. */
+@Serializable
+data class CarpoolTranslationConsentAuditSnapshot(
+    val translationConsent: Boolean,
 )
 
 /** V1.9.125 -- who started a participation: the driver invited the person, or the person asked to ride along. */

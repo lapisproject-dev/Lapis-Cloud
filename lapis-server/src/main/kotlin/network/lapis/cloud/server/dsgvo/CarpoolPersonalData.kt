@@ -11,9 +11,11 @@ import network.lapis.cloud.server.db.generated.CarpoolMessageTable
 import network.lapis.cloud.server.db.generated.CarpoolMessageThreadTable
 import network.lapis.cloud.server.db.generated.CarpoolParticipationTable
 import network.lapis.cloud.server.db.generated.CarpoolPostingTable
+import network.lapis.cloud.server.translation.CarpoolTranslationCleanup
 import network.lapis.cloud.shared.domain.CarpoolMessageSide
 import network.lapis.cloud.shared.domain.ErasureMode
 import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
@@ -61,6 +63,9 @@ object CarpoolPersonalData : MemberPersonalDataContributor {
                                 put("meetingNote", row[CarpoolPostingTable.meetingNote])
                                 put("federationOptIn", row[CarpoolPostingTable.federationOptIn])
                                 put("federationOptInAt", row[CarpoolPostingTable.federationOptInAt]?.toString())
+                                // V1.9.347: the author's decision about the machine translation of the note, and when.
+                                put("translationConsent", row[CarpoolPostingTable.translationConsent])
+                                put("translationConsentAt", row[CarpoolPostingTable.translationConsentAt]?.toString())
                                 put(
                                     "participantCount",
                                     CarpoolParticipationTable
@@ -73,6 +78,26 @@ object CarpoolPersonalData : MemberPersonalDataContributor {
                             },
                         )
                     }
+            }
+            // V1.9.347: the stored machine translations of the member's own notes (a derived copy of their text).
+            putJsonArray("carpoolNoteTranslations") {
+                val ownIds =
+                    CarpoolPostingTable
+                        .select(CarpoolPostingTable.id)
+                        .where { CarpoolPostingTable.authorMemberId eq memberId }
+                        .map { it[CarpoolPostingTable.id] }
+                CarpoolTranslationCleanup.exportFor(ownIds).forEach { translation ->
+                    add(
+                        buildJsonObject {
+                            put("postingId", translation.contentId.toString())
+                            put("field", translation.field.name)
+                            put("sourceLang", translation.sourceLang)
+                            put("targetLang", translation.targetLang)
+                            put("translatedText", translation.translatedText)
+                            put("createdAt", translation.createdAt?.toString())
+                        },
+                    )
+                }
             }
             putJsonArray("carpoolParticipations") {
                 CarpoolParticipationTable
@@ -185,6 +210,9 @@ object CarpoolPersonalData : MemberPersonalDataContributor {
             CarpoolPostingTable
                 .select(CarpoolPostingTable.id)
                 .where { CarpoolPostingTable.authorMemberId eq memberId }
+                // Lock ALL own trips (ascending id, like the opted-in lock above) so a concurrent TranslationService.store() cannot slip a row in.
+                .orderBy(CarpoolPostingTable.id to SortOrder.ASC)
+                .forUpdate()
                 .map { it[CarpoolPostingTable.id] }
         val onOwnPostings =
             if (ownPostingIds.isEmpty()) {
@@ -195,12 +223,15 @@ object CarpoolPersonalData : MemberPersonalDataContributor {
                         ownPostingIds
                 }
             }
+        // V1.9.347: the stored translations of the notes first (content_translation LAST in the lock order, but BEFORE the trips disappear).
+        val translationsDeleted = CarpoolTranslationCleanup.onDeleted(ownPostingIds)
         val deleted = CarpoolPostingTable.deleteWhere { CarpoolPostingTable.authorMemberId eq memberId }
         return listOf(
             TableErasureOutcome(table = "carpool_participation", rowsDeleted = ownRides + onOwnPostings),
             TableErasureOutcome(table = "carpool_posting", rowsDeleted = deleted),
             TableErasureOutcome(table = "carpool_message", rowsDeleted = messagesDeleted),
             TableErasureOutcome(table = "carpool_message_thread", rowsDeleted = threadsDeleted),
+            TableErasureOutcome(table = "content_translation", rowsDeleted = translationsDeleted),
         )
     }
 }

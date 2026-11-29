@@ -2441,6 +2441,8 @@ internal fun Application.module(
     val translationService = TranslationService(config = translateConfig, llm = translationLlm)
     val translationIpRateLimiter = TranslationIpRateLimiter(perMinute = translateConfig.requestsPerIpPerMinute)
     monitor.subscribe(ApplicationStopping) { translationService.close() }
+    // V1.9.347 (T6): the carpool service gets the translation service (same rate-limit windows and tokens as `carpoolDeps`).
+    val carpoolDepsWithTranslation = carpoolDeps.withTranslation(translationService)
 
     // Welle V1.8.1 "MCP-Server für Mitglieder-Agenten (Fundament, lesend)" -- optional MCP resource
     // server, DEFAULT OFF (see McpConfig KDoc). Same "never fail-fast" posture as aiConfig above.
@@ -2780,7 +2782,7 @@ internal fun Application.module(
         // Welle V1.9.237 "Neue Nachricht" -- ONE limiter for the whole application (the services are built per call); resets on restart.
         val directMessageRateLimiter = DirectMessageRateLimiter()
         registerService(IDirectMessageService::class) { call -> DirectMessageService(call = call, rateLimiter = directMessageRateLimiter) }
-        registerService(ICarpoolService::class) { call -> CarpoolService(call = call, deps = carpoolDeps) }
+        registerService(ICarpoolService::class) { call -> CarpoolService(call = call, deps = carpoolDepsWithTranslation) }
         // Welle V1.9.13 "Gliederungsverwaltung (Landesverbände)".
         registerService(IRegionalChapterService::class) { call ->
             RegionalChapterService(

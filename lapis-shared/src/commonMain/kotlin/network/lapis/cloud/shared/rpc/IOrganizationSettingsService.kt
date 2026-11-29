@@ -120,4 +120,11 @@ interface IOrganizationSettingsService {
      * already has writes nothing. Switching on is allowed even if the operator has no translation service yet (nothing is sent then).
      */
     suspend fun updateTranslationEnabled(enabled: Boolean): OrganizationSettingsDto
+
+    /**
+     * V1.9.347. Role: ADMIN only. Switches the translation of the free text (`notes`) of carpool trips on or off (default off). It takes effect only
+     * together with [updateTranslationEnabled] (both must be on). Off: no note leaves the server, stored translations are kept but not delivered. A
+     * change writes one audit entry; setting the value it already has writes nothing.
+     */
+    suspend fun updateCarpoolTranslationEnabled(enabled: Boolean): OrganizationSettingsDto
 }

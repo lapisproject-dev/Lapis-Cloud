@@ -903,3 +903,8 @@ rule as partner events). The owner sees which direct partners and which reach ap
 * Wave 6, open: the `Retry-After` header of a `429` is not evaluated.
 * Resolved in wave 7: `carpool_teaser_tombstone` records the origin and the reporter of a pass-on tombstone (V165); there is a cap per reporter.
 * Wave 6, open: there is no "try again now" button; switching sharing off and on does it, with the side effect of deleting the copies of that partner.
+
+== No translation of the hints (V1.9.347)
+
+The carpool teaser and the received hint stay exactly as they are: a day and two postcode areas (plus the origin host on the receiving side), **no text field**. The translation of carpool notes (V1.9.347, see link:translation.adoc[translation.adoc]) therefore touches neither the feed, nor the ETags, nor the partner pull; there is no `PARTNER_CARPOOL` content type. A tripwire pins the fields of the teaser and of the hint.
+

@@ -281,6 +281,12 @@ data class OrganizationSettingsDto(
     val translationEnabled: Boolean = false,
     /** V1.9.344 -- whether the operator has configured a translation service at all (infrastructure fact, never stored; only shown to the admin). */
     val translationOperatorReady: Boolean = false,
+    /**
+     * V1.9.347 -- the separate switch for the translation of carpool notes. **Read-only here**: it changes only through
+     * [network.lapis.cloud.shared.rpc.IOrganizationSettingsService.updateCarpoolTranslationEnabled] (ADMIN, audited). Effective only together with
+     * [translationEnabled].
+     */
+    val carpoolTranslationEnabled: Boolean = false,
 )
 
 /** Replaces every field of the single [OrganizationSettingsDto] row wholesale (no partial update). */

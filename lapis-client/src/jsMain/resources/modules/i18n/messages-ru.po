@@ -34811,3 +34811,47 @@ msgstr "Достигнут дневной лимит переводов для �
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
 msgid "Übersetzung ist auf diesem Server ausgeschaltet. Die Partner-Einstellung wirkt erst, wenn sie eingeschaltet wird."
 msgstr "Перевод на этом сервере отключён. Настройка партнёра начнёт действовать только после включения перевода."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MachineTranslatedTextUi.kt
+msgid "Maschinell übersetzt"
+msgstr "Машинный перевод"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MachineTranslatedTextUi.kt
+msgid "Original anzeigen"
+msgstr "Показать оригинал"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MachineTranslatedTextUi.kt
+msgid "Übersetzung anzeigen"
+msgstr "Показать перевод"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolTranslationUi.kt
+msgid "Notiz automatisch übersetzen lassen"
+msgstr "Разрешить автоматический перевод заметки"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolTranslationUi.kt
+msgid "Die Notiz darf beim Aufruf in einer anderen Sprache an den Übersetzungsdienst des Betreibers gesendet werden und wird dann als maschinell übersetzt gekennzeichnet; Orte, Uhrzeiten, Treffpunkt, Kontaktdaten und Ihr Name werden nie gesendet."
+msgstr "При просмотре на другом языке заметка может быть отправлена в службу перевода оператора и тогда помечается как переведённая машинным способом; места, время, место встречи, контактные данные и ваше имя никогда не отправляются."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolScreen.kt
+msgid "Die Fahrt wurde gespeichert, aber die Übersetzungseinstellung nicht. Bitte versuchen Sie es erneut."
+msgstr "Поездка сохранена, но настройка перевода не сохранена. Попробуйте ещё раз."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
+msgid "Mitfahrzentrale: automatische Übersetzung der Notiz"
+msgstr "Совместные поездки: автоматический перевод заметки"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Automatische Übersetzung der Notizen in der Mitfahrzentrale erlauben"
+msgstr "Разрешить автоматический перевод заметок о совместных поездках"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Die automatische Übersetzung der Notizen in der Mitfahrzentrale ist erlaubt."
+msgstr "Автоматический перевод заметок о совместных поездках разрешён."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Die automatische Übersetzung der Notizen in der Mitfahrzentrale ist ausgeschaltet."
+msgstr "Автоматический перевод заметок о совместных поездках выключен."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Wenn eingeschaltet, kann der Autor einer Fahrt in der Mitfahrzentrale erlauben, dass seine Notiz für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt wird. Dazu wird nur der Text der Notiz an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Orte, Uhrzeiten, Treffpunkt, Kontaktdaten und der Name des Autors nie. Übersetzte Notizen sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung) und nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt."
+msgstr "Если включено, автор поездки в центре совместных поездок может разрешить машинный перевод своей заметки для участников, использующих другой язык. В службу перевода, настроенную оператором, отправляется только текст заметки (обработка по поручению согласно ст. 28 GDPR); места, время, место встречи, контактные данные и имя автора — никогда. Переведённые заметки помечаются как переведённые машинным способом (ИИ) (ст. 50 Закона об ИИ) и видны только участникам. Переключатель действует, только пока включён и перевод публичных мероприятий. Выключение немедленно прекращает передачу; сохранённые переводы больше не показываются."

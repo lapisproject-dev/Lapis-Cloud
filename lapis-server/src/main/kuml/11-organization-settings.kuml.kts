@@ -586,11 +586,18 @@ classDiagram(name = "OrganizationSettings") {
             stereotype("Column") { "columnName" to "translation_enabled" }
         }
         // Welle V1.9.346 (V180__auction_translation.sql). Separate instance switch for the translation of AUCTION texts (members only, trade relevant).
-        // NOT part of the generic write-set: settable ONLY through IOrganizationSettingsService.updateAuctionTranslationEnabled (ADMIN, audited);
+        // NOT part of the generic write-set: to be settable ONLY through IOrganizationSettingsService.updateAuctionTranslationEnabled (NOT YET BUILT; ADMIN, audited);
         // forced to FALSE on every restore.
         attribute(name = "auctionTranslationEnabled", type = "Boolean") {
             defaultValue = "FALSE"
             stereotype("Column") { "columnName" to "auction_translation_enabled" }
+        }
+        // Welle V1.9.347 (V181__carpool_translation.sql). Separate instance switch for the translation of the `notes` of CARPOOL trips (members only).
+        // Effective only together with translationEnabled. NOT part of the generic write-set: settable ONLY through
+        // IOrganizationSettingsService.updateCarpoolTranslationEnabled (ADMIN, audited); forced to FALSE on every restore.
+        attribute(name = "carpoolTranslationEnabled", type = "Boolean") {
+            defaultValue = "FALSE"
+            stereotype("Column") { "columnName" to "carpool_translation_enabled" }
         }
         // Welle V1.9.143 (V106__pulpit_recording.sql). The instance switch of the optional pulpit recording in the encounter space (NOT NULL,
         // FALSE = off), the version of the operator notice the admin acknowledged when switching it on (NULL until then) and whether the

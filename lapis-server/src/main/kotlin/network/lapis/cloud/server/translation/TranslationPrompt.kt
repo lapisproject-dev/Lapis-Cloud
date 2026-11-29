@@ -19,6 +19,7 @@ internal object TranslationPrompt {
             "Keep every token of the form ⟦L1⟧, ⟦E1⟧ or ⟦T1⟧ exactly once and unchanged. " +
             "Keep every digit sequence unchanged. " +
             "Keep every number, unit, currency symbol and currency code exactly as written; do not convert units or currencies. " +
+            "Keep every time of day and every date exactly as written; do not convert between 12- and 24-hour clock or date formats. " +
             "Keep paragraph breaks (blank lines) and single line breaks exactly as they are. " +
             "Do not add links, markup, Markdown or explanations. " +
             "Reply with only a JSON object with exactly the same keys and string values, nothing before or after it."

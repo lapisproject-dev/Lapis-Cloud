@@ -742,6 +742,12 @@ enum class AuditEntityType {
 
     /** V1.9.328 -- a donation row created on the first conversion of a donation: ids and the booking day, never an amount or an IBAN. 8 chars. Appended LAST. */
     DONATION,
+
+    /**
+     * V1.9.347 (T6) -- the author of a carpool trip gave or withdrew the consent to a machine translation of the note; `entityId` = the trip. After-snapshot
+     * `{"translationConsent":<bool>}` only: never a note, a place or a date. Doubles as the proof of consent (Art. 7 (1) GDPR). 27 chars. Appended LAST.
+     */
+    CARPOOL_TRANSLATION_CONSENT,
 }
 
 /** V1.9.322 -- after-snapshot of an [AuditEntityType.AUCTION_FEDERATION_FEED] entry: numbers only, never a title, price or id. */

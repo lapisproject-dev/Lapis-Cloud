@@ -142,6 +142,20 @@ classDiagram(name = "Carpool") {
                 multiplicity = Multiplicity(0, 1)
                 stereotype("Column") { "columnName" to "federation_opt_in_at" }
             }
+            // V1.9.347 (V181, translation wave T6): the author's consent to a machine translation of the `notes` of this trip. NOT NULL, default FALSE.
+            // Written ONLY by CarpoolTranslationConsent (the CHECK chk_carpool_posting_translation_consent is plain SQL, see V181).
+            attribute(name = "translationConsent", type = "Boolean") {
+                defaultValue = "FALSE"
+                stereotype("Column") { "columnName" to "translation_consent" }
+            }
+            attribute(name = "translationConsentBy", type = "UUID") {
+                multiplicity = Multiplicity(0, 1)
+                stereotype("Column") { "columnName" to "translation_consent_by"; "fkEntity" to "Member" }
+            }
+            attribute(name = "translationConsentAt", type = "LocalDateTime") {
+                multiplicity = Multiplicity(0, 1)
+                stereotype("Column") { "columnName" to "translation_consent_at" }
+            }
         }
 
     // V1.9.313 (V161): the tombstone of a withdrawn teaser -- a pseudonymous id, a scope and a short life, nothing else. Read and written ONLY by

@@ -13,6 +13,15 @@ Public events of an instance can be shown in the visitor's language by a machine
 * **Legal questions are open:** processing agreement with the provider (Art. 28 GDPR), roles toward the provider (Art. 26), the labelling duty for machine-generated text (AI Regulation Art. 50) and copyright. Settle them before switching it on.
 * A translation is always marked as machine translated (see below). The eight language versions of the new marking texts were translated by the model and **not checked by a native speaker**; only the German text is reviewed.
 
+== Carpool notes (T6, V1.9.347)
+
+* **What:** only the free-text *note* of a carpool trip, shown to **members** in the carpool centre. Places, times, the meeting point (`meetingNote`), contact data and the author's name are never sent; the meeting point is never translated at all (it is private to the driver and the confirmed passengers). Guests and friends get no note in the carpool centre, so nothing is translated for them.
+* **Two switches and the author:** the main switch of the translation, the **separate switch "Automatische Übersetzung der Notizen in der Mitfahrzentrale erlauben"** on the page "Organisation" (both **off by default**, both must be on) and the author's box **"Notiz automatisch übersetzen lassen"** in the trip form (off for every trip, also a duplicate; any trip type). Withdrawing is always possible and deletes the stored translations of the trip.
+* **Display:** a translated note is marked "Maschinell übersetzt" with a button "Original anzeigen" / "Übersetzung anzeigen" that swaps the text on the same spot (no server call, nothing stored). The author always sees their own original. A past trip is never translated.
+* **Strict about times:** a translation that changes a time of day, a date, a number, a unit or a currency is discarded and the original is shown.
+* **Not built:** partner hints (they carry no text), translation of the meeting point, the events and auctions in the members' client, an icon, polling or a "being prepared" status (whoever reloads sees the translation once it is ready).
+* **Limits:** the note is assumed to be written in the instance's content language; a note in another language is still sent as if it were. The limit of 30 job-starting list requests per member and hour and the budgets are in memory per JVM. The eight language versions of the new texts are model-translated and **not checked by a native speaker**.
+
 == What is translated
 
 Events only: title, summary, description and the alternative text of the picture. Place, price, capacity, dates and links are not sent; later waves format them on the server. Articles are not translated. The languages are the eight of the public site (`de`, `en`, `fr`, `es`, `it`, `nl`, `pl`, `ru`); an unsupported request falls back to English; a request in the content language gets the original.

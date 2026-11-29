@@ -34952,3 +34952,47 @@ msgstr "Daglimiet voor vertalingen van deze partner bereikt."
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
 msgid "Übersetzung ist auf diesem Server ausgeschaltet. Die Partner-Einstellung wirkt erst, wenn sie eingeschaltet wird."
 msgstr "Vertalen is op deze server uitgeschakeld. De partnerinstelling werkt pas als vertalen is ingeschakeld."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MachineTranslatedTextUi.kt
+msgid "Maschinell übersetzt"
+msgstr "Automatisch vertaald"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MachineTranslatedTextUi.kt
+msgid "Original anzeigen"
+msgstr "Origineel tonen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MachineTranslatedTextUi.kt
+msgid "Übersetzung anzeigen"
+msgstr "Vertaling tonen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolTranslationUi.kt
+msgid "Notiz automatisch übersetzen lassen"
+msgstr "De notitie automatisch laten vertalen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolTranslationUi.kt
+msgid "Die Notiz darf beim Aufruf in einer anderen Sprache an den Übersetzungsdienst des Betreibers gesendet werden und wird dann als maschinell übersetzt gekennzeichnet; Orte, Uhrzeiten, Treffpunkt, Kontaktdaten und Ihr Name werden nie gesendet."
+msgstr "Bij het raadplegen in een andere taal mag de notitie naar de vertaaldienst van de beheerder worden gestuurd en wordt dan als automatisch vertaald gemarkeerd; plaatsen, tijden, ontmoetingspunt, contactgegevens en uw naam worden nooit verzonden."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolScreen.kt
+msgid "Die Fahrt wurde gespeichert, aber die Übersetzungseinstellung nicht. Bitte versuchen Sie es erneut."
+msgstr "De rit is opgeslagen, maar de vertaalinstelling niet. Probeer het opnieuw."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
+msgid "Mitfahrzentrale: automatische Übersetzung der Notiz"
+msgstr "Ritten: automatische vertaling van de notitie"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Automatische Übersetzung der Notizen in der Mitfahrzentrale erlauben"
+msgstr "Automatische vertaling van notities bij ritten toestaan"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Die automatische Übersetzung der Notizen in der Mitfahrzentrale ist erlaubt."
+msgstr "Automatische vertaling van notities bij ritten is toegestaan."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Die automatische Übersetzung der Notizen in der Mitfahrzentrale ist ausgeschaltet."
+msgstr "Automatische vertaling van notities bij ritten is uitgeschakeld."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Wenn eingeschaltet, kann der Autor einer Fahrt in der Mitfahrzentrale erlauben, dass seine Notiz für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt wird. Dazu wird nur der Text der Notiz an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Orte, Uhrzeiten, Treffpunkt, Kontaktdaten und der Name des Autors nie. Übersetzte Notizen sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung) und nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt."
+msgstr "Indien ingeschakeld kan de auteur van een rit in de ritcentrale toestaan dat zijn notitie automatisch wordt vertaald voor leden die een andere taal gebruiken. Alleen de tekst van de notitie wordt naar de door de beheerder ingerichte vertaaldienst gestuurd (verwerking in opdracht conform art. 28 AVG); plaatsen, tijden, ontmoetingspunt, contactgegevens en de naam van de auteur nooit. Vertaalde notities zijn als automatisch vertaald (AI) gemarkeerd (art. 50 AI-verordening) en alleen zichtbaar voor leden. De schakelaar werkt alleen zolang ook de vertaling van openbare evenementen is ingeschakeld. Uitschakelen stopt de verzending meteen; opgeslagen vertalingen worden niet meer getoond."

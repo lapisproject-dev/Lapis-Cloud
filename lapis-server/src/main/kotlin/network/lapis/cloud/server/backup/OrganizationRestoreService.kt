@@ -130,6 +130,52 @@ internal fun withAuctionTranslationSwitchOff(row: JsonObject): JsonObject {
 }
 
 /**
+ * V1.9.347 (T6) -- the `carpool_translation_enabled` instance switch of a restored `organization_settings` row is ALWAYS written off, exactly like
+ * [withTranslationSwitchOff]: a restore must never switch a text outflow to the translation provider on. An absent value takes the default
+ * `false`; a value that is not a JSON boolean is refused.
+ */
+internal fun withCarpoolTranslationSwitchOff(row: JsonObject): JsonObject {
+    val value = row["carpool_translation_enabled"]
+    if (value != null && value != JsonNull) {
+        val text = (value as? JsonPrimitive)?.takeIf { !it.isString }?.content
+        if (text != "true" && text != "false") {
+            throw RestoreIncompleteException(
+                "Column 'carpool_translation_enabled' of table 'organization_settings' does not hold a boolean -- the bundle is invalid " +
+                    "or comes from an incompatible version. The target instance now holds a partial restore and should be discarded.",
+            )
+        }
+    }
+    return JsonObject(row + ("carpool_translation_enabled" to JsonPrimitive(false)))
+}
+
+/**
+ * V1.9.347 (T6) -- the `translation_consent` value of a restored `carpool_posting` row, like [withDefaultAuctionTranslationConsent]: absent or NULL
+ * means "no consent" (decider and time are then absent as well, which the CHECK allows), a non-boolean is refused, a given boolean is kept (the
+ * author's documented decision; the outflow additionally depends on the two switches, which are forced off, and the stored translations are not backed up).
+ */
+internal fun withDefaultCarpoolTranslationConsent(row: JsonObject): JsonObject {
+    val value = row["translation_consent"]
+    if (value == null || value == JsonNull) {
+        return JsonObject(
+            row +
+                mapOf(
+                    "translation_consent" to JsonPrimitive(false),
+                    "translation_consent_by" to JsonNull,
+                    "translation_consent_at" to JsonNull,
+                ),
+        )
+    }
+    val text = (value as? JsonPrimitive)?.takeIf { !it.isString }?.content
+    if (text != "true" && text != "false") {
+        throw RestoreIncompleteException(
+            "Column 'translation_consent' of table 'carpool_posting' does not hold a boolean -- the bundle is invalid " +
+                "or comes from an incompatible version. The target instance now holds a partial restore and should be discarded.",
+        )
+    }
+    return row
+}
+
+/**
  * V1.9.346 (T5) -- the `translation_consent` value of a restored `auction` row, like [withDefaultTranslationConsent]: absent or NULL means "no
  * consent", a non-boolean is refused, a given boolean is kept.
  */
@@ -641,6 +687,7 @@ class OrganizationRestoreService(
                 result = withValidContentLanguage(result)
                 result = withTranslationSwitchOff(result)
                 result = withAuctionTranslationSwitchOff(result)
+                result = withCarpoolTranslationSwitchOff(result)
                 if ((result["carpool_federation_enabled"] as? JsonPrimitive)?.contentOrNull == "true") {
                     counter.incrementAndGet()
                     result = JsonObject(result + ("carpool_federation_enabled" to JsonPrimitive(false)))
@@ -667,6 +714,7 @@ class OrganizationRestoreService(
                 }
             }
             "carpool_posting" -> {
+                val row = withDefaultCarpoolTranslationConsent(row)
                 val consented = (row["federation_opt_in"] as? JsonPrimitive)?.contentOrNull == "true"
                 if (consented) {
                     counter.incrementAndGet()

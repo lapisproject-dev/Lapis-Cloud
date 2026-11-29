@@ -34819,3 +34819,47 @@ msgstr "Osiągnięto dzienny limit tłumaczeń dla tego partnera."
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
 msgid "Übersetzung ist auf diesem Server ausgeschaltet. Die Partner-Einstellung wirkt erst, wenn sie eingeschaltet wird."
 msgstr "Tłumaczenie jest wyłączone na tym serwerze. Ustawienie partnera zacznie działać dopiero po jego włączeniu."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MachineTranslatedTextUi.kt
+msgid "Maschinell übersetzt"
+msgstr "Przetłumaczone maszynowo"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MachineTranslatedTextUi.kt
+msgid "Original anzeigen"
+msgstr "Pokaż oryginał"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MachineTranslatedTextUi.kt
+msgid "Übersetzung anzeigen"
+msgstr "Pokaż tłumaczenie"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolTranslationUi.kt
+msgid "Notiz automatisch übersetzen lassen"
+msgstr "Zezwól na automatyczne tłumaczenie notatki"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolTranslationUi.kt
+msgid "Die Notiz darf beim Aufruf in einer anderen Sprache an den Übersetzungsdienst des Betreibers gesendet werden und wird dann als maschinell übersetzt gekennzeichnet; Orte, Uhrzeiten, Treffpunkt, Kontaktdaten und Ihr Name werden nie gesendet."
+msgstr "Przy wyświetlaniu w innym języku notatka może zostać przesłana do usługi tłumaczeniowej operatora i jest wtedy oznaczona jako przetłumaczona maszynowo; miejsca, godziny, miejsce spotkania, dane kontaktowe i Twoje imię i nazwisko nigdy nie są wysyłane."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolScreen.kt
+msgid "Die Fahrt wurde gespeichert, aber die Übersetzungseinstellung nicht. Bitte versuchen Sie es erneut."
+msgstr "Przejazd został zapisany, ale ustawienie tłumaczenia nie. Spróbuj ponownie."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
+msgid "Mitfahrzentrale: automatische Übersetzung der Notiz"
+msgstr "Wspólne przejazdy: automatyczne tłumaczenie notatki"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Automatische Übersetzung der Notizen in der Mitfahrzentrale erlauben"
+msgstr "Zezwalaj na automatyczne tłumaczenie notatek we wspólnych przejazdach"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Die automatische Übersetzung der Notizen in der Mitfahrzentrale ist erlaubt."
+msgstr "Automatyczne tłumaczenie notatek we wspólnych przejazdach jest dozwolone."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Die automatische Übersetzung der Notizen in der Mitfahrzentrale ist ausgeschaltet."
+msgstr "Automatyczne tłumaczenie notatek we wspólnych przejazdach jest wyłączone."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Wenn eingeschaltet, kann der Autor einer Fahrt in der Mitfahrzentrale erlauben, dass seine Notiz für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt wird. Dazu wird nur der Text der Notiz an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Orte, Uhrzeiten, Treffpunkt, Kontaktdaten und der Name des Autors nie. Übersetzte Notizen sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung) und nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt."
+msgstr "Po włączeniu autor przejazdu w centrum wspólnych przejazdów może zezwolić na automatyczne tłumaczenie swojej notatki dla członków korzystających z innego języka. Do usługi tłumaczeniowej skonfigurowanej przez operatora wysyłany jest wyłącznie tekst notatki (powierzenie przetwarzania zgodnie z art. 28 RODO); miejsca, godziny, miejsce spotkania, dane kontaktowe i imię autora nigdy. Przetłumaczone notatki są oznaczone jako przetłumaczone maszynowo (AI) (art. 50 rozporządzenia o AI) i widoczne tylko dla członków. Przełącznik działa tylko wtedy, gdy włączone jest także tłumaczenie wydarzeń publicznych. Wyłączenie natychmiast zatrzymuje przekazywanie; zapisane tłumaczenia nie są już wyświetlane."

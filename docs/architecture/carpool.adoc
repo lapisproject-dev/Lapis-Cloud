@@ -386,3 +386,13 @@ kept anywhere, deliberately simpler than the direct-message case rather than mir
 Since V1.9.34 the mailbox (since V1.9.231 "Nachrichten", formerly part of "Kommunikation") also offers the conversation history below each message and an unread counter in the sidebar; see `direct-messages.adoc`.
 
 NOTE: Since V1.9.314 (wave 4) this server can also pull hints from approved partner servers and pass them on; see xref:carpool-federation.adoc[carpool-federation.adoc]. Members do not see foreign hints yet.
+
+== Machine translation of the note (V1.9.347)
+
+The members' list can show the free-text `notes` of other members' trips machine translated, **only if** the operator's translation service is configured, the organisation switched on both the main translation switch and the carpool switch (`organization_settings.carpool_translation_enabled`), and the **author** consented for that trip (`carpool_posting.translation_consent`, set only through `setCarpoolPostingTranslationConsent`, audited as `CARPOOL_TRANSLATION_CONSENT`). The rules (what is sent, gates, validator, clean-up, backup and erasure) are in link:translation.adoc[translation.adoc], section "Carpool notes". In short:
+
+* `meetingNote` is never translated (private, and it names a meeting point); places, times, contact data and the author's name never reach the model.
+* The author always sees the original; guests and friends receive no note, hence no translation (`listPostingsInLanguage` is ACTIVE-only, not on the passenger allowlist).
+* The consent is not a participation or federation setting: it is independent of the partner opt-in of the same trip, and the partner hints carry no text.
+* The translation rows live in `content_translation` and go with the trip (edit of the note, delete, retention, erasure of the author).
+

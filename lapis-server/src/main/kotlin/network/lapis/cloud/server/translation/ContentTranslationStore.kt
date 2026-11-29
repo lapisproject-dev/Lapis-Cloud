@@ -178,6 +178,49 @@ internal object ContentTranslationStore {
         return deleteForContents(type = TranslatableContentType.PARTNER_EVENT, ids = stored.filter { it !in live })
     }
 
+    /** V1.9.347: the distinct content ids that have at least one row of [type]. */
+    fun storedContentIds(type: TranslatableContentType): List<Uuid> =
+        ContentTranslationTable
+            .select(ContentTranslationTable.contentId)
+            .where { ContentTranslationTable.contentType eq type.name }
+            .withDistinct()
+            .map { it[ContentTranslationTable.contentId] }
+
+    /** V1.9.347: deletes every row of [type] whose content id is NOT in [liveIds] (the content is gone, or past -- the caller decides what "live" means). */
+    fun deleteOrphansAndExpired(
+        type: TranslatableContentType,
+        liveIds: Set<Uuid>,
+    ): Int = deleteForContents(type = type, ids = storedContentIds(type).filter { it !in liveIds })
+
+    /** V1.9.347: every stored row of [type] for the contents [ids] (the data export of the author; chunked `IN` lists). */
+    fun listForContents(
+        type: TranslatableContentType,
+        ids: Collection<Uuid>,
+    ): List<ContentTranslationRow> {
+        val result = ArrayList<ContentTranslationRow>()
+        ids.distinct().chunked(IN_CHUNK).forEach { chunk ->
+            ContentTranslationTable
+                .selectAll()
+                .where { (ContentTranslationTable.contentType eq type.name) and (ContentTranslationTable.contentId inList chunk) }
+                .forEach { row ->
+                    val field = TranslatableField.entries.firstOrNull { it.name == row[ContentTranslationTable.field] } ?: return@forEach
+                    result +=
+                        ContentTranslationRow(
+                            contentType = type,
+                            contentId = row[ContentTranslationTable.contentId],
+                            field = field,
+                            sourceSha256 = row[ContentTranslationTable.sourceSha256],
+                            sourceLang = row[ContentTranslationTable.sourceLang],
+                            targetLang = row[ContentTranslationTable.targetLang],
+                            translatedText = row[ContentTranslationTable.translatedText],
+                            modelProfile = row[ContentTranslationTable.modelProfile],
+                            createdAt = row[ContentTranslationTable.createdAt],
+                        )
+                }
+        }
+        return result
+    }
+
     /**
      * V1.9.345: [deleteStale] for many contents with ONE select per chunk. ONLY the contents named in [currentHashesById] are looked at: a
      * content that is not in the map is NOT touched (contents of other partners must survive the refetch of one partner; rows of events that

@@ -34,4 +34,41 @@ internal object OrganizationTranslationSwitch {
         }
         return before
     }
+
+    /** V1.9.347 (T6): the content language and BOTH switches that matter for the carpool, read in ONE query. */
+    data class CarpoolSettings(
+        val contentLanguage: String?,
+        val translationEnabled: Boolean,
+        val carpoolEnabled: Boolean,
+    ) {
+        /** Fail closed: the carpool is translated only while the main switch AND the carpool switch are on. */
+        val effective: Boolean get() = translationEnabled && carpoolEnabled
+    }
+
+    fun loadCarpool(): CarpoolSettings {
+        val row =
+            OrganizationSettingsTable
+                .select(
+                    OrganizationSettingsTable.contentLanguage,
+                    OrganizationSettingsTable.translationEnabled,
+                    OrganizationSettingsTable.carpoolTranslationEnabled,
+                ).where { OrganizationSettingsTable.id eq ORGANIZATION_SETTINGS_ID }
+                .singleOrNull()
+        return CarpoolSettings(
+            contentLanguage = row?.get(OrganizationSettingsTable.contentLanguage),
+            translationEnabled = row?.get(OrganizationSettingsTable.translationEnabled) ?: false,
+            carpoolEnabled = row?.get(OrganizationSettingsTable.carpoolTranslationEnabled) ?: false,
+        )
+    }
+
+    /** V1.9.347 (T6): sets the carpool switch; returns the previous value. */
+    fun setCarpool(enabled: Boolean): Boolean {
+        val before = loadCarpool().carpoolEnabled
+        if (before != enabled) {
+            OrganizationSettingsTable.update({ OrganizationSettingsTable.id eq ORGANIZATION_SETTINGS_ID }) {
+                it[carpoolTranslationEnabled] = enabled
+            }
+        }
+        return before
+    }
 }

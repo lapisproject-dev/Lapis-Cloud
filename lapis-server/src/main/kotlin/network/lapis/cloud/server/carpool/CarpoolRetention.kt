@@ -6,6 +6,7 @@ import kotlinx.datetime.minus
 import network.lapis.cloud.server.db.generated.CarpoolParticipationTable
 import network.lapis.cloud.server.db.generated.CarpoolPostingTable
 import network.lapis.cloud.server.time.OrganizationTimeZone
+import network.lapis.cloud.server.translation.CarpoolTranslationCleanup
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -41,6 +42,8 @@ internal object CarpoolRetention {
                 // V1.9.125: the participations of a due posting go with it -- explicitly, independent of the foreign key's ON DELETE rule.
                 // V1.9.139: the ride messages go first -- departure + 8 days, 00:00 organization time (cutoff = today - 7 days, strictly less).
                 CarpoolMessages.deleteForPostings(dueIds)
+                // V1.9.347: the stored translations of the notes go with the trips.
+                CarpoolTranslationCleanup.onDeleted(dueIds)
                 CarpoolParticipationTable.deleteWhere { CarpoolParticipationTable.postingId inList dueIds }
                 CarpoolPostingTable.deleteWhere { CarpoolPostingTable.id inList dueIds }
             }

@@ -472,6 +472,34 @@ class OrganizationSettingsService(
     }
 
     /**
+     * V1.9.347 -- the ONLY way to change [OrganizationSettingsDto.carpoolTranslationEnabled] (ADMIN): the separate switch of the translation of the
+     * notes of carpool trips (effective only together with the main switch). Same shape as [updateTranslationEnabled]: one audit entry on a real
+     * change, none when the value is unchanged; the generic [updateOrganizationSettings] never touches the column.
+     */
+    override suspend fun updateCarpoolTranslationEnabled(enabled: Boolean): OrganizationSettingsDto {
+        val current = resolveCurrentMember(call)
+        current.requireRole(AccountRole.ADMIN)
+        val result =
+            transaction {
+                val before = OrganizationTranslationSwitch.setCarpool(enabled)
+                if (before != enabled) {
+                    AuditLogRecorder.record(
+                        actorMemberId = current.memberId,
+                        actorRole = current.role,
+                        entityType = AuditEntityType.ORGANIZATION_SETTINGS,
+                        entityId = ORGANIZATION_SETTINGS_ID,
+                        action = AuditAction.UPDATE,
+                        before = "{\"carpoolTranslationEnabled\":$before}",
+                        after = "{\"carpoolTranslationEnabled\":$enabled}",
+                    )
+                }
+                loadOrganizationSettings().withInfrastructure() to (before != enabled)
+            }
+        if (result.second) logger.info { "carpool translation switch set to $enabled by ${current.memberId}" }
+        return result.first
+    }
+
+    /**
      * V1.9.143 -- the ONLY way to switch the optional pulpit recording on or off (ADMIN). The legal admissibility of a recording depends on the
      * country of the instance, so switching it ON requires [acknowledgedNoticeVersion] to be the current version of the operator notice
      * ([PULPIT_RECORDING_NOTICE_VERSION]); the audit entry records that version and the hash of the German reference text. A stale or missing version is
@@ -1114,6 +1142,8 @@ fun ResultRow.toOrganizationSettingsDto(): OrganizationSettingsDto =
         mailLanguage = MembershipDecisionTexts.normalize(this[OrganizationSettingsTable.mailLanguage]),
         // V1.9.344 -- read-only here, set only through updateTranslationEnabled.
         translationEnabled = this[OrganizationSettingsTable.translationEnabled],
+        // V1.9.347 -- read-only here, set only through updateCarpoolTranslationEnabled.
+        carpoolTranslationEnabled = this[OrganizationSettingsTable.carpoolTranslationEnabled],
     )
 
 /**
