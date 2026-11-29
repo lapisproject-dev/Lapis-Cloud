@@ -10,6 +10,7 @@ import kotlin.uuid.Uuid
  */
 internal object PartnerTranslationKey {
     private const val PREFIX = "lapis-partner-event-v1"
+    private const val PREFIX_AUCTION = "lapis-partner-auction-v1"
     private const val UUID_BYTES = 16
     private const val VERSION_INDEX = 6
     private const val VARIANT_INDEX = 8
@@ -18,9 +19,19 @@ internal object PartnerTranslationKey {
     fun of(
         remoteServerId: Uuid,
         remoteEventId: String,
-    ): Uuid {
-        val input = "$PREFIX\u0000$remoteServerId\u0000$remoteEventId".toByteArray(Charsets.UTF_8)
-        val bytes = MessageDigest.getInstance("SHA-256").digest(input).copyOf(UUID_BYTES)
+    ): Uuid = derive("$PREFIX\u0000$remoteServerId\u0000$remoteEventId")
+
+    /**
+     * V1.9.346 (T5) -- the content id of a partner auction hint: (origin host, teaser id) is exactly the unique key
+     * `uq_auction_received_hint_origin_teaser`, so the ORIGIN is part of the key (two origins with the same teaser id never collide).
+     */
+    fun ofAuction(
+        originHost: String,
+        teaserId: String,
+    ): Uuid = derive("$PREFIX_AUCTION\u0000$originHost\u0000$teaserId")
+
+    private fun derive(input: String): Uuid {
+        val bytes = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8)).copyOf(UUID_BYTES)
         bytes[VERSION_INDEX] = ((bytes[VERSION_INDEX].toInt() and 0x0F) or 0x80).toByte()
         bytes[VARIANT_INDEX] = ((bytes[VARIANT_INDEX].toInt() and 0x3F) or 0x80).toByte()
         return Uuid.fromByteArray(bytes)

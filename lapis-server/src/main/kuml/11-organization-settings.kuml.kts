@@ -585,6 +585,13 @@ classDiagram(name = "OrganizationSettings") {
             defaultValue = "FALSE"
             stereotype("Column") { "columnName" to "translation_enabled" }
         }
+        // Welle V1.9.346 (V180__auction_translation.sql). Separate instance switch for the translation of AUCTION texts (members only, trade relevant).
+        // NOT part of the generic write-set: settable ONLY through IOrganizationSettingsService.updateAuctionTranslationEnabled (ADMIN, audited);
+        // forced to FALSE on every restore.
+        attribute(name = "auctionTranslationEnabled", type = "Boolean") {
+            defaultValue = "FALSE"
+            stereotype("Column") { "columnName" to "auction_translation_enabled" }
+        }
         // Welle V1.9.143 (V106__pulpit_recording.sql). The instance switch of the optional pulpit recording in the encounter space (NOT NULL,
         // FALSE = off), the version of the operator notice the admin acknowledged when switching it on (NULL until then) and whether the
         // pulpit has to confirm before a recording starts (NOT NULL, TRUE). All three are NOT part of the generic updateOrganizationSettings

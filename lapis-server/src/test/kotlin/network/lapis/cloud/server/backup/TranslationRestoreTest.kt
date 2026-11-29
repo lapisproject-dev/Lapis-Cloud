@@ -56,6 +56,31 @@ class TranslationRestoreTest :
             }
         }
 
+        test("V1.9.346 auction_translation_enabled: always written off, an absent value too, a non-boolean is refused") {
+            val off = JsonPrimitive(false)
+            val key = "auction_translation_enabled"
+            withAuctionTranslationSwitchOff(row(key to JsonPrimitive(true)))[key] shouldBe off
+            withAuctionTranslationSwitchOff(row())[key] shouldBe off
+            withAuctionTranslationSwitchOff(row(key to JsonNull))[key] shouldBe off
+            listOf(JsonPrimitive("yes"), JsonPrimitive("true"), JsonPrimitive(1)).forEach { bad ->
+                shouldThrow<RestoreIncompleteException> { withAuctionTranslationSwitchOff(row(key to bad)) }
+                    .message!! shouldContain key
+            }
+        }
+
+        test("V1.9.346 auction.translation_consent: absent or NULL gives false, a boolean is kept, a non-boolean is refused") {
+            val off = JsonPrimitive(false)
+            val key = "translation_consent"
+            withDefaultAuctionTranslationConsent(row())[key] shouldBe off
+            withDefaultAuctionTranslationConsent(row(key to JsonNull))[key] shouldBe off
+            val yes = row(key to JsonPrimitive(true))
+            withDefaultAuctionTranslationConsent(yes) shouldBe yes
+            listOf(JsonPrimitive("true"), JsonPrimitive(1), JsonObject(emptyMap())).forEach { bad ->
+                shouldThrow<RestoreIncompleteException> { withDefaultAuctionTranslationConsent(row(key to bad)) }
+                    .message!! shouldContain key
+            }
+        }
+
         test(
             "V1.9.345 partner_server.translation_allowed: an absent value (a bundle from before V179) restores as false, a present boolean is kept",
         ) {

@@ -29,6 +29,9 @@ public object AuctionReceivedHintTable : Table("auction_received_hint") {
     public val receivedAt: Column<LocalDateTime> = datetime("received_at")
     public val lastSeenAt: Column<LocalDateTime> = datetime("last_seen_at")
     public val expiresAt: Column<LocalDateTime> = datetime("expires_at")
+    public val translationConsent: Column<Boolean> = bool("translation_consent").default(false)
+    public val sourceLang: Column<String?> = varchar("source_lang", 8).nullable()
+    public val translationKey: Column<Uuid?> = uuid("translation_key").nullable()
 
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 

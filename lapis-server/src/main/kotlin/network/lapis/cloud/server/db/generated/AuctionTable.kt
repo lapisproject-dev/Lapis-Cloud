@@ -35,6 +35,9 @@ public object AuctionTable : Table("auction") {
     public val offersEnabled: Column<Boolean> = bool("offers_enabled").default(false)
     public val federationOptIn: Column<Boolean> = bool("federation_opt_in").default(false)
     public val federationOptInAt: Column<LocalDateTime?> = datetime("federation_opt_in_at").nullable()
+    public val translationConsent: Column<Boolean> = bool("translation_consent").default(false)
+    public val translationConsentBy: Column<Uuid?> = reference("translation_consent_by", MemberTable.id).nullable()
+    public val translationConsentAt: Column<LocalDateTime?> = datetime("translation_consent_at").nullable()
 
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 

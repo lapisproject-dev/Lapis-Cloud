@@ -115,6 +115,11 @@ class AuctionFederationTripwireTest :
                     "received_at",
                     "last_seen_at",
                     "expires_at",
+                    // V180 (T5): translation columns, reviewed. The consent flag is the seller's ("translation_consent"), never a price fact;
+                    // "source_lang" and "translation_key" carry no price, so the price-field tripwires above stay untouched.
+                    "translation_consent",
+                    "source_lang",
+                    "translation_key",
                 )
         }
 

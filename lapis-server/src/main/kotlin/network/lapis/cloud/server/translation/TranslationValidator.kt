@@ -9,10 +9,15 @@ import network.lapis.cloud.server.events.EventText
 internal data class StructurePolicy(
     val allowMarkdownLinks: Boolean,
     val allowHtmlLikeMarkup: Boolean,
+    /** V1.9.346 (T5): trade-relevant texts (auctions): numbers, units, currencies and invisible/foreign digits are checked strictly. */
+    val commerceStrict: Boolean = false,
 ) {
     companion object {
         /** Event texts: no Markdown, no HTML (see `EventText`). */
         val PLAIN_TEXT = StructurePolicy(allowMarkdownLinks = false, allowHtmlLikeMarkup = false)
+
+        /** Auction texts: plain text plus the strict number/unit/currency rules of [AuctionCommerceCheck]. */
+        val COMMERCE = PLAIN_TEXT.copy(commerceStrict = true)
     }
 }
 
@@ -80,6 +85,8 @@ internal object TranslationValidator {
         policy: StructurePolicy,
     ): String? {
         val multiline = field == TranslatableField.DESCRIPTION
+        // 0. Commerce: invisible controls and foreign digits in the RAW answer, before any normalization could drop them.
+        if (policy.commerceStrict && !AuctionCommerceCheck.rawAnswerAcceptable(raw = answer, source = src.original)) return null
         // 1. Control and bidi characters out; an empty result for a non-empty source is a failure.
         val normalized = if (multiline) EventText.normalizeMultiline(answer) else EventText.normalizeSingleLine(answer)
         if (normalized.isEmpty() && src.original.isNotEmpty()) return null
@@ -123,8 +130,12 @@ internal object TranslationValidator {
 
         // 7. Put the links back, then check the length against both the relative and the hard limit.
         val restored = LinkPlaceholders.restore(maskedText = normalized, placeholders = src.masked.placeholders)
+
+        // 6b. Commerce: units, currencies, ISO codes and multiplication signs survive unchanged (multisets). Checked on the RESTORED text against
+        // the ORIGINAL: a masked phone-like run ("120/80/45 cm", "1 250 000 km") would otherwise hide its unit behind a token.
         val relativeLimit = maxOf(3 * src.original.length, src.original.length + 200)
         if (restored.length > relativeLimit || restored.length > (HARD_LIMIT[field] ?: return null)) return null
+        if (policy.commerceStrict && !AuctionCommerceCheck.sameCommerceFacts(source = src.original, answer = restored)) return null
         return restored
     }
 

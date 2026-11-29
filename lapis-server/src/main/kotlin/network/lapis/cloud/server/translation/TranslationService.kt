@@ -661,7 +661,7 @@ internal class TranslationService(
             sources.mapValues { (_, text) ->
                 TranslationValidator.SourceField(
                     original = text,
-                    masked = LinkPlaceholders.mask(text),
+                    masked = LinkPlaceholders.mask(text = text),
                 )
             }
         val request =

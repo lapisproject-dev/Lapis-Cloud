@@ -7,7 +7,16 @@ import kotlin.uuid.Uuid
  * by a database CHECK that a later wave extends with a new migration). `PARTNER_EVENT` (V1.9.345, T4) is the cached text of a partner's event; its `content_id` is a [PartnerTranslationKey]. **No `ARTICLE`**: articles are deliberately out of scope
  * (`TranslationStructureTest` pins that).
  */
-internal enum class TranslatableContentType { EVENT, PARTNER_EVENT, }
+internal enum class TranslatableContentType {
+    EVENT,
+    PARTNER_EVENT,
+
+    /** V1.9.346 (T5): title and description of an own auction (members only, only while the auction is effectively open). */
+    AUCTION,
+
+    /** V1.9.346 (T5): the TITLE of an auction hint received from a DIRECT partner; its `content_id` is [PartnerTranslationKey.ofAuction]. */
+    PARTNER_AUCTION,
+}
 
 internal enum class TranslatableField { TITLE, SUMMARY, DESCRIPTION, COVER_IMAGE_ALT }
 
@@ -28,6 +37,12 @@ internal enum class TranslationState {
 
     /** V1.9.345 (T4): the stored text failed the hostile-text guard (see [PartnerTranslationGuard]); shown as the original. */
     NOT_TRANSLATABLE,
+
+    /** V1.9.346 (T5): the auction is not effectively open (status not OPEN or `endsAt` passed -- lazy close). Shown as the original. */
+    NOT_OPEN,
+
+    /** V1.9.346 (T5): the partner auction hint did not come from a direct partner (hop 1). */
+    HOP_NOT_DIRECT,
 }
 
 /**

@@ -11,7 +11,11 @@ internal object LinkPlaceholders {
 
     private val LINK = Regex("""(?i)\b(?:https?://|www\.|mailto:|tel:|javascript:|data:)[^\s<>"'⟦⟧]+""")
     private val EMAIL = Regex("""[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}""")
-    private val TOKEN = Regex("""⟦[LE]\d+⟧""")
+    private val TOKEN = Regex("""⟦[LET]\d+⟧""")
+
+    /** A phone-number-like run: starts with `+` or a digit, digits separated by space, `/` or `-`, at most 32 characters, >= 7 ASCII digits. */
+    private val PHONE = Regex("""(?<![\p{L}\d])\+?\d[\d /\-]{5,29}\d(?![\p{L}\d])""")
+    private const val MIN_PHONE_DIGITS = 7
     private const val TRAILING_PUNCTUATION = ".,;:!?)]}"
 
     class Masked(
@@ -23,7 +27,35 @@ internal object LinkPlaceholders {
     /** Source text can never contain a token of its own: the two bracket characters are swapped for ordinary ones first. */
     fun neutralize(text: String): String = text.replace(OPEN, '[').replace(CLOSE, ']')
 
-    fun mask(text: String): Masked {
+    /**
+     * @param maskPhones V1.9.346 (T5): additionally replace phone-number-like runs by `⟦T1⟧` tokens. Only the auction types pass `true`; events
+     * stay byte-identical to before (no phone masking).
+     */
+    fun mask(
+        text: String,
+        maskPhones: Boolean = false,
+    ): Masked {
+        val base = maskLinksAndEmails(text)
+        return if (maskPhones) maskPhoneNumbers(base) else base
+    }
+
+    private fun maskPhoneNumbers(base: Masked): Masked {
+        val placeholders = LinkedHashMap(base.placeholders)
+        var count = 0
+        val replaced =
+            PHONE.replace(base.text) { match ->
+                if (match.value.count { it in '0'..'9' } < MIN_PHONE_DIGITS) {
+                    match.value
+                } else {
+                    val token = "$OPEN" + "T${++count}" + "$CLOSE"
+                    placeholders[token] = match.value
+                    token
+                }
+            }
+        return Masked(text = replaced, placeholders = placeholders)
+    }
+
+    private fun maskLinksAndEmails(text: String): Masked {
         val neutral = neutralize(text)
         val placeholders = LinkedHashMap<String, String>()
         var linkCount = 0

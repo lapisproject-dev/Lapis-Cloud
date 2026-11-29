@@ -107,7 +107,7 @@ class TranslationStructureTest :
         }
 
         test("no ARTICLE content type and no import from the articles package") {
-            TranslatableContentType.entries.map { it.name } shouldBe listOf("EVENT", "PARTNER_EVENT")
+            TranslatableContentType.entries.map { it.name } shouldBe listOf("EVENT", "PARTNER_EVENT", "AUCTION", "PARTNER_AUCTION")
             translationSources()
                 .filter { (_, t) ->
                     t.lines().any { it.startsWith("import ") && it.contains(".articles.") }

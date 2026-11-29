@@ -39,10 +39,12 @@ internal object PartnerTranslationGuard {
         return text.none { it == LinkPlaceholders.OPEN || it == LinkPlaceholders.CLOSE }
     }
 
-    private fun isForbidden(cp: Int): Boolean =
+    /**
+     * V1.9.346 (T5): the INVISIBLE characters only (bidi controls, zero width, tag characters, variation selectors, line/paragraph separator),
+     * without the C0/C1 line breaks a multi-line text legitimately has. Shared with the commerce check of the translation validator.
+     */
+    fun isInvisibleControl(cp: Int): Boolean =
         when {
-            cp == ' '.code -> false
-            cp < 0x20 || cp in 0x7F..0x9F -> true // C0, DEL, C1 (also CR/LF/TAB: one line only)
             cp == 0x061C || cp == 0x200E || cp == 0x200F -> true // Arabic letter mark, LRM, RLM
             cp in 0x202A..0x202E -> true // embeddings and overrides
             cp in 0x2066..0x2069 -> true // isolates
@@ -51,5 +53,12 @@ internal object PartnerTranslationGuard {
             cp in 0xFE00..0xFE0F || cp in 0xE0100..0xE01EF -> true // variation selectors: invisible, no use in a one-line title
             cp == 0x2028 || cp == 0x2029 -> true // line and paragraph separator
             else -> false
+        }
+
+    private fun isForbidden(cp: Int): Boolean =
+        when {
+            cp == ' '.code -> false
+            cp < 0x20 || cp in 0x7F..0x9F -> true // C0, DEL, C1 (also CR/LF/TAB: one line only)
+            else -> isInvisibleControl(cp)
         }
 }

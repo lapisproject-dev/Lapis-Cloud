@@ -93,6 +93,22 @@ object AuctionPersonalData : MemberPersonalDataContributor {
                     .where { AuctionTable.winnerMemberId eq memberId }
                     .forEach { row -> add(auctionSummaryJson(row)) }
             }
+            // V1.9.346 (T5): this member's own consent decisions to a machine translation of an auction text (who decided, when, what).
+            putJsonArray("translationConsentDecisions") {
+                AuctionTable
+                    .selectAll()
+                    .where { AuctionTable.translationConsentBy eq memberId }
+                    .forEach { row ->
+                        add(
+                            buildJsonObject {
+                                put("auctionId", row[AuctionTable.id].toString())
+                                put("title", row[AuctionTable.title])
+                                put("consent", row[AuctionTable.translationConsent])
+                                put("decidedAt", row[AuctionTable.translationConsentAt]?.toString())
+                            },
+                        )
+                    }
+            }
             putJsonArray("bidsPlaced") {
                 AuctionBidTable
                     .selectAll()
@@ -205,6 +221,13 @@ object AuctionPersonalData : MemberPersonalDataContributor {
         val auctionCondition = (AuctionTable.sellerMemberId eq memberId) or (AuctionTable.winnerMemberId eq memberId)
         val auctionCount = AuctionTable.selectAll().where { auctionCondition }.count()
 
+        val translationConsentDecisionCount =
+            AuctionTable
+                .selectAll()
+                .where { AuctionTable.translationConsentBy eq memberId }
+                .count()
+                .toInt()
+
         val bidCount = AuctionBidTable.selectAll().where { AuctionBidTable.bidderMemberId eq memberId }.count()
 
         val ackCount =
@@ -255,7 +278,7 @@ object AuctionPersonalData : MemberPersonalDataContributor {
         // V1.9.323: the decline counters and blocks only matter while an auction runs; the buyer's own are deleted outright.
         val restrictionRowsDeleted = AuctionOfferRestrictionStore.deleteForMember(memberId)
 
-        return listOf(
+        return listOfNotNull(
             TableErasureOutcome(
                 table = "auction_offer_buyer_restriction",
                 rowsDeleted = restrictionRowsDeleted,
@@ -286,6 +309,13 @@ object AuctionPersonalData : MemberPersonalDataContributor {
                     "A listing is a shared marketplace transaction record for both seller and winner -- " +
                         "no field is erased.",
             ),
+            TableErasureOutcome(
+                table = "auction",
+                rowsRetained = translationConsentDecisionCount,
+                retentionReason =
+                    "Proof of the seller's consent to the machine translation of the public auction text (Art. 7(1) DSGVO: who decided " +
+                        "and when) -- translation_consent_by stays as the FK anchor; the listing itself describes no person.",
+            ).takeIf { translationConsentDecisionCount > 0 },
             TableErasureOutcome(
                 table = "auction_bid",
                 rowsRetained = bidCount.toInt(),

@@ -11,7 +11,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 private fun source(vararg pairs: Pair<TranslatableField, String>): Map<TranslatableField, TranslationValidator.SourceField> =
-    pairs.toMap().mapValues { (_, text) -> TranslationValidator.SourceField(original = text, masked = LinkPlaceholders.mask(text)) }
+    pairs.toMap().mapValues { (_, text) -> TranslationValidator.SourceField(original = text, masked = LinkPlaceholders.mask(text = text)) }
 
 private fun answer(vararg pairs: Pair<String, String>): String = buildJsonObject { pairs.forEach { (k, v) -> put(k, v) } }.toString()
 
@@ -19,24 +19,24 @@ class LinkPlaceholdersTest :
     FunSpec({
         test("links and e-mail addresses become tokens and come back byte for byte") {
             val text = "Info: https://example.org/a?b=1&c=2, Kontakt info@example.org oder www.example.de/x. Tel: tel:+4953112345."
-            val masked = LinkPlaceholders.mask(text)
+            val masked = LinkPlaceholders.mask(text = text)
             masked.text shouldNotContain "example"
             masked.placeholders.keys.toList() shouldBe listOf("⟦L1⟧", "⟦E1⟧", "⟦L2⟧", "⟦L3⟧")
             LinkPlaceholders.restore(maskedText = masked.text, placeholders = masked.placeholders) shouldBe text
         }
 
         test("trailing sentence punctuation stays outside the link") {
-            val masked = LinkPlaceholders.mask("Siehe https://example.org/x.")
+            val masked = LinkPlaceholders.mask(text = "Siehe https://example.org/x.")
             masked.placeholders["⟦L1⟧"] shouldBe "https://example.org/x"
             masked.text shouldBe "Siehe ⟦L1⟧."
         }
 
         test("dangerous schemes are masked too") {
-            LinkPlaceholders.mask("javascript:alert(1) und data:text/html;base64,AAAA").placeholders.size shouldBe 2
+            LinkPlaceholders.mask(text = "javascript:alert(1) und data:text/html;base64,AAAA").placeholders.size shouldBe 2
         }
 
         test("a forged token in the source is neutralized") {
-            val masked = LinkPlaceholders.mask("Boese ⟦L9⟧ Marke")
+            val masked = LinkPlaceholders.mask(text = "Boese ⟦L9⟧ Marke")
             masked.text shouldNotContain "⟦"
             masked.placeholders.size shouldBe 0
         }
