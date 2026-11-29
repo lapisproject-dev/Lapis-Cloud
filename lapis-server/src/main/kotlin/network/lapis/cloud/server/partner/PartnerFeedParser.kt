@@ -5,6 +5,8 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toKotlinLocalDateTime
 import kotlinx.serialization.builtins.ListSerializer
+import network.lapis.cloud.server.translation.PartnerTranslationGuard
+import network.lapis.cloud.server.translation.TranslationLanguages
 import network.lapis.cloud.shared.domain.PartnerFetchErrorCode
 import java.net.URI
 import java.nio.ByteBuffer
@@ -43,6 +45,10 @@ internal data class ParsedPartnerEvent(
     val summary: String?,
     val recurrenceSentence: String?,
     val url: String,
+    /** V1.9.345: the EFFECTIVE translation flag -- consent given AND a supported source language AND the raw title/summary passed [PartnerTranslationGuard]. */
+    val translationConsent: Boolean = false,
+    /** V1.9.345: the announced source language if it is a supported code, else `null`. */
+    val sourceLang: String? = null,
 )
 
 internal sealed interface PartnerParseResult {
@@ -73,6 +79,8 @@ internal object PartnerFeedParser {
     const val MAX_EVENTS_PER_PARTNER = 200
     const val MAX_JSON_DEPTH = 16
     const val MAX_REMOTE_PARTNERS = 100
+    private const val TITLE_MAX = 200
+    private const val SUMMARY_MAX = 300
     private const val MAX_PARTNERS_JSON_BYTES = 64 * 1024
     private const val MAX_EVENT_LENGTH_DAYS = 31
     private const val MAX_START_AHEAD_DAYS = 366
@@ -212,13 +220,20 @@ internal object PartnerFeedParser {
         now: Instant,
     ): ParsedPartnerEvent? {
         if (!EVENT_ID.matches(raw.id)) return null
-        val title = ForeignText.clean(raw = raw.title, maxChars = 200) ?: return null
+        val title = ForeignText.clean(raw = raw.title, maxChars = TITLE_MAX) ?: return null
         val starts = parseOffset(raw.startsAt) ?: return null
         val ends = parseOffset(raw.endsAt) ?: return null
         if (ends < starts) return null
         if (starts < now - 1.days || starts > now + MAX_START_AHEAD_DAYS.days) return null
         if (ends > starts + MAX_EVENT_LENGTH_DAYS.days) return null
         val url = ownHostUrlOrNull(raw = raw.url, partnerHost = partnerHost) ?: return null
+        // V1.9.345: decided on the RAW text -- ForeignText.clean below cuts and cleans, which would hide exactly what the guard looks for.
+        val lang = raw.sourceLang?.takeIf { it in TranslationLanguages.SUPPORTED }
+        val effectiveConsent =
+            raw.translationConsent &&
+                lang != null &&
+                PartnerTranslationGuard.rawTextAcceptable(raw = raw.title, maxCodePoints = TITLE_MAX) &&
+                PartnerTranslationGuard.rawTextAcceptable(raw = raw.summary, maxCodePoints = SUMMARY_MAX)
         val zone = if (raw.timeZone.length <= 64 && runCatching { TimeZone.of(raw.timeZone) }.isSuccess) raw.timeZone else "UTC"
         return ParsedPartnerEvent(
             id = raw.id,
@@ -228,9 +243,11 @@ internal object PartnerFeedParser {
             timeZone = zone,
             online = raw.online,
             place = ForeignText.clean(raw = raw.place, maxChars = 200),
-            summary = ForeignText.clean(raw = raw.summary, maxChars = 300),
+            summary = ForeignText.clean(raw = raw.summary, maxChars = SUMMARY_MAX),
             recurrenceSentence = ForeignText.clean(raw = raw.recurrence?.sentence, maxChars = 200),
             url = url,
+            translationConsent = effectiveConsent,
+            sourceLang = lang,
         )
     }
 

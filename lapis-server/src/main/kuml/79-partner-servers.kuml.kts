@@ -223,6 +223,12 @@ classDiagram(name = "PartnerServers") {
             multiplicity = Multiplicity(0, 1)
             stereotype("Column") { "columnName" to "carpool_pull_last_rejected" }
         }
+        // V1.9.345 (V179, translation T4): the operator may switch the translation of this DIRECT partner (and its sub-tree) off. Default TRUE.
+        // Written ONLY by PartnerServerStore.setTranslationAllowed.
+        attribute(name = "translationAllowed", type = "Boolean") {
+            defaultValue = "TRUE"
+            stereotype("Column") { "columnName" to "translation_allowed" }
+        }
     }
 
     classOf(name = "PartnerEvent") {
@@ -297,6 +303,22 @@ classDiagram(name = "PartnerServers") {
         attribute(name = "viaHosts", type = "String") {
             multiplicity = Multiplicity(0, 1)
             stereotype("Column") { "columnName" to "via_hosts"; "sqlType" to "VARCHAR(800)" }
+        }
+        // V1.9.345 (V179, translation T4): EFFECTIVE consent (origin consent AND supported source language AND clean raw text), the announced
+        // source language and the deterministic origin-scoped translation key (partner_event.id changes with every fetch).
+        // The CHECK chk_partner_event_source_lang is plain SQL in V179.
+        stereotype("Index") { "columns" to listOf("translation_key"); "name" to "idx_partner_event_translation_key" }
+        attribute(name = "translationConsent", type = "Boolean") {
+            defaultValue = "FALSE"
+            stereotype("Column") { "columnName" to "translation_consent" }
+        }
+        attribute(name = "sourceLang", type = "String") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "source_lang"; "sqlType" to "VARCHAR(8)" }
+        }
+        attribute(name = "translationKey", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "translation_key" }
         }
     }
 

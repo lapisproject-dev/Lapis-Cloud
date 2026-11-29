@@ -6,6 +6,9 @@ import kotlinx.serialization.Serializable
 import network.lapis.cloud.server.partner.ForeignText
 import network.lapis.cloud.server.partner.PartnerEventDisplay
 import network.lapis.cloud.server.partner.PartnerEventView
+import network.lapis.cloud.server.translation.TranslatableField
+import network.lapis.cloud.server.translation.TranslationLanguages
+import network.lapis.cloud.server.translation.TranslationOutcome
 
 private const val MAX_ORIGIN_NAME_CHARS = 80
 private const val HTTPS_PREFIX = "https://"
@@ -32,6 +35,15 @@ internal data class EmbedPartnerEventItemDto(
     val originName: String,
     val originHost: String,
     val via: List<String>,
+    /** V1.9.345 -- the language of `title`/`summary` of THIS entry (the origin's announced language, or the target when translated). Only when the language choice is active; omitted when unknown. */
+    val lang: String? = null,
+    /** V1.9.345 -- the language the origin announced; omitted when unknown. */
+    val sourceLang: String? = null,
+    /** V1.9.345 -- `true` iff `title`/`summary` are a stored machine translation. Only when the language choice is active. */
+    val translated: Boolean? = null,
+    val machineTranslated: Boolean? = null,
+    /** V1.9.345 -- `true` iff a translation was wanted but is not ready yet (the entry is the original). */
+    val translationPending: Boolean? = null,
 )
 
 @Serializable
@@ -46,23 +58,41 @@ internal fun wantsPartnerEvents(params: Parameters): Boolean = params.getAll("qu
 /** V1.9.278 -- exactly one `serien` parameter, exactly `eine`. Everything else (repeated, EINE, empty, alle, serien[]) is the default feed. */
 internal fun wantsOneEntryPerSeries(params: Parameters): Boolean = params.getAll("serien")?.let { it.size == 1 && it[0] == "eine" } == true
 
-/** Pure. `null` = the event is dropped (its link does not pass the re-validation). */
-internal fun PartnerEventView.toEmbedPartnerEventItem(): EmbedPartnerEventItemDto? {
+/**
+ * Pure. `null` = the event is dropped (its link does not pass the re-validation). [withLanguage] (V1.9.345) = the language choice is active: the
+ * five language fields are added and, for a stored translation in [outcome], `title` and `summary` are replaced -- and ONLY those two; place,
+ * series sentence, link, names and chain stay as received. Without it the entry is byte-identical to the one before the translation existed.
+ */
+internal fun PartnerEventView.toEmbedPartnerEventItem(
+    outcome: TranslationOutcome? = null,
+    withLanguage: Boolean = false,
+): EmbedPartnerEventItemDto? {
     // The partner times are UTC already: format only (embedFeedUtc would convert a second time).
     val safeUrl = PartnerEventDisplay.revalidatedUrl(url = url, originHost = originHost) ?: return null
     if (!safeUrl.startsWith(HTTPS_PREFIX)) return null
+    val translatedNow = withLanguage && outcome?.translated == true
+    val shownTitle = if (translatedNow) outcome?.fields?.get(TranslatableField.TITLE) ?: title else title
+    val shownSummary = if (translatedNow) summary?.let { outcome?.fields?.get(TranslatableField.SUMMARY) ?: it } else summary
     return EmbedPartnerEventItemDto(
-        title = title,
+        title = shownTitle,
         startsAt = embedFeedUtcFromSystem(startsAtUtc),
         endsAt = embedFeedUtcFromSystem(endsAtUtc),
         timezone = if (runCatching { TimeZone.of(timeZone) }.isSuccess) timeZone else "UTC",
         locationText = place?.takeIf { it.isNotBlank() },
         online = online,
-        summary = summary,
+        summary = shownSummary,
         seriesText = recurrenceSentence,
         url = safeUrl,
         originName = ForeignText.ellipsize(text = originName ?: originHost, maxChars = MAX_ORIGIN_NAME_CHARS),
         originHost = originHost,
         via = via,
+        lang = if (withLanguage) (if (translatedNow) outcome?.deliveredLang else knownSourceLang()) else null,
+        sourceLang = if (withLanguage) knownSourceLang() else null,
+        translated = if (withLanguage) translatedNow else null,
+        machineTranslated = if (withLanguage) translatedNow else null,
+        translationPending = if (withLanguage) outcome?.translationPending == true else null,
     )
 }
+
+/** The origin's announced language when it is a supported code, else `null` (an unknown language is left out, never guessed). */
+private fun PartnerEventView.knownSourceLang(): String? = sourceLang?.takeIf { it in TranslationLanguages.SUPPORTED }

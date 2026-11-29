@@ -22,6 +22,11 @@ import network.lapis.cloud.server.rpc.CommitteeSeatFixture
 import network.lapis.cloud.server.rpc.PartnerServerService
 import network.lapis.cloud.server.rpc.ServiceCaller
 import network.lapis.cloud.server.rpc.withServiceCaller
+import network.lapis.cloud.server.translation.PartnerEventSpec
+import network.lapis.cloud.server.translation.PartnerTranslationFixtures
+import network.lapis.cloud.server.translation.ScriptedLlm
+import network.lapis.cloud.server.translation.TranslationService
+import network.lapis.cloud.server.translation.config.TranslateConfig
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.AuditEntityType
 import network.lapis.cloud.shared.domain.PartnerAddressRejectionCode
@@ -135,7 +140,7 @@ class PartnerServerServiceScenarioTest :
             partnerRows().shouldBeEmpty()
         }
 
-        test("every one of the fourteen methods refuses a MEMBER and a BOARD member") {
+        test("every one of the listed methods refuses a MEMBER and a BOARD member") {
             val member = fx.member(role = AccountRole.MEMBER)
             val board = fx.member(role = AccountRole.BOARD)
             val fetcher = fakeFetcher { json(body = feedJson()) }
@@ -157,6 +162,7 @@ class PartnerServerServiceScenarioTest :
                         { it.getCarpoolFederationSettings() },
                         { it.setCarpoolFederationSettings(enabled = true, hopLimit = 2) },
                         { it.setPartnerCarpoolSharing(partnerId = id, enabled = true) },
+                        { it.setPartnerTranslationAllowed(partnerId = id, allowed = false) },
                     ).forEach { action ->
                         asAdmin(who, fetcher) { action(it) }.exceptionOrNull().shouldBeInstanceOf<ForbiddenException>()
                     }
@@ -488,6 +494,91 @@ class PartnerServerServiceScenarioTest :
             transaction {
                 OrganizationSettingsTable.selectAll().single()[OrganizationSettingsTable.partnerServerId]
             } shouldBe first
+        }
+
+        test(
+            "V1.9.345: the partner translation switch -- ADMIN only, unknown id, audit only on a real change, the cached translations go, the overview facts",
+        ) {
+            val admin = fx.member(role = AccountRole.ADMIN)
+            val member = fx.member(role = AccountRole.MEMBER)
+            val fetcher = fakeFetcher { json(body = feedJson()) }
+            val fixtures = PartnerTranslationFixtures()
+            val llmService =
+                TranslationService(config = TranslateConfig.operationalForTest(), llm = ScriptedLlm())
+            try {
+                val partner =
+                    fixtures.addPartner(
+                        events = listOf(PartnerEventSpec(id = "e1"), PartnerEventSpec(id = "e2", consent = false)),
+                    )
+                val key = fixtures.seed(partner = partner)
+                withServiceCaller {
+                    asAdmin(member, fetcher) { it.setPartnerTranslationAllowed(partnerId = partner.rootId.toString(), allowed = false) }
+                        .exceptionOrNull()
+                        .shouldBeInstanceOf<ForbiddenException>()
+                    asAdmin(admin, fetcher) { it.setPartnerTranslationAllowed(partnerId = Uuid.random().toString(), allowed = false) }
+                        .exceptionOrNull()
+                        .shouldBeInstanceOf<NotFoundException>()
+                    asAdmin(admin, fetcher) { it.setPartnerTranslationAllowed(partnerId = "not-a-uuid", allowed = false) }
+                        .exceptionOrNull()
+                        .shouldBeInstanceOf<NotFoundException>()
+
+                    // the facts of the overview: switch on by default, one of two events carries consent, the service is not active (none wired)
+                    val before = asAdmin(admin, fetcher) { it.list() }.getOrThrow()
+                    before.translationActive shouldBe false
+                    before.partners.single().translationAllowed shouldBe true
+                    before.partners.single().translationConsentCount shouldBe 1
+                    before.partners.single().translationLimitReachedToday shouldBe false
+                    // with the service wired and the organisation switch on the page learns that the setting is effective
+                    val active =
+                        call(caller = admin) {
+                            PartnerServerService(
+                                call = it,
+                                probeRateLimiter = FederationInboxRateLimiter(maxRequests = 10, window = 1.minutes),
+                                fetcher = fetcher,
+                                clock = { NOW },
+                                translation = llmService,
+                            ).list()
+                        }.getOrThrow()
+                    active.translationActive shouldBe true
+
+                    asAdmin(
+                        admin,
+                        fetcher,
+                    ) { it.setPartnerTranslationAllowed(partnerId = partner.rootId.toString(), allowed = false) }.getOrThrow()
+                    asAdmin(
+                        admin,
+                        fetcher,
+                    ) { it.setPartnerTranslationAllowed(partnerId = partner.rootId.toString(), allowed = false) }.getOrThrow()
+                    asAdmin(admin, fetcher) { it.list() }
+                        .getOrThrow()
+                        .partners
+                        .single()
+                        .translationAllowed shouldBe false
+                    fixtures.cachedRowsOf(key) shouldBe 0L
+                    asAdmin(
+                        admin,
+                        fetcher,
+                    ) { it.setPartnerTranslationAllowed(partnerId = partner.rootId.toString(), allowed = true) }.getOrThrow()
+                    asAdmin(admin, fetcher) { it.list() }
+                        .getOrThrow()
+                        .partners
+                        .single()
+                        .translationAllowed shouldBe true
+                }
+                // OFF, OFF again, ON: two audit entries (the repeated OFF changes nothing), never the host of a foreign feed text
+                val audits =
+                    transaction {
+                        AuditLogEntryTable
+                            .selectAll()
+                            .where { AuditLogEntryTable.entityId eq partner.rootId }
+                            .map { it[AuditLogEntryTable.afterSnapshot].orEmpty() }
+                    }
+                audits.count { it.contains("PARTNER_TRANSLATION_ALLOWED_OFF") } shouldBe 1
+                audits.count { it.contains("PARTNER_TRANSLATION_ALLOWED_ON") } shouldBe 1
+            } finally {
+                llmService.close()
+                fixtures.cleanup()
+            }
         }
     })
 

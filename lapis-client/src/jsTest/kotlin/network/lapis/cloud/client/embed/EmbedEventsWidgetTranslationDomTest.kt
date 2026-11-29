@@ -111,13 +111,12 @@ class EmbedEventsWidgetTranslationDomTest {
         }
 
     @Test
-    fun aPartnerEntryIsNeverMarked(): Promise<Unit> =
+    fun aPartnerEntryFromAnOlderServerHasNoLanguageFieldsAndIsNeverMarked(): Promise<Unit> =
         embedTest(
             hostsHtml = """<div data-lapis-widget="events" data-source="all"><a href="/veranstaltungen">Fallback</a></div>""",
             handler = { _, _ ->
+                // no lang, no sourceLang, no machineTranslated: what a partner before V1.9.345 sends (or an origin that does not translate)
                 val partner = partnerEvent(title = "Partnertermin", startsAt = "2099-01-02T17:00:00Z")
-                partner.lang = "fr"
-                partner.machineTranslated = true
                 jsonResponse(feedOf(arrayOf(translated("a", "Sommerfest", "fr")), arrayOf(partner)))
             },
         ) { h, hosts ->
@@ -126,7 +125,8 @@ class EmbedEventsWidgetTranslationDomTest {
             assertEquals(2, lis.size)
             assertNotNull(lis[0].querySelector("span.mt"))
             assertNull(lis[1].querySelector("span.mt"))
-            assertEquals("de", lis[1].querySelector("a").hreflang as String)
+            // the language of the target is unknown, so it is no longer claimed to be German (V1.9.345)
+            assertNull(lis[1].querySelector("a").getAttribute("hreflang"))
         }
 
     @Test
@@ -215,6 +215,88 @@ class EmbedEventsWidgetTranslationDomTest {
                 timers.caught[0]()
                 h.settle()
                 assertEquals("Sommerfest", listItems(root).single().querySelector("a").textContent as String, "unchanged while focused")
+            } finally {
+                timers.restore()
+            }
+        }
+    }
+
+    private fun translatedPartner(
+        title: String,
+        lang: dynamic,
+        sourceLang: dynamic = "de",
+        pending: Boolean = false,
+        machine: Boolean = true,
+    ): dynamic {
+        val e = partnerEvent(title = title, startsAt = "2099-01-01T10:00:00Z")
+        e.lang = lang
+        e.sourceLang = sourceLang
+        e.machineTranslated = machine
+        e.translated = machine
+        e.translationPending = pending
+        return e
+    }
+
+    @Test
+    fun aTranslatedPartnerEntryIsMarkedButKeepsTheLinkOfItsOrigin(): Promise<Unit> =
+        embedTest(
+            hostsHtml = """<div data-lapis-widget="events" data-source="all"><a href="/veranstaltungen">Fallback</a></div>""",
+            handler = { _, _ -> jsonResponse(feedOf(arrayOf(), arrayOf(translatedPartner("Sommerfest", "fr")))) },
+        ) { h, hosts ->
+            val root = h.awaitRoot(hosts[0])
+            val li = listItems(root).single()
+            val link = li.querySelector("a")
+            assertEquals("fr", link.lang as String, "the title is in the translated language")
+            assertEquals("de", link.getAttribute("hreflang") as String, "the target page is in the origin language")
+            assertEquals("https://partner.example/veranstaltung/x", link.getAttribute("href") as String, "never a ?lang= on a foreign link")
+            val mark = li.querySelector("span.mt")
+            assertNotNull(mark)
+            assertEquals("Traduit automatiquement (IA)", mark.textContent as String)
+            assertEquals("fr", mark.lang as String)
+        }
+
+    @Test
+    fun anUntranslatedPartnerEntryCarriesItsAnnouncedLanguageAndNeverAGuess(): Promise<Unit> =
+        embedTest(
+            hostsHtml = """<div data-lapis-widget="events" data-source="all"><a href="/veranstaltungen">Fallback</a></div>""",
+            handler = { _, _ ->
+                jsonResponse(
+                    feedOf(
+                        arrayOf(),
+                        arrayOf(
+                            translatedPartner("Known", "en", sourceLang = "en", machine = false),
+                            translatedPartner("Unknown", null, sourceLang = null, machine = false),
+                            translatedPartner("Hostile", "xx", sourceLang = "<b>", machine = true),
+                        ),
+                    ),
+                )
+            },
+        ) { h, hosts ->
+            val root = h.awaitRoot(hosts[0])
+            val links = listItems(root).map { it.querySelector("a") }
+            val byText = links.associateBy { (it.firstChild.textContent as String) }
+            assertEquals("en", byText.getValue("Known").lang as String)
+            assertEquals("en", byText.getValue("Known").getAttribute("hreflang") as String)
+            assertNull(byText.getValue("Unknown").getAttribute("lang"), "an unknown language is left out, not guessed")
+            assertNull(byText.getValue("Unknown").getAttribute("hreflang"))
+            assertNull(byText.getValue("Hostile").getAttribute("lang"), "a value outside the supported codes is ignored")
+            assertEquals(0, root.querySelectorAll("span.mt").length as Int, "no marking without a supported language")
+        }
+
+    @Test
+    fun aPendingPartnerEntryShowsTheStatusLineAndSchedulesTheOneRetry(): Promise<Unit> {
+        val timers = RetryTimers()
+        return embedTest(
+            hostsHtml = """<div data-lapis-widget="events" data-source="all"><a href="/veranstaltungen">Fallback</a></div>""",
+            handler = { _, _ ->
+                timers.install()
+                jsonResponse(feedOf(arrayOf(), arrayOf(translatedPartner("Sommerfest", "de", pending = true, machine = false))))
+            },
+        ) { h, hosts ->
+            try {
+                val root = h.awaitRoot(hosts[0])
+                assertNotNull(root.querySelector("p[role=status]"))
+                assertEquals(1, timers.caught.size, "exactly one retry is scheduled")
             } finally {
                 timers.restore()
             }

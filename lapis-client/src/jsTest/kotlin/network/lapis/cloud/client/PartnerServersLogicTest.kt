@@ -17,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** V1.9.244 -- the DOM-free decisions and fixed sentences of the partner page. */
@@ -405,5 +406,37 @@ class PartnerServersLogicTest {
         assertFalse(
             PartnerServersLogic.auctionSettingsLines(settings.copy(enabled = false)).any { it.startsWith("Empfangene Auktionshinweise") },
         )
+    }
+
+    @Test
+    fun theTranslationControlIdsAreStablePerPartner() {
+        assertEquals("partner-translate-p1", PartnerServersLogic.translateControlId("p1"))
+        assertEquals("partner-translate-help-p1", PartnerServersLogic.translateHelpId("p1"))
+        assertEquals("partner-carpool-p1", PartnerServersLogic.carpoolControlId("p1"))
+        assertEquals("partner-auction-p1", PartnerServersLogic.auctionControlId("p1"))
+    }
+
+    @Test
+    fun theEffectLinesNeedTheSwitchOn_theTranslationActive_andAPartnerThatIsNotBlocked() {
+        val p = partner().copy(translationConsentCount = 2)
+        assertEquals(
+            listOf("Mit Einwilligung zur Übersetzung: 2 von 3 Veranstaltungen"),
+            PartnerServersLogic.translationEffectLines(p, true),
+        )
+        assertEquals(2, PartnerServersLogic.translationEffectLines(p.copy(translationConsentCount = 0), true).size)
+        assertTrue(PartnerServersLogic.translationEffectLines(p, false).isEmpty())
+        assertTrue(PartnerServersLogic.translationEffectLines(p.copy(translationAllowed = false), true).isEmpty())
+        assertTrue(PartnerServersLogic.translationEffectLines(partner(blocked = true), true).isEmpty())
+    }
+
+    @Test
+    fun theLimitLineAndTheInactiveSentenceFollowTheirConditions() {
+        val limited = partner().copy(translationLimitReachedToday = true)
+        assertEquals("Tageslimit für Übersetzungen dieses Partners erreicht.", PartnerServersLogic.translationLimitLine(limited, true))
+        assertNull(PartnerServersLogic.translationLimitLine(limited, false))
+        assertNull(PartnerServersLogic.translationLimitLine(limited.copy(translationAllowed = false), true))
+        assertNull(PartnerServersLogic.translationLimitLine(partner(), true))
+        assertNull(PartnerServersLogic.translationInactiveNote(true))
+        assertTrue(PartnerServersLogic.translationInactiveNote(false)!!.startsWith("Übersetzung ist auf diesem Server ausgeschaltet."))
     }
 }

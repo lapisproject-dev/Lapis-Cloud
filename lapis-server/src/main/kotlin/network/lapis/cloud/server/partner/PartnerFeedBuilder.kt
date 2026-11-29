@@ -13,6 +13,9 @@ import network.lapis.cloud.server.routes.COVER_SLUG_PATTERN
 import network.lapis.cloud.server.routes.PublicSeriesQueries
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.server.time.ServerClock
+import network.lapis.cloud.server.translation.EventTranslationEligibility
+import network.lapis.cloud.server.translation.OrganizationTranslationSwitch
+import network.lapis.cloud.server.translation.TranslationLanguages
 import network.lapis.cloud.shared.domain.EventOnlineKind
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -48,6 +51,8 @@ internal object PartnerFeedBuilder {
         val baseUrl = publicBaseUrl.trimEnd('/')
         val (serverId, name, partners, hidden, events, signingKey) =
             transaction {
+                // V1.9.345: the content language, read ONCE per build in the same transaction (every entry of this feed is written in it).
+                val contentLang = TranslationLanguages.normalizeSource(OrganizationTranslationSwitch.loadWithContentLanguage().first)
                 val rows = PublicSeriesQueries.loadOverviewRepresentatives(wallNow = wallNow, limit = MAX_EVENTS)
                 val stats = PublicSeriesQueries.loadSeriesStats(seriesIds = rows.mapNotNull { it[EventTable.seriesId] }, wallNow = wallNow)
                 val mapped =
@@ -79,6 +84,10 @@ internal object PartnerFeedBuilder {
                                 summary = ForeignText.clean(raw = row[EventTable.summary], maxChars = 300),
                                 url = "$baseUrl/veranstaltung/$slug",
                                 recurrence = sentence?.let { PartnerFeedRecurrence(sentence = it) },
+                                // The AUTHOR's decision, sent independently of this instance's own switches: whether it is translated is decided
+                                // by the server that SHOWS the entry, with its own gates. Defence in depth: only a public event can carry it.
+                                translationConsent = row[EventTable.translationConsent] && EventTranslationEligibility.isPublic(row),
+                                sourceLang = contentLang,
                             )
                         }
                 val blocks = PartnerServerStore.blockPatterns()

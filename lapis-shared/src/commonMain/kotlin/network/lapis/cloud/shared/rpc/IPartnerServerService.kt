@@ -102,4 +102,15 @@ interface IPartnerServerService {
         partnerId: String,
         enabled: Boolean,
     )
+
+    // ---- V1.9.345 (translation T4): APPENDED at the END. ----
+
+    /**
+     * ADMIN. Allows or forbids the machine translation of the events of ONE direct partner (and of everything reached through it). Switching OFF
+     * deletes the cached translations of that partner at once. Unknown id: not found. Switching ON starts nothing by itself.
+     */
+    suspend fun setPartnerTranslationAllowed(
+        partnerId: String,
+        allowed: Boolean,
+    )
 }

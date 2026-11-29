@@ -111,6 +111,12 @@ data class PartnerServerDto(
     val auctionReceivedFromPartner: Int = 0,
     val auctionPullLastAccepted: Int? = null,
     val auctionPullLastRejected: Int? = null,
+    /** V1.9.345 (translation T4): the operator allows the machine translation of this partner's events (and of everything reached through it). */
+    val translationAllowed: Boolean = true,
+    /** V1.9.345: how many of this partner's DIRECT cached events carry the effective consent of their author (origin consent + supported language + clean text). */
+    val translationConsentCount: Int = 0,
+    /** V1.9.345: today's limit of translation jobs for this partner (per origin, per partner or the partner share of the daily budget) is used up. */
+    val translationLimitReachedToday: Boolean = false,
 )
 
 @Serializable
@@ -124,6 +130,8 @@ data class PartnerServerOverviewDto(
     val partners: List<PartnerServerDto>,
     val blocklist: List<PartnerBlockDto>,
     val partnerListHidden: Boolean,
+    /** V1.9.345: the translation is operational on this server (operator configured AND organisation switch on); the per-partner switch has no effect otherwise. */
+    val translationActive: Boolean = false,
 )
 
 /** Result of "probe and save": either [saved] with the normalised [host] and the number of events found, or one of the two reasons. */
@@ -180,6 +188,10 @@ enum class PartnerAuditKind {
     PARTNER_AUCTION_SHARING_OFF,
     AUCTION_RESET_BY_RESTORE,
     AUCTION_RECEIVED_HINT_HIDDEN,
+
+    /** V1.9.345 (translation T4): the operator allows / forbids the machine translation of one direct partner's events (subject = host). */
+    PARTNER_TRANSLATION_ALLOWED_ON,
+    PARTNER_TRANSLATION_ALLOWED_OFF,
 }
 
 /** After-snapshot: a host or pattern (the admin's own input, normalised) and the kind. Never a name from a foreign feed. */

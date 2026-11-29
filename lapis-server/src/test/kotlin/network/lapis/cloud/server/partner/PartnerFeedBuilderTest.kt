@@ -239,4 +239,55 @@ class PartnerFeedBuilderTest :
             feedText() shouldNotContain "PRIVATE KEY"
             feedText() shouldNotContain row[FederationActorKeyTable.privateKeyPem].lines().drop(1).first()
         }
+
+        test(
+            "V1.9.345: the author's consent and the content language travel with the event; no consent, no flag; a feed without it parses as never translated",
+        ) {
+            val withConsent = insertEvent("$prefix-consent")
+            insertEvent("$prefix-noconsent")
+            transaction {
+                EventTable.update({ EventTable.id eq withConsent }) {
+                    it[translationConsent] = true
+                    it[translationConsentAt] =
+                        LocalDateTime(2026, 11, 1, 0, 0, 0)
+                    it[translationConsentBy] = PARTNER_TEST_MEMBER
+                }
+            }
+            val feed = PARTNER_FEED_JSON.decodeFromString(PartnerFeedV1.serializer(), feedText())
+            val yes = feed.events.single { it.url.endsWith("$prefix-consent") }
+            yes.translationConsent shouldBe true
+            yes.sourceLang shouldBe "de"
+            val no = feed.events.single { it.url.endsWith("$prefix-noconsent") }
+            no.translationConsent shouldBe false
+            // encodeDefaults: the field is on the wire in both cases (an older parser ignores it)
+            (feedText().contains("\"translationConsent\":false")) shouldBe true
+        }
+
+        test("V1.9.345: the consent is sent independently of this instance's own translation switch") {
+            val id = insertEvent("$prefix-switch")
+            transaction {
+                EventTable.update({ EventTable.id eq id }) {
+                    it[translationConsent] = true
+                    it[translationConsentAt] =
+                        LocalDateTime(2026, 11, 1, 0, 0, 0)
+                    it[translationConsentBy] = PARTNER_TEST_MEMBER
+                }
+            }
+            transaction { OrganizationSettingsTable.update { it[translationEnabled] = false } }
+            val feed = PARTNER_FEED_JSON.decodeFromString(PartnerFeedV1.serializer(), feedText())
+            feed.events.single { it.url.endsWith("$prefix-switch") }.translationConsent shouldBe true
+        }
+
+        test("V1.9.345: a private event never carries consent, even if the column says so") {
+            val id = insertEvent("$prefix-private", visibility = EventVisibility.MEMBERS_ONLY)
+            transaction {
+                EventTable.update({ EventTable.id eq id }) {
+                    it[translationConsent] = true
+                    it[translationConsentAt] =
+                        LocalDateTime(2026, 11, 1, 0, 0, 0)
+                    it[translationConsentBy] = PARTNER_TEST_MEMBER
+                }
+            }
+            feedText() shouldNotContain "$prefix-private"
+        }
     })

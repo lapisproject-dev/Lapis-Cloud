@@ -19,8 +19,11 @@ import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.server.ai.llm.LlmClient
 import network.lapis.cloud.server.ai.llm.LlmRequest
 import network.lapis.cloud.server.ai.llm.LlmResult
+import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.EventTable
 import network.lapis.cloud.server.events.EventStore
+import network.lapis.cloud.server.partner.PartnerEventDisplay
+import network.lapis.cloud.server.partner.PartnerServerStore
 import network.lapis.cloud.server.translation.config.TranslateConfig
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.inList
@@ -29,6 +32,7 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -42,6 +46,14 @@ private val logger = KotlinLogging.logger {}
 internal data class TranslationBatch(
     val sourceLang: String,
     val outcomes: Map<Uuid, TranslationOutcome>,
+    /** V1.9.345: how many NEW model jobs this call started (so a caller that also translates partner events keeps ONE limit per request). */
+    val newJobsStarted: Int = 0,
+)
+
+/** V1.9.345 (T4): the answer of [TranslationService.translatePartnerEvents], one outcome per requested (distinct) translation key. */
+internal data class PartnerTranslationBatch(
+    val outcomes: Map<Uuid, TranslationOutcome>,
+    val newJobsStarted: Int,
 )
 
 /**
@@ -70,6 +82,8 @@ internal class TranslationService(
     private val budget: TranslationDailyBudget = TranslationDailyBudget(dailyChars = config.dailyCharBudget),
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     private val now: () -> Instant = { Clock.System.now() },
+    /** V1.9.345 (T4): the extra bounds of the translation of partner content (per origin, per root partner, share of the daily budget). */
+    val partnerBudget: TranslationPartnerBudget = TranslationPartnerBudget(dailyChars = config.dailyCharBudget, now = now),
 ) : AutoCloseable {
     private data class FlightKey(
         val type: TranslatableContentType,
@@ -100,6 +114,17 @@ internal class TranslationService(
         val hashes: Map<TranslatableField, String>,
         /** V1.9.344: the organisation's instance switch (`organization_settings.translation_enabled`). */
         val orgEnabled: Boolean,
+        /** V1.9.345 (T4): only for a partner event. */
+        val partner: PartnerFacts? = null,
+    )
+
+    /** What the partner-event rules need besides the text; every field is decided by [PartnerEventDisplay.loadTranslationFacts] and the guard. */
+    private class PartnerFacts(
+        val rootPartnerId: Uuid,
+        val originHost: String,
+        val rootAllowed: Boolean,
+        val chainAllowed: Boolean,
+        val textAcceptable: Boolean,
     )
 
     private val inFlight = HashMap<FlightKey, Deferred<JobResult>>()
@@ -110,6 +135,9 @@ internal class TranslationService(
         "${config.provider?.auditName ?: "none"}:${config.model ?: "none"}".take(MODEL_PROFILE_MAX)
 
     private val operational: Boolean get() = llm != null && config.isOperational
+
+    /** The longest a request waits for model jobs (the ceiling of every `waitMs`). */
+    val waitBudgetMs: Long get() = config.waitTimeoutMs
 
     /** `true` iff a translation could be started at all (feature on, provider complete). */
     val isOperational: Boolean get() = operational
@@ -325,7 +353,151 @@ internal class TranslationService(
                     originalOutcome(snapshot = snapshot, requested = target, state = TranslationState.PENDING)
                 }
         }
-        return TranslationBatch(sourceLang = sourceLang, outcomes = ids.associateWith { outcomes.getValue(it) })
+        return TranslationBatch(sourceLang = sourceLang, outcomes = ids.associateWith { outcomes.getValue(it) }, newJobsStarted = started)
+    }
+
+    /**
+     * V1.9.345 (T4): the batch form for PARTNER events. [keys] are `translation_key` values ([PartnerTranslationKey]) of rows the caller is about to
+     * show (distinct, at most [network.lapis.cloud.server.partner.PartnerEventDisplay.MAX_PARTNER_ITEMS]). Same contract as [translateEvents]
+     * (never throws for an operational reason, [maySpend] asked at most once and only before the first NEW job, one wait budget), with the gates of
+     * [decidePartner] and these differences:
+     *  * the source language is the one the ORIGIN announced, per event; there is no content language of this server involved;
+     *  * ONE job = ONE partner event: the text of two events (or of two partners) never shares a prompt;
+     *  * [maxNewJobs] and [waitMs] are what is LEFT of the request's budget after the own events were handled, so one HTTP request has one limit;
+     *  * a job additionally needs the [partnerBudget] (per origin, per root partner, share of the daily budget).
+     * Not operational or the organisation switch off: every entry is [TranslationState.DISABLED] and NOTHING is read from the partner tables.
+     */
+    suspend fun translatePartnerEvents(
+        keys: List<Uuid>,
+        target: String,
+        maySpend: () -> Boolean,
+        maxNewJobs: Int = MAX_NEW_JOBS_PER_CALL,
+        waitMs: Long? = null,
+    ): PartnerTranslationBatch {
+        require(target in TranslationLanguages.SUPPORTED) { "unsupported target language" }
+        val ids = keys.distinct().take(MAX_PARTNER_KEYS)
+
+        fun disabled() =
+            PartnerTranslationBatch(
+                outcomes = ids.associateWith { partnerOutcome(snapshot = null, requested = target, state = TranslationState.DISABLED) },
+                newJobsStarted = 0,
+            )
+        if (!operational || ids.isEmpty()) return disabled()
+        val (orgEnabled, snapshots) = withContext(Dispatchers.IO) { transaction { loadPartnerSnapshots(ids) } }
+        if (!orgEnabled) return disabled()
+        val outcomes = LinkedHashMap<Uuid, TranslationOutcome>()
+        val candidates = LinkedHashMap<Uuid, Snapshot>()
+        for (id in ids) {
+            val snapshot = snapshots[id]
+            val state = decidePartner(snapshot = snapshot, requested = target)
+            if (state != null) {
+                outcomes[id] = partnerOutcome(snapshot = snapshot, requested = target, state = state)
+            } else {
+                candidates[id] = checkNotNull(snapshot)
+            }
+        }
+        // One cache query per announced source language (the key of a cache row contains it).
+        val cached = HashMap<Uuid, Map<TranslatableField, String>>()
+        candidates.entries.groupBy({ it.value.sourceLang }, { it.key to it.value.hashes }).forEach { (lang, entries) ->
+            val found =
+                withContext(Dispatchers.IO) {
+                    transaction {
+                        ContentTranslationStore.findAllForMany(
+                            type = TranslatableContentType.PARTNER_EVENT,
+                            hashesById = entries.toMap(),
+                            sourceLang = lang,
+                            targetLang = target,
+                        )
+                    }
+                }
+            cached.putAll(found)
+        }
+
+        fun translated(
+            snapshot: Snapshot,
+            translations: Map<TranslatableField, String>,
+        ) = TranslationOutcome(
+            deliveredLang = target,
+            sourceLang = snapshot.sourceLang,
+            requestedLang = target,
+            state = TranslationState.TRANSLATED,
+            fields = snapshot.fields + translations,
+        )
+
+        val jobs = LinkedHashMap<Uuid, Deferred<JobResult>>()
+        var started = 0
+        var spendAnswer: Boolean? = null
+        for ((id, snapshot) in candidates) {
+            val have = cached[id] ?: emptyMap()
+            val missing = snapshot.hashes.filterKeys { it !in have }
+            if (missing.isEmpty()) {
+                outcomes[id] = translated(snapshot, have)
+                continue
+            }
+            val key =
+                FlightKey(
+                    type = TranslatableContentType.PARTNER_EVENT,
+                    id = id,
+                    sourceLang = snapshot.sourceLang,
+                    targetLang = target,
+                    hashes = missing,
+                )
+            val pending = partnerOutcome(snapshot = snapshot, requested = target, state = TranslationState.PENDING)
+            val cooldown = cooldownUntil[key]
+            if (cooldown != null) {
+                if (now() < cooldown) {
+                    outcomes[id] = pending
+                    continue
+                }
+                cooldownUntil.remove(key, cooldown)
+            }
+            val running = startOrJoin(key = key, snapshot = snapshot, allowCreate = false)
+            if (running != null) {
+                jobs[id] = running
+                continue
+            }
+            if (started >= maxNewJobs) {
+                outcomes[id] = pending
+                continue
+            }
+            val allowed = spendAnswer ?: maySpend().also { spendAnswer = it }
+            val job = if (allowed) startOrJoin(key = key, snapshot = snapshot, allowCreate = true) else null
+            if (job == null) {
+                outcomes[id] = pending
+                continue
+            }
+            started++
+            jobs[id] = job
+        }
+        val deadline = TimeSource.Monotonic.markNow() + maxOf(0L, minOf(waitMs ?: config.waitTimeoutMs, config.waitTimeoutMs)).milliseconds
+        for ((id, job) in jobs) {
+            val snapshot = candidates.getValue(id)
+            val remainingMs = (-deadline.elapsedNow()).inWholeMilliseconds
+            val result = awaitJob(job = job, timeoutMs = remainingMs)
+            outcomes[id] =
+                if (result is JobResult.Translated) {
+                    translated(snapshot, (cached[id] ?: emptyMap()) + result.fields)
+                } else {
+                    partnerOutcome(snapshot = snapshot, requested = target, state = TranslationState.PENDING)
+                }
+        }
+        return PartnerTranslationBatch(outcomes = ids.associateWith { outcomes.getValue(it) }, newJobsStarted = started)
+    }
+
+    /** The outcome of a partner entry that is NOT translated: the original (an empty source language = unknown), never fields of a hidden event. */
+    private fun partnerOutcome(
+        snapshot: Snapshot?,
+        requested: String,
+        state: TranslationState,
+    ): TranslationOutcome {
+        val source = snapshot?.sourceLang.orEmpty()
+        return TranslationOutcome(
+            deliveredLang = source,
+            sourceLang = source,
+            requestedLang = requested,
+            state = state,
+            fields = if (state == TranslationState.NOT_PUBLIC || snapshot == null) emptyMap() else snapshot.fields,
+        )
     }
 
     /**
@@ -433,11 +605,20 @@ internal class TranslationService(
         if (result is JobResult.Failed) {
             recordCooldown(
                 key = key,
-                duration = if (result.reason == "budget") BUDGET_COOLDOWN else FAILURE_COOLDOWN,
+                duration =
+                    when {
+                        result.reason == "budget" -> BUDGET_COOLDOWN
+                        // A text the model refuses or cannot answer correctly will not do better in ten minutes: a partner controls its own text.
+                        key.type == TranslatableContentType.PARTNER_EVENT && result.reason in setOf("invalid-answer", "too-large") ->
+                            PARTNER_INVALID_COOLDOWN
+                        else -> FAILURE_COOLDOWN
+                    },
             )
         }
         val millis = (now() - started).inWholeMilliseconds
-        logger.info { "translation event fields=${sources.size} chars=$chars result=${result::class.simpleName} ms=$millis" }
+        // Never the host, the text, the key or a language code of a partner: counts and enum names only.
+        val label = if (key.type == TranslatableContentType.PARTNER_EVENT) "partner_event" else "event"
+        logger.info { "translation $label fields=${sources.size} chars=$chars result=${result::class.simpleName} ms=$millis" }
         return result
     }
 
@@ -463,7 +644,18 @@ internal class TranslationService(
             }
         if (already.keys == key.hashes.keys) return JobResult.Translated(already)
         if (chars > config.maxSourceCharsPerContent) return JobResult.Failed("too-large")
-        if (!budget.tryReserve(chars)) return JobResult.Failed("budget")
+        snapshot.partner?.let { partner ->
+            if (!partnerBudget.tryReserveJob(originHost = partner.originHost, rootId = partner.rootPartnerId, chars = chars)) {
+                return JobResult.Failed("partner-budget")
+            }
+        }
+        if (!budget.tryReserve(chars)) {
+            // Nothing was sent: the partner must not pay for a refusal of the global budget.
+            snapshot.partner?.let { partner ->
+                partnerBudget.releaseJob(originHost = partner.originHost, rootId = partner.rootPartnerId, chars = chars)
+            }
+            return JobResult.Failed("budget")
+        }
 
         val masked =
             sources.mapValues { (_, text) ->
@@ -484,11 +676,17 @@ internal class TranslationService(
                 val stillValid =
                     withContext(Dispatchers.IO) {
                         transaction {
-                            EventStore
-                                .getEventOrNull(
-                                    key.id,
-                                )?.let { stillAllowed(key = key, snapshot = snapshot, current = currentSnapshot(row = it)) }
-                                ?: false
+                            if (key.type == TranslatableContentType.PARTNER_EVENT) {
+                                loadPartnerSnapshots(listOf(key.id))
+                                    .second[key.id]
+                                    ?.let { stillAllowedPartner(key = key, snapshot = snapshot, current = it) } ?: false
+                            } else {
+                                EventStore
+                                    .getEventOrNull(
+                                        key.id,
+                                    )?.let { stillAllowed(key = key, snapshot = snapshot, current = currentSnapshot(row = it)) }
+                                    ?: false
+                            }
                         }
                     }
                 if (!stillValid) return JobResult.Stale
@@ -510,9 +708,17 @@ internal class TranslationService(
         translations: Map<TranslatableField, String>,
     ): JobResult =
         transaction {
-            val row = EventStore.lockEventForUpdate(key.id) ?: return@transaction JobResult.Stale
-            val current = currentSnapshot(row = row)
-            if (!stillAllowed(key = key, snapshot = snapshot, current = current)) return@transaction JobResult.Stale
+            if (key.type == TranslatableContentType.PARTNER_EVENT) {
+                // Lock order: the ROOT partner row first (every switch-off and every fetch result takes it), content_translation LAST.
+                val root = snapshot.partner?.rootPartnerId ?: return@transaction JobResult.Stale
+                PartnerServerStore.lockPartner(root) ?: return@transaction JobResult.Stale
+                val current = loadPartnerSnapshots(listOf(key.id)).second[key.id] ?: return@transaction JobResult.Stale
+                if (!stillAllowedPartner(key = key, snapshot = snapshot, current = current)) return@transaction JobResult.Stale
+            } else {
+                val row = EventStore.lockEventForUpdate(key.id) ?: return@transaction JobResult.Stale
+                val current = currentSnapshot(row = row)
+                if (!stillAllowed(key = key, snapshot = snapshot, current = current)) return@transaction JobResult.Stale
+            }
             ContentTranslationStore.insertIgnoringDuplicates(
                 translations.map { (field, text) ->
                     ContentTranslationRow(
@@ -542,6 +748,76 @@ internal class TranslationService(
             current.sourceLang == key.sourceLang &&
             key.hashes.all { (field, hash) -> current.hashes[field] == hash }
 
+    /** The write-time twin of [decidePartner]: every gate that can change while a job runs, compared with what the job was started for. */
+    private fun stillAllowedPartner(
+        key: FlightKey,
+        snapshot: Snapshot,
+        current: Snapshot,
+    ): Boolean =
+        current.orgEnabled &&
+            current.isPublic &&
+            current.consent &&
+            current.partner != null &&
+            current.partner.rootAllowed &&
+            current.partner.chainAllowed &&
+            current.partner.textAcceptable &&
+            current.partner.rootPartnerId == snapshot.partner?.rootPartnerId &&
+            current.sourceLang == key.sourceLang &&
+            key.hashes.all { (field, hash) -> current.hashes[field] == hash }
+
+    /** ONE read of the organisation switch plus the snapshots of the partner events with these [keys]. Absent key = no cached event. */
+    private fun loadPartnerSnapshots(keys: List<Uuid>): Pair<Boolean, Map<Uuid, Snapshot>> {
+        val (_, orgEnabled) = loadSettings()
+        val facts = PartnerEventDisplay.loadTranslationFacts(keys = keys, nowUtc = DbClock.nowLocalDateTime())
+        return orgEnabled to
+            facts.mapValues { (_, f) ->
+                val fields = PartnerEventTranslationSource.fields(title = f.title, summary = f.summary)
+                Snapshot(
+                    isPublic = f.visible,
+                    consent = f.consent,
+                    consentAt = null,
+                    // "" = unknown: never a key of a cache row, never sent to the model (decidePartner stops before).
+                    sourceLang = f.sourceLang?.takeIf { it in TranslationLanguages.SUPPORTED } ?: "",
+                    fields = fields,
+                    hashes = PartnerEventTranslationSource.hashes(fields),
+                    orgEnabled = orgEnabled,
+                    partner =
+                        PartnerFacts(
+                            rootPartnerId = f.rootPartnerId,
+                            originHost = f.originHost,
+                            rootAllowed = f.rootAllowed,
+                            chainAllowed = f.chainAllowed,
+                            textAcceptable =
+                                PartnerTranslationGuard.storedTextAcceptable(text = f.title, maxCodePoints = TITLE_MAX) &&
+                                    PartnerTranslationGuard.storedTextAcceptable(text = f.summary, maxCodePoints = SUMMARY_MAX),
+                        ),
+                )
+            }
+    }
+
+    /**
+     * The gates of a partner event, in this order -- the first one that is red ends the check. Own function: [decide] (events) stays untouched.
+     * `null` = the content may be translated (cache lookup / job).
+     */
+    private fun decidePartner(
+        snapshot: Snapshot?,
+        requested: String,
+    ): TranslationState? {
+        val partner = snapshot?.partner
+        return when {
+            !operational || snapshot?.orgEnabled == false -> TranslationState.DISABLED
+            snapshot == null || partner == null -> TranslationState.NOT_FOUND
+            !snapshot.isPublic -> TranslationState.NOT_PUBLIC
+            !partner.rootAllowed || !partner.chainAllowed -> TranslationState.PARTNER_NOT_ALLOWED
+            !snapshot.consent -> TranslationState.NO_CONSENT
+            snapshot.sourceLang.isEmpty() -> TranslationState.UNKNOWN_LANGUAGE
+            requested == snapshot.sourceLang -> TranslationState.SAME_LANGUAGE
+            !partner.textAcceptable -> TranslationState.NOT_TRANSLATABLE
+            snapshot.hashes.isEmpty() -> TranslationState.SAME_LANGUAGE
+            else -> null
+        }
+    }
+
     private fun recordCooldown(
         key: FlightKey,
         duration: Duration,
@@ -551,6 +827,8 @@ internal class TranslationService(
             cooldownUntil.entries.removeIf { it.value <= current }
             if (cooldownUntil.size >= MAX_COOLDOWN_ENTRIES) cooldownUntil.clear()
         }
+        // The 24 h entries of partner texts count against the same bound; the overflow rule below ("clear") also forgets them. Accepted: the
+        // per-origin / per-root limit of [TranslationPartnerBudget] still bounds what a partner can make us spend.
         cooldownUntil[key] = now() + duration
     }
 
@@ -607,8 +885,14 @@ internal class TranslationService(
         /** Upper bound of NEW jobs one feed call may start, so a single call cannot take most of [MAX_IN_FLIGHT] (the feed fills up over several calls). */
         const val MAX_NEW_JOBS_PER_CALL = 8
         const val MAX_COOLDOWN_ENTRIES = 10_000
+        private const val MAX_PARTNER_KEYS = 50
         private const val MODEL_PROFILE_MAX = 200
+        private const val TITLE_MAX = 200
+        private const val SUMMARY_MAX = 300
         val FAILURE_COOLDOWN: Duration = 10.minutes
+
+        /** V1.9.345: a partner text whose answer was invalid (or too large) is not tried again for a day (bounded by [MAX_COOLDOWN_ENTRIES], see [recordCooldown]). */
+        val PARTNER_INVALID_COOLDOWN: Duration = 24.hours
         val BUDGET_COOLDOWN: Duration = 60.seconds
     }
 }

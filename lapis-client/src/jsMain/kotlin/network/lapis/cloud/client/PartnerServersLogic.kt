@@ -58,6 +58,61 @@ internal object PartnerServersLogic {
     /** Whether the "Prüfen und speichern" button may be pressed: an address was typed. */
     fun canProbe(address: String): Boolean = address.isNotBlank()
 
+    // ── V1.9.345 Übersetzung von Partnerveranstaltungen (T4) ─────────────────────
+
+    /** DOM ids of the per-partner translation box and its help text (also the focus target after the list reloads). */
+    fun translateControlId(partnerId: String): String = "partner-translate-$partnerId"
+
+    fun translateHelpId(partnerId: String): String = "partner-translate-help-$partnerId"
+
+    /** The ids of the two older per-partner boxes, so the same focus helper serves them. */
+    fun carpoolControlId(partnerId: String): String = "partner-carpool-$partnerId"
+
+    fun auctionControlId(partnerId: String): String = "partner-auction-$partnerId"
+
+    /** What the box means -- always shown with it, the box has no other explanation. */
+    fun translateHelpText(): String =
+        gettext(
+            "Titel und Kurztexte der Veranstaltungen dieses Partners dürfen maschinell übersetzt werden, " +
+                "wenn der Autor zugestimmt hat. Ausschalten löscht die gespeicherten Übersetzungen.",
+        )
+
+    /**
+     * The effect line: only while the switch is on AND the translation is active on this server. "%1 of %2 events": the events that carry the
+     * author's consent. 0 consents: the usual reason is a partner that runs an older version (it sends no consent).
+     */
+    fun translationEffectLines(
+        partner: PartnerServerDto,
+        translationActive: Boolean,
+    ): List<String> {
+        if (!translationActive || !partner.translationAllowed || partner.blocked) return emptyList()
+        val lines =
+            mutableListOf(
+                gettext("Mit Einwilligung zur Übersetzung: %1 von %2 Veranstaltungen", partner.translationConsentCount, partner.eventCount),
+            )
+        if (partner.translationConsentCount == 0) lines += gettext("Ältere Partnerversionen senden keine Einwilligung.")
+        return lines
+    }
+
+    /** `null` unless today's limit for this partner is used up (and the switch is on and the translation is active). */
+    fun translationLimitLine(
+        partner: PartnerServerDto,
+        translationActive: Boolean,
+    ): String? =
+        if (translationActive && partner.translationAllowed && partner.translationLimitReachedToday) {
+            gettext("Tageslimit für Übersetzungen dieses Partners erreicht.")
+        } else {
+            null
+        }
+
+    /** The one sentence under the list while the translation is not active on this server. */
+    fun translationInactiveNote(translationActive: Boolean): String? =
+        if (translationActive) {
+            null
+        } else {
+            gettext("Übersetzung ist auf diesem Server ausgeschaltet. Die Partner-Einstellung wirkt erst, wenn sie eingeschaltet wird.")
+        }
+
     // ── V1.9.311 "Mitfahrzentrale-Austausch" ─────────────────────────────────────
 
     /** The reach choice only matters while the exchange is on. */

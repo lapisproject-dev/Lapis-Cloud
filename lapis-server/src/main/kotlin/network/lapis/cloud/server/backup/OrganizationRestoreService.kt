@@ -131,6 +131,26 @@ internal fun withDefaultTranslationConsent(row: JsonObject): JsonObject {
     return row
 }
 
+/**
+ * V1.9.345 -- the `translation_allowed` value of a restored `partner_server` row (the operator's per-partner translation switch). A bundle from
+ * before V179 has no such column: an absent value restores as `false` (fail closed -- the operator decides again; the live default of a NEW partner
+ * is `true`, a restore must not widen it). A value that is not a JSON boolean is refused; a present boolean is KEPT.
+ */
+internal fun withPartnerTranslationAllowedRestored(row: JsonObject): JsonObject {
+    val value = row["translation_allowed"]
+    if (value == null || value == JsonNull) {
+        return JsonObject(row + ("translation_allowed" to JsonPrimitive(false)))
+    }
+    val text = (value as? JsonPrimitive)?.takeIf { !it.isString }?.content
+    if (text != "true" && text != "false") {
+        throw RestoreIncompleteException(
+            "Column 'translation_allowed' of table 'partner_server' does not hold a boolean -- the bundle is invalid " +
+                "or comes from an incompatible version. The target instance now holds a partial restore and should be discarded.",
+        )
+    }
+    return row
+}
+
 /** One row's worth of PK/value bookkeeping the generic upsert needs -- see [OrganizationRestoreService.upsertRow]. */
 private const val RESTORE_BATCH_SIZE = 200
 
@@ -593,6 +613,7 @@ class OrganizationRestoreService(
                 result
             }
             "event" -> withDefaultTranslationConsent(row)
+            "partner_server" -> withPartnerTranslationAllowedRestored(row)
             "auction" -> {
                 val consented = (row["federation_opt_in"] as? JsonPrimitive)?.contentOrNull == "true"
                 if (consented) {

@@ -38,10 +38,12 @@ import network.lapis.cloud.server.translation.LanguageNegotiation
 import network.lapis.cloud.server.translation.TranslatableField
 import network.lapis.cloud.server.translation.TranslationLanguages
 import network.lapis.cloud.server.translation.TranslationOutcome
+import network.lapis.cloud.server.translation.TranslationService
 import network.lapis.cloud.shared.domain.EventOnlineKind
 import network.lapis.cloud.shared.domain.EventStatus
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import kotlin.time.TimeSource
 import kotlin.uuid.Uuid
 
 private val logger = KotlinLogging.logger {}
@@ -350,11 +352,40 @@ internal fun Route.registerEmbedEventsFeedRoutes(
                         }
                 }
 
-            // 5. Optional language choice -- AFTER the transaction (the model call never runs inside one).
-            val translated = applyLanguageChoice(call = call, translation = translation, itemsWithIds = itemsWithIds)
+            // 5. Optional language choice -- AFTER the transaction (the model call never runs inside one). ONE spend question, ONE job limit and
+            // ONE wait budget for the whole request: the own events first, the partner entries get what is left.
+            val spend = OnceSpend { translation.ipLimiter.checkAndRecord(rateLimitKey) }
+            val languageStart = TimeSource.Monotonic.markNow()
+            val translated = applyLanguageChoice(call = call, translation = translation, itemsWithIds = itemsWithIds, spend = spend)
             val items = translated.items
-            call.setCacheControlOnce(translated.cacheControl)
-            translated.contentLanguage?.let { call.response.header(HttpHeaders.ContentLanguage, it) }
+            val partnerEntries =
+                if (withPartners) {
+                    translatePartnerEntries(
+                        translation = translation,
+                        views = partnerViews,
+                        own = translated,
+                        spend = spend,
+                        waitLeftMs = maxOf(0L, translation.service.waitBudgetMs - languageStart.elapsedNow().inWholeMilliseconds),
+                    )
+                } else {
+                    emptyList()
+                }
+            val partnerItems =
+                partnerEntries.mapNotNull {
+                    it.view.toEmbedPartnerEventItem(
+                        outcome = it.outcome,
+                        withLanguage = translated.emit,
+                    )
+                }
+            val anyTranslated = translated.anyTranslated || partnerItems.any { it.translated == true }
+            val anyPending = translated.anyPending || partnerItems.any { it.translationPending == true }
+            call.setCacheControlOnce(
+                if (translated.emit && !translated.failed && anyTranslated && !anyPending) TRANSLATED_CACHE_CONTROL else "no-store",
+            )
+            translated
+                .contentLanguages(
+                    extra = partnerItems.mapNotNull { it.lang },
+                )?.let { call.response.header(HttpHeaders.ContentLanguage, it) }
 
             val text =
                 if (withPartners) {
@@ -362,7 +393,7 @@ internal fun Route.registerEmbedEventsFeedRoutes(
                         EmbedEventListWithPartnersResponse.serializer(),
                         EmbedEventListWithPartnersResponse(
                             events = items,
-                            partnerEvents = partnerViews.mapNotNull { it.toEmbedPartnerEventItem() },
+                            partnerEvents = partnerItems,
                         ),
                     )
                 } else {
@@ -486,12 +517,30 @@ internal fun Route.registerEmbedEventsFeedRoutes(
     }
 }
 
-/** The feed items after the language choice, plus the headers that go with them. */
+/** The feed items after the language choice, plus what the response headers and the partner entries depend on. */
 private class FeedLanguageResult(
     val items: List<EmbedEventListItemDto>,
-    val cacheControl: String,
-    val contentLanguage: String?,
-)
+    /** The language choice is active (the instance translates, or the caller asked explicitly): the entries carry the language fields. */
+    val emit: Boolean,
+    /** The target language when a model-backed choice was made; `null` for no preference. */
+    val target: String?,
+    /** The translation layer failed: originals, `no-store`. */
+    val failed: Boolean,
+    val sourceLang: String?,
+    val newJobsStarted: Int,
+) {
+    val anyTranslated: Boolean get() = items.any { it.translated == true }
+    val anyPending: Boolean get() = items.any { it.translationPending == true }
+
+    /** The `Content-Language` value: the languages of all own entries and [extra] (the partner entries), or the content language; `null` when not emitted. */
+    fun contentLanguages(extra: List<String>): String? {
+        if (!emit) return null
+        return (items.mapNotNull { it.lang } + extra)
+            .distinct()
+            .ifEmpty { listOfNotNull(sourceLang) }
+            .joinToString(", ")
+    }
+}
 
 /** Header value for an answer that may be stored and reused for a short time (the occupancy `full` is live, so only a minute). */
 private const val TRANSLATED_CACHE_CONTROL = "public, max-age=60"
@@ -504,6 +553,7 @@ private suspend fun applyLanguageChoice(
     call: ApplicationCall,
     translation: EmbedFeedTranslation,
     itemsWithIds: List<Pair<Uuid, EmbedEventListItemDto>>,
+    spend: () -> Boolean,
 ): FeedLanguageResult {
     val plain = itemsWithIds.map { it.second }
     val choice =
@@ -512,10 +562,13 @@ private suspend fun applyLanguageChoice(
             acceptLanguage = call.request.headers.getAll(HttpHeaders.AcceptLanguage) ?: emptyList(),
         )
     val emit = translation.service.isOperational || (choice is LanguageChoice.Target && choice.explicit)
-    if (!emit) return FeedLanguageResult(items = plain, cacheControl = "no-store", contentLanguage = null)
+    if (!emit) {
+        return FeedLanguageResult(items = plain, emit = false, target = null, failed = false, sourceLang = null, newJobsStarted = 0)
+    }
 
     val sourceLang: String
     val outcomes: Map<Uuid, TranslationOutcome>
+    var started = 0
     try {
         when (choice) {
             is LanguageChoice.NoPreference -> {
@@ -523,15 +576,15 @@ private suspend fun applyLanguageChoice(
                 outcomes = emptyMap()
             }
             is LanguageChoice.Target -> {
-                val remoteKey = rateLimitKeyFor(remoteHost = call.request.origin.remoteHost)
                 val batch =
                     translation.service.translateEvents(
                         eventIds = itemsWithIds.map { it.first },
                         target = choice.target,
-                        maySpend = { translation.ipLimiter.checkAndRecord(remoteKey) },
+                        maySpend = spend,
                     )
                 sourceLang = batch.sourceLang
                 outcomes = batch.outcomes
+                started = batch.newJobsStarted
             }
         }
     } catch (e: CancellationException) {
@@ -543,23 +596,41 @@ private suspend fun applyLanguageChoice(
         val fallbackLang = TranslationLanguages.normalizeSource(null)
         return FeedLanguageResult(
             items = plain.map { it.withTranslation(outcome = null, sourceLang = fallbackLang) },
-            cacheControl = "no-store",
-            contentLanguage = fallbackLang,
+            emit = true,
+            target = null,
+            failed = true,
+            sourceLang = fallbackLang,
+            newJobsStarted = 0,
         )
     }
-    val items = itemsWithIds.map { (id, dto) -> dto.withTranslation(outcome = outcomes[id], sourceLang = sourceLang) }
-    val cacheable = items.any { it.translated == true } && items.none { it.translationPending == true }
     return FeedLanguageResult(
-        items = items,
-        cacheControl = if (cacheable) TRANSLATED_CACHE_CONTROL else "no-store",
-        contentLanguage =
-            items
-                .mapNotNull { it.lang }
-                .distinct()
-                .ifEmpty { listOf(sourceLang) }
-                .joinToString(", "),
+        items = itemsWithIds.map { (id, dto) -> dto.withTranslation(outcome = outcomes[id], sourceLang = sourceLang) },
+        emit = true,
+        target = (choice as? LanguageChoice.Target)?.target,
+        failed = false,
+        sourceLang = sourceLang,
+        newJobsStarted = started,
     )
 }
+
+/**
+ * V1.9.345: the partner entries after the language choice. The same request, the same spend answer; the jobs and the wait are what the own events
+ * left. Not emitting, or no model-backed choice, or a failed own layer: the entries are untouched (`outcome == null`).
+ */
+private suspend fun translatePartnerEntries(
+    translation: EmbedFeedTranslation,
+    views: List<PartnerEventView>,
+    own: FeedLanguageResult,
+    spend: () -> Boolean,
+    waitLeftMs: Long,
+): List<TranslatedPartnerView> =
+    translation.forPartnerEvents(
+        views = views,
+        target = if (own.emit && !own.failed) own.target else null,
+        spend = spend,
+        maxNewJobs = (TranslationService.MAX_NEW_JOBS_PER_CALL - own.newJobsStarted).coerceAtLeast(0),
+        waitMs = waitLeftMs,
+    )
 
 /**
  * Replaces exactly the four translatable text fields, and only for a stored translation. Everything else (place, price, date, links, `full`,

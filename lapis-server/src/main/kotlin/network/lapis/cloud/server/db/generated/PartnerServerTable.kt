@@ -57,6 +57,7 @@ public object PartnerServerTable : Table("partner_server") {
     public val auctionPullEtag: Column<String?> = varchar("auction_pull_etag", 200).nullable()
     public val auctionPullLastAccepted: Column<Int?> = integer("auction_pull_last_accepted").nullable()
     public val auctionPullLastRejected: Column<Int?> = integer("auction_pull_last_rejected").nullable()
+    public val translationAllowed: Column<Boolean> = bool("translation_allowed").default(true)
 
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 }

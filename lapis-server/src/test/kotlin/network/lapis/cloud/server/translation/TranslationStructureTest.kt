@@ -107,7 +107,7 @@ class TranslationStructureTest :
         }
 
         test("no ARTICLE content type and no import from the articles package") {
-            TranslatableContentType.entries.map { it.name } shouldBe listOf("EVENT")
+            TranslatableContentType.entries.map { it.name } shouldBe listOf("EVENT", "PARTNER_EVENT")
             translationSources()
                 .filter { (_, t) ->
                     t.lines().any { it.startsWith("import ") && it.contains(".articles.") }
@@ -178,6 +178,45 @@ class TranslationStructureTest :
                     path != "routes/EmbedEventsFeedRoutes.kt" && Regex("""applyEmbedCors\([^)]*cacheControl""").containsMatchIn(t)
                 }.map { it.first }
                 .shouldBeEmpty()
+        }
+
+        test(
+            "T4: translatePartnerEvents has ONE caller, outside any transaction block, and the partner cleanup is the partner stores' only way in",
+        ) {
+            allMainSources()
+                .filter { (_, t) -> t.contains(".translatePartnerEvents(") }
+                .map { it.first } shouldBe listOf("routes/PartnerEventTranslation.kt")
+            allMainSources().single { it.first == "routes/PartnerEventTranslation.kt" }.second shouldNotContain "transaction {"
+            // the partner stores reach content_translation ONLY through PartnerTranslationCleanup, never through ContentTranslationStore itself
+            allMainSources()
+                .filter { (path, _) -> path.startsWith("partner/") || path == "rpc/PartnerServerService.kt" }
+                .filter { (_, t) -> t.contains("ContentTranslationStore") }
+                .map { it.first }
+                .shouldBeEmpty()
+            // the ICS feed and the navigation never ask for a translation (a calendar client sends no language wish)
+            listOf("routes/EventPublicRoutes.kt", "routes/PublicNavAvailability.kt").forEach { path ->
+                val text = allMainSources().single { it.first == path }.second
+                text shouldNotContain "translatePartnerEvents"
+                text shouldNotContain "forPartnerEvents"
+            }
+        }
+
+        test("T4: the partner-event gates are written once, in decidePartner, in the agreed order") {
+            val service = translationSources().single { it.first == "TranslationService.kt" }.second
+            val body = service.substringAfter("private fun decidePartner(").substringBefore("private fun recordCooldown(")
+            val order =
+                listOf(
+                    "TranslationState.DISABLED",
+                    "TranslationState.NOT_FOUND",
+                    "TranslationState.NOT_PUBLIC",
+                    "TranslationState.PARTNER_NOT_ALLOWED",
+                    "TranslationState.NO_CONSENT",
+                    "TranslationState.UNKNOWN_LANGUAGE",
+                    "TranslationState.SAME_LANGUAGE",
+                    "TranslationState.NOT_TRANSLATABLE",
+                ).map { body.indexOf(it) }
+            order.forEach { (it >= 0) shouldBe true }
+            order shouldBe order.sorted()
         }
 
         test("T2: the article feed and the archive do not know the translation layer") {

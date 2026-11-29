@@ -1,14 +1,17 @@
 package network.lapis.cloud.server.translation
 
 import network.lapis.cloud.server.db.generated.ContentTranslationTable
+import network.lapis.cloud.server.db.generated.PartnerEventTable
 import network.lapis.cloud.server.db.isUniqueViolation
 import network.lapis.cloud.server.db.withSavepoint
 import network.lapis.cloud.server.time.ServerClock
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import kotlin.uuid.Uuid
 
@@ -138,4 +141,78 @@ internal object ContentTranslationStore {
         }
         return deleted
     }
+
+    /** V1.9.345: deletes every row of [type] whose content id is in [ids] (chunked `IN` lists). */
+    fun deleteForContents(
+        type: TranslatableContentType,
+        ids: Collection<Uuid>,
+    ): Int {
+        var deleted = 0
+        ids.distinct().chunked(IN_CHUNK).forEach { chunk ->
+            deleted +=
+                ContentTranslationTable.deleteWhere {
+                    (ContentTranslationTable.contentType eq type.name) and (ContentTranslationTable.contentId inList chunk)
+                }
+        }
+        return deleted
+    }
+
+    /**
+     * V1.9.345: deletes the `PARTNER_EVENT` rows that no cached partner event with the effective consent refers to any more (the event left the
+     * feed, expired, was blocked, lost the consent or was removed). Selects in Kotlin (a bounded cache) so no `NOT IN` over a nullable column.
+     */
+    fun deletePartnerOrphans(): Int {
+        val stored =
+            ContentTranslationTable
+                .select(ContentTranslationTable.contentId)
+                .where { ContentTranslationTable.contentType eq TranslatableContentType.PARTNER_EVENT.name }
+                .withDistinct()
+                .map { it[ContentTranslationTable.contentId] }
+        if (stored.isEmpty()) return 0
+        val live =
+            PartnerEventTable
+                .select(PartnerEventTable.translationKey)
+                .where { PartnerEventTable.translationConsent eq true and PartnerEventTable.translationKey.isNotNull() }
+                .mapNotNull { it[PartnerEventTable.translationKey] }
+                .toSet()
+        return deleteForContents(type = TranslatableContentType.PARTNER_EVENT, ids = stored.filter { it !in live })
+    }
+
+    /**
+     * V1.9.345: [deleteStale] for many contents with ONE select per chunk. ONLY the contents named in [currentHashesById] are looked at: a
+     * content that is not in the map is NOT touched (contents of other partners must survive the refetch of one partner; rows of events that
+     * left the feed are the job of [deletePartnerOrphans]). For a content in the map, a row whose (field, hash) is not current goes.
+     */
+    fun deleteStaleForMany(
+        type: TranslatableContentType,
+        currentHashesById: Map<Uuid, Map<TranslatableField, String>>,
+    ): Int {
+        var deleted = 0
+        currentHashesById.keys.chunked(IN_CHUNK).forEach { ids ->
+            val existing =
+                ContentTranslationTable
+                    .select(ContentTranslationTable.contentId, ContentTranslationTable.field, ContentTranslationTable.sourceSha256)
+                    .where { (ContentTranslationTable.contentType eq type.name) and (ContentTranslationTable.contentId inList ids) }
+                    .map {
+                        Triple(
+                            it[ContentTranslationTable.contentId],
+                            it[ContentTranslationTable.field],
+                            it[ContentTranslationTable.sourceSha256],
+                        )
+                    }.toSet()
+            for ((id, fieldName, hash) in existing) {
+                val field = TranslatableField.entries.firstOrNull { it.name == fieldName }
+                if (field == null || currentHashesById[id]?.get(field) != hash) {
+                    deleted +=
+                        ContentTranslationTable.deleteWhere {
+                            (contentType eq type.name) and (contentId eq id) and
+                                (ContentTranslationTable.field eq fieldName) and (sourceSha256 eq hash)
+                        }
+                }
+            }
+        }
+        return deleted
+    }
+
+    private const val IN_CHUNK = 500
 }

@@ -4,6 +4,7 @@ import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import network.lapis.cloud.server.db.SourceScan
 import network.lapis.cloud.shared.rpc.IPartnerServerService
 
@@ -39,6 +40,8 @@ class PartnerServerTripwireTest :
                 "getAuctionFederationSettings",
                 "setAuctionFederationSettings",
                 "setPartnerAuctionSharing",
+                // V1.9.345 (translation T4)
+                "setPartnerTranslationAllowed",
             )
         val partnerFiles = SourceScan.mainFiles().filter { "/server/partner/" in it.path }
 
@@ -66,6 +69,36 @@ class PartnerServerTripwireTest :
                         (lines[0] == "val current = resolveCurrentMember(call)" && lines[1] == "current.requireRole(AccountRole.ADMIN)")
                 }
             offenders.map { it.groupValues[1] }.shouldBeEmpty()
+        }
+
+        test("V1.9.345: only PartnerServerStore.setTranslationAllowed writes partner_server.translation_allowed") {
+            val write = Regex("""\[(PartnerServerTable\.)?translationAllowed\]\s*=[^=]""")
+            val writers =
+                SourceScan.mainFiles().filter { file ->
+                    val code = SourceScan.blank(file.readText())
+                    code.lines().any { write.containsMatchIn(it) } && "PartnerServerTable" in code
+                }
+            writers.map { it.name } shouldBe listOf("PartnerServerStore.kt")
+            val store = SourceScan.blank(partnerFiles.single { it.name == "PartnerServerStore.kt" }.readText())
+            store.lines().count { write.containsMatchIn(it) } shouldBe 1
+            store.substringAfter("fun setTranslationAllowed(").substringBefore("\n    }\n") shouldContain
+                "PartnerTranslationCleanup.deleteForPartner("
+        }
+
+        test("V1.9.345: every file that writes or deletes partner_event rows also calls PartnerTranslationCleanup") {
+            val rowWrite = Regex("""\bPartnerEventTable\s*\.\s*(batchInsert|deleteWhere|deleteAll)\b""")
+            val writers = SourceScan.mainFiles().filter { rowWrite.containsMatchIn(SourceScan.blank(it.readText())) }
+            writers.map { it.name }.toSet() shouldBe setOf("PartnerServerStore.kt", "PartnerDiscoveryStore.kt")
+            writers.forEach { file ->
+                val code = SourceScan.blank(file.readText())
+                withClue(file.name) {
+                    // every function that deletes or replaces events names the cleanup; a plain count guard keeps a new delete from slipping in
+                    val functions = code.split(Regex("""\n    (?:private |internal )?fun """)).drop(1)
+                    functions.filter { rowWrite.containsMatchIn(it) }.forEach { fn ->
+                        withClue(fn.lineSequence().first()) { fn shouldContain "PartnerTranslationCleanup." }
+                    }
+                }
+            }
         }
 
         test("PartnerFeedFetcher is constructed with its production defaults only, everywhere in src/main") {

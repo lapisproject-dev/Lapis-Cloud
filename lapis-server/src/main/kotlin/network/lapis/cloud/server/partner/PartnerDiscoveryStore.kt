@@ -13,6 +13,8 @@ import network.lapis.cloud.server.db.isUniqueViolation
 import network.lapis.cloud.server.db.withSavepoint
 import network.lapis.cloud.server.federation.SigningKeyFingerprint
 import network.lapis.cloud.server.rpc.ORGANIZATION_SETTINGS_ID
+import network.lapis.cloud.server.translation.PartnerTranslationCleanup
+import network.lapis.cloud.server.translation.PartnerTranslationKey
 import network.lapis.cloud.shared.domain.PartnerFetchErrorCode
 import network.lapis.cloud.shared.domain.PartnerFetchStatus
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -602,6 +604,7 @@ internal object PartnerDiscoveryStore {
         now: LocalDateTime,
     ) {
         PartnerEventTable.deleteWhere { PartnerEventTable.discoveredServerId eq id }
+        PartnerTranslationCleanup.sweepOrphans()
         PartnerDiscoveredServerTable.update({ PartnerDiscoveredServerTable.id eq id }) {
             it[eventCount] = 0
             it[etag] = null
@@ -649,7 +652,10 @@ internal object PartnerDiscoveryStore {
                 (PartnerRecursionLimits.MAX_DISCOVERED_EVENTS_TOTAL - others).coerceAtLeast(0),
             )
         val events = parsed.events.take(allowed)
-        if (events.isEmpty()) return 0
+        if (events.isEmpty()) {
+            PartnerTranslationCleanup.afterReplace(emptyList())
+            return 0
+        }
         val expires = now.plusHoursKt(PartnerServerStore.CACHE_TTL_HOURS)
         val via = PartnerProvenance.encode(c.via)
         PartnerEventTable.batchInsert(events) { ev ->
@@ -672,7 +678,20 @@ internal object PartnerDiscoveryStore {
             this[PartnerEventTable.url] = ev.url
             this[PartnerEventTable.fetchedAt] = now
             this[PartnerEventTable.expiresAt] = expires
+            this[PartnerEventTable.translationConsent] = ev.translationConsent
+            this[PartnerEventTable.sourceLang] = ev.sourceLang
+            this[PartnerEventTable.translationKey] = PartnerTranslationKey.of(remoteServerId = parsed.remoteServerId, remoteEventId = ev.id)
         }
+        PartnerTranslationCleanup.afterReplace(
+            events.map {
+                PartnerTranslationCleanup.ReplacedEvent(
+                    key = PartnerTranslationKey.of(remoteServerId = parsed.remoteServerId, remoteEventId = it.id),
+                    consent = it.translationConsent,
+                    title = it.title,
+                    summary = it.summary,
+                )
+            },
+        )
         return events.size
     }
 
@@ -683,6 +702,7 @@ internal object PartnerDiscoveryStore {
         host: String,
         remoteServerId: Uuid?,
     ) {
+        // V1.9.345: the events follow by CASCADE; their translations are dropped by the orphan sweep right after the delete.
         PartnerDiscoveredServerTable.deleteWhere {
             if (remoteServerId == null) {
                 PartnerDiscoveredServerTable.host eq host
@@ -690,6 +710,7 @@ internal object PartnerDiscoveryStore {
                 (PartnerDiscoveredServerTable.host eq host) or (PartnerDiscoveredServerTable.remoteServerId eq remoteServerId)
             }
         }
+        PartnerTranslationCleanup.sweepOrphans()
     }
 
     /**
@@ -720,6 +741,7 @@ internal object PartnerDiscoveryStore {
         affectedRows.chunked(CHUNK).forEach { chunk ->
             PartnerDiscoveredServerTable.update({ PartnerDiscoveredServerTable.id inList chunk }) { it[etag] = null }
         }
+        PartnerTranslationCleanup.sweepOrphans()
     }
 
     /**
@@ -770,6 +792,7 @@ internal object PartnerDiscoveryStore {
                     }
                 }
             }
+        PartnerTranslationCleanup.sweepOrphans()
     }
 
     private const val CHUNK = 500

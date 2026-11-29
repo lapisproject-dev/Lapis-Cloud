@@ -10,6 +10,7 @@ import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.greater
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import java.net.URI
 import java.util.Locale
@@ -52,6 +53,30 @@ internal data class PartnerEventView(
     val timeZone: String,
     /** V1.9.248 -- the decoded relay chain (normalised hosts, at most 3). */
     val via: List<String>,
+    /** V1.9.345 (T4) -- the origin-scoped key of this event in `content_translation`; `null` for a row cached before V179 (never translated). */
+    val translationKey: Uuid? = null,
+    /** V1.9.345 -- the EFFECTIVE translation flag (origin consent, supported language, clean raw text). */
+    val translationConsent: Boolean = false,
+    /** V1.9.345 -- the language the origin announced for title/summary; `null` = unknown. */
+    val sourceLang: String? = null,
+)
+
+/**
+ * V1.9.345 (T4) -- what the translation service needs to know about ONE cached partner event, decided with the SAME visibility rule as the public
+ * pages ([PartnerEventDisplay.isVisible]). [visible] is `false` for an expired or ended event, a blocked origin or chain, an inactive root, a
+ * recursion that is off. [rootAllowed] is the operator's switch of the direct partner, [chainAllowed] the same for every direct partner on the way.
+ */
+internal data class PartnerTranslationFacts(
+    val translationKey: Uuid,
+    val title: String,
+    val summary: String?,
+    val sourceLang: String?,
+    val consent: Boolean,
+    val visible: Boolean,
+    val rootPartnerId: Uuid,
+    val originHost: String,
+    val rootAllowed: Boolean,
+    val chainAllowed: Boolean,
 )
 
 /**
@@ -121,9 +146,64 @@ internal object PartnerEventDisplay {
                     rootName = rootName,
                     timeZone = row[PartnerEventTable.timeZone],
                     via = via,
+                    translationKey = row[PartnerEventTable.translationKey],
+                    translationConsent = row[PartnerEventTable.translationConsent],
+                    sourceLang = row[PartnerEventTable.sourceLang],
                 )
             }
         return capAndSort(views)
+    }
+
+    /**
+     * V1.9.345 (T4) -- the translation facts of the events with these [keys] in ONE query (plus one read of the direct partners for the switch of
+     * the chain). Keys without a row are absent. Needs an open transaction.
+     */
+    fun loadTranslationFacts(
+        keys: Collection<Uuid>,
+        nowUtc: LocalDateTime,
+    ): Map<Uuid, PartnerTranslationFacts> {
+        if (keys.isEmpty()) return emptyMap()
+        val settings = PartnerDiscoveryStore.recursionSettings()
+        val patterns = PartnerServerStore.blockPatterns()
+        val allowedByHost = PartnerServerStore.listPartners().associate { it.host to it.translationAllowed }
+        val rows =
+            PartnerEventTable
+                .join(PartnerServerTable, JoinType.INNER, PartnerEventTable.partnerServerId, PartnerServerTable.id)
+                .selectAll()
+                .where { PartnerEventTable.translationKey inList keys.toList() }
+                .toList()
+        return rows.associate { row ->
+            val key = checkNotNull(row[PartnerEventTable.translationKey])
+            val hops = row[PartnerEventTable.hops].toInt()
+            val originHost = row[PartnerEventTable.originHost]
+            val via = PartnerProvenance.decode(row[PartnerEventTable.viaHosts])
+            val visible =
+                row[PartnerEventTable.expiresAt] > nowUtc &&
+                    row[PartnerEventTable.endsAt] > nowUtc &&
+                    isVisible(
+                        hops = hops,
+                        originHost = originHost,
+                        via = via,
+                        rootActive = row[PartnerServerTable.active],
+                        settings = settings,
+                        patterns = patterns,
+                    )
+            // A direct partner on the way (the origin itself at hops = 1, the relay hosts above) that the operator switched off blocks the event.
+            val chainAllowed = (listOf(originHost) + via).all { allowedByHost[it] ?: true }
+            key to
+                PartnerTranslationFacts(
+                    translationKey = key,
+                    title = row[PartnerEventTable.title],
+                    summary = row[PartnerEventTable.summary],
+                    sourceLang = row[PartnerEventTable.sourceLang],
+                    consent = row[PartnerEventTable.translationConsent],
+                    visible = visible,
+                    rootPartnerId = row[PartnerEventTable.partnerServerId],
+                    originHost = originHost,
+                    rootAllowed = row[PartnerServerTable.translationAllowed],
+                    chainAllowed = chainAllowed,
+                )
+        }
     }
 
     /**

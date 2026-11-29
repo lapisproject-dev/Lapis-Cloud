@@ -55,4 +55,23 @@ class TranslationRestoreTest :
                     .message!! shouldContain "translation_enabled"
             }
         }
+
+        test(
+            "V1.9.345 partner_server.translation_allowed: an absent value (a bundle from before V179) restores as false, a present boolean is kept",
+        ) {
+            withPartnerTranslationAllowedRestored(row())["translation_allowed"] shouldBe JsonPrimitive(false)
+            withPartnerTranslationAllowedRestored(row("translation_allowed" to JsonNull))["translation_allowed"] shouldBe
+                JsonPrimitive(false)
+            val yes = row("translation_allowed" to JsonPrimitive(true))
+            withPartnerTranslationAllowedRestored(yes) shouldBe yes
+            val no = row("translation_allowed" to JsonPrimitive(false))
+            withPartnerTranslationAllowedRestored(no) shouldBe no
+        }
+
+        test("V1.9.345 partner_server.translation_allowed: a value that is not a JSON boolean makes the bundle invalid") {
+            listOf(JsonPrimitive("yes"), JsonPrimitive("true"), JsonPrimitive(1), JsonObject(emptyMap())).forEach { bad ->
+                shouldThrow<RestoreIncompleteException> { withPartnerTranslationAllowedRestored(row("translation_allowed" to bad)) }
+                    .message!! shouldContain "translation_allowed"
+            }
+        }
     })

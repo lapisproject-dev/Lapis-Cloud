@@ -9,7 +9,7 @@ This page records the structure, the locks and the data-protection decisions of 
 
 Public texts of a Lapis Cloud instance are written in one language (the instance's *content language*, default `de`). A visitor who reads another language gets a machine translation, produced on demand by a configured language model and stored, so the same text is never translated twice.
 
-* **Only events.** `TranslatableContentType` has one literal, `EVENT`. Articles are deliberately out (a tripwire pins that); auctions and carpool hints are later waves and will be appended to the enum and to the database CHECK by a new migration.
+* **Only events and (T4) the events of partner servers.** `TranslatableContentType` has the literals `EVENT` and `PARTNER_EVENT`. Articles are deliberately out (a tripwire pins that); auctions and carpool hints are later waves and will be appended to the enum and to the database CHECK by a new migration.
 * **Only four text fields:** title, summary, description and the picture's alternative text. Place, price, capacity, dates and links are structured data and never reach the model; a later wave formats them on the server.
 * **Only with the author's consent and only while public.** An event is sent out only if `event.translation_consent` is true and the event is public (`visibility = PUBLIC` and a status other than `DRAFT`, one predicate: `EventTranslationEligibility`).
 * **Off by default.** The operator switches it on with `LAPIS_TRANSLATE_ENABLED=true` and a complete provider profile. Without it `TranslationService` answers `DISABLED` and reads nothing from storage.
@@ -132,6 +132,53 @@ Wave V1.9.344 (migration `V178`). Two more callers of `translateEvents` (a tripw
 
 *Widget.* Only the eight codes may reach a `lang` attribute or the link; the label is a sibling after the link; the retry runs once after 10 s, re-renders inside the existing (closed) shadow root (never `attachShadow` again) and only if the focus is not in the widget (a closed root redirects the focus to the host).
 
+== Partner events (T4, V1.9.345)
+
+Wave V1.9.345 (migration `V179__partner_event_translation.sql`, purely additive) translates the **title and the summary of the events of partner servers** on demand. Everything above (single flight, budgets, validation, no HTTP in a transaction) applies unchanged; this section records what is different, because the text comes from a foreign server.
+
+NOTE: **No forwarding exists.** The partner feed lists only the *own* events of a server (`PartnerNoForwardingTest`); our own `PartnerRecursionRunner` fetches the events of servers behind a partner **directly from their origin**. The author's consent and the language therefore always come from the origin itself, never through a relay, and there is no code that passes them on. The feed builder sets the two fields only for own events.
+
+[kuml, translation-partner-flow, svg]
+----
+sequenceDiagram(name = "Translate a partner event on demand") {
+    val page = lifeline(name = "Public overview / embed feed")
+    val service = lifeline(name = "TranslationService")
+    val db = lifeline(name = "Database")
+    val job = lifeline(name = "Job (one partner event)")
+    val model = lifeline(name = "LlmClient")
+
+    message(from = page, to = service, label = "translatePartnerEvents(keys, language, spend?, jobs left, wait left)")
+    message(from = service, to = db, label = "gates: switch, visible, partner allowed, via chain, consent, language, text guard")
+    message(from = service, to = page, label = "original: any gate red, or a cache hit as translation")
+    message(from = service, to = job, label = "partner budget per origin, per root, share of the day; then ONE job")
+    message(from = job, to = model, label = "JSON of title and summary of THIS event, links as tokens")
+    message(from = model, to = job, label = "JSON answer")
+    message(from = job, to = job, label = "validate (discard, never repair)")
+    message(from = job, to = db, label = "lock ROOT partner row, re-check every gate and the hashes, store")
+    message(from = service, to = page, label = "translation, or the original and 'pending' after the wait time")
+}
+----
+
+*Consent and language travel with the event.* `PartnerFeedEvent` has two optional fields: `translationConsent` (the author's decision, `false` when absent) and `sourceLang` (one of the supported codes, exact spelling; anything else counts as absent). `schemaVersion` stays 1 (new optional fields, no new meaning). Our own feed sends the author's consent **independently of this instance's own switches**: the field describes the author's decision, and the server that *shows* the entry decides with its own gates whether it is translated.
+
+*The raw text is judged, not the cleaned copy.* `ForeignText.clean` cuts a text to 200 or 300 code points and removes bidi and control characters, so a check after it would see an innocent copy. `PartnerFeedParser` therefore runs `PartnerTranslationGuard.rawTextAcceptable` on the **raw** title and summary: more than 200 or 300 code points, a bidi control, a zero-width character, a tag character, a variation selector, a control character or a line break make the event untranslatable. A text that fails is never repaired and never cut for the model. `partner_event.translation_consent` stores the *effective* flag (consent and a supported language and clean raw text); a stored text is judged again right before the model call (`storedTextAcceptable`: also no HTML-like markup, no Markdown link, no placeholder bracket), because the cache is foreign data.
+
+*The key.* `partner_event.id` is new with every fetch, so the id of a cached translation is `PartnerTranslationKey`: the first 16 bytes of SHA-256 over a fixed prefix, the announced server id and the event id, as a UUID. The server id is bound to exactly one host, so the key is scoped to the origin. The key is stored in `partner_event.translation_key` (`NULL` on rows cached before V179, which are never translated; the next hourly fetch fills them, and V179 resets the ETags so that the fetch is unconditional).
+
+*The gates* (`TranslationService.decidePartner`, the first red one ends the check, a test pins the order): translation not operational; organisation switch off; no such cached event; not visible (expired, ended, blocked origin or chain, inactive root, recursion off); the operator switched the **root** partner off (`PARTNER_NOT_ALLOWED`); a direct partner **on the way** is switched off (the strictest rule); no consent; no usable source language (`UNKNOWN_LANGUAGE`); same language; text guard (`NOT_TRANSLATABLE`); nothing to translate. The read of the partner tables is `PartnerEventDisplay.loadTranslationFacts`, which uses the same visibility rule as the public pages.
+
+*Threat model.* A partner controls the original text of its own entries anyway. An injection that makes the model produce *another harmless text* therefore only acts on that one entry, which is marked as machine-translated and linked to the original. What must be impossible, and is: an effect on other entries (**one job is one event**, a test pins it), markup or script (guard, validator, HTML escaping when rendered), a changed link (tokens are byte-identical, no link outside a token, and the partner's URL never goes to the model), structured fields (place, time, URL, series, names never go to the model), cost (below) and exfiltration (the model has no tools and sees no other data). A model answer that fails validation is discarded, the original is shown and the same job is not tried again for 24 hours (`PARTNER_INVALID_COOLDOWN`; the entries count against the bounded cooldown map, whose overflow rule clears it, which is accepted because the per-partner limit below comes first).
+
+*Cost bounds on top of the existing ones* (`TranslationPartnerBudget`, rolling 24 hours, **in memory and per JVM, a restart resets it**): at most 40 jobs per origin host, at most 80 per root partner (without it one partner would multiply the origin limit through the servers it introduces), and the characters of partner jobs stay below 50 percent of the daily character budget (partner texts must not push out the own events). One HTTP request has **one** spend question, one limit of new jobs and one wait budget for its own and its partner entries together.
+
+*Write time.* The job locks the **root partner row** first (every fetch result, block, switch-off and removal takes it), re-checks every gate and the hashes, and writes `content_translation` last (lock order: `partner_server`, `partner_discovered_server`, `partner_event`, `content_translation`).
+
+*Clean-up.* `PartnerTranslationCleanup`, called in the transaction of the writer, deletes the translations of an event that left the feed, lost the consent or changed its text (a refetch), of an expired or blocked event, of a removed or deactivated partner, and of a partner whose `translation_allowed` is switched off (including everything behind it). There is no background sweep; a tripwire requires that every code path that writes or deletes `partner_event` rows names the clean-up.
+
+*Backup.* `content_translation` and `partner_event` stay out of the backup. `partner_server.translation_allowed` is in it; a bundle from before V179 restores as `false` (the operator decides again), a non-boolean is refused.
+
+*Not translated:* the ICS feed (`?quelle=alle`) and the navigation count (a calendar client sends no language wish, so there is none to follow), the place, the series sentence, the names and the chain. No personal data is added (the texts are public foreign texts); `PersonalDataRegistry` is unchanged.
+
 == Prompt isolation and validation
 
 * The system prompt is a constant template; only the two language names (taken from the supported-language list, never from user data) are inserted. The texts travel as the user message, a JSON object built with kotlinx.serialization; its string values are declared untrusted data. No tool, history or memory is sent (given by the shape of `LlmClient`).
@@ -147,7 +194,7 @@ Wave V1.9.344 (migration `V178`). Two more callers of `translateEvents` (a tripw
 
 == Limits and open questions
 
-* **Not built in T3:** an instance-wide default for new events, the EMBED mode of the detail page (it is not translated), a setter for the content language, series and partner entries (T4), the archive feed `/events/past` (it would have needed a generic refactor of the feed helper). The archive is still untranslated and the tripwire says so.
+* **Not built in T3:** an instance-wide default for new events, the EMBED mode of the detail page (it is not translated), a setter for the content language, series, the archive feed `/events/past` (it would have needed a generic refactor of the feed helper). The archive is still untranslated and the tripwire says so.
 * The eight language versions of the new marking texts are model-translated and not checked by a native speaker.
 * The daily budget and the cooldowns are in memory (per JVM).
 * The legal questions are open and block neither the build nor the default: a processing agreement with the provider (Art. 28 GDPR), the roles toward the provider and partner servers (Art. 26), the labelling duty for machine-generated text (AI Regulation Art. 50), and copyright of translated text. They must be settled before an operator switches the feature on.

@@ -34787,3 +34787,27 @@ msgstr "Автоматический перевод публичных меро�
 #: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
 msgid "Die automatische Übersetzung öffentlicher Veranstaltungen ist ausgeschaltet."
 msgstr "Автоматический перевод публичных мероприятий выключен."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
+msgid "Übersetzung erlaubt"
+msgstr "Перевод разрешён"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
+msgid "Titel und Kurztexte der Veranstaltungen dieses Partners dürfen maschinell übersetzt werden, wenn der Autor zugestimmt hat. Ausschalten löscht die gespeicherten Übersetzungen."
+msgstr "Заголовки и краткие тексты мероприятий этого партнёра могут переводиться машинно, если автор согласился. При отключении сохранённые переводы удаляются."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
+msgid "Mit Einwilligung zur Übersetzung: %1 von %2 Veranstaltungen"
+msgstr "С согласием на перевод: %1 из %2 мероприятий"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
+msgid "Ältere Partnerversionen senden keine Einwilligung."
+msgstr "Более старые версии партнёра не отправляют согласие."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
+msgid "Tageslimit für Übersetzungen dieses Partners erreicht."
+msgstr "Достигнут дневной лимит переводов для этого партнёра."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
+msgid "Übersetzung ist auf diesem Server ausgeschaltet. Die Partner-Einstellung wirkt erst, wenn sie eingeschaltet wird."
+msgstr "Перевод на этом сервере отключён. Настройка партнёра начнёт действовать только после включения перевода."

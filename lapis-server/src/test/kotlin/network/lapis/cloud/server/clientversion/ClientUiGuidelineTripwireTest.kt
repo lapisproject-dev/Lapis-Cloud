@@ -924,6 +924,9 @@ private val R24B_JUSTIFIED: Map<String, List<String>> =
                 "val toggle = box.checkBox(value = settings.enabled, label = tr(\"Euro-Auktionen mit freigegebenen Partnern teilen\"))",
                 "box.select( [label \"Reichweite\"]",
                 "val sharing = actions.checkBox(value = partner.auctionSharing, label = tr(\"Auktionen teilen\"))",
+                // Welle V1.9.345 "Uebersetzung von Partnerveranstaltungen" -- the same IMMEDIATE SWITCHES reason: the operator's "Übersetzung erlaubt" box
+                // of a partner saves itself on change (one RPC call, then the page reloads and the focus returns to the box).
+                "val box = actions.checkBox(value = partner.translationAllowed, label = tr(\"Übersetzung erlaubt\"))",
             ),
         // Welle V1.9.246 "Aktionen A1" -- FILTER_IS_NOT_A_FORM: the status chips narrow the list, never submitted.
         "ActivismScreen.kt" to listOf("val box = chips.checkBox(value = status in selected, label = ActivismTexts.status(status))"),

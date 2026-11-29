@@ -8,6 +8,9 @@ import kotlinx.html.span
 import kotlinx.html.unsafe
 import network.lapis.cloud.server.partner.ForeignText
 import network.lapis.cloud.server.partner.PartnerEventView
+import network.lapis.cloud.server.translation.TranslatableField
+import network.lapis.cloud.server.translation.TranslationLanguages
+import network.lapis.cloud.server.translation.TranslationOutcome
 
 /**
  * V1.9.245 "Partnerserver P2" -- the ONE place that renders an event of a FOREIGN server on a public page, and therefore the ONE place with an
@@ -30,14 +33,36 @@ internal fun partnerMarkLine(view: PartnerEventView): String {
     return "Partnerserver: $withHost · über $root"
 }
 
-internal fun UL.partnerEventItem(view: PartnerEventView) {
+/**
+ * [translated] (V1.9.345, T4): the stored machine translation of the title, or `null`. [lang] is the language of the page (the translation's
+ * language). The `<li>` carries NO `lang` (the surrounding words are in the page language and the foreign text is marked on the link itself): the
+ * title link gets `lang` = the page language when translated, else the language the origin announced, and NO `lang` when that is unknown -- never a
+ * guess. Only the title is ever translated; the mark line, date, series sentence and place are shown as received.
+ */
+internal fun UL.partnerEventItem(
+    view: PartnerEventView,
+    translated: TranslationOutcome? = null,
+    lang: PublicLanguage? = null,
+) {
+    val translatedTitle = if (translated?.translated == true && lang != null) translated.fields[TranslatableField.TITLE] else null
+    val announced = view.sourceLang?.takeIf { it in TranslationLanguages.SUPPORTED }
     li(classes = "public-event public-event--partner") {
-        attributes["lang"] = "de"
         a(href = view.url) {
             attributes["rel"] = "noopener noreferrer external"
             attributes["referrerpolicy"] = "no-referrer"
-            attributes["hreflang"] = "de"
-            +view.title
+            if (announced != null) attributes["hreflang"] = announced
+            if (translatedTitle != null && lang != null) {
+                attributes["lang"] = lang.code
+            } else if (announced != null) {
+                attributes["lang"] = announced
+            }
+            +(translatedTitle ?: view.title)
+        }
+        if (translatedTitle != null && lang != null) {
+            span(classes = "mt-tag") {
+                attributes["lang"] = lang.code
+                +PublicChrome.stringsFor(lang).mtTag
+            }
         }
         span {
             attributes["aria-hidden"] = "true"

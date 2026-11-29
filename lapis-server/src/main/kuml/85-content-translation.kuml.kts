@@ -11,6 +11,7 @@
 //   * Read and written ONLY by network.lapis.cloud.server.translation.ContentTranslationStore.
 //   * NOT part of a backup (OrganizationSchemaCatalog.EXCLUDED_TABLES): a refillable cache that must not resurrect translations whose consent
 //     has been revoked in the meantime.
+//   * V1.9.345 (V179): content_type may also be 'PARTNER_EVENT' (partner events, content_id = PartnerTranslationKey); the CHECK was widened in V179.
 //   * NOT expressible in the ERM profile and therefore only documented here (see V177): the CHECKs chk_content_translation_type,
 //     chk_content_translation_field and chk_content_translation_lang, and the index idx_content_translation_content (declared below but, like
 //     every index, "not emitted" into the Exposed object).

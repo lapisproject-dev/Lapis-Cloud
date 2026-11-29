@@ -129,7 +129,7 @@ internal object PublicOverviewHtml {
             robots = if (source == EventSource.OWN || translation?.originalView == true) "noindex,follow" else "index,follow",
         ) {
             if (showFilter) sourceFilter(baseUrl = baseUrl, lang = lang, source = source)
-            if (translation != null && translatedTitles.isNotEmpty()) {
+            if (translation != null && translation.anyTranslated) {
                 val originalsHref =
                     PublicChrome
                         .languageUrl(
@@ -155,11 +155,16 @@ internal object PublicOverviewHtml {
             if (entries.isEmpty()) {
                 p { +(if (source == EventSource.OWN) "Derzeit keine eigenen Veranstaltungen." else strings.eventsEmpty) }
             } else {
+                // No lang on the list: own entries carry lang="de" on their own item, a partner entry only what its origin announced.
                 ul(classes = "rank-list") {
-                    attributes["lang"] = "de"
                     entries.forEach { entry ->
                         when (entry) {
-                            is OverviewEntry.Partner -> partnerEventItem(entry.view)
+                            is OverviewEntry.Partner ->
+                                partnerEventItem(
+                                    view = entry.view,
+                                    translated = entry.view.translationKey?.let { translation?.translatedPartners?.get(it) },
+                                    lang = lang,
+                                )
                             is OverviewEntry.Own ->
                                 ownEventItem(
                                     item = entry.item,
@@ -231,6 +236,7 @@ internal object PublicOverviewHtml {
         translatedTitle: String? = null,
     ) {
         li {
+            attributes["lang"] = "de"
             a(
                 href =
                     PublicChrome.languageUrl(

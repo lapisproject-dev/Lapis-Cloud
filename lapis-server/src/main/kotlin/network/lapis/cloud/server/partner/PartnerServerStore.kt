@@ -17,6 +17,8 @@ import network.lapis.cloud.server.db.isUniqueViolation
 import network.lapis.cloud.server.db.withSavepoint
 import network.lapis.cloud.server.federation.SigningKeyFingerprint
 import network.lapis.cloud.server.rpc.ORGANIZATION_SETTINGS_ID
+import network.lapis.cloud.server.translation.PartnerTranslationCleanup
+import network.lapis.cloud.server.translation.PartnerTranslationKey
 import network.lapis.cloud.shared.domain.PartnerFetchErrorCode
 import network.lapis.cloud.shared.domain.PartnerFetchStatus
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -96,6 +98,8 @@ internal data class PartnerRow(
     val auctionPullEtag: String? = null,
     val auctionPullLastAccepted: Int? = null,
     val auctionPullLastRejected: Int? = null,
+    /** V1.9.345 (T4): the operator allows the translation of this partner's events (and of everything reached through it). Default true. */
+    val translationAllowed: Boolean = true,
 )
 
 internal data class BlockRow(
@@ -209,6 +213,7 @@ internal object PartnerServerStore {
             auctionPullEtag = this[PartnerServerTable.auctionPullEtag],
             auctionPullLastAccepted = this[PartnerServerTable.auctionPullLastAccepted],
             auctionPullLastRejected = this[PartnerServerTable.auctionPullLastRejected],
+            translationAllowed = this[PartnerServerTable.translationAllowed],
         )
 
     /** Ordered by host IN KOTLIN: the database collation decides how `-` and `.` sort (PostgreSQL ignores punctuation at first level, H2 does not). */
@@ -275,6 +280,19 @@ internal object PartnerServerStore {
                     (PartnerEventTable.expiresAt greater now)
             }.count()
             .toInt()
+
+    /**
+     * V1.9.345: per DIRECT partner the number of its cached direct events (`hops = 1`, not expired) that carry the EFFECTIVE translation consent.
+     * ONE grouped query for all partners (no N+1).
+     */
+    fun translationConsentCounts(now: LocalDateTime): Map<Uuid, Int> =
+        PartnerEventTable
+            .select(PartnerEventTable.partnerServerId)
+            .where {
+                (PartnerEventTable.hops eq 1.toShort()) and (PartnerEventTable.expiresAt greater now) and
+                    (PartnerEventTable.translationConsent eq true)
+            }.groupingBy { it[PartnerEventTable.partnerServerId] }
+            .eachCount()
 
     /** Active, due partners that are not blocked -- the blocked ones only get a later `next_fetch_at` so they do not reappear every minute. */
     fun dueForFetch(
@@ -376,7 +394,10 @@ internal object PartnerServerStore {
     ) {
         PartnerEventTable.deleteWhere { (PartnerEventTable.partnerServerId eq partnerId) and (PartnerEventTable.hops eq 1.toShort()) }
         val expires = now.plusHoursKt(CACHE_TTL_HOURS)
-        if (parsed.events.isEmpty()) return
+        if (parsed.events.isEmpty()) {
+            PartnerTranslationCleanup.afterReplace(emptyList())
+            return
+        }
         PartnerEventTable.batchInsert(parsed.events) { ev ->
             this[PartnerEventTable.id] = Uuid.random()
             this[PartnerEventTable.partnerServerId] = partnerId
@@ -397,7 +418,21 @@ internal object PartnerServerStore {
             this[PartnerEventTable.url] = ev.url
             this[PartnerEventTable.fetchedAt] = now
             this[PartnerEventTable.expiresAt] = expires
+            this[PartnerEventTable.translationConsent] = ev.translationConsent
+            this[PartnerEventTable.sourceLang] = ev.sourceLang
+            this[PartnerEventTable.translationKey] = PartnerTranslationKey.of(remoteServerId = parsed.remoteServerId, remoteEventId = ev.id)
         }
+        // V1.9.345: cached translations of events that left the feed, lost the consent or changed their text go in the same transaction.
+        PartnerTranslationCleanup.afterReplace(
+            parsed.events.map {
+                PartnerTranslationCleanup.ReplacedEvent(
+                    key = PartnerTranslationKey.of(remoteServerId = parsed.remoteServerId, remoteEventId = it.id),
+                    consent = it.translationConsent,
+                    title = it.title,
+                    summary = it.summary,
+                )
+            },
+        )
     }
 
     /**
@@ -801,6 +836,8 @@ internal object PartnerServerStore {
     ): PartnerRow? {
         // Locked (partner row first): the caller may delete the copies of this source right after, and that follows the lock order of an apply.
         val row = lockPartner(id) ?: return null
+        // V1.9.345: a deactivated partner is not shown any more, so its cached translations go with it (the events stay until their expiry).
+        if (!active) PartnerTranslationCleanup.deleteForPartner(id)
         PartnerServerTable.update({ PartnerServerTable.id eq id }) {
             it[PartnerServerTable.active] = active
             // Switching on makes the partner due right away (the next tick), switching off keeps the cache until it expires.
@@ -836,6 +873,23 @@ internal object PartnerServerStore {
         return row
     }
 
+    /**
+     * V1.9.345 (T4): sets the translation flag of a DIRECT partner. Returns the row as it was BEFORE (null = no such partner). The ONLY writer of
+     * `partner_server.translation_allowed` (pinned by `PartnerServerTripwireTest`). Switching OFF deletes every cached translation of the partner
+     * and of its whole sub-tree in the same transaction (the partner row is locked first, like every other writer).
+     */
+    fun setTranslationAllowed(
+        id: Uuid,
+        allowed: Boolean,
+    ): PartnerRow? {
+        val row = lockPartner(id) ?: return null
+        if (row.translationAllowed != allowed) {
+            PartnerServerTable.update({ PartnerServerTable.id eq id }) { it[translationAllowed] = allowed }
+            if (!allowed) PartnerTranslationCleanup.deleteForPartner(id)
+        }
+        return row
+    }
+
     /** V1.9.322: the latest moment any partner fetched the auction teaser feed (200 or 304), `null` when none ever did. */
     fun latestAuctionFeedServedAt(): LocalDateTime? =
         PartnerServerTable
@@ -861,6 +915,8 @@ internal object PartnerServerStore {
 
     fun remove(id: Uuid): PartnerRow? {
         val row = lockPartner(id) ?: return null
+        // V1.9.345: the cached translations of the whole sub-tree go BEFORE its events (their keys are read from the events).
+        PartnerTranslationCleanup.deleteForPartner(id)
         // The events of the whole sub-tree and the discovered rows follow by ON DELETE CASCADE (V132).
         PartnerEventTable.deleteWhere { PartnerEventTable.partnerServerId eq id }
         // V1.9.313: the tombstones scoped to this partner go explicitly (independent of the foreign key's ON DELETE rule).
@@ -911,6 +967,7 @@ internal object PartnerServerStore {
                 .map { it.toPartnerRow() }
         val matching = locked.filter { PartnerBlocklistPattern.matches(pattern = pattern, host = it.host) }.map { it.id }
         if (matching.isNotEmpty()) {
+            PartnerTranslationCleanup.deleteForPartners(matching)
             PartnerEventTable.deleteWhere { PartnerEventTable.partnerServerId inList matching }
             // etag = NULL: after an unblock the next fetch must be unconditional, or a 304 would "confirm" an empty cache.
             PartnerServerTable.update({ PartnerServerTable.id inList matching }) {
@@ -923,6 +980,7 @@ internal object PartnerServerStore {
         AuctionReceivedStore.dropMatchingBlock(patterns = listOf(pattern), now = DbClock.nowLocalDateTime())
         // Lock order: partner_server (above), then partner_discovered_server and partner_event (here).
         PartnerDiscoveryStore.purgeForBlock(pattern)
+        PartnerTranslationCleanup.sweepOrphans()
         return block to (existing == null && raced == null)
     }
 
@@ -943,6 +1001,7 @@ internal object PartnerServerStore {
         if (affected.isEmpty()) return 0
         // Only the direct partners' events; the expired events of the sub-tree are PartnerDiscoveryStore.housekeeping's.
         val deleted = PartnerEventTable.deleteWhere { (PartnerEventTable.expiresAt less now) and (PartnerEventTable.hops eq 1.toShort()) }
+        PartnerTranslationCleanup.sweepOrphans()
         // The cache of these partners is (partly) gone: drop the ETag so the next fetch is unconditional, and fix the counter.
         affected.forEach { pid ->
             val remaining =

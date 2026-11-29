@@ -28,6 +28,9 @@ public object PartnerEventTable : Table("partner_event") {
     public val hops: Column<Short> = short("hops").default(1.toShort())
     public val originHost: Column<String> = varchar("origin_host", 253)
     public val viaHosts: Column<String?> = varchar("via_hosts", 800).nullable()
+    public val translationConsent: Column<Boolean> = bool("translation_consent").default(false)
+    public val sourceLang: Column<String?> = varchar("source_lang", 8).nullable()
+    public val translationKey: Column<Uuid?> = uuid("translation_key").nullable()
 
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 }

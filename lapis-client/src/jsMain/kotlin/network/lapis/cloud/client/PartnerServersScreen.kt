@@ -16,6 +16,8 @@ import io.kvision.i18n.gettext
 import io.kvision.i18n.tr
 import io.kvision.panel.SimplePanel
 import io.kvision.panel.vPanel
+import kotlinx.browser.document
+import kotlinx.browser.window
 import network.lapis.cloud.shared.domain.AuctionFederationSettingsDto
 import network.lapis.cloud.shared.domain.CarpoolFederationSettingsDto
 import network.lapis.cloud.shared.domain.DiscoveredPartnerServerDto
@@ -24,6 +26,7 @@ import network.lapis.cloud.shared.domain.PartnerRecursionSettingsDto
 import network.lapis.cloud.shared.domain.PartnerServerDto
 import network.lapis.cloud.shared.domain.PartnerServerOverviewDto
 import network.lapis.cloud.shared.rpc.IPartnerServerService
+import org.w3c.dom.HTMLElement
 
 /**
  * V1.9.244 "Partnerserver P1" -- `/organization/partner-servers`, ADMIN only (the server gates every call). Reached from the section
@@ -90,7 +93,21 @@ private fun renderPartnerServers(
         panel.p(tr("Noch kein Partner eingetragen.")) { addCssClasses("text-muted") }
     }
     val list = panel.div { setAttribute("role", "list") }
-    overview.partners.forEach { renderPartnerRow(list, it, page.carpool.enabled, page.auction.enabled, page.auction.sharedActive, reload) }
+    overview.partners.forEach {
+        renderPartnerRow(
+            list,
+            it,
+            page.carpool.enabled,
+            page.auction.enabled,
+            page.auction.sharedActive,
+            overview.translationActive,
+            reload,
+        )
+    }
+    PartnerServersLogic.translationInactiveNote(overview.translationActive)?.let {
+        panel.p(it, className = "text-muted small partner-translation-inactive") { setAttribute("role", "note") }
+    }
+    restorePendingFocus()
     renderHiddenSwitch(panel, overview.partnerListHidden, reload)
     renderRecursion(panel, page.recursion, page.discovered, reload)
     renderBlocklist(panel, overview.blocklist, reload)
@@ -278,6 +295,7 @@ private fun renderPartnerRow(
     carpoolExchangeOn: Boolean,
     auctionExchangeOn: Boolean,
     auctionSharedActive: Int,
+    translationActive: Boolean,
     reload: () -> Unit,
 ) {
     val row =
@@ -315,6 +333,12 @@ private fun renderPartnerRow(
         PartnerServersLogic.auctionFeedLines(partner = partner, exchangeOn = auctionExchangeOn).forEach {
             info.div(it, className = "text-muted small partner-auction-feed")
         }
+        PartnerServersLogic.translationEffectLines(partner = partner, translationActive = translationActive).forEach {
+            info.div(it, className = "text-muted small partner-translation-effect")
+        }
+        PartnerServersLogic.translationLimitLine(partner = partner, translationActive = translationActive)?.let {
+            info.div(it, className = "text-muted small partner-translation-limit") { setAttribute("role", "status") }
+        }
     }
     val actions = head.div { addCssClasses("d-flex align-items-center gap-2") }
     // V1.9.319: the partner announced another signing key (or none). The exchange is paused until an administrator accepts the new key.
@@ -322,9 +346,11 @@ private fun renderPartnerRow(
     // V1.9.311: per-partner consent to exchange carpool hints; only while the exchange is switched on.
     if (PartnerServersLogic.partnerSharingVisible(carpoolExchangeOn)) {
         val sharing = actions.checkBox(value = partner.carpoolSharing, label = tr("Fahrten teilen"))
+        sharing.input.setAttribute("data-control-id", PartnerServersLogic.carpoolControlId(partner.id))
         sharing.onClick {
             val wanted = sharing.value == true
             sharing.disabled = true
+            pendingFocusControlId = PartnerServersLogic.carpoolControlId(partner.id)
             runGuardedAction(button = null) {
                 guarded { rpcService<IPartnerServerService>().setPartnerCarpoolSharing(partner.id, wanted) }
                 reload()
@@ -334,8 +360,10 @@ private fun renderPartnerRow(
     // V1.9.322: per-partner consent to exchange auction hints; only while the auction exchange is switched on.
     if (PartnerServersLogic.auctionPartnerSharingVisible(auctionExchangeOn)) {
         val sharing = actions.checkBox(value = partner.auctionSharing, label = tr("Auktionen teilen"))
+        sharing.input.setAttribute("data-control-id", PartnerServersLogic.auctionControlId(partner.id))
         sharing.onClick {
             val wanted = sharing.value == true
+            pendingFocusControlId = PartnerServersLogic.auctionControlId(partner.id)
 
             fun save() {
                 sharing.disabled = true
@@ -356,6 +384,10 @@ private fun renderPartnerRow(
             }
         }
     }
+    // V1.9.345 (translation T4): the operator's switch, ALWAYS shown (a deliberate exception to the carpool / auction pattern, which hide the box
+    // while the instance switch is off): an operator who refuses the translation of one partner must be able to say so BEFORE the feature is
+    // switched on. Native checkbox with a real label, the help text hangs on it through aria-describedby, the state is never only a colour.
+    renderTranslationBox(actions = actions, info = info, partner = partner, reload = reload)
     val active = actions.checkBox(value = partner.active, label = tr("Aktiv"))
     active.onClick {
         val wanted = active.value == true
@@ -382,6 +414,47 @@ private fun renderPartnerRow(
     }
     // The group name is the host, so the "Aktiv" box and the buttons of every row have a distinguishable context for assistive technology.
     row.setAttribute("aria-label", partner.host)
+}
+
+/** The control that gets the focus back after the list was reloaded (a screen reader user must not be thrown to the top of the page). */
+private var pendingFocusControlId: String? = null
+
+private const val FOCUS_RESTORE_DELAY_MS = 80
+
+private fun restorePendingFocus() {
+    val id = pendingFocusControlId ?: return
+    pendingFocusControlId = null
+    window.setTimeout({
+        (document.querySelector("[data-control-id=\"$id\"]") as? HTMLElement)?.focus()
+    }, FOCUS_RESTORE_DELAY_MS)
+}
+
+private fun renderTranslationBox(
+    actions: Container,
+    info: Container,
+    partner: PartnerServerDto,
+    reload: () -> Unit,
+) {
+    val controlId = PartnerServersLogic.translateControlId(partner.id)
+    val helpId = PartnerServersLogic.translateHelpId(partner.id)
+    val box = actions.checkBox(value = partner.translationAllowed, label = tr("Übersetzung erlaubt"))
+    // A blocked partner is neither fetched nor shown: the box stays visible but cannot be changed (the blocked note explains it).
+    if (partner.blocked) box.disabled = true
+    box.input.setAttribute("data-control-id", controlId)
+    box.input.setAttribute("aria-describedby", helpId)
+    info.div(PartnerServersLogic.translateHelpText(), className = "text-muted small partner-translation-help") {
+        setAttribute("id", helpId)
+    }
+    box.onClick {
+        val wanted = box.value == true
+        box.disabled = true
+        box.input.setAttribute("aria-busy", "true")
+        pendingFocusControlId = controlId
+        runGuardedAction(button = null) {
+            guarded { rpcService<IPartnerServerService>().setPartnerTranslationAllowed(partner.id, wanted) }
+            reload()
+        }
+    }
 }
 
 /**

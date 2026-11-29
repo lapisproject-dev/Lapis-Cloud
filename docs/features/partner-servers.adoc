@@ -100,6 +100,10 @@ An administrator who has compared the fingerprint with the partner organisation 
 For a **discovered** server (a partner of a partner) the same change sets a hold ("Schlüsselwechsel gesperrt") that survives the eviction of the row; "Sperre aufheben" lets the next fetch pin anew.
 Event exchange is not affected by the pause; only the carpool exchange is. Operation: xref:carpool-federation-runbook.adoc[carpool-federation-runbook.adoc].
 
+== Translation of partner events (V1.9.345)
+
+Each partner row has the box "Übersetzung erlaubt" (on by default): it lets this server translate the title and summary of that partner's events (and of the servers reached through it) when a visitor asks for another language **and** the author consented. The row shows how many of the partner's events carry the author's consent and, when the daily limit of this partner is used up, says so. While the translation is off on this server a sentence under the list says that the setting takes effect only after it is switched on. Details: link:content-translation.adoc[content translation] and link:../architecture/translation.adoc[architecture].
+
 == Outlook
 
 Merging an event that two partners announce is not needed so far: an event (announced server id plus event id) is stored once, whichever path reaches it first. Further extensions need their own review.

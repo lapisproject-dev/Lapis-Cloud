@@ -34795,3 +34795,27 @@ msgstr "Automatyczne tłumaczenie wydarzeń publicznych jest dozwolone."
 #: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
 msgid "Die automatische Übersetzung öffentlicher Veranstaltungen ist ausgeschaltet."
 msgstr "Automatyczne tłumaczenie wydarzeń publicznych jest wyłączone."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
+msgid "Übersetzung erlaubt"
+msgstr "Tłumaczenie dozwolone"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
+msgid "Titel und Kurztexte der Veranstaltungen dieses Partners dürfen maschinell übersetzt werden, wenn der Autor zugestimmt hat. Ausschalten löscht die gespeicherten Übersetzungen."
+msgstr "Tytuły i krótkie opisy wydarzeń tego partnera mogą być tłumaczone maszynowo, jeśli autor wyraził zgodę. Wyłączenie usuwa zapisane tłumaczenia."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
+msgid "Mit Einwilligung zur Übersetzung: %1 von %2 Veranstaltungen"
+msgstr "Ze zgodą na tłumaczenie: %1 z %2 wydarzeń"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
+msgid "Ältere Partnerversionen senden keine Einwilligung."
+msgstr "Starsze wersje partnera nie wysyłają zgody."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
+msgid "Tageslimit für Übersetzungen dieses Partners erreicht."
+msgstr "Osiągnięto dzienny limit tłumaczeń dla tego partnera."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
+msgid "Übersetzung ist auf diesem Server ausgeschaltet. Die Partner-Einstellung wirkt erst, wenn sie eingeschaltet wird."
+msgstr "Tłumaczenie jest wyłączone na tym serwerze. Ustawienie partnera zacznie działać dopiero po jego włączeniu."

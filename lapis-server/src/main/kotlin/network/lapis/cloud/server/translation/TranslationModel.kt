@@ -4,10 +4,10 @@ import kotlin.uuid.Uuid
 
 /**
  * The kinds of public content that can be translated just in time. Literals are only ever appended (the value is persisted as text and guarded
- * by a database CHECK that a later wave extends with a new migration). **No `ARTICLE`**: articles are deliberately out of scope
+ * by a database CHECK that a later wave extends with a new migration). `PARTNER_EVENT` (V1.9.345, T4) is the cached text of a partner's event; its `content_id` is a [PartnerTranslationKey]. **No `ARTICLE`**: articles are deliberately out of scope
  * (`TranslationStructureTest` pins that).
  */
-internal enum class TranslatableContentType { EVENT, }
+internal enum class TranslatableContentType { EVENT, PARTNER_EVENT, }
 
 internal enum class TranslatableField { TITLE, SUMMARY, DESCRIPTION, COVER_IMAGE_ALT }
 
@@ -19,6 +19,15 @@ internal enum class TranslationState {
     NOT_PUBLIC,
     NOT_FOUND,
     PENDING,
+
+    /** V1.9.345 (T4): the operator switched the translation off for this partner (or for a direct partner on the way). */
+    PARTNER_NOT_ALLOWED,
+
+    /** V1.9.345 (T4): the origin sent no usable source language. */
+    UNKNOWN_LANGUAGE,
+
+    /** V1.9.345 (T4): the stored text failed the hostile-text guard (see [PartnerTranslationGuard]); shown as the original. */
+    NOT_TRANSLATABLE,
 }
 
 /**

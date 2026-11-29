@@ -179,9 +179,14 @@ private suspend fun renderCachedEventsBody(
             }
             rows.mapNotNull { row -> row.toEventItem(stats) }
         }
-    // Translation runs AFTER the read transaction (provider HTTP never inside a transaction). Only own events; partner events never (T4).
+    // Translation runs AFTER the read transaction (provider HTTP never inside a transaction): the own events and, since T4, the partner entries.
     val languageContent =
-        translation.forPublicOverview(call = call, eventIds = items.mapNotNull { it.eventId }, originalView = originalView)
+        translation.forPublicOverview(
+            call = call,
+            eventIds = items.mapNotNull { it.eventId },
+            originalView = originalView,
+            partnerViews = partnerEvents,
+        )
     val body =
         PublicOverviewHtml.eventsPage(
             items = items,
@@ -195,7 +200,7 @@ private suspend fun renderCachedEventsBody(
             showFilter = partnerEvents.isNotEmpty() || source == PublicOverviewHtml.EventSource.OWN,
             translation = languageContent,
         )
-    val anyTranslated = languageContent.translated.isNotEmpty()
+    val anyTranslated = languageContent.anyTranslated
     // A body with entries still being translated is never memoized: the next request must find the finished job's result.
     if (!languageContent.anyPending) {
         // Entries of an older epoch can never be hit again: drop them so the map stays small.

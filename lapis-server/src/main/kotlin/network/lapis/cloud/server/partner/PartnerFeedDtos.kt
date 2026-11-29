@@ -49,6 +49,10 @@ internal data class PartnerFeedEvent(
     val summary: String? = null,
     val url: String,
     val recurrence: PartnerFeedRecurrence? = null,
+    /** V1.9.345: the author's consent to machine translation of title/summary. Absent (an older partner) = false = never translated. */
+    val translationConsent: Boolean = false,
+    /** V1.9.345: language of title/summary, one of `TranslationLanguages.SUPPORTED` (exact code); anything else counts as absent. */
+    val sourceLang: String? = null,
 )
 
 @Serializable

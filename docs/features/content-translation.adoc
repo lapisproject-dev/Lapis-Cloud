@@ -97,3 +97,15 @@ Examples (the entries are shortened):
 ----
 
 The first is a stored translation, the second a request that is still being translated, the third an event without the author's consent (or in the content language).
+
+== Partner events (T4, V1.9.345)
+
+The titles and short texts of the events of **partner servers** are translated on demand as well, **only if the author of the event consented on the partner's own server**: a partner feed carries the author's consent and the language of the text, and a partner that does not send them (an older version) is never translated. Nothing else of a partner entry is translated or sent to the service: not the place, the date, the series sentence, the link or any name.
+
+* **Operator switch per partner.** The partner page has a box "Übersetzung erlaubt" in every row (also while the translation is off on this server, so an operator can refuse it *before* switching it on). It is **on by default**: the box is a refusal by the operator, the first gate is the author's consent, and the organisation switch and `LAPIS_TRANSLATE_ENABLED` are off by default. Switching it off deletes the stored translations of that partner and of everything reached through it at once; switching it on again starts nothing by itself. A restore from a bundle made before V179 sets the box off.
+* **What a partner entry shows.** The same markings as an own entry ("KI-übersetzt" / the eight language versions), the language on the title link, the original one click away (`original=1`); the link itself always leads to the partner's own page. In the embed feed the five language fields (`lang`, `sourceLang`, `translated`, `machineTranslated`, `translationPending`) appear on the partner entries under the same conditions as on own entries; an unknown language is left out, never guessed. The partner entries in the ICS feed are never translated.
+* **Hostile text.** A title or summary over the field limit, or with bidi, zero-width, tag, variation-selector or control characters, is never translated; a model answer that fails validation is discarded and the same text is not tried again for 24 hours.
+* **Cost.** On top of the daily budget: at most 40 jobs per origin host and 80 per partner and day, and partner texts use at most half of the daily character budget. The admin page shows when a partner's limit is used up. These counters are in memory and per JVM (a restart resets them).
+* **The tag of a partner entry in the overview** replaces the fixed `lang="de"` of the list item: the list item carries no `lang`, the title link carries the page language when translated, otherwise the language the origin announced, and none when that is unknown. This changes the HTML of the overview even without a translation (the former `lang="de"` was wrong for foreign-language partners).
+
+Status honesty: see the CHANGELOG entry V1.9.345. Never tested against a real provider, never against a real partner server or several independent servers; the legal questions (processing agreement, roles toward partners, labelling duty, copyright and personality rights of foreign texts) are open and must be settled before production use.

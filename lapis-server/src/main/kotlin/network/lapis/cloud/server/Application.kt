@@ -3349,6 +3349,7 @@ internal fun Application.module(
                 carpoolFeedKeyAvailable = carpoolTeaserIds != null,
                 auctionFeedCounters = auctionFeedCounters,
                 auctionFeedKeyAvailable = auctionTeaserIds != null,
+                translation = translationService,
             )
         }
         // V1.9.246 Aktionen A1. Second to last since V1.9.297 (the bulletin board is the LAST registerService). New methods of the interface go

@@ -441,12 +441,12 @@
         var href = k ? evPartnerUrl(e.url, e.originHost) :
           (typeof e.registrationUrl === "string" && e.registrationUrl.indexOf(prefix) === 0 ? e.registrationUrl : null);
         if (isNaN(t) || !href || typeof e.title !== "string" || !e.title) return;
-        var ml = !k && e.machineTranslated === true ? evLang(e.lang) : null;
-        if (ml) {
+        var ml = e.machineTranslated === true ? evLang(e.lang) : null;
+        if (ml && !k) {
           // Eigener, uebersetzter Eintrag: der Link fuehrt auf die uebersetzte Seite (?lang=). Nur nach bestandener Praefixpruefung.
           try { var u = new URL(href); u.searchParams.set("lang", ml); href = u.href; } catch (err) { ml = null; }
         }
-        items.push({ ml: ml, pend: !k && e.translationPending === true, t: t, k: k, i: i, s: e.startsAt, z: k ? evZone(e.timezone) : zone, title: cut(e.title, 200), href: href,
+        items.push({ ml: ml, src: k ? evLang(e.sourceLang) : null, pend: e.translationPending === true, t: t, k: k, i: i, s: e.startsAt, z: k ? evZone(e.timezone) : zone, title: cut(e.title, 200), href: href,
           loc: cut(e.locationText, 120) || (e.online === true ? EVS.online : ""),
           series: cut(e.seriesText, 120), name: cut(e.originName, 80) });
       });
@@ -469,11 +469,11 @@
       var shown = it.k === 1 && it.z !== zone;
       li.appendChild(el("time", { dateTime: it.s, textContent: evWhen(it.s, it.z, shown) }));
       var a = el("a", { href: it.href, textContent: it.title });
-      if (it.ml) a.lang = it.ml;
+      if (it.ml) a.lang = it.ml; else if (it.src) a.lang = it.src;
       if (it.k === 1) {
         a.rel = "noopener noreferrer external";
         a.referrerPolicy = "no-referrer";
-        a.hreflang = "de";
+        if (it.src) a.hreflang = it.src;
         a.appendChild(el("span", { "aria-hidden": "true", textContent: " ↗" }));
         a.appendChild(el("span", { className: "vh", textContent: EVS.ext }));
       }

@@ -4,11 +4,15 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.plugins.origin
 import kotlinx.coroutines.CancellationException
+import network.lapis.cloud.server.partner.PartnerEventView
 import network.lapis.cloud.server.translation.LanguageChoice
 import network.lapis.cloud.server.translation.LanguageNegotiation
 import network.lapis.cloud.server.translation.TranslatableField
 import network.lapis.cloud.server.translation.TranslationLanguages
+import network.lapis.cloud.server.translation.TranslationOutcome
+import network.lapis.cloud.server.translation.TranslationService
 import network.lapis.cloud.server.translation.TranslationState
+import kotlin.time.TimeSource
 import kotlin.uuid.Uuid
 
 private val logger = KotlinLogging.logger {}
@@ -135,7 +139,12 @@ internal data class PublicOverviewContent(
     val translated: Map<Uuid, String>,
     val anyPending: Boolean,
     val originalView: Boolean,
+    /** V1.9.345 (T4): the translated partner entries by their translation key (only translated outcomes). */
+    val translatedPartners: Map<Uuid, TranslationOutcome> = emptyMap(),
 ) {
+    /** `true` iff at least one entry (own or partner) shows a stored machine translation. */
+    val anyTranslated: Boolean get() = translated.isNotEmpty() || translatedPartners.isNotEmpty()
+
     companion object {
         val NONE =
             PublicOverviewContent(
@@ -149,38 +158,61 @@ internal data class PublicOverviewContent(
 }
 
 /**
- * Titles of the own events of `/veranstaltungen` after the language choice. Partner events are never passed in (not in this wave). The wait is
- * capped at [OVERVIEW_TRANSLATION_WAIT_MS]. `original=1` skips the model entirely. Never throws for an operational reason.
+ * Titles of the events of `/veranstaltungen` after the language choice: the own events and (V1.9.345, T4) the partner entries. ONE request has ONE
+ * spend question, ONE limit of new jobs and ONE wait budget capped at [OVERVIEW_TRANSLATION_WAIT_MS]: the own events first, the partner entries get
+ * what is left. `original=1` skips the model entirely. Never throws for an operational reason.
  */
 internal suspend fun EmbedFeedTranslation.forPublicOverview(
     call: ApplicationCall,
     eventIds: List<Uuid>,
     originalView: Boolean,
+    partnerViews: List<PartnerEventView> = emptyList(),
 ): PublicOverviewContent {
     val choice = LanguageNegotiation.forPublicPage(call.request.queryParameters.getAll("lang"))
     val target = (choice as? LanguageChoice.Target)?.target ?: return PublicOverviewContent.NONE
-    if (eventIds.isEmpty()) return PublicOverviewContent.NONE
+    if (eventIds.isEmpty() && partnerViews.isEmpty()) return PublicOverviewContent.NONE
     if (originalView) return PublicOverviewContent.NONE.copy(originalView = true, target = target)
     return try {
         val remoteKey = rateLimitKeyFor(remoteHost = call.request.origin.remoteHost)
+        val spend = OnceSpend { ipLimiter.checkAndRecord(remoteKey) }
+        val start = TimeSource.Monotonic.markNow()
         val batch =
-            service.translateEvents(
-                eventIds = eventIds,
-                target = target,
-                maySpend = { ipLimiter.checkAndRecord(remoteKey) },
-                waitMs = OVERVIEW_TRANSLATION_WAIT_MS,
-            )
+            if (eventIds.isEmpty()) {
+                null
+            } else {
+                service.translateEvents(
+                    eventIds = eventIds,
+                    target = target,
+                    maySpend = spend,
+                    waitMs = OVERVIEW_TRANSLATION_WAIT_MS,
+                )
+            }
         val translated =
-            batch.outcomes
-                .filterValues { it.translated }
-                .mapNotNull { (id, outcome) -> outcome.fields[TranslatableField.TITLE]?.let { id to it } }
+            batch
+                ?.outcomes
+                ?.filterValues { it.translated }
+                ?.mapNotNull { (id, outcome) -> outcome.fields[TranslatableField.TITLE]?.let { id to it } }
+                ?.toMap() ?: emptyMap()
+        val partners =
+            forPartnerEvents(
+                views = partnerViews,
+                target = target,
+                spend = spend,
+                maxNewJobs = (TranslationService.MAX_NEW_JOBS_PER_CALL - (batch?.newJobsStarted ?: 0)).coerceAtLeast(0),
+                waitMs = maxOf(0L, OVERVIEW_TRANSLATION_WAIT_MS - start.elapsedNow().inWholeMilliseconds),
+            )
+        val translatedPartners =
+            partners
+                .mapNotNull { p -> p.view.translationKey?.let { key -> p.outcome?.takeIf { it.translated }?.let { key to it } } }
                 .toMap()
         PublicOverviewContent(
-            sourceLang = batch.sourceLang,
+            sourceLang = batch?.sourceLang ?: TranslationLanguages.normalizeSource(null),
             target = target,
             translated = translated,
-            anyPending = batch.outcomes.values.any { it.translationPending },
+            anyPending =
+                (batch?.outcomes?.values?.any { it.translationPending } == true) || partners.any { it.outcome?.translationPending == true },
             originalView = false,
+            translatedPartners = translatedPartners,
         )
     } catch (e: CancellationException) {
         throw e

@@ -15,6 +15,7 @@ import network.lapis.cloud.server.carpool.CarpoolReceivedStore
 import network.lapis.cloud.server.carpool.CarpoolWithdrawalKey
 import network.lapis.cloud.server.carpool.feed.CarpoolTeaserFeedBuilder
 import network.lapis.cloud.server.carpool.feed.CarpoolTeaserFeedCounters
+import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.federation.FederationConfig
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.federation.SigningKeyFingerprint
@@ -35,6 +36,9 @@ import network.lapis.cloud.server.security.requireRole
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.server.time.ServerClock
+import network.lapis.cloud.server.translation.PartnerTranslationCleanup
+import network.lapis.cloud.server.translation.TranslatableContentType
+import network.lapis.cloud.server.translation.TranslationService
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.AuctionFederationLimits
 import network.lapis.cloud.shared.domain.AuctionFederationSettingsDto
@@ -84,10 +88,14 @@ internal class PartnerServerService(
     /** V1.9.322 (step c2): the same for the auction hint feed. */
     private val auctionFeedCounters: AuctionTeaserFeedCounters? = null,
     private val auctionFeedKeyAvailable: Boolean = false,
+    /** V1.9.345 (translation T4): the service, for the "translation active" fact, the per-partner limit line and the best-effort cancel of running jobs. */
+    private val translation: TranslationService? = null,
 ) : IPartnerServerService {
     override suspend fun list(): PartnerServerOverviewDto {
         resolveCurrentMember(call).requireRole(AccountRole.ADMIN)
-        return transaction { overviewInTx() }
+        // One short read outside the main transaction (it opens its own); never inside, a transaction block may be repeated.
+        val translationActive = translation?.isAvailable() ?: false
+        return transaction { overviewInTx(translationActive = translationActive) }
     }
 
     override suspend fun probeAndSave(
@@ -591,7 +599,7 @@ internal class PartnerServerService(
         }
     }
 
-    private fun overviewInTx(): PartnerServerOverviewDto {
+    private fun overviewInTx(translationActive: Boolean = false): PartnerServerOverviewDto {
         val blocks = PartnerServerStore.listBlocklist()
         val patterns = blocks.map { it.pattern }
         val counts = PartnerDiscoveryStore.countsByRoot()
@@ -599,7 +607,9 @@ internal class PartnerServerService(
         val received = CarpoolReceivedStore.countBySource()
         val blocksByReporter = CarpoolReceivedStore.countBlocksByReporter(clock())
         val auctionReceived = AuctionReceivedStore.countBySource()
+        val consentCounts = PartnerServerStore.translationConsentCounts(now = DbClock.nowLocalDateTime())
         return PartnerServerOverviewDto(
+            translationActive = translationActive,
             partners =
                 PartnerServerStore.listPartners().map {
                     val (servers, events) = counts[it.id] ?: (0 to 0)
@@ -612,6 +622,9 @@ internal class PartnerServerService(
                             carpoolReceivedHints = received[it.id] ?: 0,
                             carpoolReceivedBlocks = blocksByReporter[it.id] ?: 0,
                             auctionReceivedFromPartner = auctionReceived[it.id] ?: 0,
+                            translationConsentCount = consentCounts[it.id] ?: 0,
+                            translationLimitReachedToday =
+                                translation?.partnerBudget?.exhaustedFor(originHost = it.host, rootId = it.id) ?: false,
                         )
                 },
             blocklist = blocks.map { it.toDto() },
@@ -724,6 +737,43 @@ internal class PartnerServerService(
         }
     }
 
+    /**
+     * V1.9.345 (translation T4) -- ADMIN. The operator's per-partner switch. Setter, deletion of the cached translations (switch OFF) and the audit
+     * are ONE transaction; the cancel of running jobs and the display epoch come AFTER the commit (best effort: the real guarantee against a late
+     * write is the re-check under the partner row lock in the translation service). No dialog, no side effect of switching ON.
+     */
+    override suspend fun setPartnerTranslationAllowed(
+        partnerId: String,
+        allowed: Boolean,
+    ) {
+        val current = resolveCurrentMember(call)
+        current.requireRole(AccountRole.ADMIN)
+        val uuid = runCatching { Uuid.parse(partnerId) }.getOrElse { throw NotFoundException("Partner not found") }
+        val now = clock()
+        val keys = ArrayList<Uuid>()
+        transaction {
+            keys.clear()
+            val before = PartnerServerStore.findPartner(uuid) ?: throw NotFoundException("Partner not found")
+            if (before.translationAllowed && !allowed) keys += PartnerTranslationCleanup.keysOfPartner(uuid)
+            val row = PartnerServerStore.setTranslationAllowed(id = uuid, allowed = allowed) ?: throw NotFoundException("Partner not found")
+            if (row.translationAllowed != allowed) {
+                val kind =
+                    if (allowed) PartnerAuditKind.PARTNER_TRANSLATION_ALLOWED_ON else PartnerAuditKind.PARTNER_TRANSLATION_ALLOWED_OFF
+                audit(
+                    actor = current,
+                    entityType = AuditEntityType.PARTNER_SERVER,
+                    entityId = uuid,
+                    action = AuditAction.UPDATE,
+                    kind = kind,
+                    subject = row.host,
+                    now = now,
+                )
+            }
+        }
+        keys.forEach { translation?.cancelInFlight(type = TranslatableContentType.PARTNER_EVENT, id = it) }
+        PartnerDisplayEpoch.bump()
+    }
+
     private fun audit(
         actor: CurrentMember,
         entityType: AuditEntityType,
@@ -772,6 +822,7 @@ private fun PartnerRow.toDto(blocked: Boolean) =
         carpoolSharing = carpoolSharing,
         carpoolKeyPinned = signingPublicKeyPem != null,
         auctionSharing = auctionSharing,
+        translationAllowed = translationAllowed,
         auctionFeedServedAt = auctionFeedServedAt,
         auctionFeedServedCount = auctionFeedServedCount,
         auctionFeedLastItemCount = auctionFeedLastItems,

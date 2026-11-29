@@ -92,6 +92,7 @@ class PartnerServersScreenDomTest {
         carpool: CarpoolFederationSettingsDto = CarpoolFederationSettingsDto(enabled = false, hopLimit = 2),
         auction: AuctionFederationSettingsDto = AuctionFederationSettingsDto(enabled = false, hopLimit = 1),
         onRemoveBlock: (String) -> Unit = {},
+        onTranslationSwitch: (String, Boolean) -> Unit = { _, _ -> },
         block: suspend (HTMLElement) -> Unit,
     ) {
         AppState.setSession(
@@ -109,6 +110,7 @@ class PartnerServersScreenDomTest {
         val carpoolRoute = routeOf { rpcService<IPartnerServerService>().getCarpoolFederationSettings() }
         val auctionRoute = routeOf { rpcService<IPartnerServerService>().getAuctionFederationSettings() }
         val removeRoute = routeOf { rpcService<IPartnerServerService>().removeBlock("x") }
+        val translationRoute = routeOf { rpcService<IPartnerServerService>().setPartnerTranslationAllowed("x", false) }
         withFetchStub(
             respond = { request ->
                 when {
@@ -119,6 +121,10 @@ class PartnerServersScreenDomTest {
                         request.answerWith(jsonOf(ListSerializer(DiscoveredPartnerServerDto.serializer()), discovered))
                     request.rpcRoute == carpoolRoute -> request.answerWith(jsonOf(CarpoolFederationSettingsDto.serializer(), carpool))
                     request.rpcRoute == auctionRoute -> request.answerWith(jsonOf(AuctionFederationSettingsDto.serializer(), auction))
+                    request.rpcRoute == translationRoute -> {
+                        onTranslationSwitch(request.rpcParam(0) as String, request.rpcParam(1) as Boolean)
+                        request.answerWith("null")
+                    }
                     request.rpcRoute == removeRoute -> {
                         onRemoveBlock(request.rpcParam(0) as String)
                         request.answerWith("null")
@@ -476,6 +482,111 @@ class PartnerServersScreenDomTest {
                 assertTrue(text.contains("LAPIS_SECRET_ENCRYPTION_KEY"), "a missing key is named")
                 assertTrue(text.contains("Auch Partner unserer Partner"))
                 assertFalse(text.contains("Eine Stufe weiter"), "auctions have two levels at most, not three")
+            }
+        }
+
+    private fun translationBox(
+        page: HTMLElement,
+        partnerId: String,
+    ) = assertNotNull(page.querySelector("[data-control-id=\"partner-translate-$partnerId\"]") as? HTMLInputElement)
+
+    @Test
+    fun theTranslationBoxIsAlwaysThere_labelledAndDescribed_evenWhileTheTranslationIsOff(): Promise<Unit> =
+        test {
+            scenario(PartnerServerOverviewDto(listOf(partner(id = "t1", host = "t1.beispiel.de")), emptyList(), false)) { page ->
+                val box = translationBox(page, "t1")
+                assertEquals("checkbox", box.type)
+                assertTrue(box.checked, "the switch is on by default")
+                // a real label, not an aria-label stand-in
+                assertEquals(1, box.labels?.length ?: 0, "exactly one native label")
+                assertEquals(
+                    "Übersetzung erlaubt",
+                    box.labels
+                        ?.item(0)
+                        ?.textContent
+                        ?.trim(),
+                )
+                // the help text hangs on the box
+                val describedBy = assertNotNull(box.getAttribute("aria-describedby"))
+                assertEquals("partner-translate-help-t1", describedBy)
+                val help = assertNotNull(page.querySelector("#$describedBy"))
+                assertTrue(help.textContent.orEmpty().contains("maschinell übersetzt werden"))
+                // the one sentence under the list while the translation is off on this server
+                val text = page.textContent.orEmpty()
+                assertTrue(
+                    text.contains(
+                        "Übersetzung ist auf diesem Server ausgeschaltet. Die Partner-Einstellung wirkt erst, wenn sie eingeschaltet wird.",
+                    ),
+                )
+                // no symbol carries the state, and the effect line is absent
+                assertFalse(text.contains("Mit Einwilligung zur Übersetzung"))
+            }
+        }
+
+    @Test
+    fun aBlockedPartnerShowsTheBoxButCannotChangeIt(): Promise<Unit> =
+        test {
+            scenario(
+                PartnerServerOverviewDto(listOf(partner(id = "t2", host = "t2.beispiel.de", blocked = true)), emptyList(), false),
+            ) { page ->
+                assertTrue(translationBox(page, "t2").disabled)
+            }
+        }
+
+    @Test
+    fun theEffectLineAppearsOnlyWithTheSwitchOnAndTheTranslationActive_andExplainsAZero(): Promise<Unit> =
+        test {
+            val rows =
+                listOf(
+                    partner(id = "a", host = "a.beispiel.de").copy(translationConsentCount = 3),
+                    partner(id = "b", host = "b.beispiel.de").copy(translationConsentCount = 0),
+                    partner(id = "c", host = "c.beispiel.de").copy(translationAllowed = false, translationConsentCount = 5),
+                )
+            scenario(PartnerServerOverviewDto(rows, emptyList(), false, translationActive = true)) { page ->
+                val lines = page.allOf(".partner-translation-effect").map { it.textContent.orEmpty() }
+                assertEquals(3, lines.size, lines.toString())
+                assertTrue(lines.contains("Mit Einwilligung zur Übersetzung: 3 von 7 Veranstaltungen"))
+                assertTrue(lines.contains("Mit Einwilligung zur Übersetzung: 0 von 7 Veranstaltungen"))
+                assertTrue(lines.contains("Ältere Partnerversionen senden keine Einwilligung."))
+                assertFalse(page.textContent.orEmpty().contains("5 von 7"), "no effect line for a partner that is switched off")
+                assertFalse(page.textContent.orEmpty().contains("Übersetzung ist auf diesem Server ausgeschaltet"))
+            }
+        }
+
+    @Test
+    fun theDailyLimitLineIsAStatusRegionAndOnlyWhenTheLimitIsReached(): Promise<Unit> =
+        test {
+            val rows =
+                listOf(
+                    partner(id = "a", host = "a.beispiel.de").copy(translationLimitReachedToday = true),
+                    partner(id = "b", host = "b.beispiel.de"),
+                )
+            scenario(PartnerServerOverviewDto(rows, emptyList(), false, translationActive = true)) { page ->
+                val limit = page.allOf(".partner-translation-limit")
+                assertEquals(1, limit.size)
+                assertEquals("status", limit.single().getAttribute("role"))
+                assertEquals("Tageslimit für Übersetzungen dieses Partners erreicht.", limit.single().textContent?.trim())
+            }
+        }
+
+    @Test
+    fun switchingTheBoxSendsTheWish_marksItBusy_andTheFocusComesBackAfterTheReload(): Promise<Unit> =
+        test {
+            val calls = mutableListOf<Pair<String, Boolean>>()
+            scenario(
+                PartnerServerOverviewDto(listOf(partner(id = "t3", host = "t3.beispiel.de")), emptyList(), false),
+                onTranslationSwitch = { id, allowed -> calls += id to allowed },
+            ) { page ->
+                val box = translationBox(page, "t3")
+                box.click()
+                assertEquals("true", box.getAttribute("aria-busy"), "busy while the request runs")
+                assertTrue(box.disabled)
+                awaitUntil("the wish reached the server") { calls.isNotEmpty() }
+                assertEquals(listOf("t3" to false), calls)
+                awaitAppScopeIdle("the page reloaded")
+                awaitUntil("the focus is back on the same box") {
+                    (document.activeElement as? HTMLElement)?.getAttribute("data-control-id") == "partner-translate-t3"
+                }
             }
         }
 }

@@ -54,6 +54,10 @@ clears the pin. The pin is used only to verify the signed requests of the carpoo
 
 *Extensibility.* A reader ignores unknown fields and unknown `kind` values. New kinds of entries become **new named lists** with a `kind` per entry; an existing field never changes meaning. A breaking change is `schemaVersion` 2 under a new path.
 
+=== Translation fields (V1.9.345)
+
+`event` entries gained two optional fields, appended at the end: `translationConsent` (boolean, default `false`; the author's consent to machine translation of `title` and `summary`) and `sourceLang` (string, one of `de`, `en`, `es`, `fr`, `it`, `nl`, `pl`, `ru`, exact spelling; the language of `title` and `summary`). An older parser ignores them (unknown fields are ignored); a feed without them means "never translate". `schemaVersion` stays 1: these are new optional fields, not a new meaning of an existing one. The field is always present on the wire because the encoder writes defaults. A feed is **never forwarded**: the entries of a server behind a partner are fetched from their origin, so the two fields always come from the origin itself.
+
 == Fetch sequence
 
 [kuml, partner-feed-fetch, svg]
