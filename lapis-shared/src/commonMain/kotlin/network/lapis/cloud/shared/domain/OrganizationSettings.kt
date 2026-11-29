@@ -287,6 +287,12 @@ data class OrganizationSettingsDto(
      * [translationEnabled].
      */
     val carpoolTranslationEnabled: Boolean = false,
+    /**
+     * V1.9.348 (T5b) -- the separate switch for the translation of auction titles and descriptions. **Read-only here**: it changes only through
+     * [network.lapis.cloud.shared.rpc.IOrganizationSettingsService.updateAuctionTranslationEnabled] (ADMIN, audited). Effective only together with
+     * [translationEnabled].
+     */
+    val auctionTranslationEnabled: Boolean = false,
 )
 
 /** Replaces every field of the single [OrganizationSettingsDto] row wholesale (no partial update). */

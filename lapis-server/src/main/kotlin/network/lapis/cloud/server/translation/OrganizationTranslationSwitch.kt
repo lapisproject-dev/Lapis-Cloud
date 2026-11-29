@@ -71,4 +71,41 @@ internal object OrganizationTranslationSwitch {
         }
         return before
     }
+
+    /** V1.9.348 (T5b): the content language and BOTH switches that matter for auctions, read in ONE query. */
+    data class AuctionSettings(
+        val contentLanguage: String?,
+        val translationEnabled: Boolean,
+        val auctionEnabled: Boolean,
+    ) {
+        /** Fail closed: auctions are translated only while the main switch AND the auction switch are on. */
+        val effective: Boolean get() = translationEnabled && auctionEnabled
+    }
+
+    fun loadAuction(): AuctionSettings {
+        val row =
+            OrganizationSettingsTable
+                .select(
+                    OrganizationSettingsTable.contentLanguage,
+                    OrganizationSettingsTable.translationEnabled,
+                    OrganizationSettingsTable.auctionTranslationEnabled,
+                ).where { OrganizationSettingsTable.id eq ORGANIZATION_SETTINGS_ID }
+                .singleOrNull()
+        return AuctionSettings(
+            contentLanguage = row?.get(OrganizationSettingsTable.contentLanguage),
+            translationEnabled = row?.get(OrganizationSettingsTable.translationEnabled) ?: false,
+            auctionEnabled = row?.get(OrganizationSettingsTable.auctionTranslationEnabled) ?: false,
+        )
+    }
+
+    /** V1.9.348 (T5b): sets the auction switch; returns the previous value. */
+    fun setAuction(enabled: Boolean): Boolean {
+        val before = loadAuction().auctionEnabled
+        if (before != enabled) {
+            OrganizationSettingsTable.update({ OrganizationSettingsTable.id eq ORGANIZATION_SETTINGS_ID }) {
+                it[auctionTranslationEnabled] = enabled
+            }
+        }
+        return before
+    }
 }

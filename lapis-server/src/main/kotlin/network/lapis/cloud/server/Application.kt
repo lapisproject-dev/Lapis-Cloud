@@ -51,6 +51,7 @@ import network.lapis.cloud.server.ai.ratelimit.AiQuestionRateLimiter
 import network.lapis.cloud.server.ai.retrieval.KnowledgeRetrievers
 import network.lapis.cloud.server.ai.retrieval.PostgresFullTextIndexInitializer
 import network.lapis.cloud.server.auction.AuctionPaymentDetailsRetentionPoller
+import network.lapis.cloud.server.auction.AuctionTranslationRateLimiter
 import network.lapis.cloud.server.auction.federation.AuctionFederationKey
 import network.lapis.cloud.server.auction.federation.AuctionPullCounters
 import network.lapis.cloud.server.auction.federation.AuctionTeaserIds
@@ -2443,6 +2444,8 @@ internal fun Application.module(
     monitor.subscribe(ApplicationStopping) { translationService.close() }
     // V1.9.347 (T6): the carpool service gets the translation service (same rate-limit windows and tokens as `carpoolDeps`).
     val carpoolDepsWithTranslation = carpoolDeps.withTranslation(translationService)
+    // V1.9.348 (T5b): one limiter for the whole process (the auction service is constructed per request).
+    val auctionTranslationRateLimiter = AuctionTranslationRateLimiter()
 
     // Welle V1.8.1 "MCP-Server für Mitglieder-Agenten (Fundament, lesend)" -- optional MCP resource
     // server, DEFAULT OFF (see McpConfig KDoc). Same "never fail-fast" posture as aiConfig above.
@@ -2876,6 +2879,8 @@ internal fun Application.module(
                 call = call,
                 secretEncryptionKey = sepaConfig.secretEncryptionKey,
                 hintResolveLimiter = auctionHintResolveRateLimiter,
+                translation = translationService,
+                translationLimiter = auctionTranslationRateLimiter,
             )
         }
         registerService(

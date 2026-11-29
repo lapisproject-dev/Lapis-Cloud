@@ -76,6 +76,7 @@ private fun renderOrganizationTranslationSwitchBody(
         onChanged = onChanged,
     )
     renderCarpoolTranslationSwitch(panel = panel, initial = initial, onChanged = onChanged)
+    renderAuctionTranslationSwitch(panel = panel, initial = initial, onChanged = onChanged)
 }
 
 /**
@@ -113,6 +114,45 @@ private fun renderCarpoolTranslationSwitch(
         isOn = { it.carpoolTranslationEnabled },
         onMessage = { gettext("Die automatische Übersetzung der Notizen in der Mitfahrzentrale ist erlaubt.") },
         offMessage = { gettext("Die automatische Übersetzung der Notizen in der Mitfahrzentrale ist ausgeschaltet.") },
+        onChanged = onChanged,
+    )
+}
+
+/**
+ * V1.9.348 (T5b) -- the third switch: the translation of the title and description of auctions (members only). Effective only together with the
+ * main switch (fail closed on the server). Writes ONLY through `updateAuctionTranslationEnabled` (ADMIN, audited on change).
+ */
+private fun renderAuctionTranslationSwitch(
+    panel: SimplePanel,
+    initial: OrganizationSettingsDto,
+    onChanged: () -> Unit,
+) {
+    val serial = ++translationSwitchSerial
+    val labelId = "lapis-auction-translation-switch-label-$serial"
+    val helpId = "lapis-auction-translation-switch-help-$serial"
+    val help =
+        panel.p(
+            tr(
+                "Wenn eingeschaltet, kann der Verkäufer einer Auktion erlauben, dass Titel und Beschreibung für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt werden. Dazu werden nur diese beiden Texte an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Preise, Währung, Endzeit, Name und Zahlungsdaten nie. Übersetzte Texte sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung), das Original bleibt maßgeblich, und sie sind nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt.",
+            ),
+            className = "text-muted small",
+        )
+    help.setAttribute("id", helpId)
+    val line = panel.div(className = "lapis-noise-suppression-line")
+    val label = line.span(tr("Auktionen automatisch übersetzen"))
+    label.setAttribute("id", labelId)
+    val switch: Button = line.button("", className = "lapis-noise-switch")
+    switch.setAttribute("type", "button")
+    switch.setAttribute("role", "switch")
+    switch.setAttribute("aria-checked", initial.auctionTranslationEnabled.toString())
+    switch.setAttribute("aria-labelledby", labelId)
+    switch.setAttribute("aria-describedby", helpId)
+    translationSwitchHandler(
+        switch = switch,
+        save = { wanted -> guarded { rpcService<IOrganizationSettingsService>().updateAuctionTranslationEnabled(wanted) } },
+        isOn = { it.auctionTranslationEnabled },
+        onMessage = { gettext("Die automatische Übersetzung der Auktionen ist erlaubt.") },
+        offMessage = { gettext("Die automatische Übersetzung der Auktionen ist ausgeschaltet.") },
         onChanged = onChanged,
     )
 }

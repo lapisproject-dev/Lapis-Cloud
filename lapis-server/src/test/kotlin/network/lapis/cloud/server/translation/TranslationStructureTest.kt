@@ -330,6 +330,106 @@ class TranslationStructureTest :
             (body.lastIndexOf("TranslationState.SAME_LANGUAGE") > order.last()) shouldBe true
         }
 
+        test("T5b: translateAuctions is called only from the two language methods of AuctionService, outside any transaction block") {
+            allMainSources()
+                .filter { (_, t) -> t.contains(".translateAuctions(") }
+                .map { it.first } shouldBe listOf("rpc/AuctionService.kt")
+            val lines = allMainSources().single { it.first == "rpc/AuctionService.kt" }.second.lines()
+            lines.count { it.contains(".translateAuctions(") } shouldBe 1
+            val callAt = lines.indexOfFirst { it.contains(".translateAuctions(") }
+            // the single call sits in the shared helper that only listAuctionsInLanguage / getAuctionInLanguage use
+            val helperAt = lines.subList(0, callAt).indexOfLast { it.contains("private suspend fun withTranslations(") }
+            (helperAt >= 0) shouldBe true
+            lines.count { it.contains("withTranslations(dtos") } shouldBe 2
+            var indent = lines[callAt].takeWhile { it == ' ' }.length
+            var index = callAt - 1
+            while (index >= 0) {
+                val line = lines[index]
+                val lineIndent = line.takeWhile { it == ' ' }.length
+                if (line.isNotBlank() && lineIndent < indent) {
+                    line shouldNotContain "transaction"
+                    indent = lineIndent
+                    if (indent == 0) break
+                }
+                index--
+            }
+        }
+
+        test("T5b: AuctionTranslationConsent is the only writer of auction.translation_consent*") {
+            val write = Regex("""\[(AuctionTable\.)?translationConsent(By|At)?\]\s*=[^=]""")
+            val offenders =
+                allMainSources()
+                    .filter { (_, t) -> t.contains("AuctionTable") && t.lines().any { write.containsMatchIn(it) } }
+                    .map { it.first }
+            offenders shouldBe listOf("translation/AuctionTranslationConsent.kt")
+        }
+
+        test(
+            "T5b: OrganizationTranslationSwitch is the only writer of auction_translation_enabled; only it, restore and the DTO mapping name it",
+        ) {
+            val write = Regex("""\[(OrganizationSettingsTable\.)?auctionTranslationEnabled\]\s*=[^=]""")
+            allMainSources()
+                .filter { (_, t) -> t.lines().any { write.containsMatchIn(it) } }
+                .map { it.first } shouldBe listOf("translation/OrganizationTranslationSwitch.kt")
+            allMainSources()
+                .filter { (_, t) -> t.contains("OrganizationSettingsTable") && t.contains("auctionTranslationEnabled") }
+                .map { it.first }
+                .filterNot { it == "db/generated/OrganizationSettingsTable.kt" }
+                .sorted() shouldBe listOf("rpc/OrganizationSettingsService.kt", "translation/OrganizationTranslationSwitch.kt")
+            val settings = allMainSources().single { it.first == "rpc/OrganizationSettingsService.kt" }.second
+            settings
+                .substringAfter("override suspend fun updateOrganizationSettings(")
+                .substringBefore("\n    }\n") shouldNotContain "auctionTranslationEnabled"
+        }
+
+        test(
+            "T5b: the auction files reach content_translation only through AuctionTranslationCleanup; every status change away from OPEN is paired with a cleanup",
+        ) {
+            val files = allMainSources().filter { (path, _) -> path == "rpc/AuctionService.kt" || path == "dsgvo/AuctionPersonalData.kt" }
+            files.filter { (_, t) -> t.contains("ContentTranslationStore") || t.contains("ContentTranslationTable") }.shouldBeEmpty()
+            val service = allMainSources().single { it.first == "rpc/AuctionService.kt" }.second
+            val leaving = Regex("""\[(AuctionTable\.)?status\]\s*=\s*AuctionStatus\.(SETTLED|CLOSED_NO_SALE|AWAITING_PAYMENT)""")
+            val assignments = service.lines().count { leaving.containsMatchIn(it) }
+            val hooks = service.lines().count { it.trim().startsWith("translationLeftOpen(") }
+            (assignments > 0) shouldBe true
+            hooks shouldBe assignments
+            allMainSources().single { it.first == "dsgvo/AuctionPersonalData.kt" }.second shouldContain
+                "AuctionTranslationConsent.endForErasure("
+            allMainSources().single { it.first == "auction/AuctionPaymentDetailsRetention.kt" }.second shouldContain
+                "AuctionTranslationCleanup.deleteExpired("
+        }
+
+        test(
+            "T5b: only title and description are read for a prompt, the commerce policy is set, and no partner auction is ever requested",
+        ) {
+            val service = translationSources().single { it.first == "TranslationService.kt" }.second
+            service shouldContain "TranslatableContentType.AUCTION -> StructurePolicy.COMMERCE"
+            val load = service.substringAfter("private fun loadAuctionSnapshots(").substringBefore("private fun stillAllowedAuction(")
+            load shouldContain "AuctionTable.title"
+            load shouldContain "AuctionTable.description"
+            listOf("startingBid", "buyNow", "finalPrice", "MemberTable", "displayName", "paymentDetails", "iban").forEach {
+                load shouldNotContain it
+            }
+            val body = service.substringAfter("private fun decideAuction(").substringBefore("/** The outcome of an auction entry")
+            val order =
+                listOf(
+                    "TranslationState.DISABLED",
+                    "TranslationState.NOT_FOUND",
+                    "TranslationState.OWN_CONTENT",
+                    "TranslationState.NOT_OPEN",
+                    "TranslationState.SAME_LANGUAGE",
+                    "TranslationState.NO_CONSENT",
+                    "TranslationState.NOT_TRANSLATABLE",
+                ).map { body.indexOf(it) }
+            order.forEach { (it >= 0) shouldBe true }
+            order shouldBe order.sorted()
+            allMainSources()
+                .filter { (path, _) -> path != "translation/TranslationModel.kt" && path != "translation/ContentTranslationStore.kt" }
+                .filter { (_, t) -> t.contains("TranslatableContentType.PARTNER_AUCTION") }
+                .map { it.first }
+                .shouldBeEmpty()
+        }
+
         test("T2: the article feed and the archive do not know the translation layer") {
             val articles = allMainSources().single { it.first == "routes/EmbedArticlesFeedRoutes.kt" }.second
             articles shouldNotContain "translation."

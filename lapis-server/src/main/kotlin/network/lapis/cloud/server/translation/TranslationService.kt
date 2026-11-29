@@ -21,6 +21,7 @@ import network.lapis.cloud.server.ai.llm.LlmRequest
 import network.lapis.cloud.server.ai.llm.LlmResult
 import network.lapis.cloud.server.carpool.CarpoolParticipations
 import network.lapis.cloud.server.db.DbClock
+import network.lapis.cloud.server.db.generated.AuctionTable
 import network.lapis.cloud.server.db.generated.CarpoolPostingTable
 import network.lapis.cloud.server.db.generated.EventTable
 import network.lapis.cloud.server.events.EventStore
@@ -122,6 +123,14 @@ internal class TranslationService(
         val partner: PartnerFacts? = null,
         /** V1.9.347 (T6): only for a carpool trip. */
         val carpool: CarpoolFacts? = null,
+        /** V1.9.348 (T5b): only for an auction. */
+        val auction: AuctionFacts? = null,
+    )
+
+    /** What the auction rules need besides the text: who sells (never shown, only compared with the viewer) and the hostile-text verdict. */
+    private class AuctionFacts(
+        val sellerId: Uuid,
+        val textAcceptable: Boolean,
     )
 
     /** What the carpool rules need besides the text: who wrote the note (never shown, only compared with the viewer) and the hostile-text verdict. */
@@ -502,6 +511,139 @@ internal class TranslationService(
     }
 
     /**
+     * V1.9.348 (T5b): the batch form for title and description of AUCTIONS, for the MEMBERS' auction list and detail only (one caller, outside every transaction).
+     * [auctionIds] are the auctions about to be shown (distinct, at most [MAX_AUCTION_IDS]). Same contract as [translateEvents] (never throws for an
+     * operational reason, [maySpend] asked at most once and only before the first NEW job, [maxNewJobs] and one wait budget), with the gates of
+     * [decideAuction], whose order is pinned by a test. The viewer is only compared with the seller: nobody translates their own auction.
+     * Not operational, or the main switch or the auction switch off: every entry is [TranslationState.DISABLED] and no cache is read.
+     */
+    suspend fun translateAuctions(
+        auctionIds: List<Uuid>,
+        viewerMemberId: Uuid,
+        target: String,
+        maySpend: () -> Boolean,
+        maxNewJobs: Int = MAX_NEW_JOBS_PER_CALL,
+        waitMs: Long? = null,
+    ): TranslationBatch {
+        require(target in TranslationLanguages.SUPPORTED) { "unsupported target language" }
+        val ids = auctionIds.distinct().take(MAX_AUCTION_IDS)
+
+        fun disabled(source: String) =
+            TranslationBatch(
+                sourceLang = source,
+                outcomes =
+                    ids.associateWith {
+                        auctionOutcome(
+                            snapshot = null,
+                            requested = target,
+                            state = TranslationState.DISABLED,
+                            source = source,
+                        )
+                    },
+            )
+        if (!operational || ids.isEmpty()) return disabled(TranslationLanguages.normalizeSource(null))
+        val (settings, snapshots) = withContext(Dispatchers.IO) { transaction { loadAuctionSnapshots(ids) } }
+        val sourceLang = TranslationLanguages.normalizeSource(settings.contentLanguage)
+        if (!settings.effective) return disabled(sourceLang)
+        val outcomes = LinkedHashMap<Uuid, TranslationOutcome>()
+        val candidates = LinkedHashMap<Uuid, Snapshot>()
+        for (id in ids) {
+            val snapshot = snapshots[id]
+            val state = decideAuction(snapshot = snapshot, requested = target, viewerMemberId = viewerMemberId)
+            if (state != null) {
+                outcomes[id] = auctionOutcome(snapshot = snapshot, requested = target, state = state, source = sourceLang)
+            } else {
+                candidates[id] = checkNotNull(snapshot)
+            }
+        }
+        val cached =
+            if (candidates.isEmpty()) {
+                emptyMap()
+            } else {
+                withContext(Dispatchers.IO) {
+                    transaction {
+                        ContentTranslationStore.findAllForMany(
+                            type = TranslatableContentType.AUCTION,
+                            hashesById = candidates.mapValues { it.value.hashes },
+                            sourceLang = sourceLang,
+                            targetLang = target,
+                        )
+                    }
+                }
+            }
+
+        fun translated(
+            snapshot: Snapshot,
+            translations: Map<TranslatableField, String>,
+        ) = TranslationOutcome(
+            deliveredLang = target,
+            sourceLang = sourceLang,
+            requestedLang = target,
+            state = TranslationState.TRANSLATED,
+            fields = snapshot.fields + translations,
+        )
+
+        val jobs = LinkedHashMap<Uuid, Deferred<JobResult>>()
+        var started = 0
+        var spendAnswer: Boolean? = null
+        for ((id, snapshot) in candidates) {
+            val have = cached[id] ?: emptyMap()
+            val missing = snapshot.hashes.filterKeys { it !in have }
+            if (missing.isEmpty()) {
+                outcomes[id] = translated(snapshot, have)
+                continue
+            }
+            val key =
+                FlightKey(
+                    type = TranslatableContentType.AUCTION,
+                    id = id,
+                    sourceLang = sourceLang,
+                    targetLang = target,
+                    hashes = missing,
+                )
+            val pending = auctionOutcome(snapshot = snapshot, requested = target, state = TranslationState.PENDING, source = sourceLang)
+            val cooldown = cooldownUntil[key]
+            if (cooldown != null) {
+                if (now() < cooldown) {
+                    outcomes[id] = pending
+                    continue
+                }
+                cooldownUntil.remove(key, cooldown)
+            }
+            val running = startOrJoin(key = key, snapshot = snapshot, allowCreate = false)
+            if (running != null) {
+                jobs[id] = running
+                continue
+            }
+            if (started >= maxNewJobs) {
+                outcomes[id] = pending
+                continue
+            }
+            val allowed = spendAnswer ?: maySpend().also { spendAnswer = it }
+            val job = if (allowed) startOrJoin(key = key, snapshot = snapshot, allowCreate = true) else null
+            if (job == null) {
+                outcomes[id] = pending
+                continue
+            }
+            started++
+            jobs[id] = job
+        }
+        val deadline = TimeSource.Monotonic.markNow() + maxOf(0L, minOf(waitMs ?: config.waitTimeoutMs, config.waitTimeoutMs)).milliseconds
+        for ((id, job) in jobs) {
+            val snapshot = candidates.getValue(id)
+            val remainingMs = (-deadline.elapsedNow()).inWholeMilliseconds
+            val result = awaitJob(job = job, timeoutMs = remainingMs)
+            outcomes[id] =
+                if (result is JobResult.Translated) {
+                    translated(snapshot, (cached[id] ?: emptyMap()) + result.fields)
+                } else {
+                    auctionOutcome(snapshot = snapshot, requested = target, state = TranslationState.PENDING, source = sourceLang)
+                }
+        }
+        return TranslationBatch(sourceLang = sourceLang, outcomes = ids.associateWith { outcomes.getValue(it) }, newJobsStarted = started)
+    }
+
+    /**
      * V1.9.345 (T4): the batch form for PARTNER events. [keys] are `translation_key` values ([PartnerTranslationKey]) of rows the caller is about to
      * show (distinct, at most [network.lapis.cloud.server.partner.PartnerEventDisplay.MAX_PARTNER_ITEMS]). Same contract as [translateEvents]
      * (never throws for an operational reason, [maySpend] asked at most once and only before the first NEW job, one wait budget), with the gates of
@@ -724,6 +866,107 @@ internal class TranslationService(
             current.sourceLang == key.sourceLang &&
             key.hashes.all { (field, hash) -> current.hashes[field] == hash }
 
+    /**
+     * V1.9.348 (T5b): the gates of an auction text, in this order -- the first one that is red ends the check. `null` = title and description may be
+     * translated (cache lookup / job). The order is pinned by `AuctionTranslationCoreTest`.
+     */
+    private fun decideAuction(
+        snapshot: Snapshot?,
+        requested: String,
+        viewerMemberId: Uuid,
+    ): TranslationState? {
+        val auction = snapshot?.auction
+        return when {
+            !operational || snapshot?.orgEnabled == false -> TranslationState.DISABLED
+            snapshot == null || auction == null -> TranslationState.NOT_FOUND
+            auction.sellerId == viewerMemberId -> TranslationState.OWN_CONTENT
+            !snapshot.isPublic -> TranslationState.NOT_OPEN
+            requested == snapshot.sourceLang -> TranslationState.SAME_LANGUAGE
+            !snapshot.consent -> TranslationState.NO_CONSENT
+            !auction.textAcceptable -> TranslationState.NOT_TRANSLATABLE
+            snapshot.hashes.isEmpty() -> TranslationState.SAME_LANGUAGE
+            else -> null
+        }
+    }
+
+    /** The outcome of an auction entry that is NOT translated: the original (never the text of an auction that is not open any more). */
+    private fun auctionOutcome(
+        snapshot: Snapshot?,
+        requested: String,
+        state: TranslationState,
+        source: String,
+    ): TranslationOutcome =
+        TranslationOutcome(
+            deliveredLang = source,
+            sourceLang = source,
+            requestedLang = requested,
+            state = state,
+            fields =
+                if (snapshot == null || state == TranslationState.NOT_OPEN || state == TranslationState.DISABLED) {
+                    emptyMap()
+                } else {
+                    snapshot.fields
+                },
+        )
+
+    /** ONE read of the auction switches plus the snapshots of the auctions [ids]. Absent id = no such auction. Only the columns the rules need are read. */
+    private fun loadAuctionSnapshots(ids: List<Uuid>): Pair<OrganizationTranslationSwitch.AuctionSettings, Map<Uuid, Snapshot>> {
+        val settings = OrganizationTranslationSwitch.loadAuction()
+        if (ids.isEmpty()) return settings to emptyMap()
+        val sourceLang = TranslationLanguages.normalizeSource(settings.contentLanguage)
+        val now = DbClock.nowLocalDateTime()
+        val rows =
+            AuctionTable
+                .select(
+                    AuctionTable.id,
+                    AuctionTable.sellerMemberId,
+                    AuctionTable.status,
+                    AuctionTable.endsAt,
+                    AuctionTable.title,
+                    AuctionTable.description,
+                    AuctionTable.translationConsent,
+                    AuctionTable.translationConsentAt,
+                ).where { AuctionTable.id inList ids }
+                .toList()
+        return settings to
+            rows.associate { row ->
+                val fields = AuctionTranslationSource.fields(title = row[AuctionTable.title], description = row[AuctionTable.description])
+                row[AuctionTable.id] to
+                    Snapshot(
+                        isPublic = AuctionTranslationEligibility.isTranslatable(row = row, now = now),
+                        consent = row[AuctionTable.translationConsent],
+                        consentAt = row[AuctionTable.translationConsentAt],
+                        sourceLang = sourceLang,
+                        fields = fields,
+                        hashes = AuctionTranslationSource.hashes(fields),
+                        orgEnabled = settings.effective,
+                        auction =
+                            AuctionFacts(
+                                sellerId = row[AuctionTable.sellerMemberId],
+                                textAcceptable =
+                                    AuctionTranslationSource.acceptable(
+                                        title = row[AuctionTable.title],
+                                        description = row[AuctionTable.description],
+                                    ),
+                            ),
+                    )
+            }
+    }
+
+    /** The write-time twin of [decideAuction]: every gate that can change while a job runs, compared with what the job was started for. */
+    private fun stillAllowedAuction(
+        key: FlightKey,
+        snapshot: Snapshot,
+        current: Snapshot,
+    ): Boolean =
+        current.orgEnabled &&
+            current.isPublic &&
+            current.consent &&
+            current.consentAt == snapshot.consentAt &&
+            current.auction?.textAcceptable == true &&
+            current.sourceLang == key.sourceLang &&
+            key.hashes.all { (field, hash) -> current.hashes[field] == hash }
+
     /** The outcome of a partner entry that is NOT translated: the original (an empty source language = unknown), never fields of a hidden event. */
     private fun partnerOutcome(
         snapshot: Snapshot?,
@@ -850,7 +1093,11 @@ internal class TranslationService(
                         result.reason == "budget" -> BUDGET_COOLDOWN
                         // A text the model refuses or cannot answer correctly will not do better in ten minutes: a partner controls its own text.
                         // V1.9.347: the same holds for a carpool note (bound to its hash: an edit is a new key).
-                        (key.type == TranslatableContentType.PARTNER_EVENT || key.type == TranslatableContentType.CARPOOL) &&
+                        (
+                            key.type == TranslatableContentType.PARTNER_EVENT ||
+                                key.type == TranslatableContentType.CARPOOL ||
+                                key.type == TranslatableContentType.AUCTION
+                        ) &&
                             result.reason in setOf("invalid-answer", "too-large") -> PARTNER_INVALID_COOLDOWN
                         else -> FAILURE_COOLDOWN
                     },
@@ -862,6 +1109,7 @@ internal class TranslationService(
             when (key.type) {
                 TranslatableContentType.PARTNER_EVENT -> "partner_event"
                 TranslatableContentType.CARPOOL -> "carpool"
+                TranslatableContentType.AUCTION -> "auction"
                 else -> "event"
             }
         logger.info { "translation $label fields=${sources.size} chars=$chars result=${result::class.simpleName} ms=$millis" }
@@ -932,6 +1180,10 @@ internal class TranslationService(
                                     loadCarpoolSnapshots(listOf(key.id))
                                         .second[key.id]
                                         ?.let { stillAllowedCarpool(key = key, snapshot = snapshot, current = it) } ?: false
+                                TranslatableContentType.AUCTION ->
+                                    loadAuctionSnapshots(listOf(key.id))
+                                        .second[key.id]
+                                        ?.let { stillAllowedAuction(key = key, snapshot = snapshot, current = it) } ?: false
                                 else ->
                                     EventStore
                                         .getEventOrNull(
@@ -962,7 +1214,12 @@ internal class TranslationService(
         translations: Map<TranslatableField, String>,
     ): JobResult =
         transaction {
-            if (key.type == TranslatableContentType.CARPOOL) {
+            if (key.type == TranslatableContentType.AUCTION) {
+                // Lock order: the auction row first (read and lock only: a job never settles an overdue auction), content_translation LAST.
+                AuctionTranslationCleanup.lockAuction(key.id) ?: return@transaction JobResult.Stale
+                val current = loadAuctionSnapshots(listOf(key.id)).second[key.id] ?: return@transaction JobResult.Stale
+                if (!stillAllowedAuction(key = key, snapshot = snapshot, current = current)) return@transaction JobResult.Stale
+            } else if (key.type == TranslatableContentType.CARPOOL) {
                 // Lock order: the trip row first, content_translation LAST.
                 CarpoolParticipations.lockPosting(key.id) ?: return@transaction JobResult.Stale
                 val current = loadCarpoolSnapshots(listOf(key.id)).second[key.id] ?: return@transaction JobResult.Stale
@@ -1081,6 +1338,8 @@ internal class TranslationService(
     private fun policyFor(type: TranslatableContentType): StructurePolicy =
         when (type) {
             TranslatableContentType.CARPOOL -> StructurePolicy.CARPOOL
+            // V1.9.348 (T5b): numbers, units and currencies of an offer must survive the translation exactly (AuctionCommerceCheck).
+            TranslatableContentType.AUCTION -> StructurePolicy.COMMERCE
             else -> StructurePolicy.PLAIN_TEXT
         }
 
@@ -1155,6 +1414,9 @@ internal class TranslationService(
 
         /** V1.9.347 (T6): the carpool list shows at most 200 trips. */
         const val MAX_CARPOOL_IDS = 200
+
+        /** V1.9.348 (T5b): the auction list shows at most 200 auctions (`AuctionService` list cap). */
+        const val MAX_AUCTION_IDS = 200
         private const val MODEL_PROFILE_MAX = 200
         private const val TITLE_MAX = 200
         private const val SUMMARY_MAX = 300

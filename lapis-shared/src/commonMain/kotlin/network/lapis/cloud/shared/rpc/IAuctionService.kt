@@ -304,4 +304,36 @@ interface IAuctionService {
         originHost: String,
         teaserId: String,
     )
+
+    // ---------------------------------------------------------------------------------------------------------------------------------
+    // V1.9.348 (T5b) "Uebersetzung der Auktionen" -- APPENDED at the END (route numbers). Only title and description, only for members, only
+    // foreign auctions that are effectively open, only with the seller's consent; the original is never replaced and stays binding.
+    // ---------------------------------------------------------------------------------------------------------------------------------
+
+    /** Role: any active member. `true` only when the operator's service is ready AND the main switch AND the auction switch are on. Never throws for a gate. */
+    suspend fun auctionTranslationAvailable(): Boolean
+
+    /**
+     * Role: any active member. Like [listAuctions] (same errors, never settles anything), but the entries that may be translated carry
+     * [AuctionDto.titleTranslated]/[AuctionDto.descriptionTranslated] (or [AuctionDto.translationPending]). Any operational failure returns the originals.
+     */
+    suspend fun listAuctionsInLanguage(
+        statusFilter: AuctionStatus?,
+        language: String,
+    ): List<AuctionDto>
+
+    /** Role: any active member. Like [getAuction], with the translation fields of [listAuctionsInLanguage]. */
+    suspend fun getAuctionInLanguage(
+        id: String,
+        language: String,
+    ): AuctionDto
+
+    /**
+     * Role: the SELLER (active member). Gives or withdraws the consent to the machine translation of title and description. A stranger's and an
+     * unknown auction get the SAME NotFoundException. Withdrawing is always allowed and deletes the stored translations at once.
+     */
+    suspend fun setAuctionTranslationConsent(
+        auctionId: String,
+        consent: Boolean,
+    ): AuctionDto
 }

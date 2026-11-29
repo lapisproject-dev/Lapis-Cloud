@@ -97,7 +97,9 @@ class AuctionTranslationConsentPersonalDataTest :
                 .jsonPrimitive.boolean shouldBe false
         }
 
-        test("erasure retains the row, names an Art. 7 retention reason and leaves translation_consent_by untouched") {
+        test(
+            "erasure retains the row, ends the consent, names an Art. 7 retention reason and leaves translation_consent_by and _at untouched",
+        ) {
             val seller = ai.member()
             val id = auction(seller = seller, title = "Behalten", consent = true, consentBy = seller)
 
@@ -109,7 +111,8 @@ class AuctionTranslationConsentPersonalDataTest :
 
             val row = transaction { AuctionTable.selectAll().where { AuctionTable.id eq id }.single() }
             row[AuctionTable.translationConsentBy] shouldBe seller
-            row[AuctionTable.translationConsent] shouldBe true
+            // V1.9.348 (T5b): the consent ENDS with the erasure (no further outflow of the text), who decided and when stays as the proof
+            row[AuctionTable.translationConsent] shouldBe false
             row[AuctionTable.translationConsentAt] shouldBe decidedAt
         }
 

@@ -70,7 +70,14 @@ private fun offerAmountDialog(
             lowestProposalMinor(auction) ?: return
         }
     val modal = Modal(caption = if (counterOf == null) tr("Preis vorschlagen") else tr("Gegenvorschlag machen"))
-    modal.div(sanitizeUntrustedI18nText(auction.title)) { addCssClasses("fw-bold") }
+    // V1.9.348 (T5b): the original title (with its `lang`) and, when the card showed a translation, the sentence that the proposal refers to the original.
+    addOriginalBasis(modal, auction, AuctionBasisKind.OFFER)
+    if (!AuctionTranslationUiLogic.offersTranslation(
+            auction,
+        )
+    ) {
+        modal.div(sanitizeUntrustedI18nText(auction.title)) { addCssClasses("fw-bold") }
+    }
     // V1.9.323: the notice comes from the SERVER (versioned, hashed) and is shown exactly as delivered: no gettext, no sanitizer, a text node. The
     // hash proves which wording the person saw, so nothing between the server and this box may change a character.
     val kind = if (counterOf == null) AuctionOfferNoticeKind.BUYER_OFFER else AuctionOfferNoticeKind.SELLER_COUNTER

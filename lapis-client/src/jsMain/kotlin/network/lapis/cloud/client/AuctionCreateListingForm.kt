@@ -67,6 +67,10 @@ internal fun SimplePanel.renderCreateListingForm(
         }
     val titleInput = panel.text(label = tr("Titel"))
     val descriptionInput = panel.textArea(label = tr("Beschreibung"), rows = 3)
+    // V1.9.348 (T5b): the consent to the machine translation of title and description; starts unticked, invisible while the instance cannot translate.
+    val translationBox =
+        AuctionTranslationConsentBox(parent = panel, stored = false, readAvailable = { AuctionTranslationAvailability.get() })
+    translationBox.load()
     // V1.9.320: only offered when the instance switched Fiat auctions on; stays hidden (and out of the DOM) otherwise.
     val currencySelect =
         panel.select(
@@ -413,6 +417,7 @@ internal fun SimplePanel.renderCreateListingForm(
                                     sellerDisclaimerVersion = current.sellerDisclaimerVersion,
                                     sellerDisclaimerSha256 = current.sellerDisclaimerSha256,
                                     offersEnabled = offersEnabled,
+                                    translationConsent = translationBox.valueForCreate(),
                                 ),
                             )
                         } catch (e: AuctionPaymentDetailsInvalidException) {
@@ -528,6 +533,7 @@ internal fun SimplePanel.renderCreateListingForm(
                                 startingBidLtr = startingBid,
                                 buyNowPriceLtr = buyNowPrice,
                                 durationHours = durationHours,
+                                translationConsent = translationBox.valueForCreate(),
                             ),
                         )
                     }

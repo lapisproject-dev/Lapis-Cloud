@@ -15,6 +15,31 @@ internal object AuctionTranslationSource {
     }
 
     fun hashes(fields: Map<TranslatableField, String>): Map<TranslatableField, String> = EventTranslationSource.hashes(fields)
+
+    /**
+     * V1.9.348 (T5b): the hostile-text guard on the RAW stored title and description: no invisible or bidi control, no control character other than
+     * line breaks and tab, no HTML-like markup, no Markdown link, no placeholder bracket, no non-ASCII digit. `false` = never translated.
+     */
+    fun acceptable(
+        title: String,
+        description: String,
+    ): Boolean = acceptableText(title) && acceptableText(description)
+
+    private fun acceptableText(raw: String): Boolean {
+        if (raw.isEmpty()) return true
+        val nfc = java.text.Normalizer.normalize(raw, java.text.Normalizer.Form.NFC)
+        if (nfc.codePoints().anyMatch { forbidden(it) }) return false
+        if (EventText.containsHtmlLikeMarkup(nfc) || nfc.contains("](")) return false
+        if (nfc.any { it == LinkPlaceholders.OPEN || it == LinkPlaceholders.CLOSE }) return false
+        return AuctionCommerceCheck.sourceAcceptable(nfc)
+    }
+
+    private fun forbidden(cp: Int): Boolean =
+        when {
+            cp == '\n'.code || cp == '\r'.code || cp == '\t'.code || cp == ' '.code -> false
+            cp < 0x20 || cp in 0x7F..0x9F -> true
+            else -> PartnerTranslationGuard.isInvisibleControl(cp)
+        }
 }
 
 /** The only translatable text of a partner auction hint: the title (<= 80 code points, never shortened). */

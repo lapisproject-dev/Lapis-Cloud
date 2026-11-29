@@ -191,8 +191,13 @@ private fun readsOutsideStateRegions(files: List<File>): Map<String, Int> =
  * `getAuctionPaymentDetails(` (asked only on the winner's click inside `runGuardedAction`, a failure toasts through `guarded`; the details are deliberately never
  * loaded ahead or cached); `AuctionScreen.kt` gains two reads in the administrator's switch for euro auctions (`getAuctionSettings(` after each switch, and
  * `getAuctionFiatOperatorDisclaimer(` once on the click that opens the legal notice), both on demand inside `guarded`.
+ *
+ * V1.9.348 (T5b, auction translation) adds THREE reads, all in the already counted `AuctionScreen.kt` (225 -> 228, files unchanged): `getAuctionInLanguage(` (the
+ * linked auction, replacing `getAuction(` when the translation is available) and two `listAuctionsInLanguage(` (the list in the UI language, and the single follow-up
+ * request for the cards that said "Übersetzung folgt" -- fire-and-forget and quiet, a failure keeps the original). The list itself keeps its loading/empty/banner
+ * handling in `loadAuctions`; the screen is still not migrated onto `dataSection` (ledger, see above).
  */
-private const val READ_OUTSIDE_STATE_REGION_MAX = 225
+private const val READ_OUTSIDE_STATE_REGION_MAX = 228
 
 // +1 V1.9.327 (bank payment of the reference-date conversion), in the (already counted) `PriceOracleReferenceDateForm.kt`: `listDonationPaymentCandidates(` is the one-shot
 // read behind the member choice (a request counter drops answers of a member that was left meanwhile; a failure toasts through `guarded` and leaves the choice

@@ -33,12 +33,13 @@ internal fun renderAuctionCard(
     auction: AuctionDto,
     currentMemberId: String?,
     onChanged: () -> Unit,
-) {
+): AuctionCardHandle {
     val card = panel.vPanel(spacing = 6) { addCssClasses("border rounded p-3") }
+    val cardState = AuctionCardState()
     val headerRow = card.hPanel(spacing = 8) { addCssClasses("align-items-center flex-wrap") }
     // Security audit W6b follow-up round 3 (major finding A): auction title/description are seller-controlled
     // free text rendered as raw widget content -- sanitize before KVision can resolve a forged marker on render.
-    headerRow.div(sanitizeUntrustedI18nText(auction.title)) { addCssClasses("flex-grow-1 fw-bold") }
+    val titleDiv = headerRow.div(sanitizeUntrustedI18nText(auction.title)) { addCssClasses("flex-grow-1 fw-bold") }
     // V1.9.320: the currency is always named (a second, non-colour channel); a Fiat auction also says how it is paid.
     val isFiat = auction.currency != AuctionCurrencies.LTR
     headerRow.statusBadge(auction.currency, if (isFiat) "dark" else "primary")
@@ -60,7 +61,9 @@ internal fun renderAuctionCard(
             setAttribute("decoding", "async")
         }
     }
-    card.div(sanitizeUntrustedI18nText(auction.description)) { addCssClasses("small") }
+    val descriptionDiv = card.div(sanitizeUntrustedI18nText(auction.description)) { addCssClasses("small") }
+    // V1.9.348 (T5b): the marking line (or "Übersetzung folgt") directly below the description; title and description swap together, in place.
+    val texts = AuctionCardTexts(titleDiv = titleDiv, descriptionDiv = descriptionDiv, host = card, initial = auction)
     card.div(
         gettext(
             "Verkäufer: %1 · Endet: %2 · Gebote: %3",
@@ -133,7 +136,11 @@ internal fun renderAuctionCard(
         }
     }
     if (!isSeller && auction.effectiveStatus == AuctionStatus.OPEN) {
-        renderBidAndBuyNowControls(card, auction, onChanged)
+        renderBidAndBuyNowControls(card, auction, cardState, onChanged)
+    }
+    // V1.9.348 (T5b): the seller decides whether the title and description of an open auction may be machine translated.
+    if (isSeller && auction.effectiveStatus == AuctionStatus.OPEN) {
+        renderSellerTranslationPanel(card, auction, onChanged)
     }
     // V1.9.322 (step c2): the seller shows an open Euro auction to partner servers (badge and consent box).
     if (isSeller && isFiat && auction.effectiveStatus == AuctionStatus.OPEN) {
@@ -163,6 +170,64 @@ internal fun renderAuctionCard(
             }
         }
     }
+    return AuctionCardHandle(
+        auctionId = auction.id,
+        wasPending = auction.translationPending,
+        apply = { dto, startWithOriginal -> texts.apply(dto, startWithOriginal) },
+        locked = { cardState.dialogOpen || cardHoldsFocusedInput(card) },
+    )
+}
+
+/** An input, a text area or a select of the card has the focus: its texts must not be swapped now. */
+private fun cardHoldsFocusedInput(card: SimplePanel): Boolean {
+    val active = kotlinx.browser.document.activeElement ?: return false
+    val inside = card.getElement()?.contains(active) == true
+    return inside && active.tagName.lowercase() in setOf("input", "textarea", "select")
+}
+
+/** The consent of the seller to the machine translation of an open auction, saved with its own button (and only when the value changed). */
+private fun renderSellerTranslationPanel(
+    card: SimplePanel,
+    auction: AuctionDto,
+    onChanged: () -> Unit,
+) {
+    val row = card.vPanel(spacing = 4) { addCssClasses("border-top pt-2 mt-1") }
+    var save: Button? = null
+    val consentBox =
+        AuctionTranslationConsentBox(
+            parent = row,
+            stored = auction.translationConsent,
+            readAvailable = { AuctionTranslationAvailability.get() },
+            // the box reports its initial value while it is built, before the button exists
+            onChange = { save?.disabled = false },
+        )
+    val saveButton = row.actionButton(ActionIcon.SAVE, tr("Speichern"), style = ButtonStyle.OUTLINESECONDARY)
+    save = saveButton
+    saveButton.disabled = true
+    saveButton.onClick {
+        val wanted = consentBox.valueToSave()
+        if (wanted == null) {
+            saveButton.disabled = true
+            return@onClick
+        }
+        saveButton.disabled = true
+        AppScope.launch {
+            val result = guarded { rpcService<IAuctionService>().setAuctionTranslationConsent(auction.id, wanted) }
+            if (result == null) {
+                saveButton.disabled = false
+                return@launch
+            }
+            notifySuccess(
+                if (wanted) {
+                    gettext("Die Übersetzung dieser Auktion ist erlaubt.")
+                } else {
+                    gettext("Die Übersetzung dieser Auktion ist ausgeschaltet.")
+                },
+            )
+            onChanged()
+        }
+    }
+    consentBox.load()
 }
 
 /**
@@ -175,11 +240,12 @@ internal fun renderAuctionCard(
 private fun renderBidAndBuyNowControls(
     card: SimplePanel,
     auction: AuctionDto,
+    cardState: AuctionCardState,
     onChanged: () -> Unit,
 ) {
     val controlsPanel = card.vPanel(spacing = 6) { addCssClasses("border-top pt-2 mt-1") }
     if (auction.currency != AuctionCurrencies.LTR) {
-        renderFiatBidAndBuyNowControls(controlsPanel, auction, onChanged)
+        renderFiatBidAndBuyNowControls(controlsPanel, auction, cardState, onChanged)
         return
     }
     val bidRow = controlsPanel.lapisToolbar()
@@ -214,7 +280,7 @@ private fun renderBidAndBuyNowControls(
         val lastFetchedPriceText =
             auction.currentPriceLtr?.let { gettext("zuletzt abgerufener Preis: %1", formatLtr(it)) }
                 ?: gettext("noch keine Gebote, Startpreis: %1", formatLtr(startingBid))
-        placeBidConfirmDialog(auction.title, formatLtr(bidAmount), lastFetchedPriceText, reservesLtr = true) {
+        placeBidConfirmDialog(auction, formatLtr(bidAmount), lastFetchedPriceText, reservesLtr = true, state = cardState) {
             bidButton.disabled = true
             bidBusyLabel.show()
             AppScope.launch {
@@ -245,7 +311,7 @@ private fun renderBidAndBuyNowControls(
         val buyNowBusyLabel = buyNowRow.div(tr("Wird ausgeführt …")) { addCssClasses("text-muted small") }
         buyNowBusyLabel.hide()
         buyNowButton.onClick {
-            buyNowConfirmDialog(auction.title, formatLtr(buyNowPrice), fiat = false) {
+            buyNowConfirmDialog(auction, formatLtr(buyNowPrice), fiat = false, state = cardState) {
                 buyNowButton.disabled = true
                 buyNowBusyLabel.show()
                 AppScope.launch {
@@ -267,13 +333,16 @@ private fun renderBidAndBuyNowControls(
  * irreversibility-bar styling. D6(c): restates the price as last fetched and states plainly that
  * the bid is evaluated against the live price at confirmation time, not the one shown here. */
 private fun placeBidConfirmDialog(
-    auctionTitle: String,
+    auction: AuctionDto,
     maxBidText: String,
     lastFetchedPriceText: String,
     reservesLtr: Boolean,
+    state: AuctionCardState,
     onConfirm: () -> Unit,
 ) {
+    val auctionTitle = auction.title
     val modal = Modal(caption = tr("Gebot bestätigen"))
+    state.dialogOpen = true
     if (reservesLtr) {
         modal.div(tr("Ihr Höchstgebot ist verbindlich und reserviert LTR aus Ihrem freien Guthaben.")) {
             addCssClasses("fw-bold text-danger")
@@ -295,10 +364,19 @@ private fun placeBidConfirmDialog(
             lastFetchedPriceText,
         ),
     )
-    modal.addButton(newActionButton(ActionIcon.CANCEL, tr("Abbrechen"), ButtonStyle.SECONDARY).apply { onClick { modal.hide() } })
+    addOriginalBasis(modal, auction, AuctionBasisKind.BID)
+    modal.addButton(
+        newActionButton(ActionIcon.CANCEL, tr("Abbrechen"), ButtonStyle.SECONDARY).apply {
+            onClick {
+                state.dialogOpen = false
+                modal.hide()
+            }
+        },
+    )
     modal.addButton(
         Button(tr("Gebot abgeben"), style = ButtonStyle.DANGER).apply {
             onClick {
+                state.dialogOpen = false
                 modal.hide()
                 onConfirm()
             }
@@ -309,27 +387,54 @@ private fun placeBidConfirmDialog(
 
 /** Tier 2 "Endgültig" (D4): bespoke modal, same shape as [placeBidConfirmDialog]. */
 private fun buyNowConfirmDialog(
-    auctionTitle: String,
+    auction: AuctionDto,
     buyNowPriceText: String,
     fiat: Boolean,
+    state: AuctionCardState,
     onConfirm: () -> Unit,
 ) {
+    val auctionTitle = auction.title
     val modal = Modal(caption = tr("Sofortkauf bestätigen"))
+    state.dialogOpen = true
     modal.div(tr("Sofortkauf ist verbindlich -- kann nicht rückgängig gemacht werden.")) { addCssClasses("fw-bold text-danger") }
     modal.div(gettext("Sie kaufen \"%1\" sofort für %2.", auctionTitle, buyNowPriceText))
     if (fiat) {
         modal.div(tr("Sie bezahlen den Betrag danach direkt an den Verkäufer. Lapis nimmt kein Geld an und vermittelt bei Streit nicht."))
     }
-    modal.addButton(newActionButton(ActionIcon.CANCEL, tr("Abbrechen"), ButtonStyle.SECONDARY).apply { onClick { modal.hide() } })
+    addOriginalBasis(modal, auction, AuctionBasisKind.BUY_NOW)
+    modal.addButton(
+        newActionButton(ActionIcon.CANCEL, tr("Abbrechen"), ButtonStyle.SECONDARY).apply {
+            onClick {
+                state.dialogOpen = false
+                modal.hide()
+            }
+        },
+    )
     modal.addButton(
         Button(tr("Sofort kaufen"), style = ButtonStyle.DANGER).apply {
             onClick {
+                state.dialogOpen = false
                 modal.hide()
                 onConfirm()
             }
         },
     )
     modal.show()
+}
+
+/**
+ * V1.9.348 (T5b): when the card showed (or was about to show) a translation, a confirmation names the ORIGINAL title (in the content language, so
+ * `lang` is set) and says the commitment refers to the original. Without a translation nothing is added.
+ */
+internal fun addOriginalBasis(
+    modal: Modal,
+    auction: AuctionDto,
+    kind: AuctionBasisKind,
+) {
+    if (!AuctionTranslationUiLogic.offersTranslation(auction)) return
+    val title = modal.div(sanitizeUntrustedI18nText(auction.title)) { addCssClasses("fw-bold") }
+    auction.sourceLang?.takeIf { MachineTranslatedTextUi.isSupportedLang(it) }?.let { title.setAttribute("lang", it) }
+    modal.div(AuctionTranslationUiLogic.bidBasisNotice(kind)) { addCssClasses("small") }
 }
 
 // ================================================================================================
@@ -383,6 +488,7 @@ internal val FIAT_AWARDED_STATUSES = setOf(AuctionStatus.AWAITING_PAYMENT, Aucti
 private fun renderFiatBidAndBuyNowControls(
     controlsPanel: SimplePanel,
     auction: AuctionDto,
+    cardState: AuctionCardState,
     onChanged: () -> Unit,
 ) {
     val bidRow = controlsPanel.lapisToolbar()
@@ -419,10 +525,11 @@ private fun renderFiatBidAndBuyNowControls(
             auction.currentPriceMinor?.let { gettext("zuletzt abgerufener Preis: %1", formatAuctionAmount(auction.currency, null, it)) }
                 ?: gettext("noch keine Gebote, Startpreis: %1", formatAuctionAmount(auction.currency, null, startingMinor))
         placeBidConfirmDialog(
-            auction.title,
+            auction,
             formatAuctionAmount(auction.currency, null, bidMinor),
             lastFetchedPriceText,
             reservesLtr = false,
+            state = cardState,
         ) {
             bidButton.disabled = true
             bidBusyLabel.show()
@@ -455,7 +562,7 @@ private fun renderFiatBidAndBuyNowControls(
         val buyNowBusyLabel = buyNowRow.div(tr("Wird ausgeführt …")) { addCssClasses("text-muted small") }
         buyNowBusyLabel.hide()
         buyNowButton.onClick {
-            buyNowConfirmDialog(auction.title, buyNowText, fiat = true) {
+            buyNowConfirmDialog(auction, buyNowText, fiat = true, state = cardState) {
                 buyNowButton.disabled = true
                 buyNowBusyLabel.show()
                 AppScope.launch {

@@ -9,12 +9,15 @@ import io.kvision.html.button
 import io.kvision.html.div
 import io.kvision.html.h2
 import io.kvision.html.p
+import io.kvision.i18n.I18n
 import io.kvision.i18n.gettext
 import io.kvision.i18n.tr
 import io.kvision.modal.Modal
 import io.kvision.panel.SimplePanel
 import io.kvision.panel.hPanel
 import io.kvision.panel.vPanel
+import kotlinx.browser.document
+import kotlinx.browser.window
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import network.lapis.cloud.shared.domain.AccountRole
@@ -131,6 +134,8 @@ internal fun renderAuctionScreenWithFocus(
 ) {
     val canAdmin = AppState.hasRole(AccountRole.ADMIN)
     val currentMemberId = AppState.session?.memberId
+    // V1.9.348 (T5b): the availability of the translation is read once per screen load and shared by every card.
+    AuctionTranslationAvailability.reset()
 
     val root =
         container.pageShell(PageWidth.WIDE, spacing = 14)
@@ -147,7 +152,17 @@ internal fun renderAuctionScreenWithFocus(
     fun loadFocused() {
         val id = focusAuctionId ?: return
         AppScope.launch {
-            val dto = guarded { rpcService<IAuctionService>().getAuction(id) } ?: return@launch
+            val language = wantedTranslationLanguage()
+            val dto =
+                guarded {
+                    if (language !=
+                        null
+                    ) {
+                        rpcService<IAuctionService>().getAuctionInLanguage(id, language)
+                    } else {
+                        rpcService<IAuctionService>().getAuction(id)
+                    }
+                } ?: return@launch
             focusPanel.removeAll()
             focusPanel.show()
             renderAuctionCard(focusPanel, dto, currentMemberId) { loadFocused() }
@@ -187,7 +202,44 @@ internal fun renderAuctionScreenWithFocus(
     // ---- Verwaltung (ADMIN only, D3 staged disclosure) ----------------------------------------
     val adminPanel = if (canAdmin) root.vPanel(spacing = 10) { addCssClasses("border rounded p-3 mt-2") } else null
 
+    // V1.9.348 (T5b): at most ONE follow-up request while cards say "Übersetzung folgt"; cancelled by every reload.
+    var pollTimer: Int? = null
+
+    fun cancelPoll() {
+        pollTimer?.let { window.clearTimeout(it) }
+        pollTimer = null
+    }
+
+    fun schedulePendingRefresh(
+        statusFilter: AuctionStatus?,
+        language: String,
+        shown: List<AuctionDto>,
+        handles: List<AuctionCardHandle>,
+    ) {
+        if (shown.none { it.translationPending }) return
+        pollTimer =
+            window.setTimeout({
+                pollTimer = null
+                // Only for a visible page that is still on screen; otherwise the original simply stays.
+                if (document.asDynamic().visibilityState != "visible" || auctionsPanel.getElement()?.isConnected != true) return@setTimeout
+                AppScope.launch {
+                    val fresh =
+                        quietly { rpcService<IAuctionService>().listAuctionsInLanguage(statusFilter, language) } ?: return@launch
+                    val locked = handles.filter { it.isLocked() }.map { it.auctionId }.toSet()
+                    val merged = AuctionTranslationUiLogic.mergeTranslations(old = shown, fresh = fresh, lockedIds = locked)
+                    val byId = fresh.associateBy { it.id }
+                    handles.filter { it.isPending() }.forEach { handle ->
+                        val dto = byId[handle.auctionId] ?: return@forEach
+                        // Still nothing: the line goes away and the original stays. A locked card keeps the original and offers the switch.
+                        handle.applyTranslation(dto.copy(translationPending = false), startWithOriginal = handle.auctionId in locked)
+                    }
+                    check(merged.size == shown.size)
+                }
+            }, TRANSLATION_REFRESH_DELAY_MS)
+    }
+
     fun loadAuctions() {
+        cancelPoll()
         disabledBanner.hide()
         auctionsPanel.show()
         auctionsPanel.removeAll()
@@ -195,7 +247,8 @@ internal fun renderAuctionScreenWithFocus(
         staleLabel.content = tr("Wird geladen …")
         val statusFilter = parseOptionalEnum<AuctionStatus>(statusFilterSelect.value)
         AppScope.launch {
-            val auctions = loadAuctionsOrShowBanner(statusFilter, auctionsPanel, disabledBanner) ?: return@launch
+            val language = wantedTranslationLanguage()
+            val auctions = loadAuctionsOrShowBanner(statusFilter, auctionsPanel, disabledBanner, language) ?: return@launch
             if (!partnerMounted) {
                 partnerMounted = true
                 mountPartnerAuctionHints(
@@ -214,14 +267,16 @@ internal fun renderAuctionScreenWithFocus(
             if (auctions.isEmpty()) {
                 auctionsPanel.p(tr("Noch keine Auktionen vorhanden.")) { addCssClasses("text-muted small") }
             } else {
-                auctions.forEach { auction ->
-                    renderAuctionCard(auctionsPanel, auction, currentMemberId) {
-                        loadAuctions()
-                        loadMyBidsInto(myBidsPanel)
-                        loadMyOffersInto(myOffersPanel)
-                        loadMyAuctionsInto(myAuctionsPanel, currentMemberId)
+                val handles =
+                    auctions.map { auction ->
+                        renderAuctionCard(auctionsPanel, auction, currentMemberId) {
+                            loadAuctions()
+                            loadMyBidsInto(myBidsPanel)
+                            loadMyOffersInto(myOffersPanel)
+                            loadMyAuctionsInto(myAuctionsPanel, currentMemberId)
+                        }
                     }
-                }
+                if (language != null) schedulePendingRefresh(statusFilter, language, auctions, handles)
             }
         }
     }
@@ -261,6 +316,15 @@ internal fun renderAuctionScreenWithFocus(
     }
 }
 
+/** One follow-up request after this long, for the cards that said "Übersetzung folgt". */
+private const val TRANSLATION_REFRESH_DELAY_MS = 3000
+
+/** The language to ask the server for: the UI language when it is one of the eight codes AND the instance can translate; otherwise `null`. */
+private suspend fun wantedTranslationLanguage(): String? {
+    val wanted = AuctionTranslationUiLogic.requestLanguage(I18n.language) ?: return null
+    return wanted.takeIf { AuctionTranslationAvailability.get() }
+}
+
 /**
  * The one call this screen routes outside `guarded()`'s generic wrapper (see file KDoc). Returns
  * the loaded list on success. On a [ConflictException] (`auctionEnabled == false`), clears
@@ -273,9 +337,14 @@ private suspend fun loadAuctionsOrShowBanner(
     statusFilter: AuctionStatus?,
     auctionsPanel: SimplePanel,
     disabledBanner: SimplePanel,
+    language: String? = null,
 ): List<AuctionDto>? =
     try {
-        rpcService<IAuctionService>().listAuctions(statusFilter)
+        if (language != null) {
+            rpcService<IAuctionService>().listAuctionsInLanguage(statusFilter, language)
+        } else {
+            rpcService<IAuctionService>().listAuctions(statusFilter)
+        }
     } catch (e: CancellationException) {
         throw e
     } catch (e: ConflictException) {

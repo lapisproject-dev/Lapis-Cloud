@@ -34884,3 +34884,55 @@ msgstr "La traduzione automatica delle note dei passaggi in auto è disattivata.
 #: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
 msgid "Wenn eingeschaltet, kann der Autor einer Fahrt in der Mitfahrzentrale erlauben, dass seine Notiz für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt wird. Dazu wird nur der Text der Notiz an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Orte, Uhrzeiten, Treffpunkt, Kontaktdaten und der Name des Autors nie. Übersetzte Notizen sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung) und nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt."
 msgstr "Se attivata, l'autore di un viaggio nella centrale dei passaggi in auto può consentire che la sua nota venga tradotta automaticamente per i membri che usano un'altra lingua. Al servizio di traduzione predisposto dal gestore viene inviato solo il testo della nota (trattamento per conto del titolare ai sensi dell'art. 28 GDPR); luoghi, orari, punto d'incontro, dati di contatto e nome dell'autore mai. Le note tradotte sono contrassegnate come tradotte automaticamente (IA) (art. 50 del regolamento sull'IA) e sono visibili solo ai membri. L'interruttore ha effetto solo finché è attiva anche la traduzione degli eventi pubblici. Disattivandolo la trasmissione si interrompe subito; le traduzioni memorizzate non vengono più mostrate."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MachineTranslatedTextUi.kt
+msgid "Maschinell übersetzt · Original maßgeblich"
+msgstr "Tradotto automaticamente · Fa fede l'originale"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
+msgid "Übersetzung folgt"
+msgstr "Traduzione in arrivo"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
+msgid "Übersetzung erlauben"
+msgstr "Consenti la traduzione"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
+msgid "Titel und Beschreibung dürfen beim Aufruf in einer anderen Sprache an den Übersetzungsdienst des Betreibers gesendet werden und werden dann als maschinell übersetzt gekennzeichnet; Preise, Währung, Endzeit, Ihr Name und Zahlungsdaten werden nie gesendet. Verbindlich ist immer das Original."
+msgstr "Il titolo e la descrizione possono essere inviati al servizio di traduzione del gestore quando vengono consultati in un'altra lingua e sono poi contrassegnati come tradotti automaticamente; prezzi, valuta, ora di fine, il vostro nome e i dati di pagamento non vengono mai inviati. Fa sempre fede l'originale."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
+msgid "Ihr Gebot bezieht sich auf das Angebot im Original."
+msgstr "La vostra offerta si riferisce all'annuncio nell'originale."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
+msgid "Ihr Kauf bezieht sich auf das Angebot im Original."
+msgstr "Il vostro acquisto si riferisce all'annuncio nell'originale."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
+msgid "Ihr Preisvorschlag bezieht sich auf das Angebot im Original."
+msgstr "La vostra proposta di prezzo si riferisce all'annuncio nell'originale."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AuctionCard.kt
+msgid "Die Übersetzung dieser Auktion ist erlaubt."
+msgstr "La traduzione di questa asta è consentita."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AuctionCard.kt
+msgid "Die Übersetzung dieser Auktion ist ausgeschaltet."
+msgstr "La traduzione di questa asta è disattivata."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Auktionen automatisch übersetzen"
+msgstr "Traduci le aste automaticamente"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Die automatische Übersetzung der Auktionen ist erlaubt."
+msgstr "La traduzione automatica delle aste è consentita."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Die automatische Übersetzung der Auktionen ist ausgeschaltet."
+msgstr "La traduzione automatica delle aste è disattivata."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
+msgid "Wenn eingeschaltet, kann der Verkäufer einer Auktion erlauben, dass Titel und Beschreibung für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt werden. Dazu werden nur diese beiden Texte an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Preise, Währung, Endzeit, Name und Zahlungsdaten nie. Übersetzte Texte sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung), das Original bleibt maßgeblich, und sie sind nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt."
+msgstr "Se attivata, il venditore di un'asta può consentire che titolo e descrizione siano tradotti automaticamente per i membri che usano un'altra lingua. Al servizio di traduzione predisposto dal gestore vengono inviati solo questi due testi (trattamento per conto terzi ai sensi dell'art. 28 GDPR); prezzi, valuta, ora di fine, nome e dati di pagamento mai. I testi tradotti sono contrassegnati come tradotti automaticamente (IA) (art. 50 del regolamento sull'IA), fa fede l'originale e sono visibili solo ai membri. L'interruttore ha effetto solo finché è attiva anche la traduzione degli eventi pubblici. La disattivazione interrompe subito la trasmissione; le traduzioni memorizzate non vengono più mostrate."

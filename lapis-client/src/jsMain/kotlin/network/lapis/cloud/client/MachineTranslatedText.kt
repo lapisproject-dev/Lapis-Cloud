@@ -24,6 +24,7 @@ internal fun Container.machineTranslatedText(
     sourceLang: String?,
     targetLang: String?,
     textClasses: String = "small",
+    marking: MachineTranslationMarking = MachineTranslationMarking.Default,
 ) {
     val initial =
         MachineTranslatedTextUi.initial(
@@ -40,10 +41,10 @@ internal fun Container.machineTranslatedText(
     val box = vPanel(spacing = 2)
     val text: Div = box.untrustedDiv(first.text) { addCssClasses(textClasses) }
     first.lang?.let { text.setAttribute("lang", it) }
-    val marking = box.div("") { addCssClasses("text-muted small") }
-    marking.span(MachineTranslatedTextUi.markingText())
-    marking.span(" · ")
-    val switch: Button = marking.button(first.linkLabel, style = ButtonStyle.LINK, className = "p-0 align-baseline small")
+    val markingLine = box.div("") { addCssClasses(MachineTranslatedTextUi.markingClasses(marking)) }
+    markingLine.span(MachineTranslatedTextUi.markingText(marking))
+    markingLine.span(" · ")
+    val switch: Button = markingLine.button(first.linkLabel, style = ButtonStyle.LINK, className = "p-0 align-baseline small")
     switch.setAttribute("type", "button")
     switch.setAttribute("aria-pressed", first.pressed.toString())
     var view: MachineTranslatedTextUi.View = first

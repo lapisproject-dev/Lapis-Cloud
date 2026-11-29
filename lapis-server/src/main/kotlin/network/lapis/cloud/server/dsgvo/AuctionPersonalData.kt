@@ -13,6 +13,8 @@ import network.lapis.cloud.server.db.generated.AuctionOfferBuyerRestrictionTable
 import network.lapis.cloud.server.db.generated.AuctionOfferTable
 import network.lapis.cloud.server.db.generated.AuctionPaymentDetailsTable
 import network.lapis.cloud.server.db.generated.AuctionTable
+import network.lapis.cloud.server.translation.AuctionTranslationCleanup
+import network.lapis.cloud.server.translation.AuctionTranslationConsent
 import network.lapis.cloud.shared.domain.AuctionOfferStatus
 import network.lapis.cloud.shared.domain.ErasureMode
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -20,6 +22,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import kotlin.uuid.Uuid
 
@@ -108,6 +111,27 @@ object AuctionPersonalData : MemberPersonalDataContributor {
                             },
                         )
                     }
+            }
+            // V1.9.348 (T5b): the stored machine translations of the member's own auctions (a derived copy of their text).
+            putJsonArray("auctionTranslations") {
+                val ownIds =
+                    AuctionTable
+                        .select(
+                            AuctionTable.id,
+                        ).where { AuctionTable.sellerMemberId eq memberId }
+                        .map { it[AuctionTable.id] }
+                AuctionTranslationCleanup.exportFor(ownIds).forEach { translation ->
+                    add(
+                        buildJsonObject {
+                            put("auctionId", translation.contentId.toString())
+                            put("field", translation.field.name)
+                            put("sourceLang", translation.sourceLang)
+                            put("targetLang", translation.targetLang)
+                            put("translatedText", translation.translatedText)
+                            put("createdAt", translation.createdAt?.toString())
+                        },
+                    )
+                }
             }
             putJsonArray("bidsPlaced") {
                 AuctionBidTable
@@ -238,6 +262,9 @@ object AuctionPersonalData : MemberPersonalDataContributor {
 
         // V1.9.320: the sealed payment details of every auction this member SOLD are deleted now.
         val ownAuctionIds = AuctionTable.selectAll().where { AuctionTable.sellerMemberId eq memberId }.map { it[AuctionTable.id] }
+        // V1.9.348 (T5b): the translation is a derived, expendable copy of the seller's text: it goes and the consent ends (the listing is
+        // retained; who decided and when stays as the Art. 7(1) proof).
+        AuctionTranslationConsent.endForErasure(ownAuctionIds)
         val detailRows =
             if (ownAuctionIds.isEmpty()) {
                 0

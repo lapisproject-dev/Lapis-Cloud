@@ -8,6 +8,10 @@ import io.kvision.i18n.gettext
  *
  * The switch between translation and original never calls the server and never stores anything: both texts arrived in the same answer.
  */
+
+/** V1.9.348 (T5b): how the marking line looks. `Default` = carpool notes (unchanged); `Commerce` = offers, which also say the original is binding. */
+internal enum class MachineTranslationMarking { Default, Commerce }
+
 internal object MachineTranslatedTextUi {
     /** The eight languages of the translation layer (the same list as the server's `TranslationLanguages.SUPPORTED`). */
     private val SUPPORTED_LANGUAGES = setOf("de", "en", "es", "fr", "it", "nl", "pl", "ru")
@@ -54,7 +58,18 @@ internal object MachineTranslatedTextUi {
         }
 
     /** The marking line: always on while a translation is on offer, in both views. */
-    fun markingText(): String = gettext("Maschinell übersetzt")
+    fun markingText(marking: MachineTranslationMarking = MachineTranslationMarking.Default): String =
+        when (marking) {
+            MachineTranslationMarking.Default -> gettext("Maschinell übersetzt")
+            MachineTranslationMarking.Commerce -> gettext("Maschinell übersetzt · Original maßgeblich")
+        }
+
+    /** The CSS classes of the marking line: the commerce marking is boxed (a second, non-colour channel), no symbol. */
+    fun markingClasses(marking: MachineTranslationMarking = MachineTranslationMarking.Default): String =
+        when (marking) {
+            MachineTranslationMarking.Default -> "text-muted small"
+            MachineTranslationMarking.Commerce -> "text-muted small border rounded px-1"
+        }
 
     /**
      * The language wish sent to the server: the primary subtag of the UI language when it is one of the eight codes, otherwise `null` (then the

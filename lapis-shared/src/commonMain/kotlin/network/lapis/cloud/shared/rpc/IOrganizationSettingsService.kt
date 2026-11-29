@@ -127,4 +127,11 @@ interface IOrganizationSettingsService {
      * change writes one audit entry; setting the value it already has writes nothing.
      */
     suspend fun updateCarpoolTranslationEnabled(enabled: Boolean): OrganizationSettingsDto
+
+    /**
+     * V1.9.348 (T5b). Role: ADMIN only. Switches the translation of auction titles and descriptions on or off (default off). It takes effect only
+     * together with [updateTranslationEnabled] (both must be on). Off: no text leaves the server, stored translations are kept but not delivered.
+     * A change writes one audit entry; setting the value it already has writes nothing.
+     */
+    suspend fun updateAuctionTranslationEnabled(enabled: Boolean): OrganizationSettingsDto
 }

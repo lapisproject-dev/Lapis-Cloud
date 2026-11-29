@@ -1,6 +1,7 @@
 package network.lapis.cloud.server.rpc
 
 import io.ktor.server.application.ApplicationCall
+import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -11,6 +12,7 @@ import network.lapis.cloud.server.auction.AuctionOfferStore
 import network.lapis.cloud.server.auction.AuctionPaymentDetailsRetention
 import network.lapis.cloud.server.auction.AuctionPaymentDetailsStore
 import network.lapis.cloud.server.auction.AuctionPaymentDetailsValidator
+import network.lapis.cloud.server.auction.AuctionTranslationRateLimiter
 import network.lapis.cloud.server.auction.FiatPrice
 import network.lapis.cloud.server.auction.PaymentDetailsUnavailableException
 import network.lapis.cloud.server.auction.SellerPaymentDetails
@@ -43,6 +45,15 @@ import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.requireRole
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.server.time.ServerClock
+import network.lapis.cloud.server.translation.AuctionTranslationCleanup
+import network.lapis.cloud.server.translation.AuctionTranslationConsent
+import network.lapis.cloud.server.translation.AuctionTranslationEligibility
+import network.lapis.cloud.server.translation.OrganizationTranslationSwitch
+import network.lapis.cloud.server.translation.TranslatableContentType
+import network.lapis.cloud.server.translation.TranslatableField
+import network.lapis.cloud.server.translation.TranslationLanguages
+import network.lapis.cloud.server.translation.TranslationService
+import network.lapis.cloud.server.translation.TranslationState
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.AttachedImageOwnerType
 import network.lapis.cloud.shared.domain.AuctionBidDto
@@ -145,6 +156,9 @@ private const val MAX_DURATION_HOURS = AuctionDurationRules.MAX_HOURS
 /** DoS guard for [listAuctions]/[listMyBids]/[listMyAuctions] -- same class of cap `PoliticianService.getTopPoliticians`'s own `limit` parameter enforces. */
 private const val MAX_LIST_RESULTS = 200
 
+/** V1.9.348 (T5b): a list or detail call waits at most this long for the translation jobs of ONE request (further capped by the service's own budget). */
+private const val TRANSLATION_WAIT_MS = 1500L
+
 private val ZERO_2DP: BigDecimal = BigDecimal.ZERO.setScale(2)
 
 /** `auction_fiat_acknowledgment.kind` values. */
@@ -161,6 +175,9 @@ private const val OFFER_NOT_FOUND = "Offer not found"
 private const val HINT_NOT_FOUND = "Hint not found"
 
 private const val FEDERATION_NOT_FOUND = "Auction not found"
+
+/** The ONE answer of the translation consent for a stranger's, a missing or a malformed auction id. */
+private const val TRANSLATION_NOT_FOUND = "Auction not found"
 
 /** The statuses of an awarded Fiat auction (the payment details can be opened, the confirmations run). */
 private val AWARDED_FIAT_STATUSES = setOf(AuctionStatus.AWAITING_PAYMENT, AuctionStatus.PAID, AuctionStatus.COMPLETED)
@@ -210,13 +227,16 @@ private fun ResultRow.isFiat(): Boolean = this[AuctionTable.currency] != Auction
  * [AuditLogRecorder.record]) strictly LAST. The seller's payment details live sealed in [AuctionPaymentDetailsStore] and appear in no [AuctionDto];
  * they are opened only by [getAuctionPaymentDetails] for the winner and the seller of an awarded auction.
  */
-class AuctionService(
+class AuctionService internal constructor(
     private val call: ApplicationCall,
     private val ltrBalanceProvider: LtrBalanceProvider = LedgerBackedLtrBalanceProvider(),
     /** V1.9.320: `LAPIS_SECRET_ENCRYPTION_KEY`; without it no Fiat auction can be created (the payment details could not be sealed). */
     secretEncryptionKey: ByteArray? = null,
     /** V1.9.322 (step c2): the per-member budget of the hint landing route. Module-scoped, passed by `Application.module` (never created per call). */
     private val hintResolveLimiter: FederationInboxRateLimiter? = null,
+    /** V1.9.348 (T5b): the translation service (null = no translation at all) and the per-member budget of new translation jobs. Module-scoped. */
+    private val translation: TranslationService? = null,
+    private val translationLimiter: AuctionTranslationRateLimiter? = null,
 ) : IAuctionService {
     private val paymentStore = AuctionPaymentDetailsStore(secretEncryptionKey)
 
@@ -280,6 +300,7 @@ class AuctionService(
                 auctionId = auctionId,
                 now = now,
             )
+            if (input.translationConsent) applyTranslationConsentOnCreate(actor = current, auctionId = auctionId, now = now)
             val row = AuctionTable.selectAll().where { AuctionTable.id eq auctionId }.single()
             rowToDto(row = row, now = now, callerId = current.memberId)
         }
@@ -471,6 +492,7 @@ class AuctionService(
                 it[finalPriceLtr] = buyNowPrice
                 it[settledAt] = now
             }
+            translationLeftOpen(id)
             val fresh = AuctionTable.selectAll().where { AuctionTable.id eq id }.single()
             rowToDto(row = fresh, now = now, callerId = current.memberId)
         }
@@ -498,18 +520,25 @@ class AuctionService(
         val current = resolveCurrentMember(call)
         requireAuctionEnabled()
         val now = nowLocalDateTime()
-        return transaction {
-            val condition: Op<Boolean>? = statusFilter?.let { listFilterCondition(filter = it, callerId = current.memberId) }
-            val query = if (condition != null) AuctionTable.selectAll().where { condition } else AuctionTable.selectAll()
-            val rows = query.orderBy(AuctionTable.createdAt, SortOrder.DESC).limit(MAX_LIST_RESULTS).toList()
-            val covers =
-                AttachedImageStore.coverRefsFor(
-                    type = AttachedImageOwnerType.AUCTION_LISTING,
-                    ownerIds = rows.map { it[AuctionTable.id] },
-                )
-            val offerSummaries = offerSummariesFor(rows = rows, callerId = current.memberId, now = now)
-            rows.map { row -> rowToDto(row = row, now = now, callerId = current.memberId, covers = covers, offers = offerSummaries) }
-        }
+        return transaction { loadAuctionList(current = current, statusFilter = statusFilter, now = now) }
+    }
+
+    /** The body of [listAuctions] (also used by [listAuctionsInLanguage], so both fail and filter identically). Inside a `transaction {}`. */
+    private fun loadAuctionList(
+        current: CurrentMember,
+        statusFilter: AuctionStatus?,
+        now: LocalDateTime,
+    ): List<AuctionDto> {
+        val condition: Op<Boolean>? = statusFilter?.let { listFilterCondition(filter = it, callerId = current.memberId) }
+        val query = if (condition != null) AuctionTable.selectAll().where { condition } else AuctionTable.selectAll()
+        val rows = query.orderBy(AuctionTable.createdAt, SortOrder.DESC).limit(MAX_LIST_RESULTS).toList()
+        val covers =
+            AttachedImageStore.coverRefsFor(
+                type = AttachedImageOwnerType.AUCTION_LISTING,
+                ownerIds = rows.map { it[AuctionTable.id] },
+            )
+        val offerSummaries = offerSummariesFor(rows = rows, callerId = current.memberId, now = now)
+        return rows.map { row -> rowToDto(row = row, now = now, callerId = current.memberId, covers = covers, offers = offerSummaries) }
     }
 
     override suspend fun listMyBids(): List<AuctionBidDto> {
@@ -768,6 +797,7 @@ class AuctionService(
             }
             paymentStore.upsert(auctionId = auctionId, sealed = sealed, details = details, now = now)
             auditFiat(actor = current, auctionId = auctionId, event = "AUCTION_FIAT_CREATED", action = AuditAction.CREATE, now = now)
+            if (input.translationConsent) applyTranslationConsentOnCreate(actor = current, auctionId = auctionId, now = now)
             val row = AuctionTable.selectAll().where { AuctionTable.id eq auctionId }.single()
             rowToDto(row = row, now = now, callerId = current.memberId)
         }
@@ -1345,6 +1375,7 @@ class AuctionService(
                 it[AuctionTable.finalPriceMinor] = amount
                 it[AuctionTable.settledAt] = now
             }
+            translationLeftOpen(auctionId)
             AuctionOfferStore.expireAllOpenLocked(auctionId = auctionId, now = now, exceptOfferId = id)
             AuctionWithdrawals.onAuctionEnded(row = auction, now = now)
             auditFiat(
@@ -1808,6 +1839,7 @@ class AuctionService(
                 it[settledAt] = now
             }
             paymentStore.delete(auctionId)
+            translationLeftOpen(auctionId)
             expireOffersOnEnd(row = row, now = now)
             AuctionWithdrawals.onAuctionEnded(row = row, now = now)
             auditFiat(actor = null, auctionId = auctionId, event = "AUCTION_FIAT_CLOSED_NO_SALE", action = AuditAction.UPDATE, now = now)
@@ -1819,6 +1851,7 @@ class AuctionService(
             it[finalPriceMinor] = outcome.currentPriceMinor
             it[settledAt] = now
         }
+        translationLeftOpen(auctionId)
         expireOffersOnEnd(row = row, now = now)
         AuctionWithdrawals.onAuctionEnded(row = row, now = now)
         auditFiat(actor = null, auctionId = auctionId, event = "AUCTION_FIAT_SETTLED", action = AuditAction.UPDATE, now = now)
@@ -1847,6 +1880,7 @@ class AuctionService(
             it[finalPriceMinor] = buyNowPrice
             it[settledAt] = now
         }
+        translationLeftOpen(id)
         expireOffersOnEnd(row = row, now = now)
         AuctionWithdrawals.onAuctionEnded(row = row, now = now)
         auditFiat(actor = current, auctionId = id, event = "AUCTION_FIAT_SETTLED", action = AuditAction.UPDATE, now = now)
@@ -2020,7 +2054,157 @@ class AuctionService(
             // V1.9.322: the consent is the seller's own business; nobody else learns whether (or since when) an auction is shared.
             federationOptIn = callerIsSeller && row[AuctionTable.federationOptIn],
             federationOptInAt = if (callerIsSeller) row[AuctionTable.federationOptInAt] else null,
+            translationConsent = callerIsSeller && row[AuctionTable.translationConsent],
         )
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------------------------
+    // V1.9.348 (T5b) "Uebersetzung der Auktionen": ONLY title and description, ONLY for members, never for the seller, only while the auction is
+    // effectively open and the seller agreed. The original is never replaced. The four methods are APPENDED at the END of IAuctionService.
+    // ---------------------------------------------------------------------------------------------------------------------------------
+
+    override suspend fun auctionTranslationAvailable(): Boolean {
+        val current = resolveCurrentMember(call)
+        return runCatching {
+            requireAuctionEnabled()
+            transaction {
+                requireActiveMembership(memberId = current.memberId)
+                translationAvailable()
+            }
+        }.getOrDefault(false)
+    }
+
+    /** The operator's service is ready AND the main switch AND the auction switch are on. Inside a `transaction {}`. */
+    private fun translationAvailable(): Boolean =
+        translation?.isOperational == true && OrganizationTranslationSwitch.loadAuction().effective
+
+    /** On creation: the seller's choice is stored when the translation is available; otherwise silently ignored (a refusal would block the sale). */
+    private fun applyTranslationConsentOnCreate(
+        actor: CurrentMember,
+        auctionId: Uuid,
+        now: LocalDateTime,
+    ) {
+        if (!translationAvailable()) return
+        AuctionTranslationConsent.set(auctionId = auctionId, consent = true, actorId = actor.memberId, now = now)
+        auditFiat(actor = actor, auctionId = auctionId, event = "AUCTION_TRANSLATION_CONSENT_ON", action = AuditAction.UPDATE, now = now)
+    }
+
+    /** The auction left the status OPEN: its stored translations go in the same transaction (content_translation is touched LAST). */
+    private fun translationLeftOpen(auctionId: Uuid) {
+        AuctionTranslationCleanup.onClosed(auctionId)
+    }
+
+    override suspend fun setAuctionTranslationConsent(
+        auctionId: String,
+        consent: Boolean,
+    ): AuctionDto {
+        val current = resolveCurrentMember(call)
+        requireAuctionEnabled()
+        val id = runCatching { Uuid.parse(auctionId) }.getOrElse { throw NotFoundException(TRANSLATION_NOT_FOUND) }
+        val now = nowLocalDateTime()
+        val dto =
+            transaction {
+                requireActiveMembership(memberId = current.memberId)
+                val row = lockAndCloseIfDue(auctionId = id, now = now, notFoundMessage = TRANSLATION_NOT_FOUND)
+                // A stranger's auction and a missing one are the SAME answer.
+                if (row[AuctionTable.sellerMemberId] != current.memberId) throw NotFoundException(TRANSLATION_NOT_FOUND)
+                if (consent) {
+                    if (!translationAvailable()) throw ConflictException("Die automatische Übersetzung ist nicht eingeschaltet.")
+                    if (!AuctionTranslationEligibility.isTranslatable(row = row, now = now)) {
+                        throw ConflictException("Nur laufende Auktionen können übersetzt werden.")
+                    }
+                }
+                // Withdrawal is always allowed. Unchanged = no write and no audit.
+                val changed = AuctionTranslationConsent.set(auctionId = id, consent = consent, actorId = current.memberId, now = now)
+                if (changed) {
+                    auditFiat(
+                        actor = current,
+                        auctionId = id,
+                        event = if (consent) "AUCTION_TRANSLATION_CONSENT_ON" else "AUCTION_TRANSLATION_CONSENT_OFF",
+                        action = AuditAction.UPDATE,
+                        now = now,
+                    )
+                }
+                rowToDto(row = AuctionTable.selectAll().where { AuctionTable.id eq id }.single(), now = now, callerId = current.memberId)
+            }
+        // Best effort, AFTER the commit: the real guarantee against a late write is the re-check under the auction row lock.
+        if (!consent) translation?.cancelInFlight(type = TranslatableContentType.AUCTION, id = id)
+        return dto
+    }
+
+    override suspend fun listAuctionsInLanguage(
+        statusFilter: AuctionStatus?,
+        language: String,
+    ): List<AuctionDto> {
+        val current = resolveCurrentMember(call)
+        requireAuctionEnabled()
+        val now = nowLocalDateTime()
+        // Never settles anything (no lazy close): the same front side as listAuctions, so the client maps errors identically.
+        val dtos = transaction { loadAuctionList(current = current, statusFilter = statusFilter, now = now) }
+        return withTranslations(dtos = dtos, current = current, language = language)
+    }
+
+    override suspend fun getAuctionInLanguage(
+        id: String,
+        language: String,
+    ): AuctionDto {
+        val dto = getAuction(id)
+        val current = resolveCurrentMember(call)
+        return withTranslations(dtos = listOf(dto), current = current, language = language).single()
+    }
+
+    /** The model call happens HERE, after every transaction is closed. Any operational failure means the originals. */
+    private suspend fun withTranslations(
+        dtos: List<AuctionDto>,
+        current: CurrentMember,
+        language: String,
+    ): List<AuctionDto> {
+        val service = translation
+        if (service == null || language !in TranslationLanguages.SUPPORTED) return dtos
+        val active = runCatching { transaction { requireActiveMembership(memberId = current.memberId) } }.isSuccess
+        if (!active) return dtos
+        // Never the seller's own auction, only effectively open ones (a settled or overdue auction is shown as the original).
+        val me = current.memberId.toString()
+        val candidates = dtos.filter { it.sellerMemberId != me && it.effectiveStatus == AuctionStatus.OPEN }
+        if (candidates.isEmpty()) return dtos
+        val batch =
+            try {
+                service.translateAuctions(
+                    auctionIds = candidates.map { Uuid.parse(it.id) },
+                    viewerMemberId = current.memberId,
+                    target = language,
+                    maySpend = { translationLimiter?.tryAcquire(current.memberId) ?: false },
+                    waitMs = minOf(TRANSLATION_WAIT_MS, service.waitBudgetMs),
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // A translation is a convenience: any operational failure means the originals (never a failed list, never a log of the language).
+                return dtos
+            }
+        return dtos.map { dto ->
+            val outcome = batch.outcomes[Uuid.parse(dto.id)] ?: return@map dto
+            when (outcome.state) {
+                TranslationState.TRANSLATED -> {
+                    val title = outcome.fields[TranslatableField.TITLE]
+                    val description = outcome.fields[TranslatableField.DESCRIPTION]
+                    dto.copy(
+                        titleTranslated = title?.takeIf { it != dto.title },
+                        descriptionTranslated = description?.takeIf { it != dto.description },
+                        machineTranslated = true,
+                        lang = outcome.requestedLang,
+                        sourceLang = outcome.sourceLang,
+                    )
+                }
+                TranslationState.PENDING ->
+                    dto.copy(
+                        translationPending = true,
+                        lang = outcome.requestedLang,
+                        sourceLang = outcome.sourceLang,
+                    )
+                else -> dto
+            }
+        }
     }
 
     // ── Internal helpers ──────────────────────────────────────────────────
@@ -2142,6 +2326,7 @@ class AuctionService(
                 it[status] = AuctionStatus.CLOSED_NO_SALE
                 it[settledAt] = now
             }
+            translationLeftOpen(auctionId)
             return
         }
         val winner = outcome.leaderMemberId
@@ -2174,6 +2359,7 @@ class AuctionService(
             it[finalPriceLtr] = finalPrice
             it[settledAt] = now
         }
+        translationLeftOpen(auctionId)
     }
 
     /**
@@ -2353,6 +2539,8 @@ class AuctionService(
             endsAt = row[AuctionTable.endsAt],
             settledAt = row[AuctionTable.settledAt],
             coverImageUrl = cover?.let { GalleryUrls.imageUrl(imageId = it.imageId, storageKey = it.storageKey) },
+            // V1.9.348: only the seller learns whether the machine translation is allowed.
+            translationConsent = callerId == row[AuctionTable.sellerMemberId] && row[AuctionTable.translationConsent],
         )
     }
 

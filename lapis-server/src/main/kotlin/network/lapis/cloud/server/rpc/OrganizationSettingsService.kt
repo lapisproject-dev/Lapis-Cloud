@@ -500,6 +500,33 @@ class OrganizationSettingsService(
     }
 
     /**
+     * V1.9.348 (T5b) -- the ONLY way to change [OrganizationSettingsDto.auctionTranslationEnabled] (ADMIN): the separate switch of the translation of
+     * auction titles and descriptions (effective only together with the main switch). Same shape as [updateCarpoolTranslationEnabled].
+     */
+    override suspend fun updateAuctionTranslationEnabled(enabled: Boolean): OrganizationSettingsDto {
+        val current = resolveCurrentMember(call)
+        current.requireRole(AccountRole.ADMIN)
+        val result =
+            transaction {
+                val before = OrganizationTranslationSwitch.setAuction(enabled)
+                if (before != enabled) {
+                    AuditLogRecorder.record(
+                        actorMemberId = current.memberId,
+                        actorRole = current.role,
+                        entityType = AuditEntityType.ORGANIZATION_SETTINGS,
+                        entityId = ORGANIZATION_SETTINGS_ID,
+                        action = AuditAction.UPDATE,
+                        before = "{\"auctionTranslationEnabled\":$before}",
+                        after = "{\"auctionTranslationEnabled\":$enabled}",
+                    )
+                }
+                loadOrganizationSettings().withInfrastructure() to (before != enabled)
+            }
+        if (result.second) logger.info { "auction translation switch set to $enabled by ${current.memberId}" }
+        return result.first
+    }
+
+    /**
      * V1.9.143 -- the ONLY way to switch the optional pulpit recording on or off (ADMIN). The legal admissibility of a recording depends on the
      * country of the instance, so switching it ON requires [acknowledgedNoticeVersion] to be the current version of the operator notice
      * ([PULPIT_RECORDING_NOTICE_VERSION]); the audit entry records that version and the hash of the German reference text. A stale or missing version is
@@ -1144,6 +1171,8 @@ fun ResultRow.toOrganizationSettingsDto(): OrganizationSettingsDto =
         translationEnabled = this[OrganizationSettingsTable.translationEnabled],
         // V1.9.347 -- read-only here, set only through updateCarpoolTranslationEnabled.
         carpoolTranslationEnabled = this[OrganizationSettingsTable.carpoolTranslationEnabled],
+        // V1.9.348 -- read-only here, set only through updateAuctionTranslationEnabled.
+        auctionTranslationEnabled = this[OrganizationSettingsTable.auctionTranslationEnabled],
     )
 
 /**

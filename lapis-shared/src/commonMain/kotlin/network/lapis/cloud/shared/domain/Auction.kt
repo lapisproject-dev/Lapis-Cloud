@@ -66,6 +66,8 @@ data class CreateAuctionListingInput(
     val startingBidLtr: Decimal,
     val buyNowPriceLtr: Decimal? = null,
     val durationHours: Int,
+    /** V1.9.348 (T5b): the seller allows a machine translation of title and description for other members. Ignored while the translation is off. */
+    val translationConsent: Boolean = false,
 )
 
 /**
@@ -134,6 +136,19 @@ data class AuctionDto(
     /** V1.9.322 (wave c): the seller shows this auction to partner servers. Only filled for the SELLER (else `false`/`null`). */
     val federationOptIn: Boolean = false,
     val federationOptInAt: LocalDateTime? = null,
+    /** V1.9.348 (T5b): machine translation of [title] (never overwritten) for the language asked for, or `null`. */
+    val titleTranslated: String? = null,
+    val descriptionTranslated: String? = null,
+    /** `true` when [titleTranslated]/[descriptionTranslated] carry a machine translation; the original stays binding. */
+    val machineTranslated: Boolean = false,
+    /** Target language of the translation (one of the supported codes) or `null`. */
+    val lang: String? = null,
+    /** Content language of the instance; set only when [machineTranslated] or [translationPending]. */
+    val sourceLang: String? = null,
+    /** A translation is being prepared; the original is shown meanwhile. */
+    val translationPending: Boolean = false,
+    /** Only for the SELLER: the seller allows the machine translation of this auction (else always `false`). */
+    val translationConsent: Boolean = false,
 )
 
 /**
@@ -246,6 +261,8 @@ data class CreateFiatAuctionListingInput(
     val sellerDisclaimerSha256: String,
     /** V1.9.321: allow price offers. Needs [buyNowPriceMinor]; cannot be changed afterwards. */
     val offersEnabled: Boolean = false,
+    /** V1.9.348 (T5b): the seller allows a machine translation of title and description for other members. Ignored while the translation is off. */
+    val translationConsent: Boolean = false,
     // The federation consent is NOT part of the creation input: it is a separate step on the existing auction (added with its handling in step c2).
 ) {
     override fun toString(): String = "CreateFiatAuctionListingInput(redacted)"

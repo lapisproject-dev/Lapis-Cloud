@@ -980,8 +980,11 @@ private val R24B_JUSTIFIED: Map<String, List<String>> =
  * 72 after Welle V1.9.156 "Aufzeichnung in Veranstaltungsräumen": the same event form gains the box "Aufzeichnung und Übertragung erlauben" (`EventCaptureSection.kt`,
  * a checkbox whose value feeds `setEventCaptureAllowed` after the event is saved -- a genuine field, not a filter, so it cannot be justified). The new consent screen
  * (`EventCaptureConsent.kt`) and the guest page were built with the form grammar and add nothing here. 71 -> 72.
+ * 91 after V1.9.348 (T5b, auction translation): `AuctionTranslationConsentBox` (`AuctionTranslationUi.kt`) holds ONE labelled checkbox "Übersetzung erlauben", used in
+ * the create-offer form and on the seller's own open auctions. It is a genuine field (it feeds `createListing`/`setAuctionTranslationConsent`), not a filter, and neither
+ * host is built with `lapisForm` (the create form is raw KVision), so it cannot use `checkField`. 90 -> 91.
  */
-private const val R24B_REMAINING_MAX = 90
+private const val R24B_REMAINING_MAX = 91
 
 // +1 V1.9.344 (the consent tick "Automatische Übersetzung anbieten" of the event form, `TranslationConsentUi.kt`: a genuine field that feeds
 // `createEvent`/`updateEvent`, not a filter, so it cannot be justified; 89 -> 90).

@@ -15,6 +15,7 @@ import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.AuctionPaymentDetailsTable
 import network.lapis.cloud.server.db.generated.AuctionTable
 import network.lapis.cloud.server.time.ServerClock
+import network.lapis.cloud.server.translation.AuctionTranslationCleanup
 import network.lapis.cloud.shared.domain.AuctionStatus
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
@@ -152,9 +153,16 @@ internal class AuctionPaymentDetailsRetentionPoller(
         job = null
     }
 
-    fun tick(now: LocalDateTime = DbClock.nowLocalDateTime()): Int =
-        runCatching { transaction { AuctionPaymentDetailsRetention.purgeDueInTransaction(now) } }
-            .onSuccess { n -> if (n > 0) logger.info { "auction payment details retention: deleted $n row(s)" } }
-            .onFailure { e -> logger.error(e) { "auction payment details retention tick failed" } }
-            .getOrDefault(0)
+    fun tick(now: LocalDateTime = DbClock.nowLocalDateTime()): Int {
+        val purged =
+            runCatching { transaction { AuctionPaymentDetailsRetention.purgeDueInTransaction(now) } }
+                .onSuccess { n -> if (n > 0) logger.info { "auction payment details retention: deleted $n row(s)" } }
+                .onFailure { e -> logger.error(e) { "auction payment details retention tick failed" } }
+                .getOrDefault(0)
+        // V1.9.348 (T5b): an auction that ended (or vanished) without anybody opening it loses its stored translations here.
+        runCatching { transaction { AuctionTranslationCleanup.deleteExpired(now) } }
+            .onSuccess { n -> if (n > 0) logger.info { "auction translations: deleted $n expired row(s)" } }
+            .onFailure { e -> logger.error(e) { "auction translation cleanup tick failed" } }
+        return purged
+    }
 }
