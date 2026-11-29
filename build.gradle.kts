@@ -104,14 +104,14 @@ subprojects {
         // not hand-written, are regenerated on every build, and ktlint's
         // implicit-dependency validation otherwise races the KSP task that
         // produces them.
-        // V1.9.333 security floor: the ktlint CLI behind the plugin (1.5.0) drags in logback 1.3.14 (GHSA fix in 1.3.16).
+        // V1.9.333 security floor: the ktlint CLI behind the plugin (1.5.0) drags in logback 1.3.14; raised to 1.5.34 (Dependabot 65/70/71, build-time linter only, not shipped).
         // ktlint 1.8.0 would fix it at the source, but it reports ~740 files here (new `when` formatting rules) -- that
         // reformatting is its own change. Stay on the 1.3 line (the JDK 8/11 line ktlint targets); remove this once ktlint moves.
         configurations.matching { it.name == "ktlint" || it.name.startsWith("ktlint") }.configureEach {
             resolutionStrategy.eachDependency {
                 if (requested.group == "ch.qos.logback" && requested.version != null && requested.version!!.startsWith("1.3.")) {
-                    useVersion("1.3.16")
-                    because("GHSA fix in logback 1.3.16 (ktlint CLI 1.5.0 pulls 1.3.14)")
+                    useVersion("1.5.34")
+                    because("Dependabot 65/70/71: logback-core fixed in 1.5.34 (ktlint CLI 1.5.0 pulls 1.3.14)")
                 }
             }
         }
