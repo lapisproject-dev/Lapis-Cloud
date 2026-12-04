@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.354 Screen sharing offers the conference tab itself
+
+**No migration.** Client only.
+
+- Screen sharing now passes `selfBrowserSurface: "include"`, so Chrome and Edge offer the current tab in the picker. Applies to the conference and the event guest view. Browsers without support ignore the key.
+- Audio and resolution are unchanged; no new control or text in the interface.
+- What others see when the tab is shared, and the mirror effect, are described in `docs/features/video-conferencing.adoc`.
+- Not tried with a real browser picker.
+- **Verified:** Karma client tests (`:lapis-client:jsBrowserTest`), `clean check` (no build cache, rerun tasks), `jsBrowserProductionWebpack`. The new test failed before the fix.
+
 ### V1.9.353 Client build tooling: Dependabot alerts in the Kotlin/JS Yarn lock
 
 **No migration.** Lock-only change in `lapis-client/.kotlin-js-store/yarn.lock`; no new resolution, no new package.

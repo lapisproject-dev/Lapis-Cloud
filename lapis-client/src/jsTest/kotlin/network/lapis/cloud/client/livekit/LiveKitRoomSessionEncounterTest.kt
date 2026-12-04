@@ -40,6 +40,7 @@ class LiveKitRoomSessionEncounterTest {
         var cameraCalls = 0
         var microphoneCalls = 0
         var screenCalls = 0
+        val screenArgs = mutableListOf<Pair<Boolean, dynamic>>()
         var unpublishCalls = 0
         var unpublishStopsTrack = false
         var deviceListCalls = 0
@@ -77,8 +78,9 @@ class LiveKitRoomSessionEncounterTest {
                 unpublishStopsTrack = stop
                 Promise.resolve(null)
             }
-            local.setScreenShareEnabled = { _: Boolean ->
+            local.setScreenShareEnabled = { enabled: Boolean, options: dynamic ->
                 screenCalls++
+                screenArgs.add(enabled to options)
                 Promise.resolve(null)
             }
             fake.localParticipant = local
@@ -201,6 +203,23 @@ class LiveKitRoomSessionEncounterTest {
             assertEquals(null, h.session.setMicrophone(true))
             assertEquals(1, h.fake.cameraCalls)
             assertEquals(1, h.fake.microphoneCalls)
+        }
+
+    @Test
+    fun screenShare_offersTheCurrentTab_andLeavesEverythingElseToTheSdkDefaults() =
+        GlobalScope.promise {
+            val h = Harness(publishEnabled = true)
+            h.session.connect("wss://example.invalid", "token")
+
+            h.session.setScreenShare(true)
+            h.session.setScreenShare(false)
+
+            assertEquals(listOf(true, false), h.fake.screenArgs.map { it.first })
+            val (_, options) = h.fake.screenArgs.first()
+            assertEquals("include", options.selfBrowserSurface as String?)
+            // no other key: audio, resolution and video stay on the SDK defaults
+            val keys: Array<String> = js("Object.keys(options)")
+            assertEquals(listOf("selfBrowserSurface"), keys.toList())
         }
 
     @Test

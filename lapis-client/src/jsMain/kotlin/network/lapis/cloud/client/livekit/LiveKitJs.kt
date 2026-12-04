@@ -74,6 +74,11 @@ external interface RoomOptions {
     var rtcConfig: RTCConfiguration?
 }
 
+/** Subset of livekit-client's `ScreenShareCaptureOptions`; keys not set here keep the SDK defaults. */
+external interface ScreenShareCaptureOptions {
+    var selfBrowserSurface: String? // "include" | "exclude"
+}
+
 external interface RTCConfiguration {
     var iceServers: Array<RTCIceServer>?
 
@@ -195,7 +200,10 @@ external class LocalParticipant {
 
     fun setMicrophoneEnabled(enabled: Boolean): Promise<dynamic>
 
-    fun setScreenShareEnabled(enabled: Boolean): Promise<dynamic>
+    fun setScreenShareEnabled(
+        enabled: Boolean,
+        options: ScreenShareCaptureOptions = definedExternally,
+    ): Promise<dynamic>
 
     fun publishData(
         data: Uint8Array,

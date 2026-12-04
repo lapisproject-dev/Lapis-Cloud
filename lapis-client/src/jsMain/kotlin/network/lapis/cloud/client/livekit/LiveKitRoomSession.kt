@@ -1488,14 +1488,22 @@ class LiveKitRoomSession(
         }
     }
 
-    /** See class KDoc "[setCamera]/[setMicrophone]/[setScreenShare] now throw on a null [room]". */
+    /**
+     * See class KDoc "[setCamera]/[setMicrophone]/[setScreenShare] now throw on a null [room]".
+     *
+     * V1.9.354: passes `selfBrowserSurface = "include"` so that the conference tab itself can be picked (Chrome and Edge leave
+     * the current tab out otherwise); other browsers ignore the key. No other capture option is set, so audio and resolution stay
+     * on the SDK defaults. The SDK ignores the options when switching the share off.
+     */
     suspend fun setScreenShare(enabled: Boolean) {
         if (!publishEnabled) {
             publishLockedFailure()
             return
         }
         val currentRoom = room ?: throw IllegalStateException("setScreenShare called with no active room")
-        currentRoom.localParticipant.setScreenShareEnabled(enabled).await()
+        currentRoom.localParticipant
+            .setScreenShareEnabled(enabled, obj<ScreenShareCaptureOptions> { selfBrowserSurface = "include" })
+            .await()
     }
 
     /**
