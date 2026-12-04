@@ -141,7 +141,7 @@ kotlin {
                 // Externals nach exaktem LiveKitJs.kt-Muster in maplibre/MapLibreJs.kt, maplibre/Protocol.kt
                 // bzw. maplibre/ResizeObserver.kt. Requires re-running `./gradlew :lapis-client:kotlinUpgradeYarnLock`
                 // after adding, siehe die livekit-client-Zeile oben für die Begründung.
-                implementation(npm("maplibre-gl", "5.24.0"))
+                implementation(npm("maplibre-gl", "5.24.1"))
                 implementation(npm("pmtiles", "4.5.0"))
                 // V1.9.38 Einheitliche Zeitzonen: kotlinx-datetime on Kotlin/JS knows only UTC and the browser's own
                 // zone until the zone database of `@js-joda/timezone` is loaded -- without it
