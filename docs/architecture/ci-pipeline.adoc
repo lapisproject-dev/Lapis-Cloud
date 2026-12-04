@@ -36,7 +36,8 @@ optional LiveKit media layer (`@livekit/rtc-node`) is never installed in CI. The
 
 The table above was written as "the three jobs"; since V1.9.149 there is a fourth, small one (`loadtest`). It is not part of the Gradle check task list below.
 
-All jobs except `loadtest` (10) set `timeout-minutes: 30`, and the workflow sets `permissions: contents: read`. Pull-request runs are cancelled when a newer commit arrives
+The job limits (`timeout-minutes`) are: `check` 45, `postgres` 100, `loadtest` 10, all others (`browser`, `image`) 30. The workflow sets `permissions: contents: read`.
+V1.9.352 (2026-12-04) raised `check` from 30 to 45: successful runs had reached 28 to 29 minutes, and two runs (V1.9.346 and Dependabot PR 19) were cancelled at 30. Pull-request runs are cancelled when a newer commit arrives
 (`concurrency`, never for pushes to `master`). Every job prints `nproc; free -h` first, so the real runner hardware is visible in the log.
 
 == What ran where: before and after

@@ -23,7 +23,9 @@ jobs:
   check:
     name: Check (ktlint, detekt, H2 tests)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # V1.9.352 (2026-12-04): 30 -> 45. V1.9.344 needed 29 min, V1.9.348 28 min; V1.9.346 and Dependabot PR 19 (cold cache after the
+    # Gradle wrapper bump) were cancelled at the 30 minute limit.
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

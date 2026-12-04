@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.352 Gradle 9.9.3, nimbus-jose-jwt 10.11, CI timeout (Dependabot PR 19)
+
+**No migration.** The two updates of Dependabot PR 19, applied by hand.
+
+- **Gradle wrapper 9.9.2 to 9.9.3** (regenerated with the `wrapper` task). The distribution SHA-256 `4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b` matches `services.gradle.org` and `gradle.org/release-checksums`. `gradle-wrapper.jar`, `gradlew` and `gradlew.bat` are unchanged; the jar hash equals the official 9.9.3 wrapper checksum.
+- **nimbus-jose-jwt 10.10 to 10.11.** Upstream changelog: `ECKey` accepts unsupported EC curve names, a JPMS descriptor for Java 23+, optional BouncyCastle 1.87. No new runtime dependency. Behaviour change: a fetched JWKS that also holds an EC key with an unknown curve no longer fails to parse as a whole, so the RSA key with the wanted `kid` is found. Non-RSA keys still yield `null`, and only RS256 is accepted. New `OidcJwksTest` (the unknown-curve case fails on 10.10 and passes on 10.11).
+- **CI:** the limit of the `check` job is raised from 30 to 45 minutes. Runs had reached 28 to 29 minutes, and two (V1.9.346, PR 19) were cancelled with "exceeded the maximum execution time of 30m0s".
+- **Not changed:** GitHub's "Automatic Dependency Submission" keeps failing. It runs on Java 21, the build needs JVM 25, and it is a repository setting, not a file; `dependency-submission.yml` already replaces it.
+
 ### V1.9.351 Machine translation of partner auction hint titles (T5c, off by default)
 
 **Migration `V182__partner_auction_translation.sql`:** `auction.translation_consent_text_version` (default 1); clears `partner_server.auction_pull_etag`. Supersedes the T5b statement that partner auctions are not translated.

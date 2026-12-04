@@ -24,7 +24,7 @@ bcrypt                  = "0.10.2"
 # (attacker-controlled `alg` header, industry-wide alg-confusion/none-alg CVE history). Apache-2.0,
 # pure JVM, zero transitive deps -- matches this repo's hard permissive-license/no-native-deps
 # posture (same tier as pdfbox/bcrypt).
-nimbus-jose-jwt         = "10.10"
+nimbus-jose-jwt         = "10.11"
 
 # V1.2.3 Echter SMTP-Versand (Passwort-Reset + FRIEND-E-Mail-Verifizierung). Eclipse Angus ist der
 # direkte JavaMail-/Jakarta-Mail-Nachfolger und die Referenzimplementierung, auf der jeder
