@@ -149,6 +149,11 @@ data class AuctionDto(
     val translationPending: Boolean = false,
     /** Only for the SELLER: the seller allows the machine translation of this auction (else always `false`). */
     val translationConsent: Boolean = false,
+    /**
+     * V1.9.351. Only for the SELLER with a stored consent: the version of the consent text agreed to (1 = this server only, 2 = also partner
+     * servers); else 0.
+     */
+    val translationConsentTextVersion: Int = 0,
 )
 
 /**

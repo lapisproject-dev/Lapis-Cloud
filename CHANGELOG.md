@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.351 Machine translation of partner auction hint titles (T5c, off by default)
+
+**Migration `V182__partner_auction_translation.sql`:** `auction.translation_consent_text_version` (default 1); clears `partner_server.auction_pull_etag`. Supersedes the T5b statement that partner auctions are not translated.
+
+- **Feed contract v2:** negotiated by the header `Lapis-Auction-Feed-Max-Version`; two new item fields (`translationConsent`, `sourceLang`) on own items only; old receivers get version 1 unchanged.
+- **Consent:** version 2 of the consent text covers partner servers (title only). Existing consents stay at version 1 until the seller extends them.
+- **Receiving side:** `listPartnerAuctionHintsInLanguage` (appended at the end of `IAuctionService`); only direct origins, only titles, COMMERCE validator, partner and daily budgets; translations are deleted with the hint, the consent or the partner permission.
+- **UI:** marked translated title with a switch to the original; the line "Auch für Partnerserver freigeben"; changed help texts of the consent box, the partner checkbox and the auction switch (old msgids replaced in all catalogs; new translations **not checked by a native speaker**).
+
+**Not verified:** never tested against a real provider or between two real instances; legal questions remain open.
+
 ### V1.9.348 Translation of auction texts (T5b, off by default)
 
 **No migration** (V180 and V181 hold every column and CHECK; the audit uses `AuditEntityType.AUCTION` with new event strings). Wave T5b of the just-in-time translation: the *title* and the *description* of an auction, for **members** only. Last wave of the series (T1 to T6).

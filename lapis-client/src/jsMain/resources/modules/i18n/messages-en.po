@@ -34889,8 +34889,8 @@ msgid "Übersetzung erlaubt"
 msgstr "Translation allowed"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
-msgid "Titel und Kurztexte der Veranstaltungen dieses Partners dürfen maschinell übersetzt werden, wenn der Autor zugestimmt hat. Ausschalten löscht die gespeicherten Übersetzungen."
-msgstr "Titles and short texts of this partner's events may be machine-translated if the author has agreed. Switching off deletes the stored translations."
+msgid "Titel und Kurztexte der Veranstaltungen sowie Titel der Auktionshinweise dieses Partners dürfen maschinell übersetzt werden, wenn der Autor oder Verkäufer zugestimmt hat. Ausschalten löscht die gespeicherten Übersetzungen."
+msgstr "Titles and short texts of this partner's events and titles of its auction hints may be machine-translated if the author or seller has agreed. Switching off deletes the stored translations."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
 msgid "Mit Einwilligung zur Übersetzung: %1 von %2 Veranstaltungen"
@@ -34965,8 +34965,16 @@ msgid "Übersetzung erlauben"
 msgstr "Allow translation"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
-msgid "Titel und Beschreibung dürfen beim Aufruf in einer anderen Sprache an den Übersetzungsdienst des Betreibers gesendet werden und werden dann als maschinell übersetzt gekennzeichnet; Preise, Währung, Endzeit, Ihr Name und Zahlungsdaten werden nie gesendet. Verbindlich ist immer das Original."
-msgstr "Title and description may be sent to the operator's translation service when viewed in another language and are then marked as machine translated; prices, currency, end time, your name and payment details are never sent. The original is always binding."
+msgid "Titel und Beschreibung dürfen beim Aufruf in einer anderen Sprache an den Übersetzungsdienst des Betreibers gesendet werden und werden dann als maschinell übersetzt gekennzeichnet; auch Partnerserver, die auf diese Auktion hinweisen, dürfen den Titel (und nur ihn) an ihren Übersetzungsdienst senden. Preise, Währung, Endzeit, Ihr Name und Zahlungsdaten werden nie gesendet. Verbindlich ist immer das Original."
+msgstr "Title and description may be sent to the operator's translation service when viewed in another language and are then marked as machine translated; partner servers that point to this auction may also send the title (and only the title) to their translation service. Prices, currency, end time, your name and payment details are never sent. The original is always binding."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
+msgid "Die Freigabe gilt bisher nur auf diesem Server."
+msgstr "So far, the permission applies to this server only."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
+msgid "Auch für Partnerserver freigeben"
+msgstr "Allow for partner servers too"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
 msgid "Ihr Gebot bezieht sich auf das Angebot im Original."
@@ -35001,5 +35009,5 @@ msgid "Die automatische Übersetzung der Auktionen ist ausgeschaltet."
 msgstr "The automatic translation of auctions is switched off."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
-msgid "Wenn eingeschaltet, kann der Verkäufer einer Auktion erlauben, dass Titel und Beschreibung für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt werden. Dazu werden nur diese beiden Texte an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Preise, Währung, Endzeit, Name und Zahlungsdaten nie. Übersetzte Texte sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung), das Original bleibt maßgeblich, und sie sind nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt."
-msgstr "If switched on, the seller of an auction can allow its title and description to be machine translated for members who use another language. Only these two texts are sent to the translation service set up by the operator (data processing under Art. 28 GDPR); prices, currency, end time, name and payment details never are. Translated texts are marked as machine translated (AI) (Art. 50 AI Act), the original remains binding, and they are visible to members only. The switch takes effect only while the translation of public events is also switched on. Switching off stops the transmission immediately; stored translations are no longer shown."
+msgid "Wenn eingeschaltet, kann der Verkäufer einer Auktion erlauben, dass Titel und Beschreibung für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt werden. Dazu werden nur diese beiden Texte an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Preise, Währung, Endzeit, Name und Zahlungsdaten nie. Übersetzte Texte sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung), das Original bleibt maßgeblich, und sie sind nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt. Titel aus Auktionshinweisen von Partnerservern werden dann ebenfalls übersetzt, und eigene Auktionen mit Zustimmung des Verkäufers werden Partnerservern als übersetzbar gemeldet."
+msgstr "If switched on, the seller of an auction can allow its title and description to be machine translated for members who use another language. Only these two texts are sent to the translation service set up by the operator (data processing under Art. 28 GDPR); prices, currency, end time, name and payment details never are. Translated texts are marked as machine translated (AI) (Art. 50 AI Act), the original remains binding, and they are visible to members only. The switch takes effect only while the translation of public events is also switched on. Switching off stops the transmission immediately; stored translations are no longer shown. Titles from auction hints of partner servers are then translated as well, and own auctions with the seller's consent are announced to partner servers as translatable."

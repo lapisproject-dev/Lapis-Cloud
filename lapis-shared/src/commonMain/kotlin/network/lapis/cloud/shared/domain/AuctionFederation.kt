@@ -269,6 +269,15 @@ data class PartnerAuctionHintDto(
     val buyNowMinor: Long?,
     val offersPossible: Boolean,
     val endsAt: Instant,
+    /** V1.9.351: machine translation of [title], only when one exists; [title] stays the binding original. */
+    val titleTranslated: String? = null,
+    val machineTranslated: Boolean = false,
+    /** A translation is being made; a later call may carry it. */
+    val translationPending: Boolean = false,
+    /** Language of [titleTranslated]. */
+    val lang: String? = null,
+    /** Language of [title] as the origin announced it (only with a translation). */
+    val sourceLang: String? = null,
 )
 
 @Serializable

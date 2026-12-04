@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import network.lapis.cloud.server.auction.federation.feed.AUCTION_TEASER_FEED_PATH
 import network.lapis.cloud.server.auction.federation.feed.AuctionTeaserFeedLimits
+import network.lapis.cloud.server.auction.federation.feed.AuctionTeaserFeedVersions
 import network.lapis.cloud.server.carpool.CarpoolOwnSigningKey
 import network.lapis.cloud.server.federation.FederationTimeouts
 import network.lapis.cloud.server.federation.HttpSignatures
@@ -114,6 +115,8 @@ internal class AuctionTeaserFeedClient(
                 client.get("https://$host$AUCTION_TEASER_FEED_PATH") {
                     header(HttpHeaders.Accept, ContentType.Application.Json.toString())
                     header(HttpHeaders.UserAgent, "Lapis-Cloud-AuctionFeed/1")
+                    // V1.9.351: the highest feed version we read. Not signed (see AuctionTeaserFeedVersions).
+                    header(AuctionTeaserFeedVersions.REQUEST_HEADER, AuctionTeaserFeedVersions.CURRENT.toString())
                     header(HttpHeaders.Date, signed.dateHeader)
                     header("Digest", signed.digestHeader)
                     header("Signature", signed.signatureHeader)

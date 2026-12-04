@@ -195,6 +195,33 @@ internal fun withDefaultAuctionTranslationConsent(row: JsonObject): JsonObject {
 }
 
 /**
+ * V1.9.351 (T5c) -- the `translation_consent_text_version` of a restored `auction` row (call AFTER [withDefaultAuctionTranslationConsent]).
+ * Absent or NULL (a bundle from before V182) means 1, a value that is not a whole number of at least 1 is refused, and a row without a consent
+ * is forced to 1: a restore never leaves a row that would announce partner translation without the seller's consent.
+ */
+internal fun withAuctionTranslationConsentTextVersion(row: JsonObject): JsonObject {
+    val key = "translation_consent_text_version"
+    val value = row[key]
+    val version =
+        if (value == null || value == JsonNull) {
+            1
+        } else {
+            (value as? JsonPrimitive)
+                ?.takeIf { !it.isString }
+                ?.content
+                ?.toShortOrNull()
+                ?.toInt()
+                ?.takeIf { it >= 1 }
+                ?: throw RestoreIncompleteException(
+                    "Column '$key' of table 'auction' does not hold a whole number of at least 1 -- the bundle is invalid " +
+                        "or comes from an incompatible version. The target instance now holds a partial restore and should be discarded.",
+                )
+        }
+    val consented = (row["translation_consent"] as? JsonPrimitive)?.content == "true"
+    return JsonObject(row + (key to JsonPrimitive(if (consented) version else 1)))
+}
+
+/**
  * V1.9.342 -- the `translation_consent` value of a restored `event` row. An absent value (a bundle from before the column existed) means "no
  * consent" (an absent key would otherwise be bound as NULL against a NOT NULL column); a value that is not a JSON boolean is refused. The
  * consent is KEPT otherwise (the author's documented decision; the outflow additionally depends on the operator switch, which is not in the
@@ -701,7 +728,7 @@ class OrganizationRestoreService(
             "event" -> withDefaultTranslationConsent(row)
             "partner_server" -> withPartnerTranslationAllowedRestored(row)
             "auction" -> {
-                val row = withDefaultAuctionTranslationConsent(row)
+                val row = withAuctionTranslationConsentTextVersion(withDefaultAuctionTranslationConsent(row))
                 val consented = (row["federation_opt_in"] as? JsonPrimitive)?.contentOrNull == "true"
                 if (consented) {
                     auctionCounter.incrementAndGet()

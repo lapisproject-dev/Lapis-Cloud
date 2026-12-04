@@ -396,15 +396,20 @@ class AuctionFederationTripwireTest :
                     "AuctionPullPoller.kt",
                     "AuctionService.kt",
                     "AuctionTeaserFeedBuilder.kt",
+                    "PartnerAuctionTranslationCleanup.kt",
                     "PartnerDiscoveryStore.kt",
                     "PartnerServerService.kt",
                     "PartnerServerStore.kt",
+                    "TranslationService.kt",
                 )
             // AuctionService reaches it by exactly two RPC methods
             val service = main.single { it.name == "AuctionService.kt" }.code()
             Regex("""AuctionReceivedStore\s*\.\s*(\w+)""").findAll(service).map { it.groupValues[1] }.toSet() shouldBe
                 setOf("listForMembers", "sourceOf", "hide")
-            bodyOf(service, "listPartnerAuctionHints").contains("AuctionReceivedStore.listForMembers") shouldBe true
+            bodyOf(service, "loadPartnerAuctionHints").contains("AuctionReceivedStore.listForMembers") shouldBe true
+            listOf("listPartnerAuctionHints", "listPartnerAuctionHintsInLanguage").forEach {
+                bodyOf(service, it).contains("loadPartnerAuctionHints(") shouldBe true
+            }
             bodyOf(service, "hidePartnerAuctionHint").contains("AuctionReceivedStore.hide") shouldBe true
         }
 
@@ -412,7 +417,7 @@ class AuctionFederationTripwireTest :
             "(c3-b) the member list is gated by an ACTIVE membership BEFORE the page check, the hide by ADMIN, and the audit is the last write",
         ) {
             val service = main.single { it.name == "AuctionService.kt" }.code()
-            val list = bodyOf(service, "listPartnerAuctionHints")
+            val list = bodyOf(service, "loadPartnerAuctionHints")
             val gate = list.indexOf("requireActiveMembership")
             val page = list.indexOf("MAX_PAGE")
             (gate in 0 until page) shouldBe true
@@ -430,9 +435,11 @@ class AuctionFederationTripwireTest :
         test("(c3-c) the pull client and the poller are built with their production defaults only") {
             main
                 .flatMap { f ->
+                    // the ONE allowed argument: the translation service, so a dropped hint cancels its running translation
+                    val code = f.code().replace("AuctionPullPoller(translation = translationService)", "AuctionPullPoller()")
                     Regex(
                         """(?<!class )(AuctionTeaserFeedClient|AuctionPullPoller)\(\s*[^)\s]""",
-                    ).findAll(f.code()).map { "${f.name}: ${it.value}" }
+                    ).findAll(code).map { "${f.name}: ${it.value}" }
                 }.shouldBeEmpty()
         }
 
@@ -443,7 +450,7 @@ class AuctionFederationTripwireTest :
             reader.contains("AUCTION_TEASER_FEED_JSON") shouldBe false
         }
 
-        test("(c3-e) the received hint DTO has exactly the ten pinned fields") {
+        test("(c3-e) the received hint DTO has exactly the pinned fields") {
             PartnerAuctionHintDto.serializer().descriptor.let { d -> (0 until d.elementsCount).map { d.getElementName(it) } } shouldBe
                 listOf(
                     "originHost",
@@ -456,6 +463,12 @@ class AuctionFederationTripwireTest :
                     "buyNowMinor",
                     "offersPossible",
                     "endsAt",
+                    // V1.9.351: the translated title, never anything about seller, bids or payment
+                    "titleTranslated",
+                    "machineTranslated",
+                    "translationPending",
+                    "lang",
+                    "sourceLang",
                 )
         }
 

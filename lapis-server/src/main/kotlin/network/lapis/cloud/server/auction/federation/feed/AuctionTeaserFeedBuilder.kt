@@ -17,6 +17,8 @@ import network.lapis.cloud.server.db.generated.AuctionTable
 import network.lapis.cloud.server.partner.PartnerBlocklistPattern
 import network.lapis.cloud.server.partner.PartnerRow
 import network.lapis.cloud.server.partner.PartnerServerStore
+import network.lapis.cloud.server.translation.AuctionTranslationConsent
+import network.lapis.cloud.server.translation.TranslationLanguages
 import network.lapis.cloud.shared.domain.AuctionFederationLimits
 import network.lapis.cloud.shared.domain.AuctionTeaserEligibility
 import network.lapis.cloud.shared.domain.isAuctionTeaserEligible
@@ -57,6 +59,8 @@ internal object AuctionTeaserFeedBuilder {
         maxBytes: Int = MAX_BYTES,
         beforeWithdrawalRead: () -> Unit = {},
         ownKey: CarpoolOwnSigningKey? = null,
+        feedVersion: Int = 1,
+        announce: AuctionFeedTranslationAnnouncement? = null,
     ): BuiltAuctionTeaserFeed {
         val scanned = AuctionFederationStore.teaserCandidates(scanLimit = scanLimit, now = now)
         var complete = scanned.size <= scanLimit
@@ -90,6 +94,24 @@ internal object AuctionTeaserFeedBuilder {
                 candidates = eligible.map { ids.of(it.row[AuctionTable.id]) },
                 now = now,
             )
+        // V1.9.351: which own hints may be announced as translatable. Read from the SAME rows as the teasers, fresh on every build (the consent is
+        // outside revision and throttle: a withdrawal changes the body and therefore the ETag).
+        val announcedLang =
+            announce
+                ?.takeIf { feedVersion >= 2 && it.enabled }
+                ?.sourceLang
+                ?.takeIf { it in TranslationLanguages.SUPPORTED }
+        val translatable =
+            if (announcedLang == null) {
+                emptySet()
+            } else {
+                eligible
+                    .filter {
+                        it.row[AuctionTable.translationConsent] &&
+                            it.row[AuctionTable.translationConsentTextVersion] >= AuctionTranslationConsent.CURRENT_TEXT_VERSION
+                    }.map { ids.of(it.row[AuctionTable.id]) }
+                    .toSet()
+            }
         var unsigned = 0
         val items =
             eligible
@@ -125,6 +147,8 @@ internal object AuctionTeaserFeedBuilder {
                             maxHops = settings.hopLimit,
                             teaser = teaser,
                             originSignature = signature,
+                            translationConsent = if (teaser.teaserId in translatable) true else null,
+                            sourceLang = if (teaser.teaserId in translatable) announcedLang else null,
                         )
                     }
                 }
@@ -186,7 +210,7 @@ internal object AuctionTeaserFeedBuilder {
             complete = false
         }
         while (true) {
-            val bytes = encode(complete = complete, items = kept, withdrawn = keptWithdrawn)
+            val bytes = encode(version = feedVersion, complete = complete, items = kept, withdrawn = keptWithdrawn)
             if (bytes.size <= maxBytes || (kept.isEmpty() && keptWithdrawn.isEmpty())) {
                 return BuiltAuctionTeaserFeed(body = bytes, itemCount = kept.size, complete = complete, withdrawnCount = keptWithdrawn.size)
             }
@@ -201,6 +225,7 @@ internal object AuctionTeaserFeedBuilder {
         ids: AuctionTeaserIds,
         now: LocalDateTime = DbClock.nowLocalDateTime(),
         maxBytes: Int = MAX_BYTES,
+        feedVersion: Int = 1,
     ): BuiltAuctionTeaserFeed {
         val withdrawn = withdrawalsFor(partner = partner, ids = ids, now = now, itemIds = emptySet(), beforeRead = {})
         var complete = !withdrawn.capped
@@ -210,7 +235,7 @@ internal object AuctionTeaserFeedBuilder {
             complete = false
         }
         while (true) {
-            val bytes = encode(complete = complete, items = emptyList(), withdrawn = kept)
+            val bytes = encode(version = feedVersion, complete = complete, items = emptyList(), withdrawn = kept)
             if (bytes.size <= maxBytes || kept.isEmpty()) {
                 return BuiltAuctionTeaserFeed(body = bytes, itemCount = 0, complete = complete, withdrawnCount = kept.size)
             }
@@ -249,6 +274,7 @@ internal object AuctionTeaserFeedBuilder {
     }
 
     private fun encode(
+        version: Int,
         complete: Boolean,
         items: List<AuctionTeaserFeedItem>,
         withdrawn: List<AuctionTeaserWithdrawal>,
@@ -256,6 +282,6 @@ internal object AuctionTeaserFeedBuilder {
         AUCTION_TEASER_FEED_JSON
             .encodeToString(
                 AuctionTeaserFeedV1.serializer(),
-                AuctionTeaserFeedV1(complete = complete, items = items, withdrawn = withdrawn),
+                AuctionTeaserFeedV1(schemaVersion = version, complete = complete, items = items, withdrawn = withdrawn),
             ).toByteArray(Charsets.UTF_8)
 }

@@ -336,4 +336,13 @@ interface IAuctionService {
         auctionId: String,
         consent: Boolean,
     ): AuctionDto
+
+    /**
+     * Role: ACTIVE member. Like [listPartnerAuctionHints], titles may carry a machine translation (hop 1, seller consent text version 2,
+     * switches on). Operational failures return the originals.
+     */
+    suspend fun listPartnerAuctionHintsInLanguage(
+        page: Int,
+        language: String,
+    ): PartnerAuctionHintPageDto
 }

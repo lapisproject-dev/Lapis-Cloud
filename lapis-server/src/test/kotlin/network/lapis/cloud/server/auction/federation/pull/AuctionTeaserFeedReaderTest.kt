@@ -64,7 +64,9 @@ class AuctionTeaserFeedReaderTest :
             (0 until d.elementsCount).map { d.getElementName(it) }.toSet() shouldBe AuctionTeaserFeedReader.TEASER_KEYS
             AuctionTeaserFeedReader.TEASER_KEYS shouldHaveSize 10
             val i = AuctionTeaserFeedItem.serializer().descriptor
-            (0 until i.elementsCount).map { i.getElementName(it) }.toSet() shouldBe AuctionTeaserFeedReader.ITEM_KEYS
+            (0 until i.elementsCount).map { i.getElementName(it) }.toSet() shouldBe AuctionTeaserFeedReader.ITEM_KEYS_V2
+            AuctionTeaserFeedReader.ITEM_KEYS_V1 shouldHaveSize 6
+            AuctionTeaserFeedReader.ITEM_KEYS_V2 shouldHaveSize 8
         }
 
         test("a valid hop 0 item of the feed host and a valid relayed item are accepted with their wire fields") {

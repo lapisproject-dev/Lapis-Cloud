@@ -200,6 +200,8 @@ private fun renderSellerTranslationPanel(
             readAvailable = { AuctionTranslationAvailability.get() },
             // the box reports its initial value while it is built, before the button exists
             onChange = { save?.disabled = false },
+            storedTextVersion = auction.translationConsentTextVersion,
+            confirmPartners = { rpcService<IAuctionService>().setAuctionTranslationConsent(auction.id, true) },
         )
     val saveButton = row.actionButton(ActionIcon.SAVE, tr("Speichern"), style = ButtonStyle.OUTLINESECONDARY)
     save = saveButton

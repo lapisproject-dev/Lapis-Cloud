@@ -128,4 +128,48 @@ class PartnerAuctionHintsUiLogicTest {
             assertFalse(mayShowPartnerAuctionHints(it, true), "$it")
         }
     }
+
+    private val translation = PartnerAuctionHintTranslationLogic
+
+    private fun translated() = hint().copy(titleTranslated = "Cargo bike", machineTranslated = true, lang = "en", sourceLang = "de")
+
+    @Test
+    fun v351_theFirstViewIsTheTranslation_andTheSwitchGoesBackAndForth() {
+        val view = assertNotNull(translation.initial(translated()))
+        assertEquals("Cargo bike", view.text)
+        assertEquals("en", view.lang)
+        assertFalse(view.pressed)
+        val original = translation.toggle(view, translated())
+        assertEquals("Lastenrad", original.text)
+        assertEquals("de", original.lang)
+        assertTrue(original.pressed)
+        assertEquals("Cargo bike", translation.toggle(original, translated()).text)
+        assertNull(translation.initial(hint()))
+        assertNull(translation.initial(hint().copy(titleTranslated = "x")))
+        assertNull(translation.langOrNull("xx"))
+        assertEquals("pl", translation.langOrNull("pl"))
+    }
+
+    @Test
+    fun v351_onlyAPendingUnlockedHintTakesTheFreshTranslation() {
+        val pending = hint(host = "a.beispiel.de").copy(translationPending = true)
+        val locked = hint(host = "b.beispiel.de").copy(translationPending = true)
+        val settled = hint(host = "c.beispiel.de")
+        val fresh =
+            listOf(pending, locked, settled).map {
+                it.copy(titleTranslated = "Cargo bike", machineTranslated = true, translationPending = false, lang = "en", priceMinor = 1)
+            }
+        val merged =
+            translation.mergeTranslations(
+                old = listOf(pending, locked, settled),
+                fresh = fresh,
+                lockedKeys = setOf(translation.key(locked)),
+            )
+        assertEquals("Cargo bike", merged[0].titleTranslated)
+        assertEquals(2500L, merged[0].priceMinor)
+        assertEquals(locked, merged[1])
+        assertEquals(settled, merged[2])
+        assertTrue(translation.hasPending(listOf(pending)))
+        assertFalse(translation.hasPending(listOf(settled)))
+    }
 }

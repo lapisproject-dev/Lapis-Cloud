@@ -29,6 +29,8 @@ import network.lapis.cloud.server.partner.PartnerHost
 import network.lapis.cloud.server.partner.PartnerRow
 import network.lapis.cloud.server.partner.PartnerServerStore
 import network.lapis.cloud.server.time.ServerClock
+import network.lapis.cloud.server.translation.PartnerAuctionTranslationCleanup
+import network.lapis.cloud.server.translation.TranslationService
 import network.lapis.cloud.shared.domain.CarpoolPullErrorCode
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.util.concurrent.atomic.AtomicInteger
@@ -62,6 +64,8 @@ internal class AuctionPullPoller(
     private val random: Random = Random.Default,
     /** Only a test lowers it (to 1: strictly one pull at a time makes the per-tick budget deterministic). */
     private val maxParallel: Int = MAX_PARALLEL,
+    /** V1.9.351: only for the best-effort cancel of running translation jobs after an apply. */
+    private val translation: TranslationService? = null,
 ) {
     companion object {
         const val MAX_PARALLEL = 2
@@ -129,6 +133,8 @@ internal class AuctionPullPoller(
             runCatching { transaction { AuctionReceivedStore.deleteExpired(now = now, limit = EXPIRED_SWEEP_LIMIT) } }
                 .onSuccess { if (it > 0) AuctionPullCounters.expiredDeleted.addAndGet(it.toLong()) }
                 .onFailure { logger.warn { "AuctionPullPoller: expired sweep failed (${it::class.simpleName})" } }
+            runCatching { transaction { PartnerAuctionTranslationCleanup.sweepOrphans() } }
+                .onFailure { logger.warn { "AuctionPullPoller: translation sweep failed (${it::class.simpleName})" } }
             runCatching { transaction { AuctionFederationStore.deleteExpiredTombstones(now = now, limit = EXPIRED_SWEEP_LIMIT) } }
                 .onFailure { logger.warn { "AuctionPullPoller: tombstone sweep failed (${it::class.simpleName})" } }
             runCatching { transaction { AuctionFederationStore.deleteStaleSnapshots(now = now, limit = EXPIRED_SWEEP_LIMIT) } }
@@ -246,15 +252,18 @@ internal class AuctionPullPoller(
                         is AuctionFeedParse.Invalid -> fail(row = row, error = parsed.code, now = now)
                         is AuctionFeedParse.Ok -> {
                             budget.addAndGet(-(parsed.feed.items.size + parsed.feed.withdrawnIds.size))
-                            transaction {
-                                AuctionReceivedStore.apply(
-                                    source = row,
-                                    feed = parsed.feed,
-                                    etag = outcome.etag,
-                                    next = nextAfterSuccess(now),
-                                    now = now,
-                                )
-                            }
+                            val applied =
+                                transaction {
+                                    AuctionReceivedStore.apply(
+                                        source = row,
+                                        feed = parsed.feed,
+                                        etag = outcome.etag,
+                                        next = nextAfterSuccess(now),
+                                        now = now,
+                                    )
+                                }
+                            // AFTER the commit, best effort: the real guarantee is the re-check at write time.
+                            applied.droppedTranslationKeys.forEach { translation?.cancelPartnerAuction(it) }
                         }
                     }
                 }

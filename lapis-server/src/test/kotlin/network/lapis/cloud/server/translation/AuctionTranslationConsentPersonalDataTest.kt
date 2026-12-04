@@ -63,6 +63,7 @@ class AuctionTranslationConsentPersonalDataTest :
                     it[translationConsent] = consent
                     it[translationConsentBy] = consentBy
                     it[translationConsentAt] = if (consentBy != null) decidedAt else null
+                    it[translationConsentTextVersion] = if (consent) 2 else 1
                 }
             }
             auctionIds += auctionId
@@ -83,6 +84,7 @@ class AuctionTranslationConsentPersonalDataTest :
             entry["title"]!!.jsonPrimitive.content shouldBe "Mein Fahrrad"
             entry["consent"]!!.jsonPrimitive.boolean shouldBe true
             entry["decidedAt"]!!.jsonPrimitive.content shouldBe decidedAt.toString()
+            entry["consentTextVersion"]!!.jsonPrimitive.content shouldBe "2"
             decisions.none { it["auctionId"]!!.jsonPrimitive.content == notMine.toString() } shouldBe true
         }
 
@@ -114,6 +116,8 @@ class AuctionTranslationConsentPersonalDataTest :
             // V1.9.348 (T5b): the consent ENDS with the erasure (no further outflow of the text), who decided and when stays as the proof
             row[AuctionTable.translationConsent] shouldBe false
             row[AuctionTable.translationConsentAt] shouldBe decidedAt
+            // V1.9.351: the text version stays as part of the proof of what was agreed to
+            row[AuctionTable.translationConsentTextVersion] shouldBe 2.toShort()
         }
 
         test("without any consent decision no consent retention outcome is reported") {

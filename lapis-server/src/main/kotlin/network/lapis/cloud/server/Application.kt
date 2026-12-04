@@ -1987,12 +1987,6 @@ internal fun Application.module(
     val carpoolPullPoller = CarpoolPullPoller()
     carpoolPullPoller.start()
     monitor.subscribe(ApplicationStopping) { carpoolPullPoller.stop() }
-    // V1.9.322 c3: pulls the auction teaser feed of the direct partners that share with this server (instance switch or auction module off =
-    // housekeeping only). The ONLY place that builds and starts this poller (pinned by AuctionFederationTripwireTest).
-    AuctionPullCounters.markStarted(ServerClock.now())
-    val auctionPullPoller = AuctionPullPoller()
-    auctionPullPoller.start()
-    monitor.subscribe(ApplicationStopping) { auctionPullPoller.stop() }
     val partnerFeedRateLimiter = FederationInboxRateLimiter(maxRequests = 30, window = 1.minutes)
     val partnerProbeRateLimiter = FederationInboxRateLimiter(maxRequests = 10, window = 1.minutes)
     // V1.9.312 Mitfahrzentrale-Foederation W2: the signed teaser feed. Per IP BEFORE the signature check, per partner and globally only AFTER the
@@ -2442,6 +2436,12 @@ internal fun Application.module(
     val translationService = TranslationService(config = translateConfig, llm = translationLlm)
     val translationIpRateLimiter = TranslationIpRateLimiter(perMinute = translateConfig.requestsPerIpPerMinute)
     monitor.subscribe(ApplicationStopping) { translationService.close() }
+    // V1.9.322 c3: pulls the auction teaser feed of the direct partners that share with this server (instance switch or auction module off =
+    // housekeeping only). The ONLY place that builds and starts this poller (pinned by AuctionFederationTripwireTest).
+    AuctionPullCounters.markStarted(ServerClock.now())
+    val auctionPullPoller = AuctionPullPoller(translation = translationService)
+    auctionPullPoller.start()
+    monitor.subscribe(ApplicationStopping) { auctionPullPoller.stop() }
     // V1.9.347 (T6): the carpool service gets the translation service (same rate-limit windows and tokens as `carpoolDeps`).
     val carpoolDepsWithTranslation = carpoolDeps.withTranslation(translationService)
     // V1.9.348 (T5b): one limiter for the whole process (the auction service is constructed per request).

@@ -81,6 +81,25 @@ class TranslationRestoreTest :
             }
         }
 
+        test(
+            "V1.9.351 auction.translation_consent_text_version: absent gives 1, no consent forces 1, anything but a whole number >= 1 is refused",
+        ) {
+            val key = "translation_consent_text_version"
+            val yes = "translation_consent" to JsonPrimitive(true)
+            withAuctionTranslationConsentTextVersion(row(yes))[key] shouldBe JsonPrimitive(1)
+            withAuctionTranslationConsentTextVersion(row(yes, key to JsonNull))[key] shouldBe JsonPrimitive(1)
+            withAuctionTranslationConsentTextVersion(row(yes, key to JsonPrimitive(2)))[key] shouldBe JsonPrimitive(2)
+            withAuctionTranslationConsentTextVersion(
+                row("translation_consent" to JsonPrimitive(false), key to JsonPrimitive(2)),
+            )[key] shouldBe
+                JsonPrimitive(1)
+            listOf(JsonPrimitive("2"), JsonPrimitive(0), JsonPrimitive(-1), JsonPrimitive(1.5), JsonPrimitive(true), JsonObject(emptyMap()))
+                .forEach { bad ->
+                    shouldThrow<RestoreIncompleteException> { withAuctionTranslationConsentTextVersion(row(yes, key to bad)) }
+                        .message!! shouldContain key
+                }
+        }
+
         test("V1.9.347 carpool_translation_enabled: always written off, an absent value too, a non-boolean is refused") {
             val off = JsonPrimitive(false)
             val key = "carpool_translation_enabled"

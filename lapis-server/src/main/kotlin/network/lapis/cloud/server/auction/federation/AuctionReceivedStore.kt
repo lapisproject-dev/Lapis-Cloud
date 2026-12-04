@@ -14,6 +14,11 @@ import network.lapis.cloud.server.partner.PartnerBlocklistPattern
 import network.lapis.cloud.server.partner.PartnerHost
 import network.lapis.cloud.server.partner.PartnerRow
 import network.lapis.cloud.server.partner.PartnerServerStore
+import network.lapis.cloud.server.translation.PartnerAuctionTranslationCleanup
+import network.lapis.cloud.server.translation.PartnerTranslationGuard
+import network.lapis.cloud.server.translation.PartnerTranslationKey
+import network.lapis.cloud.server.translation.TranslationChange
+import network.lapis.cloud.server.translation.TranslationLanguages
 import network.lapis.cloud.shared.domain.AuctionCurrencies
 import network.lapis.cloud.shared.domain.AuctionFederationLimits
 import network.lapis.cloud.shared.domain.AuctionReceivedRejectReason
@@ -52,6 +57,22 @@ internal class AuctionPullApplyResult(
     val unknownOriginKey: Int = 0,
     val removed: Int = 0,
     val withdrawn: Int = 0,
+    /** V1.9.351: translation keys whose cached translations were dropped or went stale (the caller cancels running jobs AFTER the commit). */
+    val droppedTranslationKeys: List<Uuid> = emptyList(),
+)
+
+/** V1.9.351: everything the translation rules need about one received hint, decided by [AuctionReceivedStore.translationFacts]. */
+internal class PartnerAuctionTranslationFacts(
+    val title: String,
+    val sourceLang: String?,
+    val consent: Boolean,
+    val hops: Int,
+    val sourcePartnerId: Uuid,
+    val originHost: String,
+    /** Not ended, the exchange on, the source an active, sharing partner. */
+    val visible: Boolean,
+    /** `partner_server.translation_allowed` of the source. */
+    val partnerAllowed: Boolean,
 )
 
 /** A stored hint that may be handed on: what the feed builder needs. [teaser] is rebuilt from the stored columns and verifies against [originSignature]. */
@@ -76,6 +97,8 @@ internal class MemberAuctionHint(
     val buyNowMinor: Long?,
     val offersPossible: Boolean,
     val endsAt: kotlin.time.Instant,
+    /** V1.9.351: server-internal key of the cached translation; never part of a DTO. */
+    val translationKey: Uuid,
 )
 
 internal class MemberAuctionHintPage(
@@ -208,7 +231,15 @@ internal object AuctionReceivedStore {
         val signature: String,
         val receivedAt: LocalDateTime,
         val expiresAt: LocalDateTime,
+        val translationConsent: Boolean,
+        val sourceLang: String?,
+        val storedTranslationKey: Uuid?,
     ) {
+        /** A row cached before V180 has no stored key; it is the same pure function of (origin, id). */
+        val translationKey: Uuid get() =
+            storedTranslationKey
+                ?: PartnerTranslationKey.ofAuction(originHost = originHost, teaserId = teaserId)
+
         val forwardable: Boolean get() = hops < maxHops
 
         fun toTeaser(): AuctionTeaser =
@@ -247,7 +278,13 @@ internal object AuctionReceivedStore {
             signature = this[AuctionReceivedHintTable.originSignature],
             receivedAt = this[AuctionReceivedHintTable.receivedAt],
             expiresAt = this[AuctionReceivedHintTable.expiresAt],
+            translationConsent = this[AuctionReceivedHintTable.translationConsent],
+            sourceLang = this[AuctionReceivedHintTable.sourceLang],
+            storedTranslationKey = this[AuctionReceivedHintTable.translationKey],
         )
+
+    private fun translatableTitle(title: String): Boolean =
+        PartnerTranslationGuard.storedTextAcceptable(text = title, maxCodePoints = AuctionFederationLimits.TITLE_MAX)
 
     private fun derivedId(
         purpose: String,
@@ -348,10 +385,12 @@ internal object AuctionReceivedStore {
             if (needed > 0) blocksTotal -= deleteOldestBlocks(reporter = row.id, count = needed, now = now)
         }
         val withdrawn = hits.size
+        // V1.9.351: collected during the whole apply, written to content_translation LAST.
+        val translationChanges = ArrayList<TranslationChange>()
         hits.forEach { h ->
             val writeBlock = blocksTotal < MAX_BLOCKS_TOTAL
             if (writeBlock) blocksTotal++
-            removeAsWithdrawn(h = h, reporter = row.id, now = now, writeBlock = writeBlock)
+            removeAsWithdrawn(h = h, reporter = row.id, now = now, writeBlock = writeBlock, translationChanges = translationChanges)
         }
 
         // (3) items
@@ -471,6 +510,10 @@ internal object AuctionReceivedStore {
                     reject(AuctionReceivedRejectReason.CAPACITY)
                     return@forEach
                 }
+                // V1.9.351: translatable only when stored via THIS source as the origin itself.
+                val direct = storedHops == 1 && item.originHost == row.host
+                val lang = if (direct) item.sourceLang?.takeIf { it in TranslationLanguages.SUPPORTED } else null
+                val consent = lang != null && item.translationConsent && translatableTitle(item.teaser.title)
                 val inserted =
                     AuctionReceivedHintTable.insertIgnore {
                         it[id] = derivedId(purpose = "auction-received/v1", originHost = item.originHost, teaserId = item.teaser.teaserId)
@@ -493,6 +536,9 @@ internal object AuctionReceivedStore {
                         it[receivedAt] = now
                         it[lastSeenAt] = now
                         it[expiresAt] = endsAt
+                        it[translationConsent] = consent
+                        it[sourceLang] = lang
+                        it[translationKey] = PartnerTranslationKey.ofAuction(originHost = item.originHost, teaserId = item.teaser.teaserId)
                     }
                 if (inserted.insertedCount > 0) {
                     if (tomb != null) clearWithdrawnBlock(originHost = item.originHost, teaserId = item.teaser.teaserId)
@@ -525,8 +571,39 @@ internal object AuctionReceivedStore {
                 val adoptPath = pathWanted && !capBlocked
                 // The cap of THIS source is full: the other source keeps the copy, but the signed content may still move forward.
                 if (capBlocked) reject(AuctionReceivedRejectReason.CAPACITY)
+                // V1.9.351: the translation columns, on EVERY listed item (a withdrawal of the consent arrives with an unchanged revision).
+                // (a) the row is stored via THIS source as the origin: this answer decides. (b) it is stored directly from ANOTHER source (the
+                // origin): a relay says nothing about the consent, only the guard is re-run on the current title. (c) a relayed row: never.
+                val resultingHops = if (adoptPath) storedHops else current.hops
+                val resultingSource = if (adoptPath) row.id else current.sourcePartnerId
+                val resultingTitle = if (rev > current.revision) item.teaser.title else current.title
+                val consent: Boolean
+                val lang: String?
+                if (resultingHops == 1 && resultingSource == row.id && item.originHost == row.host) {
+                    lang = item.sourceLang?.takeIf { it in TranslationLanguages.SUPPORTED }
+                    consent = lang != null && item.translationConsent && translatableTitle(resultingTitle)
+                } else if (resultingHops == 1 && resultingSource != row.id) {
+                    lang = current.sourceLang
+                    consent = current.translationConsent && translatableTitle(resultingTitle)
+                } else {
+                    lang = null
+                    consent = false
+                }
+                if (current.translationConsent && (!consent || lang != current.sourceLang || resultingTitle != current.title)) {
+                    translationChanges +=
+                        TranslationChange(
+                            key = current.translationKey,
+                            consentNow = consent,
+                            title = resultingTitle,
+                            sourceLang = lang,
+                            sourceLangChanged = lang != current.sourceLang,
+                        )
+                }
                 AuctionReceivedHintTable.update({ AuctionReceivedHintTable.id eq current.id }) {
                     it[lastSeenAt] = now
+                    it[translationConsent] = consent
+                    it[sourceLang] = lang
+                    it[translationKey] = current.translationKey
                     if (rev > current.revision) {
                         it[revision] = rev
                         it[title] = item.teaser.title
@@ -560,6 +637,7 @@ internal object AuctionReceivedStore {
                 .filter { (it.originHost to it.teaserId) !in listedKeys && it.teaserId !in withdrawnSet }
                 .forEach {
                     AuctionReceivedHintTable.deleteWhere { AuctionReceivedHintTable.id eq it.id }
+                    translationChanges += droppedTranslation(it)
                     removed++
                 }
         }
@@ -578,7 +656,10 @@ internal object AuctionReceivedStore {
         feed.rejectedByReason.forEach { (reason, n) -> AuctionPullCounters.reject(reason = reason, n = n) }
         reasons.forEach { (reason, n) -> AuctionPullCounters.reject(reason = reason, n = n) }
         if (accepted > 0) AuctionPullCounters.accepted.addAndGet(accepted.toLong())
+        // Lock order: partner row, hint rows, content_translation LAST.
+        PartnerAuctionTranslationCleanup.afterApply(translationChanges)
         return AuctionPullApplyResult(
+            droppedTranslationKeys = translationChanges.map { it.key }.distinct(),
             applied = true,
             accepted = accepted,
             rejected = rejected,
@@ -668,14 +749,20 @@ internal object AuctionReceivedStore {
         AuctionFederationStore.forgetRelayedTombstone(originHost = originHost, teaserId = teaserId)
     }
 
+    private fun droppedTranslation(h: HintRow) =
+        TranslationChange(key = h.translationKey, consentNow = false, title = h.title, sourceLang = null)
+
     /** A withdrawal reported by [reporter]: the copy goes, a local block is written, and (when it could have been handed on) the pass-on tombstone. */
     private fun removeAsWithdrawn(
         h: HintRow,
         reporter: Uuid,
         now: LocalDateTime,
         writeBlock: Boolean,
+        translationChanges: MutableList<TranslationChange>,
     ) {
         AuctionReceivedHintTable.deleteWhere { AuctionReceivedHintTable.id eq h.id }
+        // Deleted at the end of the apply by PartnerAuctionTranslationCleanup.afterApply.
+        translationChanges += droppedTranslation(h)
         if (writeBlock) {
             upsertBlock(
                 originHost = h.originHost,
@@ -838,6 +925,7 @@ internal object AuctionReceivedStore {
                         buyNowMinor = it.buyNowMinor,
                         offersPossible = it.offersPossible,
                         endsAt = it.endsAt.toInstant(TimeZone.UTC),
+                        translationKey = it.translationKey,
                     )
                 },
             hasMore = hasMore,
@@ -883,6 +971,7 @@ internal object AuctionReceivedStore {
             expires = blockUntil(h.endsAt),
             now = now,
         )
+        PartnerAuctionTranslationCleanup.onHintsDeleted(listOf(h.translationKey))
         return HiddenResult(sourcePartnerId = h.sourcePartnerId)
     }
 
@@ -928,6 +1017,7 @@ internal object AuctionReceivedStore {
         rows.map { it.id }.chunked(CHUNK).forEach { chunk ->
             AuctionReceivedHintTable.deleteWhere { AuctionReceivedHintTable.id inList chunk }
         }
+        PartnerAuctionTranslationCleanup.onHintsDeleted(rows.map { it.translationKey })
         return rows.size
     }
 
@@ -977,14 +1067,20 @@ internal object AuctionReceivedStore {
     fun deleteExpired(
         now: LocalDateTime,
         limit: Int = Int.MAX_VALUE,
-    ): Int =
-        deleteExpiredFrom(
-            table = AuctionReceivedHintTable,
-            idColumn = AuctionReceivedHintTable.id,
-            expiresColumn = AuctionReceivedHintTable.expiresAt,
-            now = now,
-            limit = limit,
-        ) +
+    ): Int {
+        require(limit > 0) { "limit must be positive" }
+        val hints =
+            AuctionReceivedHintTable
+                .selectAll()
+                .where { AuctionReceivedHintTable.expiresAt lessEq now }
+                .orderBy(AuctionReceivedHintTable.id to SortOrder.ASC)
+                .limit(limit)
+                .map { it.toHint() }
+        hints.map { it.id }.chunked(CHUNK).forEach { chunk ->
+            AuctionReceivedHintTable.deleteWhere { AuctionReceivedHintTable.id inList chunk }
+        }
+        PartnerAuctionTranslationCleanup.onHintsDeleted(hints.map { it.translationKey })
+        return hints.size +
             deleteExpiredFrom(
                 table = AuctionReceivedTombstoneTable,
                 idColumn = AuctionReceivedTombstoneTable.id,
@@ -992,6 +1088,64 @@ internal object AuctionReceivedStore {
                 now = now,
                 limit = limit,
             )
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    // V1.9.351: reads for the translation of the titles
+    // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+    fun translationKeysOfSource(sourcePartnerId: Uuid): List<Uuid> =
+        AuctionReceivedHintTable
+            .selectAll()
+            .where { AuctionReceivedHintTable.sourcePartnerId eq sourcePartnerId }
+            .map { it.toHint().translationKey }
+
+    /** The keys a cached translation may belong to: hints of a direct origin with an effective consent. */
+    fun liveTranslationKeys(): Set<Uuid> =
+        AuctionReceivedHintTable
+            .selectAll()
+            .where { (AuctionReceivedHintTable.translationConsent eq true) and (AuctionReceivedHintTable.hops eq 1.toShort()) }
+            .map { it.toHint().translationKey }
+            .toSet()
+
+    /** The translation facts of the hints with these [keys]; an unknown key is absent. Pure read in the caller's transaction. */
+    fun translationFacts(
+        keys: Collection<Uuid>,
+        now: LocalDateTime,
+    ): Map<Uuid, PartnerAuctionTranslationFacts> {
+        if (keys.isEmpty()) return emptyMap()
+        val settings = AuctionFederationStore.settings()
+        val exchangeOn = settings.enabled && AuctionFederationStore.auctionModuleOn()
+        val patterns = PartnerServerStore.blockPatterns()
+        val sources = PartnerServerStore.listPartners().associateBy { it.id }
+        val hints =
+            keys.distinct().chunked(CHUNK).flatMap { chunk ->
+                AuctionReceivedHintTable
+                    .selectAll()
+                    .where { AuctionReceivedHintTable.translationKey inList chunk }
+                    .map { it.toHint() }
+            }
+        return hints.associate { h ->
+            val source = sources[h.sourcePartnerId]
+            h.translationKey to
+                PartnerAuctionTranslationFacts(
+                    title = h.title,
+                    sourceLang = h.sourceLang,
+                    consent = h.translationConsent,
+                    hops = h.hops,
+                    sourcePartnerId = h.sourcePartnerId,
+                    originHost = h.originHost,
+                    visible =
+                        exchangeOn &&
+                            h.endsAt > now &&
+                            h.expiresAt > now &&
+                            source != null &&
+                            source.mayPullAuctionFeed(patterns) &&
+                            !PartnerBlocklistPattern.isBlocked(host = h.originHost, patterns = patterns),
+                    partnerAllowed = source?.translationAllowed == true,
+                )
+        }
+    }
 
     private fun <T : Table> deleteExpiredFrom(
         table: T,

@@ -36,6 +36,7 @@ import network.lapis.cloud.server.security.requireRole
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.server.time.ServerClock
+import network.lapis.cloud.server.translation.PartnerAuctionTranslationCleanup
 import network.lapis.cloud.server.translation.PartnerTranslationCleanup
 import network.lapis.cloud.server.translation.TranslatableContentType
 import network.lapis.cloud.server.translation.TranslationService
@@ -751,10 +752,15 @@ internal class PartnerServerService(
         val uuid = runCatching { Uuid.parse(partnerId) }.getOrElse { throw NotFoundException("Partner not found") }
         val now = clock()
         val keys = ArrayList<Uuid>()
+        val auctionKeys = ArrayList<Uuid>()
         transaction {
             keys.clear()
+            auctionKeys.clear()
             val before = PartnerServerStore.findPartner(uuid) ?: throw NotFoundException("Partner not found")
-            if (before.translationAllowed && !allowed) keys += PartnerTranslationCleanup.keysOfPartner(uuid)
+            if (before.translationAllowed && !allowed) {
+                keys += PartnerTranslationCleanup.keysOfPartner(uuid)
+                auctionKeys += PartnerAuctionTranslationCleanup.keysOfSource(uuid)
+            }
             val row = PartnerServerStore.setTranslationAllowed(id = uuid, allowed = allowed) ?: throw NotFoundException("Partner not found")
             if (row.translationAllowed != allowed) {
                 val kind =
@@ -771,6 +777,7 @@ internal class PartnerServerService(
             }
         }
         keys.forEach { translation?.cancelInFlight(type = TranslatableContentType.PARTNER_EVENT, id = it) }
+        auctionKeys.forEach { translation?.cancelPartnerAuction(it) }
         PartnerDisplayEpoch.bump()
     }
 

@@ -272,7 +272,7 @@ classDiagram(name = "Auction") {
             multiplicity = Multiplicity(0, 1)
             stereotype("Column") { "columnName" to "federation_opt_in_at" }
         }
-        // ---- V180 (translation wave T5): to be written ONLY by AuctionTranslationConsent (NOT YET BUILT, see CHANGELOG V1.9.346). CHECK chk_auction_translation_consent is plain SQL. ----
+        // ---- V180 (translation wave T5): written ONLY by AuctionTranslationConsent. CHECK chk_auction_translation_consent is plain SQL. ----
         attribute(name = "translationConsent", type = "Boolean") {
             defaultValue = "false"
             stereotype("Column") { "columnName" to "translation_consent" }
@@ -284,6 +284,11 @@ classDiagram(name = "Auction") {
         attribute(name = "translationConsentAt", type = "LocalDateTime") {
             multiplicity = Multiplicity(0, 1)
             stereotype("Column") { "columnName" to "translation_consent_at" }
+        }
+        // V182 (T5c): which consent text the seller agreed to (1 = this server only, 2 = incl. partner servers). CHECK >= 1 is plain SQL.
+        attribute(name = "translationConsentTextVersion", type = "Int") {
+            defaultValue = "1"
+            stereotype("Column") { "columnName" to "translation_consent_text_version"; "sqlType" to "SMALLINT" }
         }
     }
 
@@ -656,7 +661,7 @@ classDiagram(name = "Auction") {
             attribute(name = "expiresAt", type = "LocalDateTime") {
                 stereotype("Column") { "columnName" to "expires_at" }
             }
-            // V180 (translation wave T5): EFFECTIVE consent (hop 1 AND origin consent AND supported source language AND clean raw title), the
+            // V180, used since V1.9.351 (T5c): EFFECTIVE consent (hop 1 AND origin consent AND supported source language AND clean raw title), the
             // announced source language and the origin-scoped key (PartnerTranslationKey.ofAuction). chk_auction_received_hint_source_lang is plain SQL.
             attribute(name = "translationConsent", type = "Boolean") {
                 defaultValue = "FALSE"

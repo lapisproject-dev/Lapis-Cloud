@@ -35,6 +35,13 @@ internal object AuctionTranslationUiLogic {
         stored: Boolean,
     ): Boolean = available != null && (available || stored)
 
+    /** V1.9.351: an old consent (text version 1) can be extended to partner servers, only while the instance can translate. */
+    fun showPartnerUpgrade(
+        stored: Boolean,
+        storedVersion: Int,
+        available: Boolean?,
+    ): Boolean = available == true && stored && storedVersion in 1 until 2
+
     /** `null` (= no call) when the value did not change. */
     fun valueToSave(
         stored: Boolean,
@@ -251,13 +258,17 @@ internal class AuctionTranslationConsentBox(
     private val stored: Boolean,
     private val readAvailable: suspend () -> Boolean,
     private val onChange: () -> Unit = {},
+    /** V1.9.351: the text version of the stored consent (0 = none or unknown). */
+    private val storedTextVersion: Int = 0,
+    /** V1.9.351: gives the consent again with the current text; `null` in the create form. */
+    private val confirmPartners: (suspend () -> AuctionDto)? = null,
 ) {
     private val host = parent.vPanel(spacing = 4)
     private val box: CheckBox = host.checkBox(value = stored, label = tr("Übersetzung erlauben"))
     private val help =
         host.div(
             tr(
-                "Titel und Beschreibung dürfen beim Aufruf in einer anderen Sprache an den Übersetzungsdienst des Betreibers gesendet werden und werden dann als maschinell übersetzt gekennzeichnet; Preise, Währung, Endzeit, Ihr Name und Zahlungsdaten werden nie gesendet. Verbindlich ist immer das Original.",
+                "Titel und Beschreibung dürfen beim Aufruf in einer anderen Sprache an den Übersetzungsdienst des Betreibers gesendet werden und werden dann als maschinell übersetzt gekennzeichnet; auch Partnerserver, die auf diese Auktion hinweisen, dürfen den Titel (und nur ihn) an ihren Übersetzungsdienst senden. Preise, Währung, Endzeit, Ihr Name und Zahlungsdaten werden nie gesendet. Verbindlich ist immer das Original.",
             ),
         ) { addCssClasses("text-muted small") }
     private val revoke =
@@ -265,6 +276,8 @@ internal class AuctionTranslationConsentBox(
             addCssClasses("text-warning small")
             setAttribute("role", "status")
         }
+    private val upgrade = host.div("") { addCssClasses("small") }
+    private var upgraded = false
     private var available: Boolean? = null
 
     fun checked(): Boolean = box.value
@@ -282,6 +295,33 @@ internal class AuctionTranslationConsentBox(
         val notice = TranslationConsentUi.revokeNotice(storedConsent = stored, checked = box.value)
         revoke.content = notice ?: ""
         revoke.visible = notice != null
+        upgrade.visible =
+            !upgraded &&
+            confirmPartners != null &&
+            AuctionTranslationUiLogic.showPartnerUpgrade(stored = stored, storedVersion = storedTextVersion, available = available)
+    }
+
+    private fun buildUpgradeLine(confirm: suspend () -> AuctionDto) {
+        upgrade.span(tr("Die Freigabe gilt bisher nur auf diesem Server."))
+        upgrade.span(" ")
+        val button: Button =
+            upgrade.button(
+                tr("Auch für Partnerserver freigeben"),
+                style = ButtonStyle.LINK,
+                className = "p-0 align-baseline small",
+            )
+        button.setAttribute("type", "button")
+        button.onClick {
+            button.disabled = true
+            AppScope.launch {
+                if (guarded { confirm() } != null) {
+                    upgraded = true
+                    sync()
+                } else {
+                    button.disabled = false
+                }
+            }
+        }
     }
 
     fun load() {
@@ -300,6 +340,8 @@ internal class AuctionTranslationConsentBox(
             sync()
             onChange()
         }
+        confirmPartners?.let { buildUpgradeLine(it) }
+        upgrade.visible = false
         host.hide()
     }
 }

@@ -385,6 +385,55 @@ abstract class AuctionServiceTranslationScenarios(
             }
         }
 
+        test(
+            "V1.9.351: the upgrade of an old consent keeps the translations, a revoke falls back to version 1, only the seller sees the version",
+        ) {
+            switches()
+            val service = translation()
+            val seller = fx.member(label = "u-seller")
+            val viewer = fx.member(label = "u-viewer")
+            // an auction with a consent of text version 1 (the column default)
+            val id = insertAuction(seller)
+
+            fun version(): Short =
+                transaction {
+                    AuctionTable.selectAll().where { AuctionTable.id eq id }.single()[AuctionTable.translationConsentTextVersion]
+                }
+            galleryTestApplication(fixtures = fx) {
+                call(member = viewer) { svc(call = it, service = service).listAuctionsInLanguage(statusFilter = null, language = "en") }
+                    .single { it.id == id.toString() }
+                    .translationConsentTextVersion shouldBe 0
+                rows(id) shouldBe 2
+                call(member = seller) { svc(call = it, service = service).getAuction(id.toString()) }.translationConsentTextVersion shouldBe
+                    1
+                // an upgrade needs the translation to be available
+                switches(main = false, auction = false)
+                attempt(member = seller) {
+                    svc(call = it, service = service).setAuctionTranslationConsent(auctionId = id.toString(), consent = true)
+                }.exceptionOrNull().shouldBeInstanceOf<ConflictException>()
+                version() shouldBe 1.toShort()
+                switches()
+                call(member = seller) {
+                    svc(call = it, service = service).setAuctionTranslationConsent(auctionId = id.toString(), consent = true)
+                }.translationConsentTextVersion shouldBe 2
+                rows(id) shouldBe 2
+                call(member = seller) {
+                    svc(call = it, service = service).setAuctionTranslationConsent(auctionId = id.toString(), consent = false)
+                }.translationConsentTextVersion shouldBe 0
+                version() shouldBe 1.toShort()
+                rows(id) shouldBe 0
+                val audit =
+                    transaction {
+                        AuditLogEntryTable
+                            .selectAll()
+                            .where { (AuditLogEntryTable.entityType eq AuditEntityType.AUCTION) and (AuditLogEntryTable.entityId eq id) }
+                            .mapNotNull { it[AuditLogEntryTable.afterSnapshot] }
+                    }
+                audit.count { "AUCTION_TRANSLATION_CONSENT_PARTNERS_ON" in it } shouldBe 1
+                audit.count { "AUCTION_TRANSLATION_CONSENT_OFF" in it } shouldBe 1
+            }
+        }
+
         test("a consent needs availability and a running auction; a withdrawal always works and removes the stored translations") {
             val service = translation()
             val seller = fx.member(label = "w-seller")

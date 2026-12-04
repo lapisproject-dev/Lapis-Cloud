@@ -91,6 +91,8 @@ internal fun auctionFeedBytes(
         .encodeToString(
             AuctionTeaserFeedV1.serializer(),
             AuctionTeaserFeedV1(
+                // A feed with a version 2 field is a version 2 feed.
+                schemaVersion = if (items.any { it.translationConsent != null || it.sourceLang != null }) 2 else 1,
                 complete = complete,
                 items = items,
                 withdrawn = withdrawn.map { AuctionTeaserWithdrawal(teaserId = it, withdrawnAt = AUCTION_PULL_NOW.date) },

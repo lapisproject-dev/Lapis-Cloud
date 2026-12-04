@@ -32,6 +32,8 @@ import network.lapis.cloud.server.partner.PartnerServerStore
 import network.lapis.cloud.server.partner.ifNoneMatchHits
 import network.lapis.cloud.server.routes.rateLimitKeyFor
 import network.lapis.cloud.server.time.ServerClock
+import network.lapis.cloud.server.translation.OrganizationTranslationSwitch
+import network.lapis.cloud.server.translation.TranslationLanguages
 import network.lapis.cloud.shared.domain.AuctionFederationFeedAuditSnapshot
 import network.lapis.cloud.shared.domain.AuditAction
 import network.lapis.cloud.shared.domain.AuditEntityType
@@ -47,11 +49,13 @@ private sealed interface FeedOutcome {
 
     class NotModified(
         val etag: String,
+        val version: Int,
     ) : FeedOutcome
 
     class Ok(
         val body: ByteArray,
         val etag: String,
+        val version: Int,
     ) : FeedOutcome
 }
 
@@ -172,6 +176,8 @@ private suspend fun handle(
         return
     }
     val ifNoneMatch = call.request.header(HttpHeaders.IfNoneMatch)
+    // V1.9.351: negotiated only here, AFTER authentication and approval -- the refusal answer never depends on this header.
+    val version = AuctionTeaserFeedVersions.negotiate(call.request.header(AuctionTeaserFeedVersions.REQUEST_HEADER))
     val outcome: FeedOutcome =
         try {
             transaction {
@@ -194,9 +200,11 @@ private suspend fun handle(
                             originHost = ownHost,
                             now = now,
                             ownKey = CarpoolOwnKeys.load(),
+                            feedVersion = version,
+                            announce = if (version >= 2) translationAnnouncement() else null,
                         )
                     } else {
-                        AuctionTeaserFeedBuilder.buildWithdrawalsOnly(partner = row, ids = teaserIds, now = now)
+                        AuctionTeaserFeedBuilder.buildWithdrawalsOnly(partner = row, ids = teaserIds, now = now, feedVersion = version)
                     }
                 val etag = "\"" + sha256Hex(built.body) + "\""
                 // Taken AFTER the build on purpose: the served-at moment must not be earlier than anything the answer contains (a consent that was
@@ -205,7 +213,7 @@ private suspend fun handle(
                 val servedAt = DbClock.nowLocalDateTime()
                 if (ifNoneMatchHits(headerValue = ifNoneMatch, etag = etag)) {
                     PartnerServerStore.recordAuctionFeedServed(id = row.id, itemCount = null, now = servedAt)
-                    FeedOutcome.NotModified(etag)
+                    FeedOutcome.NotModified(etag = etag, version = version)
                 } else {
                     PartnerServerStore.recordAuctionFeedServed(id = row.id, itemCount = built.itemCount, now = servedAt)
                     AuditLogRecorder.record(
@@ -224,7 +232,7 @@ private suspend fun handle(
                                 ),
                             ),
                     )
-                    FeedOutcome.Ok(body = built.body, etag = etag)
+                    FeedOutcome.Ok(body = built.body, etag = etag, version = version)
                 }
             }
         } finally {
@@ -237,19 +245,33 @@ private suspend fun handle(
         }
         is FeedOutcome.NotModified -> {
             counters.notModified()
-            call.setFeedHeaders(etag = outcome.etag)
+            call.setFeedHeaders(etag = outcome.etag, version = outcome.version)
             call.respond(HttpStatusCode.NotModified)
         }
         is FeedOutcome.Ok -> {
             counters.served()
-            call.setFeedHeaders(etag = outcome.etag)
+            call.setFeedHeaders(etag = outcome.etag, version = outcome.version)
             call.respondBytes(bytes = outcome.body, contentType = ContentType.Application.Json.withCharset(Charsets.UTF_8))
         }
     }
 }
 
-private fun ApplicationCall.setFeedHeaders(etag: String) {
+/** The announcement of this instance: content language and effective auction translation switch. Inside the caller's transaction. */
+private fun translationAnnouncement(): AuctionFeedTranslationAnnouncement {
+    val settings = OrganizationTranslationSwitch.loadAuction()
+    return AuctionFeedTranslationAnnouncement(
+        sourceLang = TranslationLanguages.normalizeSource(settings.contentLanguage),
+        enabled = settings.effective,
+    )
+}
+
+private fun ApplicationCall.setFeedHeaders(
+    etag: String,
+    version: Int,
+) {
     response.header(HttpHeaders.ETag, etag)
+    response.header(HttpHeaders.Vary, AuctionTeaserFeedVersions.REQUEST_HEADER)
+    response.header(AuctionTeaserFeedVersions.RESPONSE_HEADER, version.toString())
     response.header(HttpHeaders.CacheControl, "private, no-store")
     response.header("X-Content-Type-Options", "nosniff")
 }

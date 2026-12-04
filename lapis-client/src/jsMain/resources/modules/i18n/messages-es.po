@@ -34441,8 +34441,8 @@ msgid "Übersetzung erlaubt"
 msgstr "Traducción permitida"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
-msgid "Titel und Kurztexte der Veranstaltungen dieses Partners dürfen maschinell übersetzt werden, wenn der Autor zugestimmt hat. Ausschalten löscht die gespeicherten Übersetzungen."
-msgstr "Los títulos y textos breves de los eventos de este socio pueden traducirse automáticamente si el autor lo ha aceptado. Al desactivarlo se borran las traducciones guardadas."
+msgid "Titel und Kurztexte der Veranstaltungen sowie Titel der Auktionshinweise dieses Partners dürfen maschinell übersetzt werden, wenn der Autor oder Verkäufer zugestimmt hat. Ausschalten löscht die gespeicherten Übersetzungen."
+msgstr "Los títulos y textos breves de los eventos de este socio, así como los títulos de sus avisos de subasta, pueden traducirse automáticamente si el autor o el vendedor lo ha consentido. Al desactivarlo se borran las traducciones guardadas."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
 msgid "Mit Einwilligung zur Übersetzung: %1 von %2 Veranstaltungen"
@@ -34517,8 +34517,16 @@ msgid "Übersetzung erlauben"
 msgstr "Permitir la traducción"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
-msgid "Titel und Beschreibung dürfen beim Aufruf in einer anderen Sprache an den Übersetzungsdienst des Betreibers gesendet werden und werden dann als maschinell übersetzt gekennzeichnet; Preise, Währung, Endzeit, Ihr Name und Zahlungsdaten werden nie gesendet. Verbindlich ist immer das Original."
-msgstr "El título y la descripción pueden enviarse al servicio de traducción del operador cuando se consultan en otro idioma y se marcan entonces como traducidos automáticamente; los precios, la moneda, la hora de finalización, su nombre y los datos de pago nunca se envían. Prevalece siempre el original."
+msgid "Titel und Beschreibung dürfen beim Aufruf in einer anderen Sprache an den Übersetzungsdienst des Betreibers gesendet werden und werden dann als maschinell übersetzt gekennzeichnet; auch Partnerserver, die auf diese Auktion hinweisen, dürfen den Titel (und nur ihn) an ihren Übersetzungsdienst senden. Preise, Währung, Endzeit, Ihr Name und Zahlungsdaten werden nie gesendet. Verbindlich ist immer das Original."
+msgstr "El título y la descripción pueden enviarse al servicio de traducción del operador al consultarse en otro idioma y se marcan entonces como traducidos automáticamente; los servidores asociados que remiten a esta subasta también pueden enviar el título (y solo el título) a su servicio de traducción. Los precios, la moneda, la hora de finalización, su nombre y los datos de pago nunca se envían. El original es siempre vinculante."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
+msgid "Die Freigabe gilt bisher nur auf diesem Server."
+msgstr "Hasta ahora, la autorización solo vale en este servidor."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
+msgid "Auch für Partnerserver freigeben"
+msgstr "Autorizar también para servidores asociados"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
 msgid "Ihr Gebot bezieht sich auf das Angebot im Original."
@@ -34553,5 +34561,5 @@ msgid "Die automatische Übersetzung der Auktionen ist ausgeschaltet."
 msgstr "La traducción automática de las subastas está desactivada."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
-msgid "Wenn eingeschaltet, kann der Verkäufer einer Auktion erlauben, dass Titel und Beschreibung für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt werden. Dazu werden nur diese beiden Texte an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Preise, Währung, Endzeit, Name und Zahlungsdaten nie. Übersetzte Texte sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung), das Original bleibt maßgeblich, und sie sind nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt."
-msgstr "Si se activa, el vendedor de una subasta puede permitir que su título y su descripción se traduzcan automáticamente para los miembros que usan otro idioma. Solo se envían estos dos textos al servicio de traducción configurado por el operador (encargo de tratamiento según el art. 28 RGPD); los precios, la moneda, la hora de finalización, el nombre y los datos de pago nunca. Los textos traducidos se marcan como traducidos automáticamente (IA) (art. 50 del Reglamento de IA), el original sigue siendo el que prevalece y solo son visibles para los miembros. El interruptor solo surte efecto mientras también esté activada la traducción de los eventos públicos. Al desactivarlo se detiene la transmisión de inmediato; las traducciones guardadas dejan de mostrarse."
+msgid "Wenn eingeschaltet, kann der Verkäufer einer Auktion erlauben, dass Titel und Beschreibung für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt werden. Dazu werden nur diese beiden Texte an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Preise, Währung, Endzeit, Name und Zahlungsdaten nie. Übersetzte Texte sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung), das Original bleibt maßgeblich, und sie sind nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt. Titel aus Auktionshinweisen von Partnerservern werden dann ebenfalls übersetzt, und eigene Auktionen mit Zustimmung des Verkäufers werden Partnerservern als übersetzbar gemeldet."
+msgstr "Si se activa, el vendedor de una subasta puede permitir que su título y su descripción se traduzcan automáticamente para los miembros que usan otro idioma. Solo se envían estos dos textos al servicio de traducción configurado por el operador (encargo de tratamiento según el art. 28 RGPD); los precios, la moneda, la hora de finalización, el nombre y los datos de pago nunca. Los textos traducidos se marcan como traducidos automáticamente (IA) (art. 50 del Reglamento de IA), el original sigue siendo el que prevalece y solo son visibles para los miembros. El interruptor solo surte efecto mientras también esté activada la traducción de los eventos públicos. Al desactivarlo se detiene la transmisión de inmediato; las traducciones guardadas dejan de mostrarse. Entonces también se traducen los títulos de los avisos de subasta de servidores asociados, y las subastas propias con el consentimiento del vendedor se comunican a los servidores asociados como traducibles."

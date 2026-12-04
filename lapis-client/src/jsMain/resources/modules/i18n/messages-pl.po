@@ -34801,8 +34801,8 @@ msgid "Übersetzung erlaubt"
 msgstr "Tłumaczenie dozwolone"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
-msgid "Titel und Kurztexte der Veranstaltungen dieses Partners dürfen maschinell übersetzt werden, wenn der Autor zugestimmt hat. Ausschalten löscht die gespeicherten Übersetzungen."
-msgstr "Tytuły i krótkie opisy wydarzeń tego partnera mogą być tłumaczone maszynowo, jeśli autor wyraził zgodę. Wyłączenie usuwa zapisane tłumaczenia."
+msgid "Titel und Kurztexte der Veranstaltungen sowie Titel der Auktionshinweise dieses Partners dürfen maschinell übersetzt werden, wenn der Autor oder Verkäufer zugestimmt hat. Ausschalten löscht die gespeicherten Übersetzungen."
+msgstr "Tytuły i krótkie teksty wydarzeń tego partnera oraz tytuły jego informacji o aukcjach mogą być tłumaczone maszynowo, jeśli autor lub sprzedawca wyraził zgodę. Wyłączenie usuwa zapisane tłumaczenia."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
 msgid "Mit Einwilligung zur Übersetzung: %1 von %2 Veranstaltungen"
@@ -34877,8 +34877,16 @@ msgid "Übersetzung erlauben"
 msgstr "Zezwól na tłumaczenie"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
-msgid "Titel und Beschreibung dürfen beim Aufruf in einer anderen Sprache an den Übersetzungsdienst des Betreibers gesendet werden und werden dann als maschinell übersetzt gekennzeichnet; Preise, Währung, Endzeit, Ihr Name und Zahlungsdaten werden nie gesendet. Verbindlich ist immer das Original."
-msgstr "Tytuł i opis mogą zostać wysłane do usługi tłumaczeniowej operatora, gdy są wyświetlane w innym języku, i są wtedy oznaczone jako przetłumaczone automatycznie; ceny, waluta, czas zakończenia, Państwa imię i nazwisko oraz dane płatnicze nigdy nie są wysyłane. Zawsze obowiązuje oryginał."
+msgid "Titel und Beschreibung dürfen beim Aufruf in einer anderen Sprache an den Übersetzungsdienst des Betreibers gesendet werden und werden dann als maschinell übersetzt gekennzeichnet; auch Partnerserver, die auf diese Auktion hinweisen, dürfen den Titel (und nur ihn) an ihren Übersetzungsdienst senden. Preise, Währung, Endzeit, Ihr Name und Zahlungsdaten werden nie gesendet. Verbindlich ist immer das Original."
+msgstr "Tytuł i opis mogą być przy wyświetlaniu w innym języku wysyłane do usługi tłumaczenia operatora i są wtedy oznaczane jako przetłumaczone maszynowo; również serwery partnerskie wskazujące na tę aukcję mogą wysłać tytuł (i tylko tytuł) do swojej usługi tłumaczenia. Ceny, waluta, czas zakończenia, imię i nazwisko oraz dane płatności nigdy nie są wysyłane. Wiążący jest zawsze oryginał."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
+msgid "Die Freigabe gilt bisher nur auf diesem Server."
+msgstr "Zgoda obowiązuje dotąd tylko na tym serwerze."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
+msgid "Auch für Partnerserver freigeben"
+msgstr "Zezwól także dla serwerów partnerskich"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
 msgid "Ihr Gebot bezieht sich auf das Angebot im Original."
@@ -34913,5 +34921,5 @@ msgid "Die automatische Übersetzung der Auktionen ist ausgeschaltet."
 msgstr "Automatyczne tłumaczenie aukcji jest wyłączone."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
-msgid "Wenn eingeschaltet, kann der Verkäufer einer Auktion erlauben, dass Titel und Beschreibung für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt werden. Dazu werden nur diese beiden Texte an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Preise, Währung, Endzeit, Name und Zahlungsdaten nie. Übersetzte Texte sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung), das Original bleibt maßgeblich, und sie sind nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt."
-msgstr "Po włączeniu sprzedający aukcji może zezwolić na automatyczne tłumaczenie tytułu i opisu dla członków używających innego języka. Do usługi tłumaczeniowej skonfigurowanej przez operatora wysyłane są tylko te dwa teksty (powierzenie przetwarzania zgodnie z art. 28 RODO); ceny, waluta, czas zakończenia, nazwisko i dane płatnicze nigdy. Przetłumaczone teksty są oznaczone jako przetłumaczone automatycznie (AI) (art. 50 rozporządzenia o AI), obowiązuje oryginał, a teksty są widoczne tylko dla członków. Przełącznik działa tylko wtedy, gdy włączone jest także tłumaczenie wydarzeń publicznych. Wyłączenie natychmiast zatrzymuje przekazywanie; zapisane tłumaczenia nie są już wyświetlane."
+msgid "Wenn eingeschaltet, kann der Verkäufer einer Auktion erlauben, dass Titel und Beschreibung für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt werden. Dazu werden nur diese beiden Texte an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Preise, Währung, Endzeit, Name und Zahlungsdaten nie. Übersetzte Texte sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung), das Original bleibt maßgeblich, und sie sind nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt. Titel aus Auktionshinweisen von Partnerservern werden dann ebenfalls übersetzt, und eigene Auktionen mit Zustimmung des Verkäufers werden Partnerservern als übersetzbar gemeldet."
+msgstr "Po włączeniu sprzedający aukcji może zezwolić na automatyczne tłumaczenie tytułu i opisu dla członków używających innego języka. Do usługi tłumaczeniowej skonfigurowanej przez operatora wysyłane są tylko te dwa teksty (powierzenie przetwarzania zgodnie z art. 28 RODO); ceny, waluta, czas zakończenia, nazwisko i dane płatnicze nigdy. Przetłumaczone teksty są oznaczone jako przetłumaczone automatycznie (AI) (art. 50 rozporządzenia o AI), obowiązuje oryginał, a teksty są widoczne tylko dla członków. Przełącznik działa tylko wtedy, gdy włączone jest także tłumaczenie wydarzeń publicznych. Wyłączenie natychmiast zatrzymuje przekazywanie; zapisane tłumaczenia nie są już wyświetlane. Tłumaczone są wtedy również tytuły informacji o aukcjach z serwerów partnerskich, a własne aukcje za zgodą sprzedawcy są zgłaszane serwerom partnerskim jako możliwe do tłumaczenia."

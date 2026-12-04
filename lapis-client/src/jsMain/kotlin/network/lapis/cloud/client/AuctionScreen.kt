@@ -256,7 +256,15 @@ internal fun renderAuctionScreenWithFocus(
                     status = AppState.session?.status,
                     isAdmin = canAdmin,
                     readVisible = { rpcService<IAuctionService>().getAuctionFederationAvailability().partnerHintsVisible },
-                    loadPage = { page -> rpcService<IAuctionService>().listPartnerAuctionHints(page) },
+                    loadPage = { page ->
+                        // V1.9.351: translated titles only when the UI language is one of the eight codes and the instance can translate.
+                        val wanted = wantedTranslationLanguage()
+                        if (wanted != null) {
+                            rpcService<IAuctionService>().listPartnerAuctionHintsInLanguage(page, wanted)
+                        } else {
+                            rpcService<IAuctionService>().listPartnerAuctionHints(page)
+                        }
+                    },
                     hide = { host, id -> rpcService<IAuctionService>().hidePartnerAuctionHint(host, id) },
                 )
             }

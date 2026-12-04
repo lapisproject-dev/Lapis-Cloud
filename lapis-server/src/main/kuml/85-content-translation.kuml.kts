@@ -12,7 +12,8 @@
 //   * NOT part of a backup (OrganizationSchemaCatalog.EXCLUDED_TABLES): a refillable cache that must not resurrect translations whose consent
 //     has been revoked in the meantime.
 //   * V1.9.345 (V179): content_type may also be 'PARTNER_EVENT' (partner events, content_id = PartnerTranslationKey); the CHECK was widened in V179.
-//   * V1.9.348 (T5b): 'AUCTION' is requested from now on (title and description, members only); 'PARTNER_AUCTION' is still never requested.
+//   * V1.9.348 (T5b): 'AUCTION' is requested from now on (title and description, members only).
+//   * V1.9.351 (T5c): 'PARTNER_AUCTION' is requested too (title of a partner auction hint, content_id = PartnerTranslationKey).
 //   * V1.9.347 (V181): content_type may also be 'CARPOOL' (field 'NOTES' only); both CHECKs were widened in V181 ('AUCTION' / 'PARTNER_AUCTION' since V180).
 //   * NOT expressible in the ERM profile and therefore only documented here (see V177): the CHECKs chk_content_translation_type,
 //     chk_content_translation_field and chk_content_translation_lang, and the index idx_content_translation_content (declared below but, like

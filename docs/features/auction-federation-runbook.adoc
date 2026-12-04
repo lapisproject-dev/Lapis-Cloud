@@ -17,6 +17,8 @@ Administration, partner servers, "Auktionen auf Partnerservern": switch the inst
 
 Add the partner and pin its key (compare the fingerprint with the other administrator by phone). Switch "Auktionen teilen" on for that partner to hand out hints; the other side has to allow you in return. Receiving needs only the instance switch and the auction module.
 
+Translation of hint titles needs feed version 2 on both sides. A partner on an older release answers version 1 (no response header `Lapis-Auction-Feed-Version`), and its hints stay untranslated. The upgrade (V182) clears the stored ETags so the next pull reads the full feed. "Übersetzung erlaubt" on the partner switches it off and deletes the stored translations.
+
 == 3. Members
 
 An ACTIVE seller gives the consent per auction (euro only, still open, at least a few hours left, a presentable title). Only active members of the receiving server see hints. The consent ends with the auction, with a switch to LTR, with the erasure of the seller and when the seller leaves.

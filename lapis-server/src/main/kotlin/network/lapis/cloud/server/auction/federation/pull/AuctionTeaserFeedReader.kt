@@ -12,6 +12,7 @@ import kotlinx.serialization.json.intOrNull
 import network.lapis.cloud.server.auction.federation.AuctionOriginSignatures
 import network.lapis.cloud.server.auction.federation.feed.AUCTION_TEASER_FEED_KIND
 import network.lapis.cloud.server.auction.federation.feed.AuctionTeaserFeedItem
+import network.lapis.cloud.server.auction.federation.feed.AuctionTeaserFeedVersions
 import network.lapis.cloud.server.partner.PartnerBlocklistPattern
 import network.lapis.cloud.server.partner.PartnerFeedParser
 import network.lapis.cloud.server.partner.PartnerHost
@@ -36,6 +37,10 @@ internal class ParsedAuctionItem(
     val maxHops: Int,
     val via: List<String>,
     val originSignature: String,
+    /** V1.9.351: `true` only for a version 2 item of a direct origin that carried `translationConsent: true`. */
+    val translationConsent: Boolean = false,
+    /** V1.9.351: the announced source language (format checked only; the store accepts only the supported codes). */
+    val sourceLang: String? = null,
 )
 
 /** What the reader makes of a feed: the valid items, the ids of the withdrawals, the number of rejected entries and whether the lists are complete. */
@@ -69,12 +74,16 @@ internal object AuctionTeaserFeedReader {
     const val MAX_LIST = 1000
     private val ID = Regex("^[0-9a-f]{64}$")
     private val BASE64 = Regex("^[A-Za-z0-9+/]+={0,2}$")
+    private val LANG = Regex("^[a-z]{2,3}$")
 
     /** The keys the root object may have. */
     internal val ROOT_KEYS = setOf("schemaVersion", "kind", "complete", "items", "withdrawn")
 
-    /** The keys an item may have. */
-    internal val ITEM_KEYS = setOf("originHost", "hops", "maxHops", "teaser", "via", "originSignature")
+    /** The keys an item of a version 1 feed may have. */
+    internal val ITEM_KEYS_V1 = setOf("originHost", "hops", "maxHops", "teaser", "via", "originSignature")
+
+    /** The keys an item of a version 2 feed may have (pinned by a test against the serializer descriptor of [AuctionTeaserFeedItem]). */
+    internal val ITEM_KEYS_V2 = ITEM_KEYS_V1 + setOf("translationConsent", "sourceLang")
 
     /**
      * The ten fields of the wire teaser, hard-coded on purpose. A test pins this set against the serializer descriptor of [AuctionTeaser], so adding a
@@ -111,6 +120,7 @@ internal object AuctionTeaserFeedReader {
         ownHopLimit: Int,
         now: Instant,
         blockPatterns: List<String>,
+        requestedMax: Int = AuctionTeaserFeedVersions.CURRENT,
     ): AuctionFeedParse {
         val text =
             try {
@@ -129,7 +139,8 @@ internal object AuctionTeaserFeedReader {
         if (!ROOT_KEYS.containsAll(root.keys)) return invalid(CarpoolPullErrorCode.SCHEMA)
         val kind = (root["kind"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
         val version = (root["schemaVersion"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
-        if (kind != AUCTION_TEASER_FEED_KIND || version != 1) return invalid(CarpoolPullErrorCode.SCHEMA)
+        if (kind != AUCTION_TEASER_FEED_KIND || version == null || version !in 1..requestedMax) return invalid(CarpoolPullErrorCode.SCHEMA)
+        val itemKeys = if (version >= 2) ITEM_KEYS_V2 else ITEM_KEYS_V1
         val complete =
             (root["complete"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull ?: return invalid(CarpoolPullErrorCode.MALFORMED)
         val itemsRaw = root["items"] as? JsonArray ?: return invalid(CarpoolPullErrorCode.MALFORMED)
@@ -157,8 +168,12 @@ internal object AuctionTeaserFeedReader {
                 continue
             }
             val teaserObj = obj["teaser"] as? JsonObject
-            if (!ITEM_KEYS.containsAll(obj.keys) || (teaserObj != null && !TEASER_KEYS.containsAll(teaserObj.keys))) {
+            if (!itemKeys.containsAll(obj.keys) || (teaserObj != null && !TEASER_KEYS.containsAll(teaserObj.keys))) {
                 reject(AuctionReceivedRejectReason.UNKNOWN_FIELD)
+                continue
+            }
+            if (!translationFieldTypes(obj)) {
+                reject(AuctionReceivedRejectReason.FORMAT)
                 continue
             }
             val item = runCatching { STRICT.decodeFromJsonElement(AuctionTeaserFeedItem.serializer(), el) }.getOrNull()
@@ -188,6 +203,8 @@ internal object AuctionTeaserFeedReader {
                     maxHops = item.maxHops,
                     via = item.via,
                     originSignature = item.originSignature,
+                    translationConsent = item.translationConsent == true,
+                    sourceLang = item.sourceLang,
                 )
         }
         val withdrawn =
@@ -232,6 +249,9 @@ internal object AuctionTeaserFeedReader {
                 item.via.size == item.hops &&
                 item.via.all { isCanonicalHost(it) && it != item.originHost && it != ownHost } &&
                 item.via.toSet().size == item.via.size &&
+                // V1.9.351: the translation fields belong to the origin only (a relay never carries them) and the language is a bare code.
+                (item.hops == 0 || (item.translationConsent == null && item.sourceLang == null)) &&
+                (item.sourceLang == null || LANG.matches(item.sourceLang)) &&
                 (signature.isBlank() || (signature.length <= AuctionOriginSignatures.MAX_SIGNATURE_LENGTH && BASE64.matches(signature))) &&
                 // The path must end at the host we pulled from. (An out-of-range hop count skips this and is counted as HOP_LIMIT below.)
                 (item.hops !in 0..1 || (if (item.hops == 0) item.originHost == sourceHost else item.via.lastOrNull() == sourceHost))
@@ -252,6 +272,14 @@ internal object AuctionTeaserFeedReader {
             return AuctionReceivedRejectReason.HOP_LIMIT
         }
         return AuctionTeaserValidator.check(teaser = item.teaser, now = now)
+    }
+
+    /** The decoder would take `"true"` for a boolean and `1` for a text: the JSON types of the two version 2 fields are checked first. */
+    private fun translationFieldTypes(item: JsonObject): Boolean {
+        val consent = item["translationConsent"]
+        val lang = item["sourceLang"]
+        return (consent == null || (consent is JsonPrimitive && !consent.isString && consent.booleanOrNull != null)) &&
+            (lang == null || (lang is JsonPrimitive && lang.isString))
     }
 
     private fun isCanonicalHost(host: String): Boolean = isCanonicalFederationHost(host) && PartnerHost.normalizeHostOnly(host) == host

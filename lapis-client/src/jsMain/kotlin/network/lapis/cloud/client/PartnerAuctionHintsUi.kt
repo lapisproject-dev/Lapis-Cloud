@@ -1,7 +1,11 @@
 package network.lapis.cloud.client
 
 import io.kvision.core.Container
+import io.kvision.core.onClick
+import io.kvision.html.Button
 import io.kvision.html.ButtonStyle
+import io.kvision.html.Div
+import io.kvision.html.button
 import io.kvision.html.div
 import io.kvision.html.h2
 import io.kvision.html.link
@@ -10,6 +14,7 @@ import io.kvision.i18n.gettext
 import io.kvision.i18n.tr
 import io.kvision.panel.SimplePanel
 import io.kvision.panel.vPanel
+import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -22,6 +27,7 @@ import network.lapis.cloud.shared.domain.PartnerAuctionHintPageDto
 import network.lapis.cloud.shared.domain.PartnerAuctionHintRules
 import network.lapis.cloud.shared.domain.buildAuctionHintLink
 import network.lapis.cloud.shared.domain.mayShowPartnerAuctionHints
+import org.w3c.dom.HTMLElement
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -108,6 +114,68 @@ internal object PartnerAuctionHintsUiLogic {
     fun viewAria(host: String): String = gettext("Auf %1 ansehen (öffnet neues Fenster)", host)
 }
 
+/** V1.9.351: the DOM-free decisions about a translated hint title. Only the title is ever translated; price, end and host never change. */
+internal object PartnerAuctionHintTranslationLogic {
+    /** One follow-up reload after this long, for a page with pending titles. */
+    const val FOLLOW_UP_MS = 3_000
+
+    /** The identity of a hint across two answers. */
+    fun key(dto: PartnerAuctionHintDto): Pair<String, String> = dto.originHost to dto.teaserId
+
+    /** Only the eight codes ever reach a `lang` attribute. */
+    fun langOrNull(code: String?): String? = code?.takeIf { MachineTranslatedTextUi.isSupportedLang(it) }
+
+    /** The first view (the translation), or `null`: the plain original without any marking line. */
+    fun initial(dto: PartnerAuctionHintDto): MachineTranslatedTextUi.View? =
+        if (!dto.machineTranslated) {
+            null
+        } else {
+            MachineTranslatedTextUi.initial(
+                original = dto.title,
+                translated = dto.titleTranslated,
+                sourceLang = dto.sourceLang,
+                targetLang = dto.lang,
+            )
+        }
+
+    fun toggle(
+        current: MachineTranslatedTextUi.View,
+        dto: PartnerAuctionHintDto,
+    ): MachineTranslatedTextUi.View =
+        MachineTranslatedTextUi.toggle(
+            current = current,
+            original = dto.title,
+            translated = dto.titleTranslated ?: dto.title,
+            sourceLang = dto.sourceLang,
+            targetLang = dto.lang,
+        )
+
+    fun hasPending(items: List<PartnerAuctionHintDto>): Boolean = items.any { it.translationPending }
+
+    /** Takes the translation fields of [fresh] over to the hints that were pending in [old] and are not locked; nothing else changes. */
+    fun mergeTranslations(
+        old: List<PartnerAuctionHintDto>,
+        fresh: List<PartnerAuctionHintDto>,
+        lockedKeys: Set<Pair<String, String>>,
+    ): List<PartnerAuctionHintDto> {
+        val byKey = fresh.associateBy { key(it) }
+        return old.map { previous ->
+            val update = byKey[key(previous)]
+            if (update == null || !previous.translationPending || key(previous) in lockedKeys || update.title != previous.title) {
+                previous
+            } else {
+                previous.copy(
+                    titleTranslated = update.titleTranslated,
+                    machineTranslated = update.machineTranslated,
+                    translationPending = update.translationPending,
+                    lang = update.lang,
+                    sourceLang = update.sourceLang,
+                )
+            }
+        }
+    }
+}
+
 /** What the list shows right now. */
 internal sealed interface PartnerAuctionHintsState {
     data object Loading : PartnerAuctionHintsState
@@ -148,6 +216,12 @@ internal class PartnerAuctionHintsSection(
     private var failedTarget = 0
     private var loading = false
     private var timerId: Int? = null
+    private val followUps = mutableListOf<Int>()
+    private var generation = 0
+
+    /** The hints whose ORIGINAL title the person switched on; kept over the minute tick, which redraws every card. */
+    private val showOriginal = mutableSetOf<Pair<String, String>>()
+    private val handles = mutableMapOf<Pair<String, String>, PartnerAuctionCardHandle>()
 
     init {
         box.h2(tr("Auktionen von Partnerservern")) { addCssClass("h5") }
@@ -170,12 +244,15 @@ internal class PartnerAuctionHintsSection(
             onDestroy = {
                 timerId?.let { window.clearInterval(it) }
                 timerId = null
+                cancelFollowUps()
             },
         )
     }
 
     /** The first page. */
     fun start() {
+        cancelFollowUps()
+        showOriginal.clear()
         items.clear()
         page = 0
         hasMore = false
@@ -200,7 +277,36 @@ internal class PartnerAuctionHintsSection(
                 hasMore = answer.hasMore
             }
             renderList()
+            if (answer != null && PartnerAuctionHintTranslationLogic.hasPending(answer.items)) scheduleFollowUp(target)
         }
+    }
+
+    private fun cancelFollowUps() {
+        generation++
+        followUps.forEach { window.clearTimeout(it) }
+        followUps.clear()
+    }
+
+    /** ONE follow-up per loaded page; the titles are replaced in place, a card in use is left alone. */
+    private fun scheduleFollowUp(target: Int) {
+        val scheduledIn = generation
+        followUps +=
+            window.setTimeout({
+                if (scheduledIn != generation) return@setTimeout
+                AppScope.launch {
+                    val fresh = runCatching { loadPage(target) }.getOrNull() ?: return@launch
+                    if (scheduledIn != generation) return@launch
+                    val locked = handles.filterValues { it.isLocked() }.keys
+                    val merged =
+                        PartnerAuctionHintTranslationLogic.mergeTranslations(old = items.toList(), fresh = fresh.items, lockedKeys = locked)
+                    merged.forEachIndexed { index, dto ->
+                        if (dto != items[index]) {
+                            items[index] = dto
+                            handles[PartnerAuctionHintTranslationLogic.key(dto)]?.applyTranslation(dto)
+                        }
+                    }
+                }
+            }, PartnerAuctionHintTranslationLogic.FOLLOW_UP_MS)
     }
 
     /** Draws the current state; synchronous, so a test can drive it with [showState]. */
@@ -245,7 +351,18 @@ internal class PartnerAuctionHintsSection(
         val now = clock()
         val shown = PartnerAuctionHintsUiLogic.visible(items = all, now = now)
         if (shown.isEmpty()) listBox.div(tr("Noch keine Auktionen von Partnerservern."), className = "text-muted small")
-        shown.forEach { renderPartnerAuctionCard(into = listBox, dto = it, now = now, isAdmin = isAdmin, onHide = ::hideOne) }
+        handles.clear()
+        shown.forEach {
+            handles[PartnerAuctionHintTranslationLogic.key(it)] =
+                renderPartnerAuctionCard(
+                    into = listBox,
+                    dto = it,
+                    now = now,
+                    isAdmin = isAdmin,
+                    onHide = ::hideOne,
+                    showOriginal = showOriginal,
+                )
+        }
     }
 
     private fun hideOne(dto: PartnerAuctionHintDto) {
@@ -277,18 +394,82 @@ internal class PartnerAuctionHintsSection(
  * ONE card. The same geometry as an auction card of this server, with the dashed accent border (`lapis-card-federated`) that says "this is
  * somebody else's": the origin host first, then title, price, Sofortkauf line, end, badge and the single link. Nothing on it is a bid or a buy.
  */
+internal class PartnerAuctionCardHandle(
+    private val card: SimplePanel,
+    private val title: PartnerAuctionCardTitle,
+) {
+    /** Hovered, focused or behind an open dialog: the title must not change under the person's hands. */
+    fun isLocked(): Boolean {
+        val element = card.getElement() as? HTMLElement ?: return false
+        return element.matches(":hover") ||
+            element.contains(document.activeElement) ||
+            document.querySelector(".modal.show") != null
+    }
+
+    fun applyTranslation(dto: PartnerAuctionHintDto) = title.apply(dto)
+}
+
+/** The title of ONE card and, only with a translation, the marking line with the switch between translation and original. */
+internal class PartnerAuctionCardTitle(
+    card: Container,
+    dto: PartnerAuctionHintDto,
+    private val showOriginal: MutableSet<Pair<String, String>>,
+) {
+    private val titleDiv: Div = card.untrustedDiv(dto.title, className = "fw-bold lapis-line-clamp-2")
+    private val line: Div = card.div("") { addCssClasses("text-muted small") }
+
+    init {
+        apply(dto)
+    }
+
+    fun apply(dto: PartnerAuctionHintDto) {
+        line.removeAll()
+        val translation = PartnerAuctionHintTranslationLogic.initial(dto)
+        if (translation == null) {
+            line.visible = false
+            show(text = dto.title, lang = null)
+            return
+        }
+        val key = PartnerAuctionHintTranslationLogic.key(dto)
+        var view = if (key in showOriginal) PartnerAuctionHintTranslationLogic.toggle(translation, dto) else translation
+        show(text = view.text, lang = view.lang)
+        line.visible = true
+        line.span(MachineTranslatedTextUi.markingText(MachineTranslationMarking.Commerce))
+        line.span(" · ")
+        val switch: Button = line.button(view.linkLabel, style = ButtonStyle.LINK, className = "p-0 align-baseline small")
+        switch.setAttribute("type", "button")
+        switch.setAttribute("aria-pressed", view.pressed.toString())
+        switch.onClick {
+            view = PartnerAuctionHintTranslationLogic.toggle(view, dto)
+            if (view.pressed) showOriginal.add(key) else showOriginal.remove(key)
+            show(text = view.text, lang = view.lang)
+            switch.text = view.linkLabel
+            switch.setAttribute("aria-pressed", view.pressed.toString())
+        }
+    }
+
+    private fun show(
+        text: String,
+        lang: String?,
+    ) {
+        titleDiv.content = sanitizeUntrustedI18nText(text)
+        if (lang != null) titleDiv.setAttribute("lang", lang) else titleDiv.removeAttribute("lang")
+    }
+}
+
 internal fun renderPartnerAuctionCard(
     into: SimplePanel,
     dto: PartnerAuctionHintDto,
     now: Instant,
     isAdmin: Boolean,
     onHide: (PartnerAuctionHintDto) -> Unit,
-) {
+    showOriginal: MutableSet<Pair<String, String>> = mutableSetOf(),
+): PartnerAuctionCardHandle {
     val card = into.vPanel(spacing = 2) { addCssClasses("border rounded p-3 lapis-card-federated") }
     val origin = card.div(className = "d-flex align-items-center gap-2 text-muted small")
     origin.span(className = ActionIcon.FEDERATED.css) { setAttribute("aria-hidden", "true") }
     origin.untrustedSpan(dto.originHost, className = "text-truncate")
-    card.untrustedDiv(dto.title, className = "fw-bold lapis-line-clamp-2")
+    val title = PartnerAuctionCardTitle(card = card, dto = dto, showOriginal = showOriginal)
     val priceRow = card.div(className = "d-flex flex-wrap gap-2")
     priceRow.div(PartnerAuctionHintsUiLogic.priceLabel(dto.priceKind), className = "text-muted")
     priceRow.div(PartnerAuctionHintsUiLogic.formatPrice(dto.priceMinor, dto.currency), className = "fw-bold")
@@ -320,6 +501,7 @@ internal fun renderPartnerAuctionCard(
         hide.onClick { onHide(dto) }
         actions.add(hide)
     }
+    return PartnerAuctionCardHandle(card = card, title = title)
 }
 
 /**

@@ -131,4 +131,15 @@ class AuctionTranslationUiLogicTest {
         assertEquals("Maschinell übersetzt · Original maßgeblich", MachineTranslatedTextUi.markingText(MachineTranslationMarking.Commerce))
         assertTrue(MachineTranslatedTextUi.markingClasses(MachineTranslationMarking.Commerce).contains("border"))
     }
+
+    @Test
+    fun v351_theUpgradeIsOfferedOnlyForAnOldConsentWhileTranslationIsAvailable() {
+        val logic = AuctionTranslationUiLogic
+        assertTrue(logic.showPartnerUpgrade(stored = true, storedVersion = 1, available = true))
+        assertFalse(logic.showPartnerUpgrade(stored = true, storedVersion = 2, available = true))
+        assertFalse(logic.showPartnerUpgrade(stored = false, storedVersion = 1, available = true))
+        assertFalse(logic.showPartnerUpgrade(stored = true, storedVersion = 0, available = true))
+        assertFalse(logic.showPartnerUpgrade(stored = true, storedVersion = 1, available = null))
+        assertFalse(logic.showPartnerUpgrade(stored = true, storedVersion = 1, available = false))
+    }
 }

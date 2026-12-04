@@ -196,8 +196,11 @@ private fun readsOutsideStateRegions(files: List<File>): Map<String, Int> =
  * linked auction, replacing `getAuction(` when the translation is available) and two `listAuctionsInLanguage(` (the list in the UI language, and the single follow-up
  * request for the cards that said "Übersetzung folgt" -- fire-and-forget and quiet, a failure keeps the original). The list itself keeps its loading/empty/banner
  * handling in `loadAuctions`; the screen is still not migrated onto `dataSection` (ledger, see above).
+ *
+ * V1.9.351 (T5c, partner auction titles) adds ONE read in `AuctionScreen.kt` (228 -> 229, files unchanged): `listPartnerAuctionHintsInLanguage(`, the translated
+ * twin of `listPartnerAuctionHints(` behind the same section states (its single follow-up reload is quiet and keeps the original on failure).
  */
-private const val READ_OUTSIDE_STATE_REGION_MAX = 228
+private const val READ_OUTSIDE_STATE_REGION_MAX = 229
 
 // +1 V1.9.327 (bank payment of the reference-date conversion), in the (already counted) `PriceOracleReferenceDateForm.kt`: `listDonationPaymentCandidates(` is the one-shot
 // read behind the member choice (a request counter drops answers of a member that was left meanwhile; a failure toasts through `guarded` and leaves the choice

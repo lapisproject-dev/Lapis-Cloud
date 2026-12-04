@@ -73,8 +73,8 @@ internal object PartnerServersLogic {
     /** What the box means -- always shown with it, the box has no other explanation. */
     fun translateHelpText(): String =
         gettext(
-            "Titel und Kurztexte der Veranstaltungen dieses Partners dürfen maschinell übersetzt werden, " +
-                "wenn der Autor zugestimmt hat. Ausschalten löscht die gespeicherten Übersetzungen.",
+            "Titel und Kurztexte der Veranstaltungen sowie Titel der Auktionshinweise dieses Partners dürfen maschinell " +
+                "übersetzt werden, wenn der Autor oder Verkäufer zugestimmt hat. Ausschalten löscht die gespeicherten Übersetzungen.",
         )
 
     /**

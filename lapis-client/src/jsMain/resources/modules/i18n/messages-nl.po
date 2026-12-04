@@ -34934,8 +34934,8 @@ msgid "Übersetzung erlaubt"
 msgstr "Vertaling toegestaan"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
-msgid "Titel und Kurztexte der Veranstaltungen dieses Partners dürfen maschinell übersetzt werden, wenn der Autor zugestimmt hat. Ausschalten löscht die gespeicherten Übersetzungen."
-msgstr "Titels en korte teksten van de evenementen van deze partner mogen automatisch worden vertaald als de auteur heeft ingestemd. Uitschakelen verwijdert de opgeslagen vertalingen."
+msgid "Titel und Kurztexte der Veranstaltungen sowie Titel der Auktionshinweise dieses Partners dürfen maschinell übersetzt werden, wenn der Autor oder Verkäufer zugestimmt hat. Ausschalten löscht die gespeicherten Übersetzungen."
+msgstr "Titels en korte teksten van de evenementen van deze partner en titels van diens veilingberichten mogen automatisch worden vertaald als de auteur of verkoper heeft ingestemd. Uitschakelen verwijdert de opgeslagen vertalingen."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
 msgid "Mit Einwilligung zur Übersetzung: %1 von %2 Veranstaltungen"
@@ -35010,8 +35010,16 @@ msgid "Übersetzung erlauben"
 msgstr "Vertaling toestaan"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
-msgid "Titel und Beschreibung dürfen beim Aufruf in einer anderen Sprache an den Übersetzungsdienst des Betreibers gesendet werden und werden dann als maschinell übersetzt gekennzeichnet; Preise, Währung, Endzeit, Ihr Name und Zahlungsdaten werden nie gesendet. Verbindlich ist immer das Original."
-msgstr "Titel en beschrijving mogen bij weergave in een andere taal naar de vertaaldienst van de beheerder worden gestuurd en worden dan als automatisch vertaald gemarkeerd; prijzen, valuta, eindtijd, uw naam en betaalgegevens worden nooit verzonden. Het origineel is altijd bindend."
+msgid "Titel und Beschreibung dürfen beim Aufruf in einer anderen Sprache an den Übersetzungsdienst des Betreibers gesendet werden und werden dann als maschinell übersetzt gekennzeichnet; auch Partnerserver, die auf diese Auktion hinweisen, dürfen den Titel (und nur ihn) an ihren Übersetzungsdienst senden. Preise, Währung, Endzeit, Ihr Name und Zahlungsdaten werden nie gesendet. Verbindlich ist immer das Original."
+msgstr "Titel en beschrijving mogen bij weergave in een andere taal naar de vertaaldienst van de beheerder worden gestuurd en worden dan als automatisch vertaald gemarkeerd; ook partnerservers die naar deze veiling verwijzen mogen de titel (en alleen die) naar hun vertaaldienst sturen. Prijzen, valuta, eindtijd, uw naam en betaalgegevens worden nooit verzonden. Het origineel is altijd bindend."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
+msgid "Die Freigabe gilt bisher nur auf diesem Server."
+msgstr "De toestemming geldt tot nu toe alleen op deze server."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
+msgid "Auch für Partnerserver freigeben"
+msgstr "Ook voor partnerservers toestaan"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
 msgid "Ihr Gebot bezieht sich auf das Angebot im Original."
@@ -35046,5 +35054,5 @@ msgid "Die automatische Übersetzung der Auktionen ist ausgeschaltet."
 msgstr "De automatische vertaling van veilingen is uitgeschakeld."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
-msgid "Wenn eingeschaltet, kann der Verkäufer einer Auktion erlauben, dass Titel und Beschreibung für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt werden. Dazu werden nur diese beiden Texte an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Preise, Währung, Endzeit, Name und Zahlungsdaten nie. Übersetzte Texte sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung), das Original bleibt maßgeblich, und sie sind nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt."
-msgstr "Indien ingeschakeld kan de verkoper van een veiling toestaan dat titel en beschrijving automatisch worden vertaald voor leden die een andere taal gebruiken. Alleen deze twee teksten worden naar de door de beheerder ingerichte vertaaldienst gestuurd (verwerking in opdracht conform art. 28 AVG); prijzen, valuta, eindtijd, naam en betaalgegevens nooit. Vertaalde teksten zijn gemarkeerd als automatisch vertaald (AI) (art. 50 AI-verordening), het origineel blijft bindend en ze zijn alleen zichtbaar voor leden. De schakelaar werkt alleen zolang ook de vertaling van openbare evenementen is ingeschakeld. Uitschakelen stopt de verzending onmiddellijk; opgeslagen vertalingen worden niet meer getoond."
+msgid "Wenn eingeschaltet, kann der Verkäufer einer Auktion erlauben, dass Titel und Beschreibung für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt werden. Dazu werden nur diese beiden Texte an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Preise, Währung, Endzeit, Name und Zahlungsdaten nie. Übersetzte Texte sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung), das Original bleibt maßgeblich, und sie sind nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt. Titel aus Auktionshinweisen von Partnerservern werden dann ebenfalls übersetzt, und eigene Auktionen mit Zustimmung des Verkäufers werden Partnerservern als übersetzbar gemeldet."
+msgstr "Indien ingeschakeld kan de verkoper van een veiling toestaan dat titel en beschrijving automatisch worden vertaald voor leden die een andere taal gebruiken. Alleen deze twee teksten worden naar de door de beheerder ingerichte vertaaldienst gestuurd (verwerking in opdracht conform art. 28 AVG); prijzen, valuta, eindtijd, naam en betaalgegevens nooit. Vertaalde teksten zijn gemarkeerd als automatisch vertaald (AI) (art. 50 AI-verordening), het origineel blijft bindend en ze zijn alleen zichtbaar voor leden. De schakelaar werkt alleen zolang ook de vertaling van openbare evenementen is ingeschakeld. Uitschakelen stopt de verzending onmiddellijk; opgeslagen vertalingen worden niet meer getoond. Titels uit veilingberichten van partnerservers worden dan ook vertaald, en eigen veilingen met toestemming van de verkoper worden bij partnerservers als vertaalbaar gemeld."

@@ -53,6 +53,12 @@ class AuctionTeaserTripwireTest {
                 "buyNowMinor",
                 "offersPossible",
                 "endsAt",
+                // V1.9.351: the translated title, never anything about seller, bids or payment
+                "titleTranslated",
+                "machineTranslated",
+                "translationPending",
+                "lang",
+                "sourceLang",
             ),
             PartnerAuctionHintDto
                 .serializer()

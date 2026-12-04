@@ -34793,8 +34793,8 @@ msgid "Übersetzung erlaubt"
 msgstr "Перевод разрешён"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
-msgid "Titel und Kurztexte der Veranstaltungen dieses Partners dürfen maschinell übersetzt werden, wenn der Autor zugestimmt hat. Ausschalten löscht die gespeicherten Übersetzungen."
-msgstr "Заголовки и краткие тексты мероприятий этого партнёра могут переводиться машинно, если автор согласился. При отключении сохранённые переводы удаляются."
+msgid "Titel und Kurztexte der Veranstaltungen sowie Titel der Auktionshinweise dieses Partners dürfen maschinell übersetzt werden, wenn der Autor oder Verkäufer zugestimmt hat. Ausschalten löscht die gespeicherten Übersetzungen."
+msgstr "Названия и краткие тексты мероприятий этого партнёра, а также названия его объявлений об аукционах могут переводиться машинно, если автор или продавец дал согласие. Отключение удаляет сохранённые переводы."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt
 msgid "Mit Einwilligung zur Übersetzung: %1 von %2 Veranstaltungen"
@@ -34869,8 +34869,16 @@ msgid "Übersetzung erlauben"
 msgstr "Разрешить перевод"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
-msgid "Titel und Beschreibung dürfen beim Aufruf in einer anderen Sprache an den Übersetzungsdienst des Betreibers gesendet werden und werden dann als maschinell übersetzt gekennzeichnet; Preise, Währung, Endzeit, Ihr Name und Zahlungsdaten werden nie gesendet. Verbindlich ist immer das Original."
-msgstr "Заголовок и описание могут быть отправлены в службу перевода оператора при просмотре на другом языке и тогда помечаются как переведённые автоматически; цены, валюта, время окончания, ваше имя и платёжные данные никогда не отправляются. Всегда действует оригинал."
+msgid "Titel und Beschreibung dürfen beim Aufruf in einer anderen Sprache an den Übersetzungsdienst des Betreibers gesendet werden und werden dann als maschinell übersetzt gekennzeichnet; auch Partnerserver, die auf diese Auktion hinweisen, dürfen den Titel (und nur ihn) an ihren Übersetzungsdienst senden. Preise, Währung, Endzeit, Ihr Name und Zahlungsdaten werden nie gesendet. Verbindlich ist immer das Original."
+msgstr "Название и описание при просмотре на другом языке могут отправляться в службу перевода оператора и тогда помечаются как машинный перевод; партнёрские серверы, ссылающиеся на этот аукцион, также могут отправлять название (и только его) в свою службу перевода. Цены, валюта, время окончания, ваше имя и платёжные данные никогда не отправляются. Обязательным всегда является оригинал."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
+msgid "Die Freigabe gilt bisher nur auf diesem Server."
+msgstr "Пока разрешение действует только на этом сервере."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
+msgid "Auch für Partnerserver freigeben"
+msgstr "Разрешить и для партнёрских серверов"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuctionTranslationUi.kt
 msgid "Ihr Gebot bezieht sich auf das Angebot im Original."
@@ -34905,5 +34913,5 @@ msgid "Die automatische Übersetzung der Auktionen ist ausgeschaltet."
 msgstr "Автоматический перевод аукционов выключен."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
-msgid "Wenn eingeschaltet, kann der Verkäufer einer Auktion erlauben, dass Titel und Beschreibung für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt werden. Dazu werden nur diese beiden Texte an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Preise, Währung, Endzeit, Name und Zahlungsdaten nie. Übersetzte Texte sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung), das Original bleibt maßgeblich, und sie sind nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt."
-msgstr "Если включено, продавец аукциона может разрешить автоматический перевод заголовка и описания для участников, использующих другой язык. В службу перевода, настроенную оператором, отправляются только эти два текста (обработка по поручению согласно ст. 28 GDPR); цены, валюта, время окончания, имя и платёжные данные — никогда. Переведённые тексты помечены как переведённые автоматически (ИИ) (ст. 50 Регламента об ИИ), действует оригинал, и они видны только участникам. Переключатель действует только пока включён также перевод публичных мероприятий. Выключение немедленно прекращает передачу; сохранённые переводы больше не показываются."
+msgid "Wenn eingeschaltet, kann der Verkäufer einer Auktion erlauben, dass Titel und Beschreibung für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt werden. Dazu werden nur diese beiden Texte an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Preise, Währung, Endzeit, Name und Zahlungsdaten nie. Übersetzte Texte sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung), das Original bleibt maßgeblich, und sie sind nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt. Titel aus Auktionshinweisen von Partnerservern werden dann ebenfalls übersetzt, und eigene Auktionen mit Zustimmung des Verkäufers werden Partnerservern als übersetzbar gemeldet."
+msgstr "Если включено, продавец аукциона может разрешить автоматический перевод заголовка и описания для участников, использующих другой язык. В службу перевода, настроенную оператором, отправляются только эти два текста (обработка по поручению согласно ст. 28 GDPR); цены, валюта, время окончания, имя и платёжные данные — никогда. Переведённые тексты помечены как переведённые автоматически (ИИ) (ст. 50 Регламента об ИИ), действует оригинал, и они видны только участникам. Переключатель действует только пока включён также перевод публичных мероприятий. Выключение немедленно прекращает передачу; сохранённые переводы больше не показываются. Тогда переводятся и названия из объявлений об аукционах партнёрских серверов, а о своих аукционах с согласия продавца партнёрским серверам сообщается, что их можно переводить."

@@ -58,6 +58,7 @@ import network.lapis.cloud.server.partner.PartnerServerStore
 import network.lapis.cloud.server.rpc.ORGANIZATION_SETTINGS_ID
 import network.lapis.cloud.server.testdb.TestDatabase
 import network.lapis.cloud.server.testdb.installLaneGuards
+import network.lapis.cloud.server.translation.OrganizationTranslationSwitch
 import network.lapis.cloud.shared.domain.AuctionStatus
 import network.lapis.cloud.shared.domain.AuditEntityType
 import network.lapis.cloud.shared.domain.MemberStatus
@@ -174,7 +175,10 @@ abstract class AuctionTeaserFeedScenarios(
             return ownSeller
         }
 
-        fun sharedAuction(title: String = "Lastenrad"): Uuid {
+        fun sharedAuction(
+            title: String = "Lastenrad",
+            consentVersion: Int? = null,
+        ): Uuid {
             val id = Uuid.random()
             val s = seller()
             val now = DbClock.nowLocalDateTime()
@@ -191,6 +195,12 @@ abstract class AuctionTeaserFeedScenarios(
                     it[currency] = "EUR"
                     it[startingPriceMinor] = 1000L
                     it[sellerDisclaimerVersion] = "test"
+                    if (consentVersion != null) {
+                        it[translationConsent] = true
+                        it[translationConsentBy] = s
+                        it[translationConsentAt] = now
+                        it[translationConsentTextVersion] = consentVersion.toShort()
+                    }
                 }
                 AuctionFederationStore.setOptIn(auctionId = id, value = true, now = now)
                 val row = AuctionTable.selectAll().where { AuctionTable.id eq id }.single()
@@ -245,6 +255,8 @@ abstract class AuctionTeaserFeedScenarios(
                     it[auctionEnabled] = false
                     it[auctionFiatEnabled] = false
                 }
+                OrganizationTranslationSwitch.set(false)
+                OrganizationTranslationSwitch.setAuction(false)
                 AuctionFederationStore.setSettings(enabled = false, hopLimit = 1)
             }
             auctionIds.clear()
@@ -304,6 +316,84 @@ abstract class AuctionTeaserFeedScenarios(
                     it.auctionFeedServedCount shouldBe 1L
                     it.auctionFeedLastItems shouldBe 1
                 }
+            }
+        }
+
+        test(
+            "V1.9.351: without the version header the answer is version 1 without any translation field; with it only consent version 2 shows",
+        ) {
+            transaction {
+                OrganizationTranslationSwitch.set(true)
+                OrganizationTranslationSwitch.setAuction(true)
+            }
+            sharedAuction(title = "Mit Freigabe", consentVersion = 2)
+            sharedAuction(title = "Alte Freigabe", consentVersion = 1)
+            sharedAuction(title = "Ohne")
+            val p = partner()
+            auctionFeedApplication {
+                val old = client.auctionGet(signed = auctionSigned(partner = p))
+                val oldText = old.bodyAsText()
+                old.headers[AuctionTeaserFeedVersions.RESPONSE_HEADER] shouldBe "1"
+                old.headers[HttpHeaders.Vary] shouldBe AuctionTeaserFeedVersions.REQUEST_HEADER
+                json
+                    .parseToJsonElement(oldText)
+                    .jsonObject
+                    .getValue("schemaVersion")
+                    .jsonPrimitive.content shouldBe "1"
+                oldText shouldNotContain "translationConsent"
+                oldText shouldNotContain "sourceLang"
+
+                suspend fun v2() =
+                    client.auctionGet(signed = auctionSigned(partner = p)) { header(AuctionTeaserFeedVersions.REQUEST_HEADER, "2") }
+                val new = v2()
+                new.headers[AuctionTeaserFeedVersions.RESPONSE_HEADER] shouldBe "2"
+                (new.headers[HttpHeaders.ETag] != old.headers[HttpHeaders.ETag]) shouldBe true
+                val root = json.parseToJsonElement(new.bodyAsText()).jsonObject
+                root.getValue("schemaVersion").jsonPrimitive.content shouldBe "2"
+                val items = root.getValue("items").jsonArray.map { it.jsonObject }
+                items shouldHaveSize 3
+                val marked = items.filter { "translationConsent" in it }
+                marked shouldHaveSize 1
+                marked
+                    .single()
+                    .getValue("teaser")
+                    .jsonObject
+                    .getValue("title")
+                    .jsonPrimitive.content shouldBe "Mit Freigabe"
+                marked
+                    .single()
+                    .getValue("sourceLang")
+                    .jsonPrimitive.content shouldBe "de"
+                items.count { "sourceLang" in it } shouldBe 1
+
+                // 304 on the negotiated variant
+                val again =
+                    client.auctionGet(signed = auctionSigned(partner = p)) {
+                        header(AuctionTeaserFeedVersions.REQUEST_HEADER, "2")
+                        header(HttpHeaders.IfNoneMatch, new.headers[HttpHeaders.ETag]!!)
+                    }
+                again.status shouldBe HttpStatusCode.NotModified
+                again.headers[AuctionTeaserFeedVersions.RESPONSE_HEADER] shouldBe "2"
+
+                // the sender's own switch off: nothing is announced (a restore forces it off)
+                transaction { OrganizationTranslationSwitch.setAuction(false) }
+                v2().bodyAsText() shouldNotContain "translationConsent"
+            }
+        }
+
+        test("V1.9.351: the refusal answer is byte identical with and without the version header") {
+            sharedAuction()
+            val stranger = partner(sharing = false)
+            auctionFeedApplication {
+                val plain = client.auctionGet(signed = auctionSigned(partner = stranger))
+                val announced =
+                    client.auctionGet(signed = auctionSigned(partner = stranger)) { header(AuctionTeaserFeedVersions.REQUEST_HEADER, "2") }
+                announced.status shouldBe plain.status
+                announced.bodyAsText() shouldBe plain.bodyAsText()
+                announced.headers[HttpHeaders.Vary] shouldBe null
+                announced.headers[AuctionTeaserFeedVersions.RESPONSE_HEADER] shouldBe null
+                val unsigned = client.auctionGet(signed = null) { header(AuctionTeaserFeedVersions.REQUEST_HEADER, "2") }
+                unsigned.bodyAsText() shouldBe client.auctionGet(signed = null).bodyAsText()
             }
         }
 

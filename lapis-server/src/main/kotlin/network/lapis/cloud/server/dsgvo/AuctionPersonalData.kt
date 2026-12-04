@@ -107,6 +107,7 @@ object AuctionPersonalData : MemberPersonalDataContributor {
                                 put("auctionId", row[AuctionTable.id].toString())
                                 put("title", row[AuctionTable.title])
                                 put("consent", row[AuctionTable.translationConsent])
+                                put("consentTextVersion", row[AuctionTable.translationConsentTextVersion].toInt())
                                 put("decidedAt", row[AuctionTable.translationConsentAt]?.toString())
                             },
                         )

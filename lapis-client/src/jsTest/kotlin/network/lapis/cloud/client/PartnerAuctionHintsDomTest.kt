@@ -217,4 +217,52 @@ class PartnerAuctionHintsDomTest {
                 assertTrue(pageCalls >= 1)
             }
         }
+
+    private fun translatedHint() = hint().copy(titleTranslated = "Cargo bike", machineTranslated = true, lang = "en", sourceLang = "de")
+
+    @Test
+    fun v351_aTranslatedTitleIsMarkedInBothViews_andPriceAndEndStay(): Promise<Unit> =
+        formTest {
+            mountedForm("partner-auction-translated") { root, element ->
+                PartnerAuctionHintsSection(root, loadPage = { page(translatedHint()) }).start()
+                awaitUntil("the translation") { element().textContent.orEmpty().contains("Cargo bike") }
+                val card = element().all(".lapis-card-federated").single()
+                assertTrue(card.textContent.orEmpty().contains("Maschinell übersetzt · Original maßgeblich"))
+                assertTrue(card.textContent.orEmpty().contains("Aktueller Preis"))
+                assertNull(card.querySelector("[role=status], [aria-live]"))
+                val switch = card.all("button").single()
+                assertEquals("false", switch.getAttribute("aria-pressed"))
+                assertEquals("button", switch.getAttribute("type"))
+                switch.click()
+                awaitUntil("the original") { element().textContent.orEmpty().contains("Lastenrad") }
+                assertEquals("true", element().all(".lapis-card-federated button").single().getAttribute("aria-pressed"))
+                assertTrue(element().textContent.orEmpty().contains("Maschinell übersetzt · Original maßgeblich"))
+            }
+            mountedForm("partner-auction-untranslated") { root, element ->
+                PartnerAuctionHintsSection(root, loadPage = { page(hint()) }).start()
+                awaitUntil("the card") { element().textContent.orEmpty().contains("Lastenrad") }
+                assertFalse(element().textContent.orEmpty().contains("Maschinell übersetzt"))
+                assertEquals(0, element().all(".lapis-card-federated button").size)
+            }
+        }
+
+    @Test
+    fun v351_aPendingPageIsReloadedExactlyOnce(): Promise<Unit> =
+        formTest {
+            mountedForm("partner-auction-followup") { root, element ->
+                var calls = 0
+                PartnerAuctionHintsSection(
+                    root,
+                    loadPage = {
+                        calls++
+                        page(if (calls == 1) hint().copy(translationPending = true) else translatedHint().copy(translationPending = true))
+                    },
+                ).start()
+                awaitUntil("the follow-up replaces the title", timeoutMs = 8_000) {
+                    element().textContent.orEmpty().contains("Cargo bike")
+                }
+                delay((PartnerAuctionHintTranslationLogic.FOLLOW_UP_MS + 500).milliseconds)
+                assertEquals(2, calls)
+            }
+        }
 }

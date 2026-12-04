@@ -13,6 +13,24 @@ A seller may show an open euro auction to partner servers as a *preview hint*. N
 
 `complete = false` means: a list was cut (scan limit, item cap, byte cap) or an item could not be signed. A receiver must then not treat a missing hint as withdrawn.
 
+== Feed contract versions
+
+Since V1.9.351 there are two versions of the envelope. The receiver sends the header `Lapis-Auction-Feed-Max-Version: 2`; the sender answers with the highest version both support, names it in `Lapis-Auction-Feed-Version` and sends `Vary` for the request header. Without the header (an old receiver) the answer is version 1, byte for byte as before.
+
+Version 2 adds two optional item fields, only on items the sender itself is the origin of (`hops = 0`): `translationConsent` and `sourceLang`. They are not part of the signed `AuctionTeaser`, so a relay never carries them and an item with `hops != 0` that has them is rejected. They are set only when the seller's consent has text version 2 and both translation switches of the sender are on. The receiver keeps a version 1 key set and a version 2 key set, both strict.
+
+[kuml, auction-federation-feed-version, svg]
+----
+sequenceDiagram(name = "Feed version negotiation") {
+    val receiver = lifeline(name = "Receiving server")
+    val origin = lifeline(name = "Origin server")
+    message(from = receiver, to = origin, label = "GET auction-feed/v1, Max-Version: 2 (signed)")
+    message(from = origin, to = origin, label = "partner approval, THEN version")
+    message(from = origin, to = receiver, label = "schemaVersion 2, translationConsent and sourceLang on own items")
+    message(from = receiver, to = receiver, label = "store consent only for a direct origin")
+}
+----
+
 == Pseudonymous id and signature
 
 * `teaserId` = HMAC-SHA256 of the auction id with a key derived from `LAPIS_SECRET_ENCRYPTION_KEY` and the purpose `lapis-auction-teaser-id/v1` (different from the carpool purpose). Rotating the key changes every id (a partner sees "all withdrawn, all new").

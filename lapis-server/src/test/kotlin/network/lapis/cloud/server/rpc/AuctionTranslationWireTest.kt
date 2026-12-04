@@ -24,13 +24,14 @@ class AuctionTranslationWireTest :
 
         test("the four translation methods are appended at the END of IAuctionService, after the last method of the earlier waves") {
             val names = methods("IAuctionService.kt")
-            names.takeLast(5) shouldBe
+            names.takeLast(6) shouldBe
                 listOf(
                     "hidePartnerAuctionHint",
                     "auctionTranslationAvailable",
                     "listAuctionsInLanguage",
                     "getAuctionInLanguage",
                     "setAuctionTranslationConsent",
+                    "listPartnerAuctionHintsInLanguage",
                 )
             names.first() shouldBe "createListing"
             names.indexOf("listAuctions") shouldBe 4

@@ -400,10 +400,11 @@ class TranslationStructureTest :
         }
 
         test(
-            "T5b: only title and description are read for a prompt, the commerce policy is set, and no partner auction is ever requested",
+            "T5b: only title and description are read for a prompt, the commerce policy is set, and partner auctions have their own path",
         ) {
             val service = translationSources().single { it.first == "TranslationService.kt" }.second
-            service shouldContain "TranslatableContentType.AUCTION -> StructurePolicy.COMMERCE"
+            service shouldContain
+                "TranslatableContentType.AUCTION, TranslatableContentType.PARTNER_AUCTION -> StructurePolicy.COMMERCE"
             val load = service.substringAfter("private fun loadAuctionSnapshots(").substringBefore("private fun stillAllowedAuction(")
             load shouldContain "AuctionTable.title"
             load shouldContain "AuctionTable.description"
@@ -427,7 +428,7 @@ class TranslationStructureTest :
                 .filter { (path, _) -> path != "translation/TranslationModel.kt" && path != "translation/ContentTranslationStore.kt" }
                 .filter { (_, t) -> t.contains("TranslatableContentType.PARTNER_AUCTION") }
                 .map { it.first }
-                .shouldBeEmpty()
+                .sorted() shouldBe listOf("translation/PartnerAuctionTranslationCleanup.kt", "translation/TranslationService.kt")
         }
 
         test("T2: the article feed and the archive do not know the translation layer") {

@@ -17,6 +17,7 @@ import network.lapis.cloud.server.db.isUniqueViolation
 import network.lapis.cloud.server.db.withSavepoint
 import network.lapis.cloud.server.federation.SigningKeyFingerprint
 import network.lapis.cloud.server.rpc.ORGANIZATION_SETTINGS_ID
+import network.lapis.cloud.server.translation.PartnerAuctionTranslationCleanup
 import network.lapis.cloud.server.translation.PartnerTranslationCleanup
 import network.lapis.cloud.server.translation.PartnerTranslationKey
 import network.lapis.cloud.shared.domain.PartnerFetchErrorCode
@@ -837,7 +838,10 @@ internal object PartnerServerStore {
         // Locked (partner row first): the caller may delete the copies of this source right after, and that follows the lock order of an apply.
         val row = lockPartner(id) ?: return null
         // V1.9.345: a deactivated partner is not shown any more, so its cached translations go with it (the events stay until their expiry).
-        if (!active) PartnerTranslationCleanup.deleteForPartner(id)
+        if (!active) {
+            PartnerTranslationCleanup.deleteForPartner(id)
+            PartnerAuctionTranslationCleanup.deleteForSource(id)
+        }
         PartnerServerTable.update({ PartnerServerTable.id eq id }) {
             it[PartnerServerTable.active] = active
             // Switching on makes the partner due right away (the next tick), switching off keeps the cache until it expires.
@@ -885,7 +889,11 @@ internal object PartnerServerStore {
         val row = lockPartner(id) ?: return null
         if (row.translationAllowed != allowed) {
             PartnerServerTable.update({ PartnerServerTable.id eq id }) { it[translationAllowed] = allowed }
-            if (!allowed) PartnerTranslationCleanup.deleteForPartner(id)
+            if (!allowed) {
+                PartnerTranslationCleanup.deleteForPartner(id)
+                // V1.9.351: the same switch covers the translated titles of this partner's auction hints.
+                PartnerAuctionTranslationCleanup.deleteForSource(id)
+            }
         }
         return row
     }

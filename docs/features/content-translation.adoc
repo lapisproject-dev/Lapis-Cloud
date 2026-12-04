@@ -24,14 +24,22 @@ Public events of an instance can be shown in the visitor's language by a machine
 
 == Auctions (T5b, V1.9.348)
 
-* **What:** only the *title* and the *description* of an auction, shown to **members** on the auction page (list and the linked auction). Prices, currency, end time, status, the seller's name, the payment details and the bids are never sent. Partner auctions (hints from other servers) are **not** translated.
+* **What:** only the *title* and the *description* of an auction, shown to **members** on the auction page (list and the linked auction). Prices, currency, end time, status, the seller's name, the payment details and the bids are never sent. Hints from partner servers are a separate case, see "Partner auction hints (T5c)" below.
 * **Who sees it:** members, for foreign auctions that are still open and where the **seller agreed**. The seller never sees a translation of their own auction. A finished auction, or one whose end time has passed, is shown as the original.
 * **Two switches and the seller:** the main switch, the **separate switch "Auktionen automatisch übersetzen"** on the page "Organisation" (both **off by default**, both must be on) and the seller's box **"Übersetzung erlauben"** (below the description in the form for a new offer, and under "Meine Auktionen (als Verkäufer)" for an open one; off by default). Withdrawing is always possible and deletes the stored translations at once.
 * **Display:** a translated card is marked "Maschinell übersetzt · Original maßgeblich" in a frame, with one button "Original anzeigen" / "Übersetzung anzeigen" for title and description together. While a translation is being prepared the line says "Übersetzung folgt"; after about three seconds the page asks once more and otherwise keeps the original. A card whose bid field has the focus, or whose confirmation dialog is open, is never changed under the person's hands.
 * **The original is binding:** every confirmation (bid, Sofortkauf, price proposal) shows the **original** title and says that the commitment refers to the original. The success messages and the "my bids" and "my auctions" lists use the original too.
 * **Strict about numbers:** a translation that changes a number, a unit or a currency is discarded and the original is shown.
 * **Limits:** 30 job-starting list requests per member and hour (own bucket), in memory per JVM. The text is assumed to be written in the instance's content language. The eight language versions of the new texts are model-translated and **not checked by a native speaker**.
-* **Open decision:** a consent flag in the partner feed (`AuctionTeaser`) would need a new version of the feed contract; the reserved columns of `auction_received_hint` stay unused and no partner auction is ever sent to the model.
+
+== Partner auction hints (T5c, V1.9.351)
+
+* **What:** only the *title* of an auction hint from a partner server, for active members, in the section "Auktionen von Partnerservern". Price, currency, end time and host are unchanged and never sent.
+* **Conditions:** the hint comes directly from its origin server (never over a relay), the seller agreed with the consent text of version 2, the origin has both translation switches on, the receiving server has both switches on and "Übersetzung erlaubt" for that partner.
+* **Old consents:** a consent given before this release covers the own server only. The seller can extend it with "Auch für Partnerserver freigeben" on the auction card.
+* **Display:** the card shows the translated title with the line "Maschinell übersetzt · Original maßgeblich" and a switch to the original. Without a translation there is no line. A page with pending titles is asked once more after about three seconds; a card in use is not changed.
+* **Withdrawal:** a withdrawn consent reaches partners with their next pull; they then delete the stored translations.
+* **Not verified:** never tested against a real provider or between two real instances. The new texts in seven languages are model-translated and not checked by a native speaker. Legal questions remain open.
 
 == What is translated
 

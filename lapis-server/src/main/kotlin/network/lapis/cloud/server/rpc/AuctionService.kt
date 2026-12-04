@@ -21,6 +21,7 @@ import network.lapis.cloud.server.auction.federation.AuctionFederationStore
 import network.lapis.cloud.server.auction.federation.AuctionReceivedStore
 import network.lapis.cloud.server.auction.federation.AuctionTeaserSnapshots
 import network.lapis.cloud.server.auction.federation.AuctionWithdrawals
+import network.lapis.cloud.server.auction.federation.MemberAuctionHint
 import network.lapis.cloud.server.auction.federation.mayPullAuctionFeed
 import network.lapis.cloud.server.auction.federation.mayShareAuction
 import network.lapis.cloud.server.audit.AuditLogRecorder
@@ -47,6 +48,7 @@ import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.server.time.ServerClock
 import network.lapis.cloud.server.translation.AuctionTranslationCleanup
 import network.lapis.cloud.server.translation.AuctionTranslationConsent
+import network.lapis.cloud.server.translation.AuctionTranslationConsent.ConsentChange
 import network.lapis.cloud.server.translation.AuctionTranslationEligibility
 import network.lapis.cloud.server.translation.OrganizationTranslationSwitch
 import network.lapis.cloud.server.translation.TranslatableContentType
@@ -2055,6 +2057,8 @@ class AuctionService internal constructor(
             federationOptIn = callerIsSeller && row[AuctionTable.federationOptIn],
             federationOptInAt = if (callerIsSeller) row[AuctionTable.federationOptInAt] else null,
             translationConsent = callerIsSeller && row[AuctionTable.translationConsent],
+            translationConsentTextVersion =
+                if (callerIsSeller && row[AuctionTable.translationConsent]) row[AuctionTable.translationConsentTextVersion].toInt() else 0,
         )
     }
 
@@ -2115,15 +2119,15 @@ class AuctionService internal constructor(
                     }
                 }
                 // Withdrawal is always allowed. Unchanged = no write and no audit.
-                val changed = AuctionTranslationConsent.set(auctionId = id, consent = consent, actorId = current.memberId, now = now)
-                if (changed) {
-                    auditFiat(
-                        actor = current,
-                        auctionId = id,
-                        event = if (consent) "AUCTION_TRANSLATION_CONSENT_ON" else "AUCTION_TRANSLATION_CONSENT_OFF",
-                        action = AuditAction.UPDATE,
-                        now = now,
-                    )
+                val event =
+                    when (AuctionTranslationConsent.set(auctionId = id, consent = consent, actorId = current.memberId, now = now)) {
+                        ConsentChange.NONE -> null
+                        ConsentChange.GRANTED -> "AUCTION_TRANSLATION_CONSENT_ON"
+                        ConsentChange.UPGRADED -> "AUCTION_TRANSLATION_CONSENT_PARTNERS_ON"
+                        ConsentChange.REVOKED -> "AUCTION_TRANSLATION_CONSENT_OFF"
+                    }
+                if (event != null) {
+                    auditFiat(actor = current, auctionId = id, event = event, action = AuditAction.UPDATE, now = now)
                 }
                 rowToDto(row = AuctionTable.selectAll().where { AuctionTable.id eq id }.single(), now = now, callerId = current.memberId)
             }
@@ -2541,6 +2545,12 @@ class AuctionService internal constructor(
             coverImageUrl = cover?.let { GalleryUrls.imageUrl(imageId = it.imageId, storageKey = it.storageKey) },
             // V1.9.348: only the seller learns whether the machine translation is allowed.
             translationConsent = callerId == row[AuctionTable.sellerMemberId] && row[AuctionTable.translationConsent],
+            translationConsentTextVersion =
+                if (callerId == row[AuctionTable.sellerMemberId] && row[AuctionTable.translationConsent]) {
+                    row[AuctionTable.translationConsentTextVersion].toInt()
+                } else {
+                    0
+                },
         )
     }
 
@@ -2722,33 +2732,83 @@ class AuctionService internal constructor(
 
     override suspend fun listPartnerAuctionHints(page: Int): PartnerAuctionHintPageDto {
         val current = resolveCurrentMember(call)
-        return transaction {
-            requireActiveMembership(memberId = current.memberId)
-            // The page is checked AFTER the gate: a non-member always gets the refusal and learns nothing else.
-            if (page !in 0..PartnerAuctionHintLimits.MAX_PAGE) throw BadRequestException("Ungültige Seite.")
-            val settings = AuctionFederationStore.settings()
-            if (!settings.enabled || !AuctionFederationStore.auctionModuleOn()) {
-                return@transaction PartnerAuctionHintPageDto(items = emptyList(), hasMore = false)
+        val (items, hasMore) = transaction { loadPartnerAuctionHints(current = current, page = page) }
+        return PartnerAuctionHintPageDto(items = items.map { it.toDto() }, hasMore = hasMore)
+    }
+
+    override suspend fun listPartnerAuctionHintsInLanguage(
+        page: Int,
+        language: String,
+    ): PartnerAuctionHintPageDto {
+        val current = resolveCurrentMember(call)
+        // The same gate and page check as listPartnerAuctionHints; the model call happens after this transaction is closed.
+        val (items, hasMore) = transaction { loadPartnerAuctionHints(current = current, page = page) }
+        return PartnerAuctionHintPageDto(items = translatedHints(items = items, current = current, language = language), hasMore = hasMore)
+    }
+
+    private fun loadPartnerAuctionHints(
+        current: CurrentMember,
+        page: Int,
+    ): Pair<List<MemberAuctionHint>, Boolean> {
+        requireActiveMembership(memberId = current.memberId)
+        // The page is checked AFTER the gate: a non-member always gets the refusal and learns nothing else.
+        if (page !in 0..PartnerAuctionHintLimits.MAX_PAGE) throw BadRequestException("Ungültige Seite.")
+        val settings = AuctionFederationStore.settings()
+        if (!settings.enabled || !AuctionFederationStore.auctionModuleOn()) return emptyList<MemberAuctionHint>() to false
+        val result = AuctionReceivedStore.listForMembers(now = nowLocalDateTime(), hopLimit = settings.hopLimit, page = page)
+        return result.items to result.hasMore
+    }
+
+    private fun MemberAuctionHint.toDto() =
+        PartnerAuctionHintDto(
+            originHost = originHost,
+            teaserId = teaserId,
+            title = title,
+            currency = currency,
+            priceKind = priceKind,
+            priceMinor = priceMinor,
+            priceAsOf = priceAsOf,
+            buyNowMinor = buyNowMinor,
+            offersPossible = offersPossible,
+            endsAt = endsAt,
+        )
+
+    /** V1.9.351: adds translated titles. Any operational failure, an unsupported language or no service means the originals. */
+    private suspend fun translatedHints(
+        items: List<MemberAuctionHint>,
+        current: CurrentMember,
+        language: String,
+    ): List<PartnerAuctionHintDto> {
+        val originals = items.map { it.toDto() }
+        val service = translation
+        if (service == null || items.isEmpty() || language !in TranslationLanguages.SUPPORTED) return originals
+        val batch =
+            try {
+                service.translatePartnerAuctions(
+                    keys = items.map { it.translationKey },
+                    target = language,
+                    maySpend = { translationLimiter?.tryAcquire(current.memberId) ?: false },
+                    waitMs = minOf(TRANSLATION_WAIT_MS, service.waitBudgetMs),
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return originals
             }
-            val result = AuctionReceivedStore.listForMembers(now = nowLocalDateTime(), hopLimit = settings.hopLimit, page = page)
-            PartnerAuctionHintPageDto(
-                items =
-                    result.items.map {
-                        PartnerAuctionHintDto(
-                            originHost = it.originHost,
-                            teaserId = it.teaserId,
-                            title = it.title,
-                            currency = it.currency,
-                            priceKind = it.priceKind,
-                            priceMinor = it.priceMinor,
-                            priceAsOf = it.priceAsOf,
-                            buyNowMinor = it.buyNowMinor,
-                            offersPossible = it.offersPossible,
-                            endsAt = it.endsAt,
-                        )
-                    },
-                hasMore = result.hasMore,
-            )
+        return items.zip(originals) { hint, dto ->
+            val outcome = batch.outcomes[hint.translationKey] ?: return@zip dto
+            when (outcome.state) {
+                TranslationState.TRANSLATED -> {
+                    val title = outcome.fields[TranslatableField.TITLE]?.takeIf { it != dto.title }
+                    if (title == null) {
+                        dto
+                    } else {
+                        dto.copy(titleTranslated = title, machineTranslated = true, lang = language, sourceLang = outcome.sourceLang)
+                    }
+                }
+                TranslationState.PENDING -> dto.copy(translationPending = true)
+                else -> dto
+            }
         }
     }
 

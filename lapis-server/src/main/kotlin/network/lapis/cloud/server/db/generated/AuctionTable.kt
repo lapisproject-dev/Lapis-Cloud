@@ -38,6 +38,7 @@ public object AuctionTable : Table("auction") {
     public val translationConsent: Column<Boolean> = bool("translation_consent").default(false)
     public val translationConsentBy: Column<Uuid?> = reference("translation_consent_by", MemberTable.id).nullable()
     public val translationConsentAt: Column<LocalDateTime?> = datetime("translation_consent_at").nullable()
+    public val translationConsentTextVersion: Column<Short> = short("translation_consent_text_version").default(1)
 
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 

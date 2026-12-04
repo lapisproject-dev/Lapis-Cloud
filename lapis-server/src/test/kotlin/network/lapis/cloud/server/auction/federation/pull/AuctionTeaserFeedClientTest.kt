@@ -3,6 +3,7 @@ package network.lapis.cloud.server.auction.federation.pull
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -15,6 +16,7 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.delay
 import network.lapis.cloud.server.auction.federation.feed.AUCTION_TEASER_FEED_PATH
 import network.lapis.cloud.server.auction.federation.feed.AuctionTeaserFeedLimits
+import network.lapis.cloud.server.auction.federation.feed.AuctionTeaserFeedVersions
 import network.lapis.cloud.server.carpool.feed.CARPOOL_TEASER_FEED_PATH
 import network.lapis.cloud.server.federation.HttpSignatures
 import network.lapis.cloud.server.partner.FakeNetwork
@@ -105,6 +107,20 @@ class AuctionTeaserFeedClientTest :
                 }
             c.fetch(host = host, etag = "\"abc\"", key = own.signing) shouldBe AuctionPullOutcome.NotModified
             inm shouldBe "\"abc\""
+        }
+
+        test("V1.9.351: the request names the highest feed version we read; the signed headers are unchanged") {
+            var announced: String? = null
+            var signature: String? = null
+            val c =
+                client { request ->
+                    announced = request.headers[AuctionTeaserFeedVersions.REQUEST_HEADER]
+                    signature = request.headers["Signature"]
+                    json(body = auctionFeedBytes(items = emptyList()))
+                }
+            c.fetch(host = host, etag = null, key = own.signing)
+            announced shouldBe "2"
+            signature!! shouldContain "headers=\"(request-target) host date digest\""
         }
 
         test("the connection goes to the one pinned public address; a refused address never opens a connection") {

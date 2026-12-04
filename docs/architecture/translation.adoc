@@ -215,7 +215,39 @@ Wave V1.9.348 (**no migration**: V180 holds every column) translates **title and
 
 *Data protection.* The export lists the stored translations of the seller's auctions. The erasure of a seller deletes them and ends the consent (`AuctionTranslationConsent.endForErasure`: the value goes to false, `_by` and `_at` stay as the Art. 7 (1) proof and as the foreign-key anchor; this changes the T5 behaviour, where the value stayed true). A restore forces the switch to false and an absent consent to false; `content_translation` stays out of the backup.
 
-*Partner auctions.* Not requested anywhere. `AuctionTeaser` has no consent flag; adding one means a new version of the feed contract (open decision). The V180 columns `auction_received_hint.translation_consent`, `source_lang` and `translation_key` stay unused.
+*Partner auctions.* Handled since V1.9.351, see the next section.
+
+== Partner auction titles (T5c, V1.9.351)
+
+Migration V182 adds `auction.translation_consent_text_version` (1 = own server only, 2 = also partner servers for the title) and clears `partner_server.auction_pull_etag`. The V180 columns of `auction_received_hint` are now used.
+
+*Gates* (`TranslationService.decidePartnerAuction`, the first red one ends the check): disabled (operator, main switch, auction switch); not found; not visible (ended, exchange off, source not an active sharing partner, origin blocked); `HOP_NOT_DIRECT`; partner not allowed; no consent; unknown language; same language; hostile title; nothing to translate.
+
+*Cost and safety.* Title only, one job per hint, at most 50 keys per call, the partner budget of T4 plus the daily budget, `StructurePolicy.COMMERCE`, a 24 hour cooldown for an invalid answer. Logs name counts and enum names only.
+
+*Write time and lock order.* `partner_server` row of the source, then `auction_received_hint`, then `content_translation`. Every gate is read again under the lock.
+
+*Clean-up.* `PartnerAuctionTranslationCleanup` is, besides the write path of `TranslationService`, the only way to `PARTNER_AUCTION` rows (tripwire): apply of a pull (consent or language gone, new title), hide, drop, expiry, partner removed, deactivated or translation switched off, plus an orphan sweep in the poller. Running jobs are cancelled after the commit; the guarantee is the re-check under the lock.
+
+[kuml, translation-partner-auction-flow, svg]
+----
+sequenceDiagram(name = "Translate partner auction titles") {
+    val member = lifeline(name = "Active member")
+    val rpc = lifeline(name = "AuctionService")
+    val service = lifeline(name = "TranslationService")
+    val db = lifeline(name = "Database")
+    val model = lifeline(name = "LlmClient")
+
+    message(from = member, to = rpc, label = "listPartnerAuctionHintsInLanguage(page, language)")
+    message(from = rpc, to = db, label = "membership gate, page check, hints")
+    message(from = rpc, to = service, label = "translatePartnerAuctions(keys) after the transaction")
+    message(from = service, to = db, label = "gates and cache")
+    message(from = service, to = model, label = "title of ONE hint")
+    message(from = model, to = service, label = "answer, validated (COMMERCE)")
+    message(from = service, to = db, label = "lock partner row, re-check, store")
+    message(from = rpc, to = member, label = "hints, translated title or original")
+}
+----
 
 == Prompt isolation and validation
 
