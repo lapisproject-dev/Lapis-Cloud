@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.353 Client build tooling: Dependabot alerts in the Kotlin/JS Yarn lock
+
+**No migration.** Lock-only change in `lapis-client/.kotlin-js-store/yarn.lock`; no new resolution, no new package.
+
+- **cross-spawn 7.0.6 to 7.1.2** (alerts 97, 101; via webpack-cli 7.2.1 and foreground-child < glob 10 < mocha).
+- **terser 5.51.2 to 5.51.4** (alert 100; via minimizer-webpack-plugin). The minified production bundle may differ slightly.
+- **engine.io 6.6.11 to 6.6.13, socket.io-adapter 2.5.8 to 2.5.9, ws 8.21.0 and 8.21.3 to a single 8.23.1** (alerts 96, 99; via Kotlin/karma > socket.io, and webpack-dev-server 6). Both socket.io packages require ws ^8.23.0 in their new versions, so the adapter had to be re-resolved too. socket.io stays at 4.8.3.
+- **Left open:** glob 10.5.0 (alert 95, fix only in 13.0.7) and minimatch 9.0.9 (alerts 98, 60, fix only in 11.x). They are pinned by mocha 11.7.6 (dictated by the Kotlin Gradle plugin), glob 10 and karma-webpack 5.0.1; mocha 12 still asks for a vulnerable minimatch 10; a global resolution would also hit the minimatch 3 users (glob 7, karma, rimraf). Test tooling only, trusted patterns, not in the bundle.
+- **Verified:** Karma client tests (`:lapis-client:jsBrowserTest`), `jsBrowserProductionWebpack`, `clean check`.
+
 ### V1.9.352 Gradle 9.9.3, nimbus-jose-jwt 10.11, CI timeout (Dependabot PR 19)
 
 **No migration.** The two updates of Dependabot PR 19, applied by hand.
