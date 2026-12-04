@@ -589,10 +589,6 @@ msgstr "%1 -- %2, %3 – %4, %5"
 msgid "%1 Zeilen -- %2 automatisch gebucht, %3 Vorschläge, %4 mehrdeutig, %5 nicht zugeordnet, %6 ignoriert, %7 bereits vorhanden."
 msgstr "%1 строк -- %2 автоматически проведено, %3 предложений, %4 неоднозначных, %5 несопоставленных, %6 проигнорировано, %7 уже существует."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BankStatementImportScreen.kt:261
-msgid "%1 · %2 · %3 Zeilen, %4 automatisch gebucht"
-msgstr "%1 · %2 · %3 строк, %4 автоматически проведено"
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/CrmContactsScreen.kt:64
 msgid "-- Alle Typen --"
 msgstr "-- Все типы --"
@@ -3987,10 +3983,6 @@ msgstr "Проводка (дебет): %1"
 msgid "Buchung buchen -- unveränderlich"
 msgstr "Провести проводку — необратимо"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:456
-msgid "Buchung oben auswählen, um Details zu sehen."
-msgstr "Выберите проводку выше, чтобы увидеть подробности."
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1332
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1941
 msgid "Buchung wurde gebucht."
@@ -4982,10 +4974,6 @@ msgstr "Ставка (LTR)"
 #: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterRoom.kt:706
 msgid "Einstellungen"
 msgstr "Настройки"
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/AuditLogScreen.kt:98
-msgid "Eintrag oben auswählen, um Details zu sehen."
-msgstr "Выберите запись выше, чтобы увидеть подробности."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuditLogScreen.kt:79
 msgid "Einträge"
@@ -6434,10 +6422,6 @@ msgstr "Назначить сейчас"
 msgid "Journal (Grundbuch)"
 msgstr "Журнал (книга учёта)"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:454
-msgid "Journaldetails"
-msgstr "Детали журнала"
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/DonorsScreen.kt:448
 msgid "Kalenderjahr %1"
 msgstr "Календарный год %1"
@@ -6791,17 +6775,9 @@ msgstr "Деактивировать счёт"
 msgid "Konto gesperrt (AC06)"
 msgstr "Счёт заблокирован (AC06)"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:262
-msgid "Konto oben auswählen, um Hauptbuch/Kassenbuch zu sehen."
-msgstr "Выберите счёт выше, чтобы увидеть главную книгу/кассовую книгу."
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:867
 msgid "Konto wurde deaktiviert."
 msgstr "Счёт деактивирован."
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:260
-msgid "Kontodetails"
-msgstr "Детали счёта"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/SepaLabels.kt:100
 msgid "Kontoinhaber-Angaben ungültig (AC13)"
@@ -6950,10 +6926,6 @@ msgid_plural "Lauf anlegen (%1 Positionen, %2)"
 msgstr[0] "Создать партию (%1 позиция, %2)"
 msgstr[1] "Создать партию (%1 позиции, %2)"
 msgstr[2] "Создать партию (%1 позиций, %2)"
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/SepaBatchesScreen.kt:76
-msgid "Lauf oben auswählen, um Details zu sehen."
-msgstr "Выберите партию выше, чтобы увидеть подробности."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/SepaBatchesScreen.kt:574
 msgid "Lauf stornieren"
@@ -10133,10 +10105,6 @@ msgstr "Версия загружена."
 msgid "Versionen"
 msgstr "Версии"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/DocumentsScreen.kt:73
-msgid "Versionen von \"%1\":"
-msgstr "Версии «%1»:"
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2094
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2115
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConsensusOpenForm.kt:126
@@ -12640,10 +12608,6 @@ msgstr "Размер страницы"
 msgid "Anzeige begrenzt — bitte Filter einschränken."
 msgstr "Отображение ограничено — сузьте фильтр."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/OpenItemsScreen.kt:148
-msgid "Posten oben auswählen, um Details zu sehen."
-msgstr "Выберите позицию выше, чтобы увидеть подробности."
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/OpenItemsScreen.kt:175
 msgid "%1 Posten"
 msgstr "Позиций: %1"
@@ -14585,10 +14549,6 @@ msgstr "Дебет и кредит не совпадают (разница %1)."
 msgid "Spendenerlöskonto"
 msgstr "Счёт доходов от пожертвований"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/DonorsScreen.kt:104
-msgid "Spender oben auswählen, um Details zu sehen."
-msgstr "Выберите жертвователя выше, чтобы увидеть подробности."
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/DonorsScreen.kt:95
 msgid "Spender suchen (Name)"
 msgstr "Поиск жертвователя (имя)"
@@ -14596,10 +14556,6 @@ msgstr "Поиск жертвователя (имя)"
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1730
 msgid "Spender-Zuordnung"
 msgstr "Назначение жертвователя"
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/DonorsScreen.kt:102
-msgid "Spenderdetails"
-msgstr "Сведения о жертвователе"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:616
 msgid "Sphäre der Veranstaltungserlöse"
@@ -14684,10 +14640,6 @@ msgstr "С"
 #: src/jsMain/kotlin/network/lapis/cloud/client/DunningCasesScreen.kt:376
 msgid "Vorgang nicht gefunden."
 msgstr "Дело не найдено."
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/DunningCasesScreen.kt:78
-msgid "Vorgang oben auswählen, um Details zu sehen."
-msgstr "Выберите дело выше, чтобы увидеть подробности."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:2087
 msgid "Vorschlag aus der Sphäre -- jederzeit überschreibbar"
@@ -30176,9 +30128,6 @@ msgstr "Удалить строку?"
 msgid "Die Zeile wird aus der Liste entfernt. Das lässt sich nicht rückgängig machen."
 msgstr "Строка будет удалена из списка. Это действие нельзя отменить."
 
-msgid "Neue Zeile"
-msgstr "Новая строка"
-
 msgid "Zeile %1 bearbeiten"
 msgstr "Редактировать строку %1"
 
@@ -34915,3 +34864,48 @@ msgstr "Автоматический перевод аукционов выкл�
 #: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
 msgid "Wenn eingeschaltet, kann der Verkäufer einer Auktion erlauben, dass Titel und Beschreibung für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt werden. Dazu werden nur diese beiden Texte an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Preise, Währung, Endzeit, Name und Zahlungsdaten nie. Übersetzte Texte sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung), das Original bleibt maßgeblich, und sie sind nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt. Titel aus Auktionshinweisen von Partnerservern werden dann ebenfalls übersetzt, und eigene Auktionen mit Zustimmung des Verkäufers werden Partnerservern als übersetzbar gemeldet."
 msgstr "Если включено, продавец аукциона может разрешить автоматический перевод заголовка и описания для участников, использующих другой язык. В службу перевода, настроенную оператором, отправляются только эти два текста (обработка по поручению согласно ст. 28 GDPR); цены, валюта, время окончания, имя и платёжные данные — никогда. Переведённые тексты помечены как переведённые автоматически (ИИ) (ст. 50 Регламента об ИИ), действует оригинал, и они видны только участникам. Переключатель действует только пока включён также перевод публичных мероприятий. Выключение немедленно прекращает передачу; сохранённые переводы больше не показываются. Тогда переводятся и названия из объявлений об аукционах партнёрских серверов, а о своих аукционах с согласия продавца партнёрским серверам сообщается, что их можно переводить."
+
+msgid "Einträge des Prüfprotokolls"
+msgstr "Записи журнала аудита"
+
+msgid "%1 Zeilen, %2 automatisch gebucht"
+msgstr "Строк: %1, проведено автоматически: %2"
+
+msgid "Importiert am"
+msgstr "Импортировано"
+
+msgid "Kontoauszug"
+msgstr "Банковская выписка"
+
+msgid "Kontoauszug-Importe"
+msgstr "Импортированные банковские выписки"
+
+msgid "Nächste offene Zeile"
+msgstr "Следующая открытая строка"
+
+msgid "Zeile vom %1"
+msgstr "Строка от %1"
+
+msgid "Zeilen"
+msgstr "Строки"
+
+msgid "Zeilen des Kontoauszugs"
+msgstr "Строки банковской выписки"
+
+msgid "Zur Importübersicht"
+msgstr "К обзору импорта"
+
+msgid "Nicht verfügbar."
+msgstr "Недоступно."
+
+msgid "Eintrag nicht gefunden."
+msgstr "Запись не найдена."
+
+msgid "Zeile bearbeiten: %1"
+msgstr "Изменить строку: %1"
+
+msgid "Lauf vom %1"
+msgstr "Запуск от %1"
+
+msgid "SEPA-Läufe"
+msgstr "Запуски SEPA"

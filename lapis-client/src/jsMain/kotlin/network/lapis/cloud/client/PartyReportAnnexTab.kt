@@ -281,6 +281,7 @@ private fun SimplePanel.renderAnnexBody(
                 ),
                 className = "small text-muted",
             )
+            // V1.9.355: the editor opens ABOVE the table (simplePanel() adds the host where it is created; no second add).
             val formHost = simplePanel()
             val donorHost = simplePanel()
 
@@ -341,7 +342,6 @@ private fun SimplePanel.renderAnnexBody(
                 }
             }
             renderDonors()
-            add(donorHost)
             actionGroup {
                 actionButton(ActionIcon.ADD, tr("Zeile hinzufügen")) {
                     id = "partg-donor-add"
@@ -370,7 +370,6 @@ private fun SimplePanel.renderAnnexBody(
                     className = "small text-muted",
                 ) { setAttribute("data-partg-donor-proposal-note", "MODE_C") }
             }
-            add(formHost)
         }
 
     // ---- C, D, F
@@ -491,7 +490,7 @@ private fun Container.renderDonorForm(
 ) {
     val form = lapisForm()
     form.panel.div(
-        if (existing == null) tr("Neue Zeile") else gettext("Zeile %1 bearbeiten", existing.rowNumber),
+        if (existing == null) tr("Zeile hinzufügen") else sanitizeUntrustedI18nText(gettext("Zeile bearbeiten: %1", existing.name)),
         className = "fw-semibold",
     )
     val kindField =

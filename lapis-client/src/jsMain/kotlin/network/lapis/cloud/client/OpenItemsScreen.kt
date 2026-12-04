@@ -47,7 +47,6 @@ import network.lapis.cloud.shared.rpc.ICrmService
 import network.lapis.cloud.shared.rpc.IOpenItemService
 import network.lapis.cloud.shared.rpc.IOrganizationSettingsService
 import network.lapis.cloud.shared.rpc.IReceivableDunningService
-import org.w3c.dom.HTMLElement
 
 // S8: the "Mehr laden" chain is capped at OPEN_ITEMS_MAX_LOADS loads per filter state (OpenItemsRefetch.kt; with page
 // size 200 that is 4,000 rows), after that only the hint to narrow the filter remains.
@@ -75,14 +74,13 @@ private const val CRM_CONTACT_LIMIT = 200
  * - **Genau ein Überfällig-Badge** (Ive), daneben die Klartext-Tageszahl aus `daysOverdue`
  *   (server-berechnet, nie client-seitig neu hergeleitet -- Stolperfalle S5).
  *
- * [selectedItemId] kommt aus `?item=<uuid>` im Hash-Fragment (Muster `BANK_IMPORT`, gelesen in der
- * Routen-Registrierung, nicht hier) -- ein verlinkbarer Zustand, z. B. aus dem Prüfprotokoll.
+ * Master-detail (V1.9.355): ein Posten hat eine eigene Seite (`/open-items/:id`,
+ * [renderOpenItemDetailScreen]); die Liste merkt Segment, Status, Überfällig-Schalter und Seitengröße in
+ * der Hash-Query (nie den Suchtext). Alte `?item=<uuid>`-Links werden in `Routing.kt` umgeleitet.
  * Freitext (Gegenpartei, Belegnummer, Notiz, Gründe) geht ausschließlich über KVision-Widgets mit
  * Text-Inhalt, nie als HTML (Stolperfalle S9).
  */
-private class OpenItemsState(
-    var selectedId: String?,
-) {
+private class OpenItemsState {
     var segment: OpenItemSegment = OpenItemSegment.ALL
     var filter: OpenItemListFilter = OpenItemListFilter()
     var pageSize: Int = 50
@@ -104,17 +102,11 @@ private class OpenItemsState(
      * Standard-Bankkonto hinterlegt (siehe [settlementBankChoice]).
      */
     var paymentMapping: PaymentAccountMapping? = null
-
-    /** Welle V1.4.21 Audit-Fund M5: `null`, solange der Abruf nicht (erfolgreich) durch ist. */
-    var dunningSettings: ReceivableDunningSettingsDto? = null
-
-    /** Nur die AKTIVEN Stufen -- gebraucht für die Gebühr im Bestätigungstext (Audit-Fund M5). */
-    var dunningLevels: List<ReceivableDunningLevelDto> = emptyList()
 }
 
 fun renderOpenItemsScreen(
     container: SimplePanel,
-    selectedItemId: String? = null,
+    hash: String = "#${Routes.OPEN_ITEMS}",
 ) {
     val root = container.dataScreenRoot()
     val header = root.pageHeader(tr("Offene Posten"), intro = PageIntros.forRoute(Routes.OPEN_ITEMS))
@@ -123,7 +115,22 @@ fun renderOpenItemsScreen(
     val canWrite = OpenItemAuthzUi.canWrite(role)
     // V1.9.45 (R36B): the create form is collapsed; its host sits directly under the header, the button in the header's action slot.
     val formHost = root.vPanel(spacing = 8)
-    val state = OpenItemsState(selectedId = selectedItemId?.takeIf { looksLikeOpenItemUuid(it) })
+    val state = OpenItemsState()
+    state.segment = OpenItemSegment.entries.firstOrNull { it.name == parseHashQueryParam(hash, "seg") } ?: OpenItemSegment.ALL
+    state.pageSize = parseHashQueryParam(hash, "size")?.toIntOrNull()?.takeIf { it in listOf(50, 100, 200) } ?: DEFAULT_OPEN_ITEMS_PAGE_SIZE
+    val defaultStatuses = OpenItemListFilter().statuses
+    val queryStatuses =
+        parseHashQueryParam(hash, "status")
+            ?.split(",")
+            ?.mapNotNull { name -> OpenItemStatus.entries.firstOrNull { it.name == name } }
+            ?.toSet()
+    // The search text lives in memory only (a counterparty name never ends up in the URL).
+    state.filter =
+        OpenItemListFilter(
+            statuses = queryStatuses ?: defaultStatuses,
+            search = MasterDetailFocus.textOf(Routes.OPEN_ITEMS),
+            onlyOverdue = parseHashQueryParam(hash, "overdue") == "1",
+        )
 
     val bandHost = root.vPanel(spacing = 4)
     val segmentRow = root.hPanel(spacing = 8) { addCssClasses("align-items-center flex-wrap") }
@@ -135,19 +142,19 @@ fun renderOpenItemsScreen(
     val actionRow = root.hPanel(spacing = 8) { addCssClasses("align-items-center flex-wrap") }
 
     val listHeading = root.h2(tr("Posten")) { addCssClass("h5") }
-    // Focus target of the detail-closing refetch (see `followSelection`): programmatically focusable, not in the tab order.
+    // Focus fallback when the remembered record is gone: programmatically focusable, not in the tab order.
     listHeading.setAttribute("tabindex", "-1")
     val filterRow = root.lapisToolbar()
     val statusChecks: Map<OpenItemStatus, CheckBox> =
         OpenItemStatus.entries.associateWith { status ->
             filterRow.checkBox(value = status in state.filter.statuses, label = openItemStatusLabel(status))
         }
-    val overdueCheck = filterRow.checkBox(value = false, label = tr("Nur überfällige"))
-    val searchInput = filterRow.text(label = tr("Suche (Gegenpartei, Beleg)"))
+    val overdueCheck = filterRow.checkBox(value = state.filter.onlyOverdue, label = tr("Nur überfällige"))
+    val searchInput = filterRow.text(value = state.filter.search, label = tr("Suche (Gegenpartei, Beleg)"))
     val pageSizeSelect =
         filterRow.select(
             options = listOf("50" to "50", "100" to "100", "200" to "200"),
-            value = "50",
+            value = state.pageSize.toString(),
             label = tr("Seitengröße"),
         )
     val refreshButton = filterRow.actionButton(ActionIcon.REFRESH, tr("Aktualisieren"), style = ButtonStyle.OUTLINESECONDARY)
@@ -162,13 +169,8 @@ fun renderOpenItemsScreen(
                 hide()
             }
 
-    root.h2(tr("Details")) { addCssClass("h5") }
-    val detailPanel = root.vPanel(spacing = 10)
-    detailPanel.p(tr("Posten oben auswählen, um Details zu sehen.")) { addCssClasses("text-muted small") }
-
     // ── Vorwärtsdeklarationen (lokale Funktionen rufen sich gegenseitig) ─────────────────────────
     var reloadAll: () -> Unit = {}
-    var openDetail: (String) -> Unit = {}
     var renderListFn: () -> Unit = {}
 
     /**
@@ -192,16 +194,6 @@ fun renderOpenItemsScreen(
         return state.paymentMapping
     }
 
-    // Audit-Fund (zweiter Durchgang) zu M5: `refreshDunningContext()` und `openDetail(selectedId)`
-    // starten PARALLEL, und der Detailbereich liest den Mahnkontext zum RENDER-Zeitpunkt
-    // (`renderDunningDisabledBand`, Gebührenbetrag im Bestätigungstext). Trifft der Kontext NACH dem
-    // Detail ein -- beim ersten Laden mit `?item=<uuid>` der Normalfall --, fehlte das Warnband.
-    // Deshalb wird gemerkt, WELCHER Kontext im angezeigten Detail steckt; nach dem Abruf wird genau
-    // dann einmal neu gerendert, wenn er sich wirklich geändert hat: kein zweiter Abruf, kein
-    // zweiter Toast, keine Schleife (`showDetail` ruft `refreshDunningContext` nicht).
-    var shownDetail: OpenItemDetailDto? = null
-    var shownDunningContext: Pair<ReceivableDunningSettingsDto?, List<ReceivableDunningLevelDto>>? = null
-
     // ── Kennzahlen ────────────────────────────────────────────────────────────────────────────────
     fun applyFilterFromControls() {
         state.filter =
@@ -210,7 +202,24 @@ fun renderOpenItemsScreen(
                 search = searchInput.value.orEmpty(),
                 onlyOverdue = overdueCheck.value,
             )
-        state.pageSize = pageSizeSelect.value?.toIntOrNull() ?: 50
+        state.pageSize = pageSizeSelect.value?.toIntOrNull() ?: DEFAULT_OPEN_ITEMS_PAGE_SIZE
+        MasterDetailFocus.rememberText(Routes.OPEN_ITEMS, state.filter.search)
+    }
+
+    /** Structural filters into the hash query; the default values are left out. */
+    fun writeQuery() {
+        replaceListQuery(
+            Routes.OPEN_ITEMS,
+            listOf(
+                "seg" to state.segment.takeIf { it != OpenItemSegment.ALL }?.name,
+                "status" to
+                    state.filter.statuses
+                        .takeIf { it != defaultStatuses }
+                        ?.joinToString(",") { it.name },
+                "overdue" to if (state.filter.onlyOverdue) "1" else null,
+                "size" to state.pageSize.takeIf { it != DEFAULT_OPEN_ITEMS_PAGE_SIZE }?.toString(),
+            ),
+        )
     }
 
     fun renderTiles() {
@@ -359,15 +368,14 @@ fun renderOpenItemsScreen(
                 if (showLevelColumn) add(TableHeader(title = tr("Mahnstufe")))
                 add(TableHeader(title = ""))
             }
-        val table = listPanel.standardTable(headers)
+        val table = listPanel.masterTable(tr("Offene Posten"), headers, TableMobileLayout.CARDS)
         visibleItems.forEach { item ->
             appendOpenItemRow(
                 table = table,
                 item = item,
                 role = role,
                 showLevelColumn = showLevelColumn,
-                selected = item.id == state.selectedId,
-                onSelect = { openDetail(item.id) },
+                depth = { state.loadCount },
                 // N12: `accounts` als Lambda, nicht als Momentaufnahme -- eine Kontenliste, die erst
                 // NACH dem Rendern der Zeile eintrifft, war im Zeilen-Dialog sonst leer. Dasselbe
                 // gilt für die Zahlungskonten-Zuordnung (V1.4.22).
@@ -392,35 +400,16 @@ fun renderOpenItemsScreen(
     renderListFn = ::renderList
 
     /** What a reload does: a refetch to the current depth, or -- when nothing is loaded yet (first load, error state) -- a reset. */
-    fun reloadMode(detail: RefetchDetail = RefetchDetail.FOLLOW_SELECTION): LoadMode =
+    fun reloadMode(): LoadMode =
         if (state.loadCount == 0) {
             LoadMode.Reset
         } else {
-            LoadMode.Refetch(depth = maxOf(state.loaded.size, state.pageSize), detail = detail)
+            LoadMode.Refetch(depth = maxOf(state.loaded.size, state.pageSize))
         }
 
-    fun closeDetail() {
-        state.selectedId = null
-        shownDetail = null
-        shownDunningContext = null
-        detailPanel.removeAll()
-        detailPanel.p(tr("Posten oben auswählen, um Details zu sehen.")) { addCssClasses("text-muted small") }
-    }
-
-    /** After a refetch: re-read the selected item, or -- when it dropped out of the list -- close the detail and keep the focus nearby. */
-    fun followSelection(previousIndex: Int) {
-        val id = state.selectedId ?: return
-        val visible = applyOpenItemFilter(state.loaded, state.filter)
-        // `previousIndex < 0`: the item was never a row of the list (deep link to a closed item) -- nothing dropped out.
-        if (previousIndex < 0 || visible.any { it.id == id }) {
-            openDetail(id)
-            return
-        }
-        closeDetail()
-        val rows = listPanel.getElement()?.querySelectorAll("tr[data-item-id]")
-        val target = minOf(previousIndex, visible.size - 1)
-        val row = if (rows != null && target >= 0) rows.item(target) as? HTMLElement else null
-        if (row != null) row.focus() else listHeading.focus()
+    /** After the first successful load of this visit: focus fallback when the remembered record did not show up. */
+    fun finishFocusRestore() {
+        MasterDetailFocus.finishRestore(Routes.OPEN_ITEMS) { listHeading.getElement() }
     }
 
     /**
@@ -432,8 +421,6 @@ fun renderOpenItemsScreen(
         state.generation++
         val generation = state.generation
         val includeClosed = state.filter.requiresClosedRows()
-        val previousVisible = applyOpenItemFilter(state.loaded, state.filter)
-        val previousIndex = state.selectedId?.let { id -> previousVisible.indexOfFirst { it.id == id } } ?: -1
         val scrollY = window.scrollY
         listPanel.setAttribute("aria-busy", "true")
         listPanel.addCssClass("lapis-busy")
@@ -463,9 +450,12 @@ fun renderOpenItemsScreen(
                     }
                 if (generation != state.generation) return@launch // a newer load has taken over
                 if (batch == null) {
-                    // guarded() has shown the toast; the old rows stay, and so does the detail the user was reading.
+                    // guarded() has shown the toast; the old rows stay. Without old rows (return to the list) offer a retry.
                     settle()
-                    if (mode.detail == RefetchDetail.FOLLOW_SELECTION) state.selectedId?.let { openDetail(it) }
+                    if (state.loadCount == 0) {
+                        listPanel.removeAll()
+                        listPanel.dataErrorState(onRetry = { reloadAll() })
+                    }
                     return@launch
                 }
                 collected += batch
@@ -491,7 +481,7 @@ fun renderOpenItemsScreen(
             renderList()
             window.scrollTo(0.0, scrollY)
             settle()
-            if (mode.detail == RefetchDetail.FOLLOW_SELECTION) followSelection(previousIndex)
+            finishFocusRestore()
         }
     }
 
@@ -560,91 +550,17 @@ fun renderOpenItemsScreen(
             if (state.hasMore && !capped) loadMoreButton.show() else loadMoreButton.hide()
             if (capped) capHint.show() else capHint.hide()
             renderList()
-        }
-    }
-
-    // ── Detail ────────────────────────────────────────────────────────────────────────────────────
-    fun showDetail(detail: OpenItemDetailDto) {
-        detailPanel.removeAll()
-        state.selectedId = detail.item.id
-        shownDetail = detail
-        shownDunningContext = state.dunningSettings to state.dunningLevels
-        renderOpenItemDetail(
-            container = detailPanel,
-            detail = detail,
-            role = role,
-            accounts = { state.accounts },
-            paymentMapping = { paymentMappingOrReload() },
-            dunningSettings = { state.dunningSettings },
-            dunningLevels = { state.dunningLevels },
-            onChanged = { changed ->
-                showDetail(changed)
-                refreshSummary()
-                // The detail was just replaced by the fresh result: the list refetches to its depth, the detail stays.
-                loadPage(reloadMode(detail = RefetchDetail.KEEP))
-            },
-            onReloadNeeded = { reloadAll() },
-        )
-    }
-
-    openDetail = { id ->
-        detailPanel.removeAll()
-        // Ab hier steht KEIN Detail mehr im Bereich -- ein Mahnkontext, der jetzt eintrifft, darf
-        // kein altes Detail über den Ladeplatzhalter bzw. die Fehlermeldung zurückholen.
-        shownDetail = null
-        shownDunningContext = null
-        detailPanel.p(tr("Wird geladen …")) { addCssClasses("text-muted small") }
-        AppScope.launch {
-            val loaded = guarded { rpcService<IOpenItemService>().getOpenItem(id) }
-            detailPanel.removeAll()
-            if (loaded == null) {
-                // N13: gescheiterter Abruf ist NICHT "nicht gefunden" -- `guarded()` hat den Fehler
-                // schon als Toast gezeigt, der Posten existiert vermutlich weiterhin. Deshalb auch
-                // `state.selectedId` nicht löschen (die Auswahl bleibt, "Aktualisieren" hilft).
-                detailPanel.dataErrorState(onRetry = { openDetail(id) })
-                return@launch
-            }
-            val detail = loaded.firstOrNull()
-            if (detail == null) {
-                state.selectedId = null
-                detailPanel.p(tr("Posten nicht gefunden.")) { addCssClasses("text-muted small") }
-                return@launch
-            }
-            showDetail(detail)
-            // Only re-render (selection highlight) once the list has data; otherwise the pending
-            // "Wird geladen …" placeholder would be replaced by a false "Keine Posten" message.
-            if (state.loadCount > 0) renderList()
-        }
-    }
-
-    // Audit-Fund M5: Zustand des Forderungs-Mahnwesens + die aktiven Stufen. Beide RPCs sind
-    // TREASURER/BOARD/ADMIN -- genau die Leserollen dieses Screens, also kein stiller 403 (K3).
-    // Scheitert der Abruf, bleibt `dunningSettings` null und das Warnband unterbleibt, statt eine
-    // Deaktivierung zu behaupten, die niemand bestätigt hat.
-    fun refreshDunningContext() {
-        AppScope.launch {
-            val service = rpcService<IReceivableDunningService>()
-            guarded { service.getReceivableDunningSettings() }?.let { state.dunningSettings = it }
-            guarded { service.listReceivableDunningLevels(includeInactive = false) }?.let { state.dunningLevels = it }
-            // Genau EIN Nachrendern, und nur wenn das angezeigte Detail einen anderen Kontext zeigt
-            // als den jetzt bekannten (siehe `shownDunningContext`). `showDetail` rendert rein aus dem
-            // bereits geladenen `OpenItemDetailDto` -- kein RPC, kein Toast, kein Rekursionspfad.
-            val detail = shownDetail ?: return@launch
-            if (shownDunningContext != state.dunningSettings to state.dunningLevels) showDetail(detail)
+            finishFocusRestore()
         }
     }
 
     reloadAll = {
         refreshSummary()
-        refreshDunningContext()
         // V1.4.22: "Aktualisieren" holt die Zahlungskonten-Zuordnung mit -- ein Administrator kann sie
         // in einem anderen Tab gerade erst gesetzt haben, und ohne diesen Abruf bliebe der
         // Ausgleichen-Dialog bis zum Seiten-Neuladen bei "kein Standard-Bankkonto hinterlegt".
         loadPaymentMappingFn()
-        val mode = reloadMode()
-        loadPage(mode)
-        // A refetch re-reads (or closes) the detail itself once the list is back; only a reset leaves it to us.
-        if (mode !is LoadMode.Refetch) state.selectedId?.let { openDetail(it) }
+        loadPage(reloadMode())
     }
 
     // ── Steuerelemente verdrahten ────────────────────────────────────────────────────────────────
@@ -654,6 +570,7 @@ fun renderOpenItemsScreen(
         ariaLabel = tr("Richtung"),
     ) { segment ->
         state.segment = segment
+        writeQuery()
         renderTiles()
         renderAging()
         loadPage(LoadMode.Reset)
@@ -675,6 +592,7 @@ fun renderOpenItemsScreen(
         check.subscribe {
             val wasClosed = state.filter.requiresClosedRows()
             applyFilterFromControls()
+            writeQuery()
             val nowClosed = state.filter.requiresClosedRows()
             // Nur wenn erstmals geschlossene Zeilen gebraucht werden, ist ein neuer Server-Abruf nötig.
             if (nowClosed && !wasClosed && !state.loadedIncludesClosed) loadPage(LoadMode.Reset) else renderList()
@@ -682,6 +600,7 @@ fun renderOpenItemsScreen(
     }
     overdueCheck.subscribe {
         applyFilterFromControls()
+        writeQuery()
         renderTiles()
         renderList()
     }
@@ -712,6 +631,7 @@ fun renderOpenItemsScreen(
             return@subscribe
         }
         applyFilterFromControls()
+        writeQuery()
         loadPage(LoadMode.Reset)
     }
     refreshButton.onClick { reloadAll() }
@@ -766,9 +686,7 @@ fun renderOpenItemsScreen(
                         onAccountsLoaded = null
                         close(true)
                         notifyCreatedOutcome(created.item)
-                        showDetail(created)
-                        refreshSummary()
-                        loadPage(reloadMode(detail = RefetchDetail.KEEP))
+                        navigateTo(detailRoute(Routes.OPEN_ITEMS, created.item.id))
                     },
                     onCancel = {
                         onAccountsLoaded = null
@@ -787,15 +705,105 @@ fun renderOpenItemsScreen(
     }
 
     refreshSummary()
-    refreshDunningContext()
-    loadPage(LoadMode.Reset)
-    state.selectedId?.let { openDetail(it) }
+    // Back from a detail page: load again as deep as before (capped), through the one refetch path.
+    val restorePages = MasterDetailFocus.takeRestoreDepth(Routes.OPEN_ITEMS, OPEN_ITEMS_MAX_LOADS)
+    if (restorePages > 1) {
+        listPanel.removeAll()
+        listPanel.p(tr("Wird geladen …")) { addCssClasses("text-muted small") }
+        loadPage(LoadMode.Refetch(depth = restorePages * state.pageSize))
+    } else {
+        loadPage(LoadMode.Reset)
+    }
+}
+
+/** What the detail page of one open item needs, loaded together so no part arrives after the first render. */
+private class OpenItemDetailContext(
+    val detail: OpenItemDetailDto,
+    val accounts: List<LedgerAccountDto>,
+    val paymentMapping: PaymentAccountMapping?,
+    val dunningSettings: ReceivableDunningSettingsDto?,
+    val dunningLevels: List<ReceivableDunningLevelDto>,
+)
+
+/** `/open-items/:id` -- the page of one open item (settlements, dunning notices, actions). Same read roles as the list. */
+internal fun renderOpenItemDetailScreen(
+    container: SimplePanel,
+    itemId: String,
+) {
+    val role = AppState.session?.role
+    var section: DataSection? = null
+    section =
+        container.detailPage(
+            listRoute = Routes.OPEN_ITEMS,
+            notFoundText = tr("Posten nicht gefunden."),
+            load = {
+                rpcService<IOpenItemService>().getOpenItem(itemId).firstOrNull()?.let { loadOpenItemDetailContext(it, role) }
+            },
+        ) { body, context ->
+            body.pageHeader(sanitizeUntrustedI18nText(context.detail.item.counterpartyName))
+            val host = body.vPanel(spacing = 10)
+            var paymentMapping = context.paymentMapping
+
+            // Missing mapping: fetch again, so that opening the dialog once more offers the choice (see the list screen).
+            fun paymentMappingOrReload(): PaymentAccountMapping? {
+                if (paymentMapping == null && OpenItemAuthzUi.canWrite(role)) {
+                    AppScope.launch {
+                        val settings =
+                            guarded { rpcService<IOrganizationSettingsService>().getOrganizationSettings() } ?: return@launch
+                        paymentMapping = settings.toPaymentAccountMapping()
+                    }
+                }
+                return paymentMapping
+            }
+
+            fun show(detail: OpenItemDetailDto) {
+                host.removeAll()
+                renderOpenItemDetail(
+                    container = host,
+                    detail = detail,
+                    role = role,
+                    accounts = { context.accounts },
+                    paymentMapping = { paymentMappingOrReload() },
+                    dunningSettings = { context.dunningSettings },
+                    dunningLevels = { context.dunningLevels },
+                    onChanged = { changed -> show(changed) },
+                    onReloadNeeded = { section?.reload() },
+                )
+            }
+            show(context.detail)
+        }
+}
+
+/**
+ * Accounts and payment mapping only for writing roles (only they settle). A failed call has shown its toast and leaves its part empty --
+ * the dunning band then stays away instead of claiming a state nobody confirmed (`dunningSettings == null`).
+ */
+private suspend fun loadOpenItemDetailContext(
+    detail: OpenItemDetailDto,
+    role: AccountRole?,
+): OpenItemDetailContext {
+    val canWrite = OpenItemAuthzUi.canWrite(role)
+    val dunning = rpcService<IReceivableDunningService>()
+    val settings = guarded { dunning.getReceivableDunningSettings() }
+    val levels = guarded { dunning.listReceivableDunningLevels(includeInactive = false) }.orEmpty()
+    val accounts =
+        if (canWrite) guarded { rpcService<IAccountingService>().listLedgerAccounts(activeOnly = true) }.orEmpty() else emptyList()
+    val mapping =
+        if (canWrite) {
+            guarded { rpcService<IOrganizationSettingsService>().getOrganizationSettings() }?.toPaymentAccountMapping()
+        } else {
+            null
+        }
+    return OpenItemDetailContext(detail, accounts, mapping, settings, levels)
 }
 
 private val UUID_SHAPE = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
 /** Ein Deep-Link-Parameter, der keine UUID ist, würde als ungültige Anfrage-Toast enden -- lieber ignorieren. */
-internal fun looksLikeOpenItemUuid(value: String): Boolean = UUID_SHAPE.matches(value.trim())
+internal fun looksLikeOpenItemUuid(value: String): Boolean = looksLikeUuid(value)
+
+/** V1.9.355: the general UUID-shape check (deep links and redirects only ever use an id of this shape). */
+internal fun looksLikeUuid(value: String): Boolean = UUID_SHAPE.matches(value.trim())
 
 /**
  * K2: ein Posten kann angelegt, aber NICHT gebucht sein (`creationPostingError`) -- das ist kein
@@ -830,20 +838,16 @@ private fun appendOpenItemRow(
     item: OpenItemDto,
     role: AccountRole?,
     showLevelColumn: Boolean,
-    selected: Boolean,
-    onSelect: () -> Unit,
+    depth: () -> Int,
     onSettle: () -> Unit,
     // N4: `suspend`, damit die Knopfsperre (`runGuardedAction`) HIER um den Aufruf liegt -- die
     // Zeilen-Aktion lief vorher ohne Sperre, anders als dieselbe Aktion in der Detail-Aktionsleiste.
     onRetry: suspend () -> Unit,
 ) {
     table.row {
-        if (selected) addCssClass("table-active")
-        // Focus target after a refetch closed the detail (`followSelection` in `renderOpenItemsScreen`).
         setAttribute("data-item-id", item.id)
-        setAttribute("tabindex", "-1")
         val nameCell = cell()
-        nameCell.untrustedSpan(item.counterpartyName)
+        nameCell.recordLink(item.counterpartyName, Routes.OPEN_ITEMS, item.id, depth)
         nameCell.typeBadge(openItemDirectionLabel(item.direction), openItemDirectionColor(item.direction)).addCssClass("ms-2")
         textCell(item.reference.orEmpty())
         val dueCell = numCell()
@@ -873,7 +877,6 @@ private fun appendOpenItemRow(
         }
         val actionsCell = cell()
         val actions = actionsCell.tableActionGroup()
-        actions.tableActionButton(ActionIcon.VIEW, gettext("Details anzeigen")).onClick { onSelect() }
         if (OpenItemAuthzUi.canSettle(role, item)) {
             actions.tableActionButton("fas fa-money-bill-wave", gettext("Ausgleichen")).onClick { onSettle() }
         }
@@ -906,7 +909,6 @@ private fun renderOpenItemDetail(
     val panel = surface.vPanel(spacing = 8)
 
     val headerRow = panel.hPanel(spacing = 8) { addCssClasses("align-items-center flex-wrap") }
-    headerRow.untrustedCardTitle(item.counterpartyName)
     headerRow.typeBadge(openItemDirectionLabel(item.direction), openItemDirectionColor(item.direction))
     headerRow.statusBadge(openItemStatusLabel(item.status), openItemStatusColor(item.status))
 

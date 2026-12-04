@@ -12,6 +12,7 @@ import io.kvision.html.p
 import io.kvision.i18n.gettext
 import io.kvision.i18n.tr
 import io.kvision.panel.SimplePanel
+import io.kvision.panel.hPanel
 import io.kvision.panel.simplePanel
 import io.kvision.panel.vPanel
 import kotlinx.coroutines.launch
@@ -55,21 +56,13 @@ import network.lapis.cloud.shared.rpc.IAccountingService
  * `moneySpan(..., warnIfNegative = true)` is deliberately never used on this screen -- matches D6's
  * "only where the DTO documents it may be negative" rule.
  *
- * The donor detail panel ([selectDonor], wired from [renderDonorRow]'s "Details anzeigen" icon
- * button) deliberately re-fetches via `getExternalDonor(id)` on click rather than rendering the
- * address fields already present on the row's own [ExternalDonorDto] (returned in full by
- * `listExternalDonors`) -- this exercises the RPC method the plan's scope explicitly names ("Detail
- * view via `getExternalDonor(id)`") and gives a genuinely fresh read for a caller who has had the
- * list open for a while.
- *
- * **Nachtrag Design-Team-Sitzung 2026-09-18 (Nachmittag), siehe `DataScreenLayout.kt` KDoc:** die
- * Liste ist jetzt eine echte Tabelle (Spender/Kategorie/Status/Aktionen), das per-Zeile expandierende
- * `vPanel("border rounded p-2")`-Akkordeon ist entfallen -- eine Tabellenzeile traegt kein sauber
- * ausklappbares Detail-Panel. Stattdessen sitzt EIN Detail-Panel unterhalb der Tabelle, das die
- * Zeilenauswahl (`onSelect`/[selectDonor]) fuellt, analog zu [renderLedgerScreen]s
- * Kontenplan-Zeile → `accountDetailPanel`-Kontenauswahl.
+ * V1.9.355: master-detail. The donor name is a link to `/donors/:id` ([renderDonorDetailScreen]), which re-fetches via
+ * `getExternalDonor(id)`.
  */
-fun renderDonorsScreen(container: SimplePanel) {
+fun renderDonorsScreen(
+    container: SimplePanel,
+    hash: String = "#${Routes.DONORS}",
+) {
     val canManage = AppState.hasRole(AccountRole.TREASURER, AccountRole.ADMIN)
 
     val root = container.dataScreenRoot()
@@ -85,36 +78,20 @@ fun renderDonorsScreen(container: SimplePanel) {
     ) { addCssClasses("text-muted small") }
 
     // ---- External donor list (Spenderstamm) -------------------------------------------------
-    root.h2(tr("Externe Spender")) { addCssClass("h5") }
+    val listHeading = root.h2(tr("Externe Spender")) { addCssClass("h5") }
     // Design-Team-Welle 2026-09-18: Live-Suche analog `LedgerScreen.kt`s Kontenplan-Suche -- rein
     // clientseitige Filterung ueber `displayName`, kein RPC-Roundtrip pro Tastendruck.
     val filterRow = root.lapisToolbar()
-    val donorSearchInput = filterRow.text(label = tr("Spender suchen (Name)"))
-    val includeInactiveCheck = filterRow.checkBox(label = tr("Inaktive Spender anzeigen"))
+    // V1.9.355: the name search lives in memory only (never in the URL); the structural filter in the hash query.
+    val donorSearchInput =
+        filterRow.text(value = MasterDetailFocus.textOf(Routes.DONORS), label = tr("Spender suchen (Name)"))
+    val showInactive = parseHashQueryParam(hash, "inactive") == "1"
+    MasterDetailFocus.rememberQuery(Routes.DONORS, if (showInactive) "inactive=1" else "")
+    val includeInactiveCheck = filterRow.checkBox(value = showInactive, label = tr("Inaktive Spender anzeigen"))
     val refreshButton = filterRow.actionButton(ActionIcon.REFRESH, tr("Aktualisieren"), style = ButtonStyle.OUTLINESECONDARY)
     val countsLabel = root.div().apply { addCssClasses("text-muted small") }
     val statusRegion = root.dataStatusRegion()
     val listPanel = root.vPanel(spacing = 6)
-
-    root.h2(tr("Spenderdetails")) { addCssClass("h5") }
-    val donorDetailPanel = root.vPanel(spacing = 10)
-    donorDetailPanel.p(tr("Spender oben auswählen, um Details zu sehen."))
-
-    var selectedDonorId: String? = null
-
-    fun selectDonor(donor: ExternalDonorDto) {
-        if (selectedDonorId == donor.id) {
-            // Erneuter Klick auf denselben Spender schliesst das Detail-Panel wieder -- ersetzt die
-            // vorherige Akkordeon-Zeile, die per erneutem Klick genauso zuklappte.
-            selectedDonorId = null
-            donorDetailPanel.removeAll()
-            donorDetailPanel.p(tr("Spender oben auswählen, um Details zu sehen."))
-            return
-        }
-        selectedDonorId = donor.id
-        donorDetailPanel.removeAll()
-        renderDonorDetail(donorDetailPanel, donor.id)
-    }
 
     // Zuletzt geladene, ungefilterte Spenderliste -- die Live-Suche filtert auf dieser Kopie, statt
     // pro Tastendruck erneut `listExternalDonors` zu rufen (Muster von `LedgerScreen.kt`).
@@ -168,7 +145,14 @@ fun renderDonorsScreen(container: SimplePanel) {
         listPanel.dataTable(
             columns = donorColumns(),
             rows = filtered,
-            actions = { actions, donor -> actions.renderDonorActions(donor, canManage, ::selectDonor) { refreshList() } },
+            // R58: without a write right the actions column would be empty and is left out.
+            actions =
+                if (canManage) {
+                    { actions, donor -> actions.renderDonorActions(donor) { refreshList() } }
+                } else {
+                    null
+                },
+            label = gettext("Externe Spender"),
         )
     }
 
@@ -197,6 +181,7 @@ fun renderDonorsScreen(container: SimplePanel) {
             }
             loadedDonors = donors
             renderDonorList(donorSearchInput.value.orEmpty())
+            MasterDetailFocus.finishRestore(Routes.DONORS) { listHeading.getElement() }
         }
     }
     refreshButton.onClick { refreshList() }
@@ -208,6 +193,7 @@ fun renderDonorsScreen(container: SimplePanel) {
             isInitialInactiveEvent = false
             return@subscribe
         }
+        replaceListQuery(Routes.DONORS, listOf("inactive" to if (includeInactiveCheck.value) "1" else null))
         refreshList()
     }
 
@@ -218,6 +204,7 @@ fun renderDonorsScreen(container: SimplePanel) {
             isInitialSearchEvent = false
             return@subscribe
         }
+        MasterDetailFocus.rememberText(Routes.DONORS, value.orEmpty())
         renderDonorList(value.orEmpty())
     }
 
@@ -253,7 +240,7 @@ private fun donorColumns(): List<DataColumn<ExternalDonorDto>> =
         DataColumn(
             title = tr("Spender"),
             primary = true,
-            cell = { container, donor -> container.untrustedSpan(donor.displayName, className = "fw-bold") },
+            cell = { container, donor -> container.recordLink(donor.displayName, Routes.DONORS, donor.id) },
         ),
         DataColumn(
             title = tr("Kategorie"),
@@ -267,18 +254,13 @@ private fun donorColumns(): List<DataColumn<ExternalDonorDto>> =
         ),
     )
 
-/** Zeilenaktionen -- Rollen-Gate und Bestätigungsdialog unverändert gegenüber der Welle vom 2026-09-18. */
+/** Zeilenaktion "Deaktivieren" -- Rollen-Gate (Aufrufer) und Bestätigungsdialog unverändert; die Details öffnet der Name (V1.9.355). */
 private fun Container.renderDonorActions(
     donor: ExternalDonorDto,
-    canManage: Boolean,
-    onSelect: (ExternalDonorDto) -> Unit,
     onChanged: () -> Unit,
 ) {
+    if (!donor.active) return
     val actionRow = tableActionGroup()
-    val showButton = actionRow.tableActionButton(ActionIcon.VIEW, tr("Details anzeigen"))
-    showButton.onClick { onSelect(donor) }
-
-    if (!canManage || !donor.active) return
     val deactivateButton = actionRow.tableActionButton(ActionIcon.REVOKE, tr("Deaktivieren"), ButtonStyle.OUTLINEDANGER)
     deactivateButton.onClick {
         confirmDialog(
@@ -601,24 +583,20 @@ fun donorAddressLine(donor: ExternalDonorDto): String {
 private fun currentYear(): Int = organizationToday().year
 
 /**
- * The detail of one external donor, re-fetched via `getExternalDonor(id)` (see the file KDoc: a genuinely fresh read).
- *
- * Audit V1.4.27 (F): `dataSection` instead of "Wird geladen ..." followed by an EMPTY panel (`fresh == null -> return`)
- * when the load fails -- the panel shows the error state with "Erneut versuchen". Every selection builds a NEW section in
- * the freshly cleared [panel], so a late answer of an earlier selection lands in a widget that is already gone and can
- * never overwrite the current detail (what the old `selectedDonorId` re-check guarded).
+ * V1.9.355: the detail page of one external donor (`/donors/:id`), re-fetched via `getExternalDonor(id)` (a genuinely fresh read).
  */
-internal fun renderDonorDetail(
-    panel: SimplePanel,
+internal fun renderDonorDetailScreen(
+    container: SimplePanel,
     donorId: String,
 ) {
-    panel
-        .dataSection<ExternalDonorDto>(
-            isEmpty = { false },
-            load = { guarded { rpcService<IAccountingService>().getExternalDonor(donorId) } },
-            render = { body, fresh ->
-                body.untrustedHeading(fresh.displayName, 2, className = "h6")
-                body.div(donorAddressLine(fresh)) { addCssClasses("text-muted small") }
-            },
-        ).reload()
+    container.detailPage(
+        listRoute = Routes.DONORS,
+        load = { rpcService<IAccountingService>().getExternalDonor(donorId) },
+    ) { body, donor ->
+        body.pageHeader(sanitizeUntrustedI18nText(donor.displayName))
+        val badges = body.hPanel(spacing = 8) { addCssClasses("flex-wrap") }
+        badges.typeBadge(donorCategoryLabel(donor.donorCategory), donorCategoryColor(donor.donorCategory))
+        badges.activeStatusBadge(donor.active)
+        body.div(donorAddressLine(donor)) { addCssClasses("text-muted small") }
+    }
 }

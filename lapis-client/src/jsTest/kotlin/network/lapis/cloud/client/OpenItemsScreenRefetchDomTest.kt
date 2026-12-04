@@ -21,7 +21,6 @@ import kotlin.js.Promise
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -260,51 +259,44 @@ class OpenItemsScreenRefetchDomTest {
         }
 
     @Test
-    fun aSelectedItemThatDroppedOut_closesTheDetail_andMovesTheFocusToTheNeighbour(): Promise<Unit> =
+    fun returningToTheList_loadsTheRememberedDepth_andFocusesTheRecord(): Promise<Unit> =
         test {
             val (listRoute, detailRoute) = routes()
-            val server = FakeServer(total = 60)
-            val selected = itemId('a', 2)
+            val server = FakeServer(total = 400)
+            val opened = itemId('a', 120)
+            MasterDetailFocus.clearAll()
+            MasterDetailFocus.remember(Routes.OPEN_ITEMS, opened)
+            MasterDetailFocus.rememberDepth(Routes.OPEN_ITEMS, 3)
             withFetchStub(respond = respond(server, listRoute, detailRoute)) {
-                withMountedRoot("open-items-refetch-focus") { root, element ->
-                    renderOpenItemsScreen(root, selectedItemId = selected)
-                    awaitUntil("first page") { element().rows().size == 50 }
-                    awaitUntil("the detail") {
-                        element().textContent.orEmpty().contains("Gegenpartei $selected") &&
-                            element().querySelector("h2.h5") != null
+                withMountedRoot("open-items-return-depth") { root, element ->
+                    renderOpenItemsScreen(root)
+                    awaitUntil("150 rows") { element().rows().size == 150 }
+                    assertEquals(150, server.listCalls.single().rpcParam(2) as Int, "one call of the remembered depth")
+                    awaitUntil("focus on the record") {
+                        (kotlinx.browser.document.activeElement as? HTMLElement)?.getAttribute(RECORD_ID_ATTRIBUTE) == opened
                     }
-                    server.removed = setOf(selected) // settled in the meantime
-                    element().buttonWith("Aktualisieren").click()
-                    awaitUntil("the list without the item") {
-                        element().rows().none { it.getAttribute("data-item-id") == selected } &&
-                            element().rows().size == 50
-                    }
-                    awaitUntil("detail closed") { element().textContent.orEmpty().contains("Posten oben auswählen, um Details zu sehen.") }
-                    val active = kotlinx.browser.document.activeElement as? HTMLElement
-                    assertNotNull(active, "something has the focus")
-                    assertEquals(itemId('a', 3), active.getAttribute("data-item-id"), "the row that took the old index")
+                    assertEquals(1, element().querySelectorAll(".$ROW_MARKER_CLASS").length)
                 }
             }
         }
 
     @Test
-    fun aSelectedItemThatStays_isReopened(): Promise<Unit> =
+    fun returningToTheList_whenTheRecordIsGone_focusesTheListHeading(): Promise<Unit> =
         test {
             val (listRoute, detailRoute) = routes()
-            val server = FakeServer(total = 10)
-            val selected = itemId('a', 1)
-            withFetchStub(respond = respond(server, listRoute, detailRoute)) { calls ->
-                withMountedRoot("open-items-refetch-reopen") { root, element ->
-                    renderOpenItemsScreen(root, selectedItemId = selected)
-                    awaitUntil("rows") { element().rows().size == 10 }
-                    awaitUntil("the detail") { calls.count { it.isRpc && it.rpcRoute == detailRoute } >= 1 }
-                    val detailCallsBefore = calls.count { it.isRpc && it.rpcRoute == detailRoute }
-                    element().buttonWith("Aktualisieren").click()
-                    awaitUntil("the detail is read again") { calls.count { it.isRpc && it.rpcRoute == detailRoute } > detailCallsBefore }
-                    assertFalse(
-                        element().textContent.orEmpty().contains("Posten oben auswählen, um Details zu sehen."),
-                        "the detail stays open",
-                    )
+            val server = FakeServer(total = 60)
+            val opened = itemId('a', 2)
+            server.removed = setOf(opened) // settled in the meantime
+            MasterDetailFocus.clearAll()
+            MasterDetailFocus.remember(Routes.OPEN_ITEMS, opened)
+            withFetchStub(respond = respond(server, listRoute, detailRoute)) {
+                withMountedRoot("open-items-return-gone") { root, element ->
+                    renderOpenItemsScreen(root)
+                    awaitUntil("rows") { element().rows().size == 50 }
+                    awaitUntil("focus on the heading") {
+                        (kotlinx.browser.document.activeElement as? HTMLElement)?.tagName == "H2"
+                    }
+                    assertFalse(MasterDetailFocus.isPending(Routes.OPEN_ITEMS))
                 }
             }
         }

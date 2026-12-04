@@ -51,6 +51,10 @@ Pre-Squash-Commit-SHAs sind flüchtig — nach dem Squash auf `master` erscheine
 Notizen/Changelogs außerhalb dieses Repos (Daily Notes, Wellen-Tabellen) erst den finalen
 `master`-SHA protokollieren, wenn der Squash-Commit tatsächlich gepusht ist.
 
+## Record lists (V1.9.355)
+
+Details never unfold below a table: every record has its own page (`MasterDetail.kt`, `detailPage`, `recordLink`; guarded by `ClientMasterDetailBelowTableTripwireTest`). Free text (names, search words) never goes into the hash query.
+
 ## Technologie-Stack
 
 Kotlin · Ktor (Server) · Exposed (DB-Zugriff) · Flyway (Migrationen) · KVision (Web-UI,

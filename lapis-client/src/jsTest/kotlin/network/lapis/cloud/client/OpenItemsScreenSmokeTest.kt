@@ -43,18 +43,18 @@ class OpenItemsScreenSmokeTest {
     }
 
     @Test
-    fun openItemsScreen_withADeepLinkParameter_buildsForTreasurer() {
+    fun openItemsScreen_withAFilterQuery_buildsForTreasurer() {
         AppState.setSession(session(AccountRole.TREASURER))
         val container = SimplePanel()
-        renderOpenItemsScreen(container, "0b8a1d2e-1c3f-4a5b-9c7d-1234567890ab")
+        renderOpenItemsScreen(container, "#/open-items?seg=PAYABLE&size=100&status=OPEN&overdue=1")
         assertTrue(container.getChildren().isNotEmpty())
     }
 
     @Test
-    fun openItemsScreen_ignoresAMalformedDeepLinkParameter() {
+    fun openItemsScreen_ignoresMalformedQueryValues() {
         AppState.setSession(session(AccountRole.BOARD))
         val container = SimplePanel()
-        renderOpenItemsScreen(container, "<script>alert(1)</script>")
+        renderOpenItemsScreen(container, "#/open-items?seg=<script>alert(1)</script>&size=999999")
         assertTrue(container.getChildren().isNotEmpty())
     }
 

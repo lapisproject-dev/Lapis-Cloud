@@ -2644,7 +2644,7 @@ building blocks live in `MasterDetail.kt`.
 * **The back button is deterministic**: "Zur Übersicht" (`overviewBackButton`, `ActionIcon.BACK`, natural width) sits ABOVE the title and always navigates
   to the list route, never `history.back()` (after a deep link that would leave the app).
 * **Focus goes back**: opening a record remembers its id (`MasterDetailFocus`, module-wide, no `localStorage`); the list gives the focus to that link
-  when it is built again. The memory is dropped when the person goes to a route outside the two families, so a fresh visit never restores a stale focus.
+  when it is built again. The memory is dropped when the person goes to a route outside the master-detail families (`MASTER_DETAIL_ROUTES`), so a fresh visit never restores a stale focus.
 * **R58, named exception (master-detail tables)**: a row of a master-detail table (or of a table on its detail page) uses an icon-only `tableActionButton`
   also with ONE action ("Bearbeiten", "Mitgliedschaft beenden", "Tagesordnungspunkt entfernen"), because the name column is a link and the row stays
   compact. `title` and `aria-label` name person/object and verb, the whole composed text sanitized. `ClientToolbarIconTripwireTest` is unaffected: it
@@ -2653,7 +2653,7 @@ building blocks live in `MasterDetail.kt`.
   only for BOARD/ADMIN).
 * **Past rows** (Sitzungen) follow a spanning heading row (`sectionRow`), not `scope="rowgroup"`: a table has one `<tbody>`, so a rowgroup header would
   claim rows it does not own (see the section-row note above).
-* `PageHeaderTripwire` audits the two screens that now build two headers (list page and detail page are separate routes, never in one render).
+* `PageHeaderTripwire` audits every screen that builds more than one header (list page and detail page are separate routes, never in one render).
 
 === Vertragstexte in the same pattern, and the Markdown editor (V1.9.196)
 
@@ -2771,6 +2771,38 @@ Two small patterns from this wave:
   icon-only button carries `aria-expanded` and an `aria-label` naming person and verb; the text is set as element text (`untrustedDiv`), never as HTML.
 * **Export link in the section header**: a text link ("Alle Anmeldungen als CSV") on the right of the section header, always the WHOLE list whatever
   the filter shows. The filter is a `segmentedRadioGroup` over loaded rows (no second request).
+
+== Master-detail, all record lists (V1.9.355)
+
+A list of records never unfolds its details below the table. Every record has a page of its own:
+
+[cols="2,3"]
+|===
+|List |Record page(s)
+
+|SEPA runs `/sepa-batches` |`/sepa-batches/:id`
+|Open dunning cases `/dunning` |`/dunning/:id`
+|Open items `/open-items` |`/open-items/:id` (old `?item=<uuid>` is redirected)
+|External donors `/donors` |`/donors/:id`
+|Ledger accounts and journal `/ledger` |`/ledger/accounts/:id`, `/ledger/journal/:id`
+|Audit log `/audit-log` |`/audit-log/:id`
+|Documents `/documents` |`/documents/:id`
+|Bank statements `/bank-import` |`/bank-import/:importId`, `/bank-import/:importId/lines/:lineId` (old `?import=<uuid>` is redirected)
+|Mailing list administration `/mailing-lists` |`/mailing-lists/:id`
+|===
+
+Rules added by this wave:
+
+* **A `dataTable` with a `recordLink` column is a master table** and stays sortable; it gets its accessible name through `label` (a resolved `gettext` text).
+* **The scaffold of a record page is `detailPage`**: back button, load, one sentence for an unknown or invisible record, error state with retry.
+* **The opened row is marked** (`table-active`) and focused on return; the marker lives in `recordLink`.
+* **"Load more" lists restore their depth** on return, at most `MASTER_DETAIL_MAX_RESTORE_PAGES` (5) pages, one after the other; if the record is not found the focus goes to the list.
+* **Structural filters live in the hash query** (`replaceListQuery`: tab, status, enum, date, UUID, page size). **Free text (names, search words) never goes into the URL**; it is kept in memory (`MasterDetailFocus.rememberText`).
+* **Unsent input** is guarded on the in-app buttons (back, "Nächste offene Zeile") and by `beforeunload`. There is no router guard: sidebar and browser back do not ask.
+* A record page has exactly the guard of its list. Mailing list administration without the role shows one sentence and makes no call.
+* `ClientMasterDetailBelowTableTripwireTest` keeps converted screens converted.
+
+Not changed on purpose: editors that open above their list (rooms, catering, volunteer shifts, travel expenses, Ehrenamtspauschale), modals (families, membership tiers, member administration), expanders inside a row or card (CRM, API keys, data-protection records, nonprofit reports, crowdfunding payout, check-in, mailing subscription settings, article review), the "Meine Artikel" editor, result areas (accounting export run, backup log, cost-center report, transparency register) and the other blocks of the party report annex (the donor editor there now opens above its table). Open follow-up: "Neue Bestellung" of the board membership screen still opens below its list.
 
 == Nachrichten and Mailinglisten (V1.9.231)
 

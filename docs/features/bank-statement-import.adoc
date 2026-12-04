@@ -15,6 +15,9 @@ rejection contract, and the screen's own UI/UX decisions).
 
 == What the treasurer sees
 
+`/bank-import` lists the imports. An import opens on its own page with its lines; a line opens on its own page, where it is assigned or ignored,
+and "Nächste offene Zeile" leads to the next line still waiting.
+
 A line assigned to a contribution or donation, by hand or automatically, is booked with the bank's booking date: the payment list shows the
 booking date as "received" (date at 00:00) and the payment as "booked" (journal entry linked). A wrongly assigned line cannot be reassigned;
 corrections are made with a counter entry in the accounting screen (a reversal function is a later wave).

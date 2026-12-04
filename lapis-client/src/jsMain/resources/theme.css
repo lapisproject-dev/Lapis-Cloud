@@ -7253,6 +7253,11 @@ html.lapis-has-dock .lapis-encounter-room:fullscreen .lapis-encounter-map-overla
   background-color: var(--lapis-accent-soft);
 }
 
+/* V1.9.355: the record opened last; static, no transition. A table row takes Bootstrap's `table-active`, a card needs its own rule. */
+.lapis-data-card.table-active {
+  background-color: var(--lapis-accent-soft);
+}
+
 .lapis-back-button {
   align-self: flex-start;
   width: auto;

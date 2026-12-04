@@ -7,7 +7,6 @@ import network.lapis.cloud.shared.domain.MailingListDto
 import network.lapis.cloud.shared.domain.SessionInfoDto
 import network.lapis.cloud.shared.rpc.IMailingService
 import org.w3c.dom.HTMLElement
-import org.w3c.dom.HTMLSelectElement
 import kotlin.js.Promise
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,7 +15,7 @@ import kotlin.test.assertTrue
 
 /**
  * V1.9.49 -- rule R36B for the mailing lists: "Neue Mailingliste" is one collapsed form behind the title-row button of the admin section
- * "Mailinglisten verwalten" (BOARD/ADMIN). After saving, the new list is pre-selected in the manage selector. The list detail ("Verwalten")
+ * "Mailinglisten verwalten" (BOARD/ADMIN). After saving, the app goes to the page of the new list (V1.9.355). The list detail ("Verwalten")
  * with its message form is a documented exception: it only exists behind an explicit click.
  */
 class RestGroupFormsMailingListDomTest {
@@ -89,7 +88,7 @@ class RestGroupFormsMailingListDomTest {
         }
 
     @Test
-    fun aSavedList_foldsBack_reloadsBothPlaces_andIsPreselected(): Promise<Unit> =
+    fun aSavedList_foldsBack_andReloadsTheSubscriptions(): Promise<Unit> =
         formTest {
             AppState.setSession(session(AccountRole.ADMIN))
             val lists = routeOf { rpcService<IMailingService>().listMailingLists() }
@@ -123,9 +122,6 @@ class RestGroupFormsMailingListDomTest {
                         element().allOf("tbody").any { it.shows("Vorstand") }
                     }
                     assertTrue(calls.toRoute(lists).size > before, "at least one reload after the save")
-                    awaitUntil("the new list is pre-selected in the manage selector") {
-                        (element().controlOf("Mailingliste") as? HTMLSelectElement)?.value == "new-1"
-                    }
                     assertEquals(1, element().createButtonLabels().size)
                 }
             }

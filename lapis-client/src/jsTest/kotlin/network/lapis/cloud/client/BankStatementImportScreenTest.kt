@@ -15,8 +15,8 @@ class BankStatementImportScreenTest {
     }
 
     @Test
-    fun bankStatementImportHash_withId_appendsQueryParam() {
-        assertEquals("#/bank-import?import=abc", bankStatementImportHash("abc"))
+    fun bankStatementImportHash_withId_isTheDetailRoute() {
+        assertEquals("#/bank-import/abc", bankStatementImportHash("abc"))
     }
 
     @Test

@@ -1,13 +1,11 @@
 package network.lapis.cloud.client
 
 import io.kvision.core.Widget
-import io.kvision.core.onClick
 import io.kvision.form.check.checkBox
 import io.kvision.form.text.text
 import io.kvision.form.upload.upload
 import io.kvision.html.Button
 import io.kvision.html.ButtonStyle
-import io.kvision.html.Div
 import io.kvision.html.button
 import io.kvision.html.div
 import io.kvision.html.p
@@ -18,10 +16,8 @@ import io.kvision.panel.hPanel
 import io.kvision.panel.simplePanel
 import io.kvision.panel.vPanel
 import io.kvision.table.Table
-import io.kvision.table.TableType
 import io.kvision.table.cell
 import io.kvision.table.row
-import io.kvision.table.table
 import kotlinx.browser.window
 import kotlinx.coroutines.launch
 import network.lapis.cloud.shared.domain.BankStatementDonationAssignmentInput
@@ -46,31 +42,55 @@ private const val LINE_PAGE_SIZE = 50
 private const val SEARCH_DEBOUNCE_MS = 300
 private const val SEARCH_MIN_CHARS = 3
 
+/** V1.9.355: the line page looks for its line (and the next open one) in at most this many pages of [BANK_LINE_SCAN_PAGE_SIZE] lines. */
+internal const val BANK_LINE_SCAN_MAX_PAGES = 10
+private const val BANK_LINE_SCAN_PAGE_SIZE = 200
+
+private val OPEN_LINE_STATUSES =
+    setOf(BankStatementLineStatus.UNMATCHED, BankStatementLineStatus.SUGGESTED, BankStatementLineStatus.AMBIGUOUS)
+
+/** The result of an upload, handed once to the page of the new import (memory only, never storage or URL). */
+internal object BankImportResultFlash {
+    private var pending: BankStatementImportResultDto? = null
+
+    fun put(result: BankStatementImportResultDto) {
+        pending = result
+    }
+
+    /** The pending result of [importId] (once); a result of another import is dropped. */
+    fun take(importId: String): BankStatementImportResultDto? {
+        val result = pending
+        pending = null
+        return result?.takeIf { it.importId == importId }
+    }
+}
+
+/**
+ * V1.9.355: the next line that still waits for an assignment, in display order: the first open one after [currentId], else the first before it
+ * (wrap around), else `null`. Pure.
+ */
+internal fun nextOpenLine(
+    lines: List<BankStatementLineDto>,
+    currentId: String,
+): BankStatementLineDto? {
+    val index = lines.indexOfFirst { it.id == currentId }
+    val ordered = if (index < 0) lines else lines.drop(index + 1) + lines.take(index)
+    return ordered.firstOrNull { it.id != currentId && it.status in OPEN_LINE_STATUSES }
+}
+
+private fun bankLineBase(importId: String): String = "${detailRoute(Routes.BANK_IMPORT, importId)}/lines"
+
 /**
  * Welle V1.4.5.1.1 -- `/bank-import`, TREASURER/BOARD/ADMIN lesend, TREASURER/ADMIN buchend
- * ([BankStatementAuthzUi]). EINE Flaeche, keine Tabs: es gibt hier genau eine Sache -- ein Import
- * und seine Zeilen; alles andere ist Navigation dorthin (Design-Team, Raskin/Tesler).
- *
- * [selectedImportIdParam] kommt aus `?import=<uuid>` im Hash-Fragment (Muster `MEMBER_HONORS`),
- * damit ein Zustand verlinkbar ist ("schau dir Import X an"). Die Zuordnungsarbeit (Zone 3) ist der
- * Standardzustand, nicht der Upload (Duarte) -- der Upload-Bereich startet eingeklappt.
- *
- * Pragmatische Abweichung vom Wellen-Plan: die "aufgeklappte Zeile" der Zuordnungs-Arbeitsflaeche
- * ist hier ein EIGENER Bereich unterhalb der Tabelle (nicht eine inline expandierte Tabellenzeile)
- * -- gleiche Wirkung (genau eine Zeile ist gerade in Bearbeitung), einfacher zu bauen und zu lesen
- * in diesem Modul ohne eigenes Tabellenzeilen-Expansions-Framework.
+ * ([BankStatementAuthzUi]). Master-detail (V1.9.355): the list of imports, one page per import (`/bank-import/:importId`) with its lines
+ * and one page per line (`/bank-import/:importId/lines/:lineId`) with the assignment work. Old `?import=<uuid>` links are redirected in
+ * `Routing.kt`. The upload area starts collapsed (Duarte: the assignment work is the main thing, not the upload).
  */
-fun renderBankStatementImportScreen(
-    container: SimplePanel,
-    selectedImportIdParam: String?,
-) {
+fun renderBankStatementImportScreen(container: SimplePanel) {
     val canWrite = BankStatementAuthzUi.canWrite(AppState.session?.role)
-
-    val root =
-        container.pageShell(PageWidth.WIDE, spacing = 14)
-
-    // Zone 1 -- Kopfzeile: Seitenkopf (W5); der Upload-Knopf steht im Aktions-Slot der Titelzeile (V1.9.45, R36B: das Formular ist
-    // eingeklappt, sein Host liegt direkt unter dem Kopf). Ohne Schreibrecht steht der Hinweis als Untertitel.
+    val root = container.pageShell(PageWidth.WIDE, spacing = 14)
+    // Zone 1 -- Kopfzeile: Seitenkopf (W5); der Upload-Knopf steht im Aktions-Slot der Titelzeile (V1.9.45, R36B). Ohne Schreibrecht steht
+    // der Hinweis als Untertitel.
     val header =
         root.pageHeader(
             tr("Kontoauszüge"),
@@ -78,241 +98,101 @@ fun renderBankStatementImportScreen(
             intro = PageIntros.forRoute(Routes.BANK_IMPORT),
         )
     val uploadHost = if (canWrite) root.simplePanel() else null
-
-    // Zone 2 -- Import-Auswahl.
-    val resultBannerHost = root.vPanel(spacing = 4)
-    val importPickerHost = root.vPanel(spacing = 4)
+    val importsHost = root.vPanel(spacing = 4)
+    val emptyHost = root.vPanel(spacing = 4)
     val loadMoreImportsButton = root.button(tr("Weitere Importe laden"), style = ButtonStyle.OUTLINESECONDARY) { hide() }
 
-    // Zone 3 -- Zeilen-Arbeitsflaeche.
-    val filterRow = root.hPanel(spacing = 6) { addCssClasses("flex-wrap align-items-center") }
-    val includeNonPositiveCheck = root.checkBox(label = tr("Auch Abbuchungen anzeigen"))
-    val linesHost = root.vPanel(spacing = 8) { hide() }
-    val lineTableHost = linesHost.vPanel(spacing = 4)
-    val loadMoreLinesButton = linesHost.button(tr("Weitere Zeilen laden"), style = ButtonStyle.OUTLINESECONDARY) { hide() }
-    val workbenchHost = linesHost.vPanel(spacing = 8)
+    var table: Table? = null
+    var offset = 0
+    var pages = 0
+    var hasMore = false
+    var generation = 0
 
-    var selectedImportId: String? = selectedImportIdParam
-    // The collapsed upload form; `onImported` closes it after a successful import.
-    var importForm: CollapsibleCreateFormController<Unit>? = null
-    var importOffset = 0
-    val loadedImports = mutableListOf<BankStatementImportDto>()
-    // Review fix (MAJOR, Welle V1.4.5.1.1 Runde 2): `selectImport` used to only set `selectedImportId`
-    // and reload the lines/banner, never touching the picker rows already on screen -- the
-    // `border-primary` highlight was evaluated ONCE at row-build time (see `renderImports` below)
-    // and then never revisited, so after a click it kept marking the PREVIOUSLY selected import,
-    // never the new one. Tracked here so `selectImport` can move the highlight without a full
-    // `renderImports(reset = true)` (which would also throw away already-paginated-in rows).
-    val importRowById = mutableMapOf<String, Div>()
-    var lineStatusFilter: BankStatementLineStatus? = null
-    var lineOffset = 0
-    lateinit var lineTable: Table
-
-    // Review fix (Welle V1.4.5.1, MAJOR finding, Runde 2): neither `loadLines` nor `renderImports`
-    // guarded against a stale in-flight response overwriting what a NEWER call already rendered --
-    // same race as "Race beim Anbieterwechsel" in `AccountingExportScreen.kt` (`loadGeneration`),
-    // just untreated here. Each function claims the next generation synchronously before suspending;
-    // a response that returns after a later call already claimed a newer generation is discarded
-    // instead of rendered/counted, so a fast import switch, a fast filter-chip switch, or a
-    // double-click on "Weitere Zeilen laden" / "Weitere Importe laden" can no longer interleave rows
-    // from two different imports/pages into the same table, nor double-advance the offset.
-    var lineLoadGeneration = 0
-    var importLoadGeneration = 0
-
-    var members: List<MemberSummaryDto> = emptyList()
-    var externalDonors: List<ExternalDonorDto> = emptyList()
-
-    fun setUrl(importId: String?) {
-        window.history.replaceState(null, "", bankStatementImportHash(importId))
-    }
-
-    fun loadLines(reset: Boolean) {
-        val importId = selectedImportId
-        if (importId == null) {
-            linesHost.hide()
-            return
-        }
-        linesHost.show()
-        if (reset) {
-            lineOffset = 0
-            workbenchHost.removeAll()
-            lineTableHost.removeAll()
-            val headers =
-                if (canWrite) {
-                    listOf(tr("Buchungsdatum"), tr("Betrag"), tr("Gegenpartei"), tr("Verwendungszweck"), tr("Status"), tr("Aktionen"))
-                } else {
-                    listOf(tr("Buchungsdatum"), tr("Betrag"), tr("Gegenpartei"), tr("Verwendungszweck"), tr("Status"))
-                }
-            lineTable = lineTableHost.table(headerNames = headers, types = setOf(TableType.STRIPED, TableType.HOVER))
-        }
-        val generation = ++lineLoadGeneration
-        AppScope.launch {
-            val page =
-                guarded {
-                    rpcService<IBankStatementService>().listLines(
-                        BankStatementLineQuery(
-                            importId = importId,
-                            status = lineStatusFilter,
-                            includeNonPositiveAmounts = includeNonPositiveCheck.value,
-                            limit = LINE_PAGE_SIZE,
-                            offset = lineOffset,
+    fun appendImport(import: BankStatementImportDto) {
+        val target =
+            table
+                ?: importsHost
+                    .masterTable(
+                        tr("Kontoauszug-Importe"),
+                        listOf(
+                            TableHeader(title = tr("Datei")),
+                            TableHeader(title = tr("Zeitraum")),
+                            TableHeader(title = tr("Zeilen")),
+                            TableHeader(title = tr("Importiert am")),
                         ),
-                    )
-                } ?: return@launch
-            if (generation != lineLoadGeneration) return@launch
-            page.rows.forEach { line ->
-                renderLineRow(lineTable, line, canWrite) {
-                    renderAssignmentWorkbench(workbenchHost, line, members, externalDonors) { loadLines(reset = true) }
+                    ).also { table = it }
+        val formatLabel =
+            if (import.format == BankStatementFormat.CSV) {
+                bankCsvDialectLabel(import.dialect)
+            } else {
+                bankStatementFormatLabel(import.format)
+            }
+        target.row {
+            masterRow()
+            cell {
+                recordLink(import.fileName, Routes.BANK_IMPORT, import.id, depth = { pages })
+                untrustedDiv(listOfNotNull(import.accountIbanMasked, formatLabel).joinToString(" · ")) {
+                    addCssClasses("text-muted small")
                 }
             }
-            lineOffset += page.rows.size
-            if (lineOffset >= page.totalCount || page.rows.isEmpty()) loadMoreLinesButton.hide() else loadMoreLinesButton.show()
-        }
-    }
-    // Review fix (Welle V1.4.5.1, MAJOR finding): the button was rendered and shown/hidden but never
-    // wired -- `loadLines(reset = false)` was dead code, making the "reset=false" pagination path for
-    // the line list unreachable for any import with more than one page. Wired here (after `loadLines`
-    // is declared), same placement precedent `loadMoreImportsButton.onClick { renderImports(reset =
-    // false) }` already establishes further down for the sibling import-list pagination button.
-    loadMoreLinesButton.onClick { loadLines(reset = false) }
-
-    fun rebuildFilterRow() {
-        filterRow.removeAll()
-        val entries: List<Pair<BankStatementLineStatus?, String>> =
-            listOf(null to tr("Alle")) + BankStatementLineStatus.entries.map { it to bankStatementLineStatusLabel(it) }
-        entries.forEach { (status, label) ->
-            val active = status == lineStatusFilter
-            val chip = filterRow.button(label, style = if (active) ButtonStyle.PRIMARY else ButtonStyle.OUTLINESECONDARY)
-            chip.onClick {
-                lineStatusFilter = status
-                rebuildFilterRow()
-                loadLines(reset = true)
+            textCell(
+                import.statementFrom
+                    ?.let { from -> import.statementTo?.let { to -> gettext("%1 – %2", formatDate(from), formatDate(to)) } }
+                    .orEmpty(),
+            )
+            textCell(gettext("%1 Zeilen, %2 automatisch gebucht", import.lineCount, import.autoPostedCount))
+            cell {
+                div(formatSystemDateTime(import.uploadedAt))
+                import.uploadedByDisplayName?.let { name -> untrustedDiv(name) { addCssClasses("text-muted small") } }
             }
         }
     }
-    rebuildFilterRow()
-    // Review fix (Welle V1.4.5.1, MAJOR finding): KVision's `CheckInput.subscribe` invokes the
-    // observer IMMEDIATELY with the field's current value on registration, not just on later user
-    // input -- same guard idiom already established in `MemberFamiliesScreen.kt` and
-    // `MemberAdministrationScreen.kt` (`isInitialSearchEvent`). Without it, this synthetic first
-    // call fired `loadLines(reset = true)` a SECOND time on top of the explicit call further down
-    // (deep-link `?import=<uuid>`, line 263) or right after `selectImport`/`onImported` -- since
-    // `lineTable` is a captured `lateinit var`, the first in-flight coroutine keeps writing into
-    // the table the second call just rebuilt, doubling every rendered row and leaving `lineOffset`
-    // at 2*N instead of N (hiding "Weitere Zeilen laden" too early once 2*N >= totalCount).
-    var isInitialIncludeNonPositiveEvent = true
-    includeNonPositiveCheck.subscribe {
-        if (isInitialIncludeNonPositiveEvent) {
-            isInitialIncludeNonPositiveEvent = false
-            return@subscribe
-        }
-        loadLines(reset = true)
-    }
 
-    fun selectImport(importId: String) {
-        // Review fix (MAJOR, Welle V1.4.5.1.1 Runde 2): move the `border-primary` highlight off the
-        // OLD selection and onto the new one -- see `importRowById` KDoc above. `[selectedImportId]`
-        // still holds the old id at this point (only reassigned on the next line), and a row from a
-        // page loaded AFTER a switch (or a deep-link id with no matching row on screen at all) simply
-        // has no map entry, so both lookups safely no-op via `?.`.
-        importRowById[selectedImportId]?.removeCssClass("border-primary")
-        importRowById[importId]?.addCssClass("border-primary")
-        selectedImportId = importId
-        setUrl(importId)
-        // Review fix (Welle V1.4.5.1, MINOR finding): only `onImported` cleared the result banner,
-        // so picking a different import from the list left the previous import's summary numbers
-        // (e.g. "A: 42 Zeilen -- 12 automatisch gebucht ...") displayed above the now-switched line
-        // table -- wrong figures shown right over an accounting-relevant screen.
-        resultBannerHost.removeAll()
-        lineStatusFilter = null
-        rebuildFilterRow()
-        loadLines(reset = true)
-    }
-
-    fun renderImports(reset: Boolean) {
+    suspend fun fetchPage(reset: Boolean): Boolean {
         if (reset) {
-            importOffset = 0
-            loadedImports.clear()
-            importPickerHost.removeAll()
-            importRowById.clear()
+            offset = 0
+            pages = 0
+            hasMore = false
+            table = null
+            importsHost.removeAll()
+            emptyHost.removeAll()
         }
-        val generation = ++importLoadGeneration
-        AppScope.launch {
-            val page =
-                guarded {
-                    rpcService<IBankStatementService>().listImports(limit = IMPORT_PAGE_SIZE, offset = importOffset)
-                } ?: return@launch
-            if (generation != importLoadGeneration) return@launch
-            page.rows.forEach { import ->
-                loadedImports += import
-                val row =
-                    importPickerHost.div {
-                        addCssClasses("border rounded p-2 mb-1 lapis-clickable-row")
-                        if (import.id == selectedImportId) addCssClass("border-primary")
-                    }
-                importRowById[import.id] = row
-                val formatLabel =
-                    if (import.format == network.lapis.cloud.shared.domain.BankStatementFormat.CSV) {
-                        bankCsvDialectLabel(import.dialect)
-                    } else {
-                        bankStatementFormatLabel(import.format)
-                    }
-                row.div(
-                    gettext(
-                        "%1 · %2 · %3 Zeilen, %4 automatisch gebucht",
-                        import.fileName,
-                        formatLabel,
-                        import.lineCount,
-                        import.autoPostedCount,
-                    ),
-                ) { addCssClass("fw-bold") }
-                val secondLineParts =
-                    listOfNotNull(
-                        import.accountIbanMasked,
-                        import.statementFrom?.let { from ->
-                            import.statementTo?.let { to -> gettext("%1 – %2", formatDate(from), formatDate(to)) }
-                        },
-                        import.uploadedByDisplayName,
-                        formatSystemDateTime(import.uploadedAt),
-                    )
-                row.div(secondLineParts.joinToString(" · ")) { addCssClasses("text-muted small") }
-                row.onClick { selectImport(import.id) }
-            }
-            importOffset += page.rows.size
-            if (importOffset >= page.totalCount || page.rows.isEmpty()) loadMoreImportsButton.hide() else loadMoreImportsButton.show()
-            if (loadedImports.isEmpty()) {
-                importPickerHost.div(
-                    if (canWrite) {
-                        tr("Noch keine Kontoauszüge importiert. Mit \"Kontoauszug hochladen\" laden Sie den ersten hoch.")
-                    } else {
-                        tr("Noch keine Kontoauszüge importiert.")
-                    },
-                ) { addCssClasses("text-muted small") }
-            }
+        val claimed = ++generation
+        val page =
+            guarded { rpcService<IBankStatementService>().listImports(limit = IMPORT_PAGE_SIZE, offset = offset) } ?: return false
+        if (claimed != generation) return false
+        page.rows.forEach { appendImport(it) }
+        offset += page.rows.size
+        pages++
+        hasMore = !(offset >= page.totalCount || page.rows.isEmpty())
+        if (hasMore) loadMoreImportsButton.show() else loadMoreImportsButton.hide()
+        if (offset == 0) {
+            emptyHost.div(
+                if (canWrite) {
+                    tr("Noch keine Kontoauszüge importiert. Mit \"Kontoauszug hochladen\" laden Sie den ersten hoch.")
+                } else {
+                    tr("Noch keine Kontoauszüge importiert.")
+                },
+            ) { addCssClasses("text-muted small") }
         }
+        return true
     }
-    loadMoreImportsButton.onClick { renderImports(reset = false) }
 
-    // §5.4 -- nach einem erfolgreichen Upload: Sprung zur Zuordnungsarbeit, Filter auf "zu prüfen"
-    // vorgewaehlt (OF-4: EIN Aufruf statt einer clientseitigen Zwei-Status-Zusammenfuehrung).
-    fun onImported(result: BankStatementImportResultDto) {
-        selectedImportId = result.importId
-        setUrl(result.importId)
-        resultBannerHost.removeAll()
-        renderResultBanner(resultBannerHost, result)
-        lineStatusFilter =
-            when {
-                result.ambiguousCount > 0 -> BankStatementLineStatus.AMBIGUOUS
-                result.unmatchedCount > 0 -> BankStatementLineStatus.UNMATCHED
-                else -> null
-            }
-        rebuildFilterRow()
-        renderImports(reset = true)
-        loadLines(reset = true)
-        importForm?.close(force = true)
+    fun loadImports(reset: Boolean) {
+        AppScope.launch {
+            if (!fetchPage(reset) || !reset) return@launch
+            restoreListDepth(
+                base = Routes.BANK_IMPORT,
+                screenCap = MASTER_DETAIL_MAX_RESTORE_PAGES,
+                loadNextPage = { hasMore && fetchPage(false) },
+                fallback = { importsHost.getElement() },
+            )
+        }
     }
+    loadMoreImportsButton.onClick { loadImports(reset = false) }
 
     if (uploadHost != null) {
+        var importForm: CollapsibleCreateFormController<Unit>? = null
         importForm =
             collapsibleCreateForm<Unit>(
                 actionSlot = header.actionSlot,
@@ -323,26 +203,280 @@ fun renderBankStatementImportScreen(
             ) { _, close ->
                 // The frame lives inside the build lambda: collapsed, no empty box is left behind.
                 val box = vPanel(spacing = 6) { addCssClasses("border rounded p-3") }
-                renderUploadPanel(
-                    box,
-                    onUploadStarted = { resultBannerHost.removeAll() },
-                    collapse = close,
-                ) { result -> onImported(result) }
+                renderUploadPanel(box, onUploadStarted = {}, collapse = close) { result ->
+                    importForm?.close(force = true)
+                    openImportedStatement(result)
+                    loadImports(reset = true)
+                }
             }
     }
-    renderImports(reset = true)
-
-    AppScope.launch {
-        members = guarded { rpcService<IMemberService>().listMembers() } ?: emptyList()
-        externalDonors = guarded { rpcService<IAccountingService>().listExternalDonors(activeOnly = true) } ?: emptyList()
-    }
-
-    if (selectedImportId != null) loadLines(reset = true)
+    loadImports(reset = true)
 }
 
-/** Rein, DOM-frei, testbar: der Hash, den die Auswahl eines Imports in die URL schreibt. */
+/**
+ * §5.4 -- nach einem erfolgreichen Upload: Sprung auf die Seite des neuen Imports, Filter auf "zu prüfen" vorgewählt (OF-4); die
+ * Zusammenfassung zeigt dort einmal [BankImportResultFlash].
+ */
+private fun openImportedStatement(result: BankStatementImportResultDto) {
+    BankImportResultFlash.put(result)
+    val status =
+        when {
+            result.ambiguousCount > 0 -> BankStatementLineStatus.AMBIGUOUS
+            result.unmatchedCount > 0 -> BankStatementLineStatus.UNMATCHED
+            else -> null
+        }
+    val route = detailRoute(Routes.BANK_IMPORT, result.importId)
+    navigateTo(if (status == null) route else "$route?status=${status.name}")
+}
+
+/** `/bank-import/:importId` (V1.9.355): the lines of one import, filters in the hash query. */
+internal fun renderBankImportDetailScreen(
+    container: SimplePanel,
+    importId: String,
+    hash: String = "#${detailRoute(Routes.BANK_IMPORT, importId)}",
+) {
+    val base = detailRoute(Routes.BANK_IMPORT, importId)
+    val linesBase = bankLineBase(importId)
+    val root = container.pageShell(PageWidth.WIDE, spacing = 14)
+    root.overviewBackButton(Routes.BANK_IMPORT)
+    val header = root.pageHeader(tr("Kontoauszug"))
+    val resultBannerHost = root.vPanel(spacing = 4)
+    BankImportResultFlash.take(importId)?.let { renderResultBanner(resultBannerHost, it) }
+
+    var statusFilter = BankStatementLineStatus.entries.firstOrNull { it.name == parseHashQueryParam(hash, "status") }
+    val includeNegative = parseHashQueryParam(hash, "neg") == "1"
+
+    val filterRow = root.hPanel(spacing = 6) { addCssClasses("flex-wrap align-items-center") }
+    val includeNonPositiveCheck = root.checkBox(value = includeNegative, label = tr("Auch Abbuchungen anzeigen"))
+    val linesHost = root.vPanel(spacing = 8)
+    val tableHost = linesHost.vPanel(spacing = 4)
+    val loadMoreLinesButton = linesHost.button(tr("Weitere Zeilen laden"), style = ButtonStyle.OUTLINESECONDARY) { hide() }
+
+    lateinit var lineTable: Table
+    var offset = 0
+    var pages = 0
+    var hasMore = false
+    // Each load claims the next generation before it suspends; a late answer of an older filter is dropped.
+    var generation = 0
+
+    fun writeQuery() {
+        replaceListQuery(
+            base,
+            listOf("status" to statusFilter?.name, "neg" to if (includeNonPositiveCheck.value) "1" else null),
+        )
+    }
+
+    suspend fun fetchPage(reset: Boolean): Boolean {
+        if (reset) {
+            offset = 0
+            pages = 0
+            hasMore = false
+            tableHost.removeAll()
+            loadMoreLinesButton.hide()
+            lineTable =
+                tableHost.masterTable(
+                    tr("Zeilen des Kontoauszugs"),
+                    listOf(
+                        TableHeader(title = tr("Gegenpartei")),
+                        TableHeader(title = tr("Buchungsdatum")),
+                        TableHeader(title = tr("Betrag"), numeric = true),
+                        TableHeader(title = tr("Verwendungszweck")),
+                        TableHeader(title = tr("Status")),
+                    ),
+                )
+        }
+        val claimed = ++generation
+        val page =
+            guarded {
+                rpcService<IBankStatementService>().listLines(
+                    BankStatementLineQuery(
+                        importId = importId,
+                        status = statusFilter,
+                        includeNonPositiveAmounts = includeNonPositiveCheck.value,
+                        limit = LINE_PAGE_SIZE,
+                        offset = offset,
+                    ),
+                )
+            } ?: return false
+        if (claimed != generation) return false
+        page.rows.forEach { renderLineRow(lineTable, it, linesBase) { pages } }
+        offset += page.rows.size
+        pages++
+        hasMore = !(offset >= page.totalCount || page.rows.isEmpty())
+        if (hasMore) loadMoreLinesButton.show() else loadMoreLinesButton.hide()
+        return true
+    }
+
+    fun loadLines(reset: Boolean) {
+        AppScope.launch {
+            if (!fetchPage(reset) || !reset) return@launch
+            restoreListDepth(
+                base = linesBase,
+                screenCap = MASTER_DETAIL_MAX_RESTORE_PAGES,
+                loadNextPage = { hasMore && fetchPage(false) },
+                fallback = { linesHost.getElement() },
+            )
+        }
+    }
+    loadMoreLinesButton.onClick { loadLines(reset = false) }
+
+    fun rebuildFilterRow() {
+        filterRow.removeAll()
+        val entries: List<Pair<BankStatementLineStatus?, String>> =
+            listOf(null to tr("Alle")) + BankStatementLineStatus.entries.map { it to bankStatementLineStatusLabel(it) }
+        entries.forEach { (status, label) ->
+            val active = status == statusFilter
+            val chip = filterRow.button(label, style = if (active) ButtonStyle.PRIMARY else ButtonStyle.OUTLINESECONDARY)
+            chip.onClick {
+                statusFilter = status
+                resultBannerHost.removeAll()
+                rebuildFilterRow()
+                writeQuery()
+                loadLines(reset = true)
+            }
+        }
+    }
+    rebuildFilterRow()
+    // KVision's `subscribe` fires once on registration: without the guard every row would be loaded twice.
+    var isInitialIncludeNonPositiveEvent = true
+    includeNonPositiveCheck.subscribe {
+        if (isInitialIncludeNonPositiveEvent) {
+            isInitialIncludeNonPositiveEvent = false
+            return@subscribe
+        }
+        writeQuery()
+        loadLines(reset = true)
+    }
+    MasterDetailFocus.rememberQuery(
+        base,
+        listOfNotNull(statusFilter?.let { "status=${it.name}" }, if (includeNegative) "neg=1" else null).joinToString("&"),
+    )
+    loadLines(reset = true)
+    // The file name for the header; the import may be older than the newest page, then the generic title stays alone.
+    AppScope.launch {
+        val imports = guarded { rpcService<IBankStatementService>().listImports(limit = BANK_LINE_SCAN_PAGE_SIZE) } ?: return@launch
+        val import = imports.rows.firstOrNull { it.id == importId } ?: return@launch
+        header.actionSlot.untrustedDiv(import.fileName) { addCssClasses("text-muted small") }
+    }
+}
+
+/** Everything the page of one line needs. */
+private class BankLineContext(
+    val line: BankStatementLineDto,
+    val lines: List<BankStatementLineDto>,
+    val members: List<MemberSummaryDto>,
+    val externalDonors: List<ExternalDonorDto>,
+)
+
+/** Pages through the lines of the import (display order) up to the total or the cap; `null` when [lineId] is not among them. */
+private suspend fun scanBankLines(
+    importId: String,
+    lineId: String,
+    includeNonPositive: Boolean,
+): Pair<BankStatementLineDto, List<BankStatementLineDto>>? {
+    val service = rpcService<IBankStatementService>()
+    val lines = mutableListOf<BankStatementLineDto>()
+    for (pageIndex in 0 until BANK_LINE_SCAN_MAX_PAGES) {
+        val page =
+            service.listLines(
+                BankStatementLineQuery(
+                    importId = importId,
+                    includeNonPositiveAmounts = includeNonPositive,
+                    limit = BANK_LINE_SCAN_PAGE_SIZE,
+                    offset = lines.size,
+                ),
+            )
+        lines += page.rows
+        if (page.rows.isEmpty() || lines.size >= page.totalCount) break
+    }
+    val line = lines.firstOrNull { it.id == lineId } ?: return null
+    return line to lines
+}
+
+/** `/bank-import/:importId/lines/:lineId` (V1.9.355): one line with the assignment workbench and the jump to the next open one. */
+internal fun renderBankImportLineScreen(
+    container: SimplePanel,
+    importId: String,
+    lineId: String,
+) {
+    val canWrite = BankStatementAuthzUi.canWrite(AppState.session?.role)
+    val importRoute = detailRoute(Routes.BANK_IMPORT, importId)
+    // The filter query of the import page (kept in memory by it): a shown debit stays reachable.
+    val includeNonPositive = parseHashQueryParam("#" + MasterDetailFocus.listRoute(importRoute), "neg") == "1"
+    var workbench: AssignmentWorkbenchHandle? = null
+    var focusAfterReload = false
+    var section: DataSection? = null
+    val isDirty = { workbench?.isDirty?.invoke() == true }
+
+    section =
+        container.detailPage(
+            listRoute = importRoute,
+            backLabel = tr("Zur Importübersicht"),
+            isDirty = isDirty,
+            load = {
+                scanBankLines(importId, lineId, includeNonPositive)?.let { (line, lines) ->
+                    val assignable = canWrite && line.status in OPEN_LINE_STATUSES
+                    BankLineContext(
+                        line = line,
+                        lines = lines,
+                        members = if (assignable) guarded { rpcService<IMemberService>().listMembers() }.orEmpty() else emptyList(),
+                        externalDonors =
+                            if (assignable) {
+                                guarded { rpcService<IAccountingService>().listExternalDonors(activeOnly = true) }.orEmpty()
+                            } else {
+                                emptyList()
+                            },
+                    )
+                }
+            },
+        ) { body, context ->
+            workbench = null
+            val line = context.line
+            body.pageHeader("${gettext("Zeile vom %1", formatDate(line.bookingDate))} – ${formatMoney(line.amount)}")
+            val facts = body.vPanel(spacing = 4)
+            facts.untrustedDiv(line.counterpartyName ?: "—") { addCssClass("fw-bold") }
+            line.counterpartyIbanMasked?.let { facts.untrustedDiv(it) { addCssClasses("text-muted small") } }
+            line.purpose?.let { facts.untrustedDiv(it) }
+            line.matchExplanation?.let { facts.untrustedDiv(it) { addCssClasses("text-muted small") } }
+            facts.hPanel { statusBadge(bankStatementLineStatusLabel(line.status), bankStatementLineStatusColor(line.status)) }
+
+            val next = nextOpenLine(context.lines, line.id)
+            val nextButton =
+                next?.let { target ->
+                    val button = body.button(tr("Nächste offene Zeile"), style = ButtonStyle.OUTLINESECONDARY)
+                    button.onClick {
+                        val route = detailRoute(bankLineBase(importId), target.id)
+                        if (isDirty()) confirmDiscardInputs { navigateTo(route) } else navigateTo(route)
+                    }
+                    button
+                }
+            if (canWrite && line.status in OPEN_LINE_STATUSES) {
+                val host = body.vPanel(spacing = 8)
+                workbench =
+                    renderAssignmentWorkbench(host, line, context.members, context.externalDonors) {
+                        // No automatic jump: the page shows the result, the focus goes to the next step.
+                        focusAfterReload = true
+                        section?.reload()
+                    }
+                body.leaveGuard(isDirty)
+            }
+            if (focusAfterReload) {
+                focusAfterReload = false
+                val target = nextButton
+                if (target != null) {
+                    window.setTimeout({ target.focus() }, 0)
+                } else {
+                    window.setTimeout({
+                        (container.getElement()?.querySelector(".$BACK_BUTTON_CLASS") as? org.w3c.dom.HTMLElement)?.focus()
+                    }, 0)
+                }
+            }
+        }
+}
+
+/** Rein, DOM-frei, testbar: die Adresse eines Imports ohne Id = die Liste. */
 internal fun bankStatementImportHash(importId: String?): String =
-    if (importId.isNullOrBlank()) "#${Routes.BANK_IMPORT}" else "#${Routes.BANK_IMPORT}?import=$importId"
+    if (importId.isNullOrBlank()) "#${Routes.BANK_IMPORT}" else "#${detailRoute(Routes.BANK_IMPORT, importId)}"
 
 internal fun renderUploadPanel(
     panel: SimplePanel,
@@ -464,39 +598,36 @@ private fun renderResultBanner(
 private fun renderLineRow(
     table: Table,
     line: BankStatementLineDto,
-    canWrite: Boolean,
-    onEdit: () -> Unit,
+    linesBase: String,
+    depth: () -> Int,
 ) {
     table.row {
+        masterRow()
+        cell {
+            recordLink(
+                line.counterpartyName?.takeIf { it.isNotBlank() } ?: gettext("Zeile vom %1", formatDate(line.bookingDate)),
+                linesBase,
+                line.id,
+                depth,
+            )
+            line.counterpartyIbanMasked?.let { masked -> untrustedDiv(masked) { addCssClasses("text-muted small") } }
+        }
         textCell(trusted(dateToken(line.bookingDate)))
         textCell(formatMoney(line.amount))
         cell {
-            untrustedDiv(line.counterpartyName ?: "—")
-            line.counterpartyIbanMasked?.let { masked -> untrustedDiv(masked) { addCssClasses("text-muted small") } }
-        }
-        cell {
             untrustedDiv(line.purpose.orEmpty())
-            // Known gap, NOT part of this wave's i18n coverage (Review finding, Welle V1.4.5.1.1
-            // Runde 2, see docs/features/bank-statement-import.adoc "Bank Statement Import" > "What doesn't work yet"):
-            // `matchExplanation` embeds per-line dynamic data (member names, amounts, dates,
-            // reference codes) computed AND PERSISTED server-side in `BankStatementMatcher` --
-            // unlike the fixed `BankStatementImportWarningCode`/`BankStatementRejectionCode`
-            // strings, a structured/translatable replacement needs its own DB migration
-            // (code + params, not a plain string column) and is deliberately deferred to a
-            // follow-up wave rather than rushed into this fix.
+            // Known gap (Welle V1.4.5.1.1, see docs/features/bank-statement-import.adoc): `matchExplanation` is computed and persisted
+            // server-side with dynamic data; a translatable replacement needs its own migration.
             line.matchExplanation?.let { explanation -> untrustedDiv(explanation) { addCssClasses("text-muted small") } }
         }
         cell { statusBadge(bankStatementLineStatusLabel(line.status), bankStatementLineStatusColor(line.status)) }
-        if (canWrite) {
-            cell {
-                if (line.status != BankStatementLineStatus.POSTED && line.status != BankStatementLineStatus.IGNORED) {
-                    val editButton = actionButton(ActionIcon.EDIT, tr("Bearbeiten"), style = ButtonStyle.OUTLINESECONDARY)
-                    editButton.onClick { onEdit() }
-                }
-            }
-        }
     }
 }
+
+/** V1.9.355: what a page needs from the workbench: whether the person typed something that a navigation would lose. */
+internal class AssignmentWorkbenchHandle(
+    val isDirty: () -> Boolean,
+)
 
 /**
  * Zuordnungs-Arbeitsflaeche fuer genau eine Zeile -- Vorschlaege ([IBankStatementService
@@ -512,7 +643,7 @@ internal fun renderAssignmentWorkbench(
     members: List<MemberSummaryDto>,
     externalDonors: List<ExternalDonorDto>,
     onChanged: () -> Unit,
-) {
+): AssignmentWorkbenchHandle {
     host.removeAll()
     val panel = host.vPanel(spacing = 10) { addCssClasses("border rounded p-3") }
     panel.div(gettext("Zeile vom %1 -- %2", formatDate(line.bookingDate), formatMoney(line.amount))) { addCssClass("fw-bold") }
@@ -746,4 +877,8 @@ internal fun renderAssignmentWorkbench(
             }
         }
     }
+    // The free-text search is a filter, not input that a navigation would lose: only the registered fields count.
+    val snapshot = form.snapshot()
+    val initial = snapshot.values()
+    return AssignmentWorkbenchHandle { snapshot.values() != initial }
 }

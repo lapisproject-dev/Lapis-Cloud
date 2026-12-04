@@ -65,27 +65,20 @@ fun renderSepaBatchesScreen(container: SimplePanel) {
     val batchHost = if (canTreasuryAct) root.simplePanel() else null
     val returnHost = if (canTreasuryAct) root.simplePanel() else null
 
-    root.h2(tr("Läufe")) { addCssClass("h5") }
+    val listHeading = root.h2(tr("Läufe")) { addCssClass("h5") }
     val statusRegion = root.dataStatusRegion()
     val countsLabel = root.div().apply { addCssClasses("text-muted small") }
     val listPanel = root.vPanel(spacing = 6)
     val loadMoreButton = root.button(tr("Mehr laden"), style = ButtonStyle.OUTLINESECONDARY) { hide() }
-
-    root.h2(tr("Details")) { addCssClass("h5") }
-    val detailPanel = root.vPanel(spacing = 10)
-    detailPanel.p(tr("Lauf oben auswählen, um Details zu sehen.")) { addCssClasses("text-muted small") }
 
     var lastCreatedAt: LocalDateTime? = null
     var hasMore = false
     var generation = 0
     val loaded = mutableListOf<SepaDebitBatchDto>()
     var loading = false
-    // Fresh per screen instance -- see [SelectedBatchState] KDoc.
-    val batchState = SelectedBatchState()
+    var pages = 0
 
-    // Defined before `showDetail`/`selectBatch` below, purely so those closures can reference it --
-    // Kotlin local functions, unlike top-level ones, are not forward-referenceable within the same
-    // block.
+    // Kotlin local functions are not forward-referenceable within the same block.
     lateinit var loadBatches: (Boolean) -> Unit
 
     fun renderBatchList() {
@@ -107,27 +100,20 @@ fun renderSepaBatchesScreen(container: SimplePanel) {
         }
         countsLabel.content = dataCountText(shown = loaded.size, loaded = loaded.size, hasMore = hasMore)
         listPanel.dataTable(
-            columns = sepaBatchColumns(),
+            columns = sepaBatchColumns { pages },
             rows = loaded,
-            actions = { actions, batch ->
-                // Design-Team-Welle 2026-09-18: Icon-Knopf in der Aktionsspalte. Die "Stornieren"-Aktion
-                // weiter unten im DETAILPANEL behaelt bewusst ihren Volltext-Knopf -- sie steht nicht in
-                // einem dichten Raster, sondern allein in einer Aktionszeile, und eine irreversible
-                // Stornierung soll dort ihren Namen tragen (Norman/Raskin-Linie der Sitzung).
-                val showButton = actions.tableActionButton(ActionIcon.VIEW, tr("Details anzeigen"))
-                showButton.onClick {
-                    selectBatch(detailPanel, role, batchState, batch.id) { loadBatches(true) }
-                }
-            },
+            label = gettext("SEPA-Läufe"),
         )
     }
 
-    loadBatches = { reset ->
+    /** Loads one page; false = failed or superseded. */
+    suspend fun fetchPage(reset: Boolean): Boolean {
         if (reset) {
             generation++
             loaded.clear()
             lastCreatedAt = null
             hasMore = false
+            pages = 0
             listPanel.removeAll()
             countsLabel.content = ""
             loadMoreButton.hide()
@@ -137,35 +123,49 @@ fun renderSepaBatchesScreen(container: SimplePanel) {
         val mine = generation
         val cursor = if (reset) null else lastCreatedAt
         loadMoreButton.disabled = true
-        AppScope.launch {
-            val batches =
-                sepaGuarded(tr(SEPA_READ_CONFLICT_MESSAGE)) {
-                    rpcService<ISepaService>().listBatches(beforeCreatedAt = cursor)
-                }
-            if (mine != generation) return@launch // ein neuerer Ladevorgang hat übernommen
-            statusRegion.clearStatus()
-            loading = false
-            loadMoreButton.disabled = false
-            if (batches == null) {
-                loadMoreButton.hide()
-                if (reset) listPanel.dataErrorState(onRetry = { loadBatches(true) })
-                return@launch
+        val batches =
+            sepaGuarded(tr(SEPA_READ_CONFLICT_MESSAGE)) {
+                rpcService<ISepaService>().listBatches(beforeCreatedAt = cursor)
             }
-            loaded += batches
-            batches.lastOrNull()?.let { lastCreatedAt = it.createdAt }
-            hasMore = batches.size >= SEPA_BATCHES_PAGE_SIZE
-            if (hasMore) loadMoreButton.show() else loadMoreButton.hide()
-            renderBatchList()
+        if (mine != generation) return false // ein neuerer Ladevorgang hat übernommen
+        statusRegion.clearStatus()
+        loading = false
+        loadMoreButton.disabled = false
+        if (batches == null) {
+            loadMoreButton.hide()
+            if (reset) listPanel.dataErrorState(onRetry = { loadBatches(true) })
+            return false
         }
+        loaded += batches
+        pages++
+        batches.lastOrNull()?.let { lastCreatedAt = it.createdAt }
+        hasMore = batches.size >= SEPA_BATCHES_PAGE_SIZE
+        if (hasMore) loadMoreButton.show() else loadMoreButton.hide()
+        renderBatchList()
+        return true
     }
 
+    loadBatches = { reset ->
+        AppScope.launch {
+            if (!fetchPage(reset) || !reset) return@launch
+            restoreListDepth(
+                base = Routes.SEPA_BATCHES,
+                screenCap = MASTER_DETAIL_MAX_RESTORE_PAGES,
+                loadNextPage = { hasMore && fetchPage(false) },
+                fallback = { listHeading.getElement() },
+            )
+        }
+    }
     if (batchHost != null) {
         collapsibleCreateForm<Unit>(
             actionSlot = header.actionSlot,
             formHost = batchHost,
             buttonLabel = tr("Neuer Lastschriftlauf"),
             formId = "lapis-create-sepa-batch",
-        ) { _, close -> renderNewBatchSection(this, close) { loadBatches(true) } }
+        ) { _, close ->
+            // V1.9.355: a new run opens on its own page.
+            renderNewBatchSection(this, close) { created -> navigateTo(detailRoute(Routes.SEPA_BATCHES, created.id)) }
+        }
     }
 
     loadMoreButton.onClick { loadBatches(false) }
@@ -229,6 +229,26 @@ internal class SelectedBatchState {
     }
 }
 
+/**
+ * V1.9.355: the page of one SEPA run (`/sepa-batches/:id`). [SelectedBatchState] lives as long as the page, so the failed items of a
+ * `settleBatch` call survive its refreshes; they are lost when the person leaves the page (as before, when another run was selected).
+ */
+internal fun renderSepaBatchDetailScreen(
+    container: SimplePanel,
+    id: String,
+) {
+    val role = AppState.session?.role
+    val batchState = SelectedBatchState()
+    container.detailPage(
+        listRoute = Routes.SEPA_BATCHES,
+        load = { rpcService<ISepaService>().getBatch(id) },
+    ) { body, detail ->
+        if (AppState.hasRole(AccountRole.ADMIN)) renderAdminDisclaimerWarningBand(body)
+        body.pageHeader(gettext("Lauf vom %1", formatSystemTimestamp(detail.batch.createdAt)))
+        showDetail(body.vPanel(spacing = 10), role, batchState, detail, onChanged = {})
+    }
+}
+
 private fun showDetail(
     detailPanel: SimplePanel,
     role: AccountRole?,
@@ -270,19 +290,6 @@ private fun showDetail(
     )
 }
 
-private fun selectBatch(
-    detailPanel: SimplePanel,
-    role: AccountRole?,
-    batchState: SelectedBatchState,
-    batchId: String,
-    onChanged: () -> Unit,
-) {
-    AppScope.launch {
-        val detail = guarded { rpcService<ISepaService>().getBatch(batchId) } ?: return@launch
-        showDetail(detailPanel, role, batchState, detail, onChanged)
-    }
-}
-
 /** `internal`, not `private` (Client-UI wave for GitHub Issue #5): shared with
  * `DunningCasesScreen.kt`'s own "today" comparisons (`DunningAuthzUi.nextCaseAction`), so a second
  * copy of this exact computation does not need to exist in this client. */
@@ -320,7 +327,7 @@ private fun renderAdminDisclaimerWarningBand(root: SimplePanel) {
 internal fun renderNewBatchSection(
     root: SimplePanel,
     collapse: ((saved: Boolean) -> Unit)? = null,
-    onCreated: () -> Unit,
+    onCreated: (SepaDebitBatchDto) -> Unit,
 ): FormSnapshot {
     val form = root.lapisForm()
     val snapshot = form.snapshot()
@@ -417,7 +424,7 @@ internal fun renderNewBatchSection(
                         // Fehlschlag (Konflikt, geänderte Bestandslage) stand sonst der alte Knopf mit den alten Zahlen bereit.
                         resetPreview()
                         if (created != null) {
-                            onCreated()
+                            onCreated(created)
                             collapse?.invoke(true)
                         }
                     }
@@ -480,9 +487,16 @@ private fun renderBatchPreview(
  * (Richtlinie K8, gleiche Entscheidung wie „Zeitraum" in `ContributionsScreen`). Keine Sortierköpfe: die
  * Liste ist eine Cursor-Chronologie, neueste zuerst.
  */
-private fun sepaBatchColumns(): List<DataColumn<SepaDebitBatchDto>> =
+private fun sepaBatchColumns(depth: () -> Int): List<DataColumn<SepaDebitBatchDto>> =
     listOf(
-        systemDateTimeColumn(title = tr("Erstellt am"), numeric = false, primary = true) { batch: SepaDebitBatchDto -> batch.createdAt },
+        // V1.9.355: the creation time is the link to the run's page.
+        DataColumn(
+            title = tr("Erstellt am"),
+            primary = true,
+            cell = { container, batch: SepaDebitBatchDto ->
+                container.recordLink(formatSystemTimestamp(batch.createdAt), Routes.SEPA_BATCHES, batch.id, depth)
+            },
+        ),
         dateColumn(title = tr("Fälligkeit"), numeric = true) { batch: SepaDebitBatchDto ->
             batch.requestedCollectionDate
         },

@@ -1,6 +1,7 @@
 package network.lapis.cloud.client
 
 import dev.kilua.rpc.types.toDecimal
+import io.kvision.panel.SimplePanel
 import kotlinx.browser.document
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -430,7 +431,13 @@ class FinanceCollapsibleFormsDomTest {
     /** A ledger screen with one draft in the journal; [block] gets the screen, the recorded calls and the saveDraftEntry / listJournal routes. */
     private suspend fun withJournalDraftScreen(
         id: String,
-        block: suspend (screen: HTMLElement, calls: List<RecordedRequest>, saveDraft: String, listJournal: String) -> Unit,
+        block: suspend (
+            screen: HTMLElement,
+            calls: List<RecordedRequest>,
+            saveDraft: String,
+            listJournal: String,
+            root: SimplePanel,
+        ) -> Unit,
     ) {
         AppState.setSession(session(AccountRole.TREASURER))
         val accounts = listOf(account("a1", "1000", LedgerAccountType.ASSET), account("a2", "4000", LedgerAccountType.INCOME))
@@ -460,25 +467,35 @@ class FinanceCollapsibleFormsDomTest {
                 openAllLedgerTabs(element())
                 awaitUntil("the draft is listed") { element().shows("Altentwurf Spende") }
                 awaitUntil("both buttons are there") { element().ledgerCreateButtons().size == 2 }
-                block(element(), calls, saveDraft, listJournal)
+                block(element(), calls, saveDraft, listJournal, root)
             }
         }
     }
 
-    private suspend fun duplicateTheDraft(screen: HTMLElement) {
-        // The account list has "Details anzeigen" buttons too; the journal row is the last one on the page.
-        val details = screen.allOf("button").last { it.getAttribute("aria-label") == "Details anzeigen" }
-        details.click()
-        awaitUntil("the draft detail is shown") { screen.allOf("button").any { it.textContent?.trim() == "Als neuen Entwurf duplizieren" } }
-        screen.buttonNamed("Als neuen Entwurf duplizieren").click()
+    /**
+     * V1.9.355: the draft's actions live on its own page. "Als neuen Entwurf duplizieren" there leaves the request in memory and goes to the
+     * journal tab; the test has no router, so it draws the two pages into the same mount one after the other.
+     */
+    private suspend fun duplicateTheDraft(
+        root: SimplePanel,
+        screen: () -> HTMLElement,
+    ) {
+        root.removeAll()
+        renderLedgerJournalDetailScreen(root, "j1")
+        awaitUntil(
+            "the draft detail is shown",
+        ) { screen().allOf("button").any { it.textContent?.trim() == "Als neuen Entwurf duplizieren" } }
+        screen().buttonNamed("Als neuen Entwurf duplizieren").click()
+        root.removeAll()
+        renderLedgerJournalTab(root, canManage = true, hintHost = SimplePanel())
     }
 
     @Test
     fun ledger_duplicatingADraftOpensThePrefilledForm_andAnUneditedDuplicateClosesWithoutAQuestion(): Promise<Unit> =
         formTest {
-            withJournalDraftScreen("r36b-finance-ledger-duplicate") { screen, _, _, _ ->
+            withJournalDraftScreen("r36b-finance-ledger-duplicate") { screen, _, _, _, root ->
                 assertFalse(screen.hasForm("lapis-create-journal-entry"), "collapsed before the duplicate")
-                duplicateTheDraft(screen)
+                duplicateTheDraft(root) { screen }
                 awaitUntil("the form opens prefilled") { screen.hasForm("lapis-create-journal-entry") }
                 val host = screen.host("lapis-create-journal-entry")
                 assertEquals("Altentwurf Spende", (host.controlOf("Beschreibung") as HTMLInputElement).value)
@@ -492,26 +509,25 @@ class FinanceCollapsibleFormsDomTest {
         }
 
     @Test
-    fun ledger_duplicatingAgainOverAnEditedForm_asksBeforeOverwriting(): Promise<Unit> =
+    fun ledger_aDuplicateRequestIsUsedOnce_aLaterVisitDoesNotReopenTheForm(): Promise<Unit> =
         formTest {
-            withJournalDraftScreen("r36b-finance-ledger-duplicate-dirty") { screen, _, _, _ ->
-                duplicateTheDraft(screen)
+            withJournalDraftScreen("r36b-finance-ledger-duplicate-once") { screen, _, _, _, root ->
+                duplicateTheDraft(root) { screen }
                 awaitUntil("the form opens prefilled") { screen.hasForm("lapis-create-journal-entry") }
-                val host = screen.host("lapis-create-journal-entry")
-                host.typeInto("Beschreibung", "Handgetippt")
-                screen.buttonNamed("Als neuen Entwurf duplizieren").click()
-                val dialog = awaitDiscardDialog()
-                assertTrue(dialog.shows("Eingaben verwerfen?"), "the dialog asks before the typed input is overwritten")
-                dialog.buttonNamed("Weiter bearbeiten").click()
-                awaitUntil("the dialog is gone") { document.querySelector(".modal.show") == null }
-                assertEquals("Handgetippt", (host.controlOf("Beschreibung") as HTMLInputElement).value, "keep editing keeps the input")
+                root.removeAll()
+                renderLedgerJournalTab(root, canManage = true, hintHost = SimplePanel())
+                awaitUntil("the journal and its button are back") {
+                    screen.shows("Altentwurf Spende") && screen.ledgerCreateButtons().size == 1
+                }
+                kotlinx.coroutines.delay(150)
+                assertFalse(screen.hasForm("lapis-create-journal-entry"), "collapsed again")
             }
         }
 
     @Test
     fun ledger_savingADraft_foldsTheFormBackAndReloadsTheJournal(): Promise<Unit> =
         formTest {
-            withJournalDraftScreen("r36b-finance-ledger-save-draft") { screen, calls, saveDraft, listJournal ->
+            withJournalDraftScreen("r36b-finance-ledger-save-draft") { screen, calls, saveDraft, listJournal, _ ->
                 val host = openCreateForm(screen, "lapis-create-journal-entry")
                 host.typeInto("Beschreibung", "Neuer Entwurf")
                 host.fillLine(0, "a1", "DEBIT", "10,00")

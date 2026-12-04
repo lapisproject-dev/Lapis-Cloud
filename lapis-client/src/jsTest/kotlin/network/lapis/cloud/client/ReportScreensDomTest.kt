@@ -174,21 +174,21 @@ class ReportScreensDomTest {
     @Test
     fun auditLogDetail_failedLoadIsAnErrorStateWithRetry(): Promise<Unit> =
         test {
-            assertFailedLoadIsAnErrorState("report-screens-audit-detail", "Erneut versuchen") { renderAuditLogDetail(it, "entry-1") }
+            assertFailedLoadIsAnErrorState("report-screens-audit-detail", "Erneut versuchen") { renderAuditLogDetailScreen(it, "entry-1") }
         }
 
     @Test
     fun journalEntryDetail_failedLoadIsAnErrorStateWithRetry(): Promise<Unit> =
         test {
             assertFailedLoadIsAnErrorState("report-screens-journal-detail", "Erneut versuchen") {
-                renderJournalEntryDetail(it, "entry-1", canManage = true, onChanged = {}, onDuplicate = {})
+                renderLedgerJournalDetailScreen(it, "entry-1")
             }
         }
 
     @Test
     fun donorDetail_failedLoadIsAnErrorStateWithRetry(): Promise<Unit> =
         test {
-            assertFailedLoadIsAnErrorState("report-screens-donor-detail", "Erneut versuchen") { renderDonorDetail(it, "donor-1") }
+            assertFailedLoadIsAnErrorState("report-screens-donor-detail", "Erneut versuchen") { renderDonorDetailScreen(it, "donor-1") }
         }
 
     @Test

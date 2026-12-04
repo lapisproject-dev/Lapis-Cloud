@@ -58,6 +58,28 @@ class NavRouteMatchTest {
     }
 
     @Test
+    fun everyRecordDetailRoute_keepsItsListLinkActive() {
+        // V1.9.355: the pages of single records highlight the list they belong to.
+        val pairs =
+            listOf(
+                Routes.SEPA_BATCH_DETAIL to Routes.SEPA_BATCHES,
+                Routes.DUNNING_CASE_DETAIL to Routes.DUNNING_CASES,
+                Routes.OPEN_ITEM_DETAIL to Routes.OPEN_ITEMS,
+                Routes.DONOR_DETAIL to Routes.DONORS,
+                Routes.LEDGER_ACCOUNT_DETAIL to Routes.LEDGER,
+                Routes.LEDGER_JOURNAL_DETAIL to Routes.LEDGER,
+                Routes.AUDIT_LOG_DETAIL to Routes.AUDIT_LOG,
+                Routes.DOCUMENT_DETAIL to Routes.DOCUMENTS,
+                Routes.BANK_IMPORT_DETAIL to Routes.BANK_IMPORT,
+                Routes.BANK_IMPORT_LINE to Routes.BANK_IMPORT,
+                Routes.MAILING_LIST_DETAIL to Routes.MAILING_LISTS,
+            )
+        for ((detail, list) in pairs) assertTrue(NavRouteMatch.isActive(detail, list), "$detail -> $list")
+        // "/dunning-settings" is not a page below the dunning cases.
+        assertFalse(NavRouteMatch.isActive(Routes.DUNNING_SETTINGS, Routes.DUNNING_CASES))
+    }
+
+    @Test
     fun groupRoute_doesNotActivateItsOwnDescendantLink() {
         assertFalse(NavRouteMatch.isActive("/social-network", "/social-network/post/:id"))
     }

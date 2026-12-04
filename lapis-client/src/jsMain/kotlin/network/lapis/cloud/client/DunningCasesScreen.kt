@@ -47,7 +47,10 @@ import network.lapis.cloud.shared.rpc.IDunningService
  * (same label as every other paginated screen in this codebase), seeded from the last row's own
  * `dueDate`/`contributionId`.
  */
-fun renderDunningCasesScreen(container: SimplePanel) {
+fun renderDunningCasesScreen(
+    container: SimplePanel,
+    hash: String = "#${Routes.DUNNING_CASES}",
+) {
     val root = container.dataScreenRoot()
     val role = AppState.session?.role
 
@@ -56,14 +59,19 @@ fun renderDunningCasesScreen(container: SimplePanel) {
     }
     root.pageHeader(tr("Mahnwesen"), intro = PageIntros.forRoute(Routes.DUNNING_CASES))
 
-    root.h2(tr("Offene Mahnvorgänge")) { addCssClass("h5") }
+    val listHeading = root.h2(tr("Offene Mahnvorgänge")) { addCssClass("h5") }
     val filterRow = root.lapisToolbar()
-    val searchInput = filterRow.text(label = tr("Suche nach Mitglied"))
-    val onlyOpenCheck = filterRow.checkBox(value = true, label = tr("Nur offene Vorgänge"))
+    // V1.9.355: the member search stays in memory (never in the URL); the structural filters in the hash query.
+    val initialSearch = MasterDetailFocus.textOf(Routes.DUNNING_CASES)
+    val initialOnlyOpen = parseHashQueryParam(hash, "open") != "0"
+    val initialSize = parseHashQueryParam(hash, "size")?.takeIf { it in DUNNING_PAGE_SIZES } ?: "50"
+    MasterDetailFocus.rememberQuery(Routes.DUNNING_CASES, hash.substringAfter('?', ""))
+    val searchInput = filterRow.text(value = initialSearch, label = tr("Suche nach Mitglied"))
+    val onlyOpenCheck = filterRow.checkBox(value = initialOnlyOpen, label = tr("Nur offene Vorgänge"))
     val limitSelect =
         filterRow.select(
-            options = listOf("50" to "50", "100" to "100", "200" to "200"),
-            value = "50",
+            options = DUNNING_PAGE_SIZES.map { it to it },
+            value = initialSize,
             label = tr("Seitengröße"),
         )
     val refreshButton = filterRow.actionButton(ActionIcon.REFRESH, tr("Aktualisieren"), style = ButtonStyle.OUTLINESECONDARY)
@@ -72,16 +80,13 @@ fun renderDunningCasesScreen(container: SimplePanel) {
     val listPanel = root.vPanel(spacing = 6)
     val loadMoreButton = root.button(tr("Mehr laden"), style = ButtonStyle.OUTLINESECONDARY) { hide() }
 
-    root.h2(tr("Details")) { addCssClass("h5") }
-    val detailPanel = root.vPanel(spacing = 10)
-    detailPanel.p(tr("Vorgang oben auswählen, um Details zu sehen.")) { addCssClasses("text-muted small") }
-
     // Continuation cursor for "Mehr laden" -- seeded from the last row of the last page loaded,
     // see the file KDoc above and `DunningService.listDunningCases`'s own compound-cursor comment.
     var cursorDueDate: LocalDate? = null
     var cursorContributionId: String? = null
     var hasMore = false
-    var searchTerm = ""
+    var searchTerm = initialSearch
+    var pages = 0
     var generation = 0
     val loaded = mutableListOf<DunningCaseDto>()
     var loading = false
@@ -119,27 +124,21 @@ fun renderDunningCasesScreen(container: SimplePanel) {
             return
         }
         listPanel.dataTable(
-            columns = dunningCaseColumns(),
+            columns = dunningCaseColumns { pages },
             rows = visible,
-            actions = { actions, case ->
-                // Design-Team-Welle 2026-09-18: Icon-Knopf in der Aktionsspalte, Tooltip "Details anzeigen"
-                // (nicht das vorherige knappe "Details" -- ohne sichtbaren Text muss der Tooltip die
-                // vollstaendige Handlung benennen).
-                val showButton = actions.tableActionButton(ActionIcon.VIEW, tr("Details anzeigen"))
-                showButton.onClick {
-                    selectDunningCase(detailPanel, role, case.contributionId) { loadPage(true) }
-                }
-            },
+            label = gettext("Offene Mahnvorgänge"),
         )
     }
 
-    loadPage = { reset ->
+    /** Loads one page; false = failed or superseded. */
+    suspend fun fetchPage(reset: Boolean): Boolean {
         if (reset) {
             generation++
             loaded.clear()
             cursorDueDate = null
             cursorContributionId = null
             hasMore = false
+            pages = 0
             listPanel.removeAll()
             countsLabel.content = ""
             loadMoreButton.hide()
@@ -153,44 +152,69 @@ fun renderDunningCasesScreen(container: SimplePanel) {
         val afterContributionId = cursorContributionId
         val requestOnlyOpen = onlyOpenCheck.value
         loadMoreButton.disabled = true
+        val cases =
+            guarded {
+                rpcService<IDunningService>().listDunningCases(
+                    onlyOpen = requestOnlyOpen,
+                    limit = limit,
+                    afterDueDate = afterDueDate,
+                    afterContributionId = afterContributionId,
+                )
+            }
+        if (mine != generation) return false // ein neuerer Ladevorgang hat übernommen
+        statusRegion.clearStatus()
+        loading = false
+        loadMoreButton.disabled = false
+        if (cases == null) {
+            loadMoreButton.hide()
+            // Vorher endete ein gescheiterter Abruf in `return@launch` und hinterliess ein stumm
+            // leeres Panel (der frühere `errorBox`-Div darüber wurde nie befüllt und ist in V1.4.30 entfernt).
+            if (reset) {
+                failed = true
+                listPanel.dataErrorState(onRetry = { loadPage(true) })
+            }
+            return false
+        }
+        loaded += cases
+        pages++
+        cases.lastOrNull()?.let { last ->
+            cursorDueDate = last.dueDate
+            cursorContributionId = last.contributionId
+        }
+        // Same size-vs-limit heuristic the previous version used to decide whether more rows
+        // might exist -- exact (not `>=`), since `listDunningCases` never returns more than
+        // `limit` rows itself.
+        hasMore = cases.size == limit
+        if (hasMore) loadMoreButton.show() else loadMoreButton.hide()
+        renderList()
+        return true
+    }
+
+    loadPage = { reset ->
         AppScope.launch {
-            val cases =
-                guarded {
-                    rpcService<IDunningService>().listDunningCases(
-                        onlyOpen = requestOnlyOpen,
-                        limit = limit,
-                        afterDueDate = afterDueDate,
-                        afterContributionId = afterContributionId,
-                    )
-                }
-            if (mine != generation) return@launch // ein neuerer Ladevorgang hat übernommen
-            statusRegion.clearStatus()
-            loading = false
-            loadMoreButton.disabled = false
-            if (cases == null) {
-                loadMoreButton.hide()
-                // Vorher endete ein gescheiterter Abruf in `return@launch` und hinterliess ein stumm
-                // leeres Panel (der frühere `errorBox`-Div darüber wurde nie befüllt und ist in V1.4.30 entfernt).
-                if (reset) {
-                    failed = true
-                    listPanel.dataErrorState(onRetry = { loadPage(true) })
-                }
-                return@launch
-            }
-            loaded += cases
-            cases.lastOrNull()?.let { last ->
-                cursorDueDate = last.dueDate
-                cursorContributionId = last.contributionId
-            }
-            // Same size-vs-limit heuristic the previous version used to decide whether more rows
-            // might exist -- exact (not `>=`), since `listDunningCases` never returns more than
-            // `limit` rows itself.
-            hasMore = cases.size == limit
-            if (hasMore) loadMoreButton.show() else loadMoreButton.hide()
-            renderList()
+            if (!fetchPage(reset) || !reset) return@launch
+            restoreListDepth(
+                base = Routes.DUNNING_CASES,
+                screenCap = MASTER_DETAIL_MAX_RESTORE_PAGES,
+                loadNextPage = { hasMore && fetchPage(false) },
+                fallback = { listHeading.getElement() },
+            )
         }
     }
-    refreshButton.onClick { loadPage(true) }
+
+    fun writeQuery() {
+        replaceListQuery(
+            Routes.DUNNING_CASES,
+            listOf(
+                "open" to if (onlyOpenCheck.value) null else "0",
+                "size" to limitSelect.value?.takeIf { it != "50" },
+            ),
+        )
+    }
+    refreshButton.onClick {
+        writeQuery()
+        loadPage(true)
+    }
     loadMoreButton.onClick { loadPage(false) }
     // Der Arbeitsvorrat-Filter wirkt sofort (wie in `PaymentTransactionsScreen`); die Seitengröße bleibt
     // bewusst an `Aktualisieren` -- sie entscheidet, wie viel geholt wird, nicht was zu sehen ist.
@@ -200,6 +224,7 @@ fun renderDunningCasesScreen(container: SimplePanel) {
             isInitialOnlyOpenEvent = false
             return@subscribe
         }
+        writeQuery()
         loadPage(true)
     }
 
@@ -210,6 +235,7 @@ fun renderDunningCasesScreen(container: SimplePanel) {
             isInitialSearchEvent = false
             return@subscribe
         }
+        MasterDetailFocus.rememberText(Routes.DUNNING_CASES, value.orEmpty())
         debounceHandle?.let { window.clearTimeout(it) }
         debounceHandle =
             window.setTimeout({
@@ -219,6 +245,8 @@ fun renderDunningCasesScreen(container: SimplePanel) {
     }
     loadPage(true)
 }
+
+private val DUNNING_PAGE_SIZES = listOf("50", "100", "200")
 
 /** Clientseitige Suche über die geladene Teilmenge (pur, siehe `DunningCasesScreenTest`): Mitgliedsname. */
 internal fun filterDunningCases(
@@ -294,13 +322,13 @@ private fun renderDunningWarningBands(
  * Mahnarbeit) und der Server kennt keinen Sortierparameter -- ein clientseitiges Umsortieren der
  * geladenen Teilmenge würde genau diese Arbeitsreihenfolge zerstören.
  */
-private fun dunningCaseColumns(): List<DataColumn<DunningCaseDto>> =
+private fun dunningCaseColumns(depth: () -> Int): List<DataColumn<DunningCaseDto>> =
     listOf(
         DataColumn(
             title = tr("Mitglied"),
             primary = true,
             cell = { container, case ->
-                container.untrustedSpan(case.memberDisplayName)
+                container.recordLink(case.memberDisplayName, Routes.DUNNING_CASES, case.contributionId, depth)
                 // Welle V1.4.4.5 -- kein Filter, keine Aktions-Sperre: wer einen Verstorbenen mahnt,
                 // mahnt wissentlich (Zustellung an den Nachlass, siehe DunningCaseDto.memberStatus KDoc).
                 if (case.memberStatus == MemberStatus.DECEASED) {
@@ -360,26 +388,23 @@ private fun dunningCaseColumns(): List<DataColumn<DunningCaseDto>> =
 // Detailbereich (mount-agnostisch)
 // ================================================================================================
 
-private fun selectDunningCase(
-    detailPanel: SimplePanel,
-    role: AccountRole?,
+/** V1.9.355: the page of one dunning case (`/dunning/:id`, id = contributionId), with the same warning bands as the list. */
+internal fun renderDunningCaseDetailScreen(
+    container: SimplePanel,
     contributionId: String,
-    onListChanged: () -> Unit,
 ) {
-    detailPanel.removeAll()
-    detailPanel.p(tr("Wird geladen …")) { addCssClasses("text-muted small") }
-    AppScope.launch {
-        val detail = guarded { rpcService<IDunningService>().getDunningCase(contributionId) }?.firstOrNull()
-        detailPanel.removeAll()
-        if (detail == null) {
-            detailPanel.p(tr("Vorgang nicht gefunden.")) { addCssClasses("text-muted small") }
-            return@launch
+    val role = AppState.session?.role
+    var section: DataSection? = null
+    section =
+        container.detailPage(
+            listRoute = Routes.DUNNING_CASES,
+            load = { rpcService<IDunningService>().getDunningCase(contributionId).firstOrNull() },
+            notFoundText = tr("Vorgang nicht gefunden."),
+        ) { body, detail ->
+            if (DunningAuthzUi.showDunningWarningBands(role)) renderDunningWarningBands(body, role)
+            body.pageHeader(sanitizeUntrustedI18nText(detail.case.memberDisplayName))
+            renderDunningCaseDetail(body, detail, role) { section?.reload() }
         }
-        renderDunningCaseDetail(detailPanel, detail, role) {
-            selectDunningCase(detailPanel, role, contributionId, onListChanged)
-            onListChanged()
-        }
-    }
 }
 
 private fun renderDunningCaseDetail(

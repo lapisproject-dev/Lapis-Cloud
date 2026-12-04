@@ -50,8 +50,8 @@ import network.lapis.cloud.shared.rpc.IAuditLogService
  * this screen at all sees the identical, fully read-only view.
  *
  * D3, Steve Jobs' explicit instruction from the design review: *this screen must never grow a stray
- * button that happens to open an editable form*. The list row and the detail view below render
- * exactly three kinds of buttons -- "Details anzeigen" (opens the read-only detail panel), "Mehr
+ * button that happens to open an editable form*. The list and the detail page render
+ * exactly two kinds of buttons besides the link to the read-only detail page -- "Mehr
  * laden" (keyset pagination), and "Kette prüfen" (D1's verification action) -- and nothing else.
  * This file was written from scratch rather than copy-pasted from another screen's detail view for
  * exactly this reason (see plan/design D3).
@@ -66,7 +66,10 @@ import network.lapis.cloud.shared.rpc.IAuditLogService
  * never an offset/page-number control, matching [IAuditLogService.listAuditLog]'s own driftsafe-
  * under-concurrent-inserts contract.
  */
-fun renderAuditLogScreen(container: SimplePanel) {
+fun renderAuditLogScreen(
+    container: SimplePanel,
+    hash: String = "#${Routes.AUDIT_LOG}",
+) {
     val root =
         container.dataScreenRoot(spacing = 14)
     root.pageHeader(tr("Prüfprotokoll"), intro = PageIntros.forRoute(Routes.AUDIT_LOG))
@@ -76,26 +79,29 @@ fun renderAuditLogScreen(container: SimplePanel) {
     renderChainVerificationPanel(root)
 
     // ---- List: filters + keyset-paginated entries --------------------------------------------
-    root.h2(tr("Einträge")) { addCssClass("h5") }
+    val listHeading = root.h2(tr("Einträge")) { addCssClass("h5") }
     // V1.9.221: ONE filter row (it wraps on a narrow screen) instead of two stacked ones.
     val filterRow1 = root.filterRow(hint = tr("Alle Filter sind optional."))
     val entityTypeOptions = listOf("" to tr("Alle Entitätstypen")) + AuditEntityType.entries.map { it.name to auditEntityTypeLabel(it) }
-    val entityTypeSelect = filterRow1.select(options = entityTypeOptions, value = "", label = tr("Entitätstyp"))
-    val entityIdInput = filterRow1.text(label = tr("Entitäts-ID"))
-    val actorMemberIdInput = filterRow1.text(label = tr("Akteur-Mitglieds-ID"))
+    // V1.9.355: structural filters (enum, dates, UUIDs) come from the hash query; a typed id that is no UUID stays in memory only.
+    val initialType = parseHashQueryParam(hash, "type")?.takeIf { name -> AuditEntityType.entries.any { it.name == name } }
+    val initialEntity = parseHashQueryParam(hash, "entity")?.takeIf { looksLikeUuid(it) } ?: MasterDetailFocus.textOf(AUDIT_ENTITY_MEMORY)
+    val initialActor = parseHashQueryParam(hash, "actor")?.takeIf { looksLikeUuid(it) } ?: MasterDetailFocus.textOf(AUDIT_ACTOR_MEMORY)
+    val initialFrom = parseOptionalDateTime(parseHashQueryParam(hash, "from"))
+    val initialTo = parseOptionalDateTime(parseHashQueryParam(hash, "to"))
+    MasterDetailFocus.rememberQuery(Routes.AUDIT_LOG, hash.substringAfter('?', ""))
+    val entityTypeSelect = filterRow1.select(options = entityTypeOptions, value = initialType ?: "", label = tr("Entitätstyp"))
+    val entityIdInput = filterRow1.text(value = initialEntity, label = tr("Entitäts-ID"))
+    val actorMemberIdInput = filterRow1.text(value = initialActor, label = tr("Akteur-Mitglieds-ID"))
 
-    val fromInput = filterRow1.localDateTimeInput(label = gettext("Von"), hintLine = false)
-    val toInput = filterRow1.localDateTimeInput(label = gettext("Bis"), hintLine = false)
+    val fromInput = filterRow1.localDateTimeInput(label = gettext("Von"), value = initialFrom, hintLine = false)
+    val toInput = filterRow1.localDateTimeInput(label = gettext("Bis"), value = initialTo, hintLine = false)
     linkDateRange(fromInput.date, toInput.date)
     val filterButton = filterRow1.actionButton(ActionIcon.FILTER, tr("Filtern"), style = ButtonStyle.OUTLINESECONDARY)
 
     val statusRegion = root.dataStatusRegion()
     val listPanel = root.vPanel(spacing = 6)
     val loadMoreButton = root.button(tr("Mehr laden"), style = ButtonStyle.OUTLINESECONDARY) { hide() }
-
-    root.h2(tr("Details")) { addCssClass("h5") }
-    val detailPanel = root.vPanel(spacing = 10)
-    detailPanel.p(tr("Eintrag oben auswählen, um Details zu sehen."))
 
     var lastLoadedSequenceNumber: Long? = null
     // Welle V1.4.27 (W3): the list is a `dataTable` over ALL entries loaded so far ("Mehr laden" appends a page and
@@ -104,6 +110,8 @@ fun renderAuditLogScreen(container: SimplePanel) {
     // (guideline 2.4 "a cursor or offset list gets none").
     var loadedEntries: List<AuditLogEntryDto> = emptyList()
     var generation = 0
+    var pages = 0
+    var hasMore = false
 
     fun buildQuery(beforeSequenceNumber: Long?): AuditLogListQuery =
         AuditLogListQuery(
@@ -116,10 +124,6 @@ fun renderAuditLogScreen(container: SimplePanel) {
             beforeSequenceNumber = beforeSequenceNumber,
         )
 
-    fun selectEntry(id: String) {
-        renderAuditLogDetail(detailPanel, id)
-    }
-
     fun renderEntries() {
         listPanel.removeAll()
         if (loadedEntries.isEmpty()) {
@@ -127,52 +131,86 @@ fun renderAuditLogScreen(container: SimplePanel) {
             return
         }
         listPanel.dataTable(
-            columns = auditLogColumns(),
+            columns = auditLogColumns { pages },
             rows = loadedEntries,
-            actions = { actions, entry ->
-                actions.tableActionButton(ActionIcon.VIEW, tr("Details anzeigen")).onClick { selectEntry(entry.id) }
-            },
+            label = gettext("Einträge des Prüfprotokolls"),
         )
     }
 
-    fun loadPage(reset: Boolean) {
+    /** Loads one page; false = failed, superseded or nothing more to load. */
+    suspend fun fetchPage(reset: Boolean): Boolean {
         generation++
         val mine = generation
         if (reset) {
             loadedEntries = emptyList()
             lastLoadedSequenceNumber = null
+            pages = 0
+            hasMore = false
             listPanel.removeAll()
             loadMoreButton.hide()
         }
         statusRegion.showLoading()
+        val entries =
+            guarded {
+                rpcService<IAuditLogService>().listAuditLog(buildQuery(if (reset) null else lastLoadedSequenceNumber))
+            }
+        if (mine != generation) return false // a newer load has taken over
+        statusRegion.clearStatus()
+        if (entries == null) {
+            // A failed FIRST page is an error state with a retry (Lehre 7); a failed "Mehr laden" keeps the
+            // pages already on screen and leaves the toast of `guarded` as the message.
+            if (reset) listPanel.dataErrorState(onRetry = { AppScope.launch { fetchPage(true) } })
+            return false
+        }
+        if (entries.isEmpty()) {
+            if (reset) renderEntries()
+            hasMore = false
+            loadMoreButton.hide()
+            return false
+        }
+        pages++
+        loadedEntries = loadedEntries + entries
+        renderEntries()
+        lastLoadedSequenceNumber = entries.last().sequenceNumber
+        hasMore = entries.size >= AUDIT_LOG_PAGE_SIZE
+        if (hasMore) loadMoreButton.show() else loadMoreButton.hide()
+        return true
+    }
+
+    fun loadFirstPage() {
         AppScope.launch {
-            val entries =
-                guarded {
-                    rpcService<IAuditLogService>().listAuditLog(buildQuery(if (reset) null else lastLoadedSequenceNumber))
-                }
-            if (mine != generation) return@launch // a newer load has taken over
-            statusRegion.clearStatus()
-            if (entries == null) {
-                // A failed FIRST page is an error state with a retry (Lehre 7); a failed "Mehr laden" keeps the
-                // pages already on screen and leaves the toast of `guarded` as the message.
-                if (reset) listPanel.dataErrorState(onRetry = { loadPage(reset = true) })
-                return@launch
-            }
-            if (entries.isEmpty()) {
-                if (reset) renderEntries()
-                loadMoreButton.hide()
-                return@launch
-            }
-            loadedEntries = loadedEntries + entries
-            renderEntries()
-            lastLoadedSequenceNumber = entries.last().sequenceNumber
-            if (entries.size < AUDIT_LOG_PAGE_SIZE) loadMoreButton.hide() else loadMoreButton.show()
+            if (!fetchPage(reset = true)) return@launch
+            restoreListDepth(
+                base = Routes.AUDIT_LOG,
+                screenCap = MASTER_DETAIL_MAX_RESTORE_PAGES,
+                loadNextPage = { hasMore && fetchPage(reset = false) },
+                fallback = { listHeading.getElement() },
+            )
         }
     }
-    filterButton.onClick { loadPage(reset = true) }
-    loadMoreButton.onClick { loadPage(reset = false) }
-    loadPage(reset = true)
+    filterButton.onClick {
+        val entity = entityIdInput.value?.trim().orEmpty()
+        val actor = actorMemberIdInput.value?.trim().orEmpty()
+        replaceListQuery(
+            Routes.AUDIT_LOG,
+            listOf(
+                "type" to entityTypeSelect.value,
+                "entity" to entity.takeIf { looksLikeUuid(it) },
+                "actor" to actor.takeIf { looksLikeUuid(it) },
+                "from" to parseOptionalDateTime(fromInput.value)?.toString(),
+                "to" to parseOptionalDateTime(toInput.value)?.toString(),
+            ),
+        )
+        MasterDetailFocus.rememberText(AUDIT_ENTITY_MEMORY, entity)
+        MasterDetailFocus.rememberText(AUDIT_ACTOR_MEMORY, actor)
+        loadFirstPage()
+    }
+    loadMoreButton.onClick { AppScope.launch { fetchPage(reset = false) } }
+    loadFirstPage()
 }
+
+private const val AUDIT_ENTITY_MEMORY = "${Routes.AUDIT_LOG}#entity"
+private const val AUDIT_ACTOR_MEMORY = "${Routes.AUDIT_LOG}#actor"
 
 /** Server-default page size ([AuditLogListQuery.limit]'s own default) -- passed explicitly rather
  * than relying on the DTO default so [renderAuditLogScreen]'s "does the next page likely exist"
@@ -287,14 +325,18 @@ const val CHAIN_VERIFICATION_BROKEN_GUIDANCE =
  * sequence number is numeric. (Before W3 every entry was a bordered card of its own with the same facts strung
  * together in one text line.)
  */
-private fun auditLogColumns(): List<DataColumn<AuditLogEntryDto>> =
+private fun auditLogColumns(depth: () -> Int): List<DataColumn<AuditLogEntryDto>> =
     listOf(
-        systemTimestampColumn(
+        // V1.9.355: the timestamp is the link to the detail page.
+        DataColumn(
             title = tr("Zeitpunkt"),
-            numeric = false,
             primary = true,
-            utcTitle = true,
-        ) { entry: AuditLogEntryDto -> entry.occurredAt },
+            cell = { container, entry: AuditLogEntryDto ->
+                val link = container.recordLink(formatSystemTimestamp(entry.occurredAt), Routes.AUDIT_LOG, entry.id, depth)
+                link.addCssClass(TABULAR_NUMS_CLASS)
+                link.title = isoUtcTitle(entry.occurredAt)
+            },
+        ),
         DataColumn(
             title = tr("Entitätstyp"),
             cell = {
@@ -325,19 +367,18 @@ private fun actorDisplayText(entry: AuditLogEntryDto): String {
 // Detail view
 // ================================================================================================
 
-internal fun renderAuditLogDetail(
-    panel: SimplePanel,
+/** V1.9.355: the detail page of one audit log entry (`/audit-log/:id`), read-only like the list (D3). */
+internal fun renderAuditLogDetailScreen(
+    container: SimplePanel,
     id: String,
 ) {
-    panel.removeAll()
-    // Audit V1.4.27 (F): `dataSection` instead of "Wird geladen ..." forever (`?: return@launch`) when the load fails --
-    // a failed detail is an error state in the page with "Erneut versuchen" (a new selection builds a new section).
-    panel
-        .dataSection<AuditLogEntryDto>(
-            isEmpty = { false },
-            load = { guarded { rpcService<IAuditLogService>().getAuditLogEntry(id) } },
-            render = { body, entry -> renderAuditLogDetailBody(body, entry) },
-        ).reload()
+    container.detailPage(
+        listRoute = Routes.AUDIT_LOG,
+        load = { rpcService<IAuditLogService>().getAuditLogEntry(id) },
+    ) { body, entry ->
+        body.pageHeader(gettext("Sequenznummer %1", entry.sequenceNumber))
+        renderAuditLogDetailBody(body, entry)
+    }
 }
 
 private fun renderAuditLogDetailBody(
@@ -371,7 +412,7 @@ internal fun auditEntityRoute(
     entityId: String,
 ): String? =
     when (entityType) {
-        AuditEntityType.OPEN_ITEM -> if (looksLikeOpenItemUuid(entityId)) "${Routes.OPEN_ITEMS}?item=${entityId.trim()}" else null
+        AuditEntityType.OPEN_ITEM -> if (looksLikeOpenItemUuid(entityId)) detailRoute(Routes.OPEN_ITEMS, entityId.trim()) else null
         AuditEntityType.OPEN_ITEM_NETTING -> Routes.OPEN_ITEMS
         else -> null
     }

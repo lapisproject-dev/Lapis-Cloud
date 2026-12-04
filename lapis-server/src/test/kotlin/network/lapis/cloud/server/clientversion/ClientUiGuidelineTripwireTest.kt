@@ -103,11 +103,6 @@ private val BASELINE: Map<String, Map<String, List<String>>> =
                         "panel.table(",
                         "panel.table(",
                     ),
-                // W4 banking
-                "BankStatementImportScreen.kt" to
-                    listOf(
-                        "lineTable = lineTableHost.table(headerNames = headers, types = setOf(TableType.STRIPED, TableType.HOVER))",
-                    ),
                 // W4 receivable dunning settings
                 "ReceivableDunningSettingsScreen.kt" to
                     listOf(
@@ -122,11 +117,6 @@ private val BASELINE: Map<String, Map<String, List<String>>> =
                         "itemsPanel.table(",
                         "panel.table(",
                         "panel.table(",
-                    ),
-                // W4 banking
-                "BankStatementImportScreen.kt" to
-                    listOf(
-                        "lineTable = lineTableHost.table(headerNames = headers, types = setOf(TableType.STRIPED, TableType.HOVER))",
                     ),
             ),
         R39 to
@@ -703,19 +693,21 @@ private val R24_JUSTIFIED: Map<String, List<String>> =
         // format any more ("Von"/"Bis"; the example sits in a hint line).
         "LedgerScreen.kt" to
             listOf(
-                "val accountSearchInput = accountsFilterRow.text(label = tr(\"Konto suchen (Nummer oder Name)\"))",
-                "val journalSearchInput = journalFilterRow.text(label = tr(\"Buchung suchen (Beschreibung)\"))",
+                "accountsFilterRow.text(value = MasterDetailFocus.textOf(LEDGER_ACCOUNTS_BASE), label = tr(\"Konto suchen (Nummer oder Name)\"))",
+                "journalFilterRow.text(value = MasterDetailFocus.textOf(LEDGER_JOURNAL_BASE), label = tr(\"Buchung suchen (Beschreibung)\"))",
             ),
-        "OpenItemsScreen.kt" to listOf("val searchInput = filterRow.text(label = tr(\"Suche (Gegenpartei, Beleg)\"))"),
+        "OpenItemsScreen.kt" to
+            listOf("val searchInput = filterRow.text(value = state.filter.search, label = tr(\"Suche (Gegenpartei, Beleg)\"))"),
         "SepaMandatesScreen.kt" to listOf("val searchInput = filterRow.text(label = tr(\"Suche nach Mitglied oder Mandatsreferenz\"))"),
-        "DonorsScreen.kt" to listOf("val donorSearchInput = filterRow.text(label = tr(\"Spender suchen (Name)\"))"),
+        "DonorsScreen.kt" to
+            listOf("filterRow.text(value = MasterDetailFocus.textOf(Routes.DONORS), label = tr(\"Spender suchen (Name)\"))"),
         // The live search of the assignment workbench: it narrows a list of candidates, it is never submitted.
         "BankStatementImportScreen.kt" to listOf("val searchInput = body.text(label = tr(\"Mitgliedsname oder Beitragssatz\"))"),
         "CostCentersScreen.kt" to
             listOf(
                 "val costCenterSearchInput = filterRow.text(label = tr(\"Kostenstelle suchen (Code oder Name)\"))",
             ),
-        "DunningCasesScreen.kt" to listOf("val searchInput = filterRow.text(label = tr(\"Suche nach Mitglied\"))"),
+        "DunningCasesScreen.kt" to listOf("val searchInput = filterRow.text(value = initialSearch, label = tr(\"Suche nach Mitglied\"))"),
         // W4d batch 2 -- FILTER_IS_NOT_A_FORM: narrows the document list of the open folder, never submitted.
         "DocumentsScreen.kt" to
             listOf("searchInput = searchRow.text(label = tr(\"Dokumente in diesem Ordner durchsuchen\"))"),
@@ -854,7 +846,6 @@ private val R24B_JUSTIFIED: Map<String, List<String>> =
                 "filterRow.select( [label \"Gründungsmitglied\"]",
             ),
         // AREA / ACTION SELECTOR (never submitted)
-        "CommunicationScreen.kt" to listOf("val listSelect = row.select(options = emptyList(), label = tr(\"Mailingliste\"))"),
         "MyVolunteerShiftsScreen.kt" to
             listOf("val eventSelect = eventSelectRow.select(options = emptyList(), label = tr(\"Veranstaltung\"))"),
         "PaymentGatewaySettingsScreen.kt" to listOf("row.select( [label \"Anbieter\"]"),
@@ -879,19 +870,21 @@ private val R24B_JUSTIFIED: Map<String, List<String>> =
             listOf("val box = row.checkBox(value = current().released, label = tr(\"Wissensbasis\"))"),
         // W4c (V1.4.30) -- FILTER_IS_NOT_A_FORM
         "LedgerScreen.kt" to
-            listOf("val includeInactiveAccountsCheck = accountsFilterRow.checkBox(label = tr(\"Inaktive Konten anzeigen\"))"),
+            listOf("accountsFilterRow.checkBox(value = showInactiveAccounts, label = tr(\"Inaktive Konten anzeigen\"))"),
         "OpenItemsScreen.kt" to
             listOf(
                 "filterRow.checkBox(value = status in state.filter.statuses, label = openItemStatusLabel(status))",
-                "val overdueCheck = filterRow.checkBox(value = false, label = tr(\"Nur überfällige\"))",
+                "val overdueCheck = filterRow.checkBox(value = state.filter.onlyOverdue, label = tr(\"Nur überfällige\"))",
                 "filterRow.select( [label \"Seitengröße\"]",
             ),
-        "DonorsScreen.kt" to listOf("val includeInactiveCheck = filterRow.checkBox(label = tr(\"Inaktive Spender anzeigen\"))"),
-        "BankStatementImportScreen.kt" to listOf("val includeNonPositiveCheck = root.checkBox(label = tr(\"Auch Abbuchungen anzeigen\"))"),
+        "DonorsScreen.kt" to
+            listOf("val includeInactiveCheck = filterRow.checkBox(value = showInactive, label = tr(\"Inaktive Spender anzeigen\"))"),
+        "BankStatementImportScreen.kt" to
+            listOf("val includeNonPositiveCheck = root.checkBox(value = includeNegative, label = tr(\"Auch Abbuchungen anzeigen\"))"),
         "CostCentersScreen.kt" to listOf("val includeInactiveCheck = filterRow.checkBox(label = tr(\"Inaktive Kostenstellen anzeigen\"))"),
         "DunningCasesScreen.kt" to
             listOf(
-                "val onlyOpenCheck = filterRow.checkBox(value = true, label = tr(\"Nur offene Vorgänge\"))",
+                "val onlyOpenCheck = filterRow.checkBox(value = initialOnlyOpen, label = tr(\"Nur offene Vorgänge\"))",
                 "filterRow.select( [label \"Seitengröße\"]",
             ),
         // W4d batch 4 -- FILTER_IS_NOT_A_FORM: narrows the approval queue by status, never submitted.
@@ -1586,8 +1579,8 @@ class ClientUiGuidelineTripwireTest :
             }
         }
 
-        test("R14/R15 see every table( call of the client, also the ones broken before the dot (6 including the standardTable helper)") {
-            clientKotlinFiles().sumOf { tableCalls(it.readText()).size } shouldBe 6
+        test("R14/R15 see every table( call of the client, also the ones broken before the dot (5 including the standardTable helper)") {
+            clientKotlinFiles().sumOf { tableCalls(it.readText()).size } shouldBe 5
         }
 
         test("C7c: no reportTable( call of the client carries sort wiring (a report is never sortable)") {

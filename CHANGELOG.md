@@ -6,6 +6,21 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.355 Record lists open their details on a page of their own
+
+**No migration.** Client only; no server code, RPC or DTO change (only tests under `lapis-server/src/test`).
+
+- SEPA runs, open dunning cases, open items, external donors, ledger accounts, journal entries, the audit log, documents, bank statement imports and their lines, and the mailing list administration no longer show details below the table. Each record has its own page with "Zur Übersicht" above it.
+- Returning to a list focuses and marks the opened row and reloads "load more" lists to their previous depth (at most 5 pages). Structural filters stay in the address; search texts are kept in memory only.
+- Old links `#/open-items?item=<uuid>` and `#/bank-import?import=<uuid>` are redirected to the new pages.
+- Bank statements: the line page has "Nächste offene Zeile"; there is no automatic jump after an assignment.
+- Party report annex: the donor editor opens above its table and names the entry.
+- Behaviour changes: after creating a SEPA run, open item or mailing list the app goes to the new record. "Als neuen Entwurf duplizieren" on a journal entry page opens the journal tab with the prefilled form once. Sort order is not restored on return. On the SEPA run page a load conflict shows the general error message.
+- Not changed: editors above lists, modals, expanders inside rows or cards, result areas (see the UI guideline). Follow-up: "Neue Bestellung" of the board membership screen still opens below its list.
+- Limits: the line page searches at most 2000 lines of an import; unsent input is guarded on in-app buttons and on closing the tab, not on sidebar or browser navigation; failed-item hints of a SEPA run are lost when leaving its page.
+- The non-German translations of the new texts were written by the model and have not been checked by a native speaker.
+- **Verified:** Karma client tests (`:lapis-client:jsBrowserTest`), `clean check` (no build cache, rerun tasks), `jsBrowserProductionWebpack`. Not tried by hand in a real browser against a server.
+
 ### V1.9.354 Screen sharing offers the conference tab itself
 
 **No migration.** Client only.

@@ -195,7 +195,7 @@ class AuditLogScreenTest {
     @Test
     fun auditEntityRoute_openItem_linksToTheItemByOpaqueId() {
         val id = "0b8a1d2e-1c3f-4a5b-9c7d-1234567890ab"
-        assertEquals("/open-items?item=$id", auditEntityRoute(AuditEntityType.OPEN_ITEM, id))
+        assertEquals(detailRoute(Routes.OPEN_ITEMS, id), auditEntityRoute(AuditEntityType.OPEN_ITEM, id))
     }
 
     @Test

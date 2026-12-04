@@ -192,7 +192,7 @@ fun renderLedgerScreen(
             ) { tab, panel ->
                 // The address follows the tab without a re-render: `replaceState` raises no `hashchange`, so the router stays out.
                 if (initialSelectionDone) {
-                    runCatching { window.history.replaceState(null, "", ledgerHash(tab)) }
+                    runCatching { window.history.replaceState(null, "", "#" + ledgerTabRoute(tab)) }
                 }
                 if (rendered.add(tab)) {
                     when (tab) {
@@ -202,8 +202,8 @@ fun renderLedgerScreen(
                                 tabsHandle?.setLabel(LedgerTab.SETUP, setupTabLabel())
                                 repaintHints()
                             }
-                        LedgerTab.ACCOUNTS -> renderLedgerAccountsTab(panel, canManage, newHintHost())
-                        LedgerTab.JOURNAL -> renderLedgerJournalTab(panel, canBook, newHintHost())
+                        LedgerTab.ACCOUNTS -> renderLedgerAccountsTab(panel, canManage, newHintHost(), deepLinkHash)
+                        LedgerTab.JOURNAL -> renderLedgerJournalTab(panel, canBook, newHintHost(), deepLinkHash)
                     }
                     repaintHints()
                 }
@@ -212,6 +212,12 @@ fun renderLedgerScreen(
         initialSelectionDone = true
     }
 }
+
+/** The route of a tab as it is written on a tab switch: with the filters that tab had last. */
+private fun ledgerTabRoute(tab: LedgerTab): String = if (tab == LedgerTab.SETUP) ledgerHash(tab).removePrefix("#") else ledgerListRoute(tab)
+
+/** V1.9.355: "Als neuen Entwurf duplizieren" on a detail page; the journal tab opens its form with this entry, once. */
+private var pendingJournalDuplicate: JournalEntryDto? = null
 
 /**
  * V1.9.206: the "Konten" tab -- the chart of accounts (search, inactive toggle, table, drill-down, "Neues Konto"). Moved out of
@@ -222,12 +228,13 @@ internal fun renderLedgerAccountsTab(
     root: SimplePanel,
     canManage: Boolean,
     hintHost: SimplePanel,
+    deepLinkHash: String = "",
 ) {
     root.add(hintHost)
     val accountSlot = if (canManage) root.div() else null
     val accountHost = if (canManage) root.simplePanel() else null
 
-    root.h2(tr("Konten (SKR42 Kontenplan)")) { addCssClass("h5") }
+    val accountsHeading = root.h2(tr("Konten (SKR42 Kontenplan)")) { addCssClass("h5") }
     // Design-Team-Welle 2026-09-18, Punkt 3: bis dahin gab es hier NUR die
     // "Inaktive Konten anzeigen"-Checkbox -- ein SKR42-Kontenplan hat aber von Anfang an dutzende
     // Zeilen, und wer ein bestimmtes Konto sucht, hat bisher gescrollt oder Strg+F benutzt. Muster
@@ -245,8 +252,12 @@ internal fun renderLedgerAccountsTab(
     // der Normalfall einer neuen Organisation (V1.9.206: es gibt keine automatische Grundausstattung -- der Leertext verweist auf
     // den Reiter "Einrichtung").
     val accountsFilterRow = root.inlineFieldRow {}
-    val accountSearchInput = accountsFilterRow.text(label = tr("Konto suchen (Nummer oder Name)"))
-    val includeInactiveAccountsCheck = accountsFilterRow.checkBox(label = tr("Inaktive Konten anzeigen"))
+    val accountSearchInput =
+        accountsFilterRow.text(value = MasterDetailFocus.textOf(LEDGER_ACCOUNTS_BASE), label = tr("Konto suchen (Nummer oder Name)"))
+    val showInactiveAccounts = parseHashQueryParam(deepLinkHash, "inactive") == "1"
+    if (showInactiveAccounts) MasterDetailFocus.rememberQuery(LEDGER_ACCOUNTS_BASE, "inactive=1")
+    val includeInactiveAccountsCheck =
+        accountsFilterRow.checkBox(value = showInactiveAccounts, label = tr("Inaktive Konten anzeigen"))
     val accountsRefreshButton =
         accountsFilterRow.actionButton(
             ActionIcon.REFRESH,
@@ -256,14 +267,6 @@ internal fun renderLedgerAccountsTab(
     val accountsCountsLabel = root.div().apply { addCssClasses("text-muted small") }
     val accountsStatusRegion = root.dataStatusRegion()
     val accountListPanel = root.vPanel(spacing = 6)
-
-    root.h2(tr("Kontodetails")) { addCssClass("h5") }
-    val accountDetailPanel = root.vPanel(spacing = 10)
-    accountDetailPanel.p(tr("Konto oben auswählen, um Hauptbuch/Kassenbuch zu sehen."))
-
-    fun selectAccount(account: LedgerAccountDto) {
-        renderAccountDrillDown(accountDetailPanel, account)
-    }
 
     // Zuletzt geladene, ungefilterte Kontenliste -- die Live-Suche filtert auf dieser Kopie, statt
     // pro Tastendruck erneut `listLedgerAccounts` zu rufen.
@@ -345,10 +348,15 @@ internal fun renderLedgerAccountsTab(
                 // Rein clientseitig: kein Nachladen, also direkt neu rendern.
                 renderAccountList(accountSearchInput.value.orEmpty())
             },
-            actions = { actions, account ->
-                actions.renderAccountActions(account, canManage, ::selectAccount) { refreshAccounts() }
-            },
+            // R58: without a write right the actions column would be empty and is left out.
+            actions =
+                if (canManage) {
+                    { actions, account -> actions.renderAccountActions(account) { refreshAccounts() } }
+                } else {
+                    null
+                },
             focusSortKey = sortFocusKey,
+            label = gettext("Konten"),
         )
     }
 
@@ -377,6 +385,7 @@ internal fun renderLedgerAccountsTab(
             }
             loadedAccounts = accounts.sortedBy { it.accountNumber }
             renderAccountList(accountSearchInput.value.orEmpty())
+            MasterDetailFocus.finishRestore(LEDGER_ACCOUNTS_BASE) { accountsHeading.getElement() }
         }
     }
     accountsRefreshButton.onClick { refreshAccounts() }
@@ -387,6 +396,7 @@ internal fun renderLedgerAccountsTab(
             isInitialInactiveEvent = false
             return@subscribe
         }
+        writeLedgerFilters(LedgerTab.ACCOUNTS, mapOf("inactive" to if (includeInactiveAccountsCheck.value) "1" else null))
         refreshAccounts()
     }
 
@@ -401,6 +411,7 @@ internal fun renderLedgerAccountsTab(
             isInitialSearchEvent = false
             return@subscribe
         }
+        MasterDetailFocus.rememberText(LEDGER_ACCOUNTS_BASE, value.orEmpty())
         renderAccountList(value.orEmpty())
     }
 
@@ -428,22 +439,34 @@ internal fun renderLedgerJournalTab(
     root: SimplePanel,
     canManage: Boolean,
     hintHost: SimplePanel,
+    deepLinkHash: String = "",
 ) {
     root.add(hintHost)
     val entrySlot = if (canManage) root.div() else null
     val entryHost = if (canManage) root.simplePanel() else null
 
     // ---- Journal (Grundbuch) --------------------------------------------------------------
-    root.h2(tr("Journal (Grundbuch)")) { addCssClass("h5") }
+    val journalHeading = root.h2(tr("Journal (Grundbuch)")) { addCssClass("h5") }
     // V1.9.206: ONE inline row (V1.9.200) instead of a toolbar with a nested toolbar -- every control is a direct child, so the search
     // field, the status group, both dates and the button share one centre line. The status group gets a visible label.
     val journalFilterRow = root.inlineFieldRow {}
-    val journalSearchInput = journalFilterRow.text(label = tr("Buchung suchen (Beschreibung)"))
+    val journalSearchInput =
+        journalFilterRow.text(value = MasterDetailFocus.textOf(LEDGER_JOURNAL_BASE), label = tr("Buchung suchen (Beschreibung)"))
     val journalStatusSegmentHost =
         journalFilterRow.inlineFieldGroup {
             span(tr("Status"), className = "fw-semibold")
         }
     val journalDateFilter = journalFilterRow.dateRangeFields(fromLabel = tr("Von"), toLabel = tr("Bis"))
+    // V1.9.355: structural filters from the address (anything that does not parse is ignored).
+    val initialStatus =
+        parseHashQueryParam(deepLinkHash, "status")?.let { name ->
+            JournalEntryStatus.entries.firstOrNull { it.name == name }
+        }
+    val initialFrom = parseHashQueryParam(deepLinkHash, "from")?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val initialTo = parseHashQueryParam(deepLinkHash, "to")?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val initialUnit = parseHashQueryParam(deepLinkHash, "unit")?.takeIf { it == LEDGER_UNIT_FEDERAL || looksLikeUuid(it) }
+    if (initialFrom != null) journalDateFilter.setFrom(initialFrom)
+    if (initialTo != null) journalDateFilter.setTo(initialTo)
     // V1.9.289 (R4a): the filter "Gliederung" is added as soon as the units are known (and only if there are any)
     val journalUnitHost = journalFilterRow.simplePanel()
     val journalRefreshButton = journalFilterRow.actionButton(ActionIcon.REFRESH, tr("Aktualisieren"), style = ButtonStyle.OUTLINESECONDARY)
@@ -451,45 +474,18 @@ internal fun renderLedgerJournalTab(
     val journalStatusRegion = root.dataStatusRegion()
     val journalListPanel = root.vPanel(spacing = 6)
 
-    root.h2(tr("Journaldetails")) { addCssClass("h5") }
-    val journalDetailPanel = root.vPanel(spacing = 10)
-    journalDetailPanel.p(tr("Buchung oben auswählen, um Details zu sehen."))
-
     var newEntryPrefill: ((JournalEntryDto) -> Unit)? = null
-    var currentJournalEntryId: String? = null
-    // `refreshJournalDetail` (below) needs to trigger a list refresh after a post/draft-save
-    // succeeds, and `refreshJournal` (declared after it) needs to trigger a detail refresh on row
-    // click -- a genuine mutual reference local `fun` declarations cannot express directly (Kotlin
-    // resolves local declarations by lexical/textual order, so neither could be declared "first").
-    // A nullable function-reference var, assigned once `refreshJournal` exists, breaks the cycle --
-    // the same pattern already used for `newEntryPrefill` above.
     var refreshJournalFn: (() -> Unit)? = null
-
-    fun selectJournalEntry(id: String) {
-        currentJournalEntryId = id
-    }
-
-    fun refreshJournalDetail() {
-        val id = currentJournalEntryId ?: return
-        renderJournalEntryDetail(
-            journalDetailPanel,
-            id,
-            canManage,
-            onChanged = {
-                refreshJournalDetail()
-                refreshJournalFn?.invoke()
-            },
-            onDuplicate = { entry -> newEntryPrefill?.invoke(entry) },
-        )
-    }
+    val duplicateRequest = pendingJournalDuplicate
+    pendingJournalDuplicate = null
 
     // Welle V1.4.26 (W2): die geladene Journal-Seite wird gehalten, damit Suche und Sortierung
     // clientseitig darauf wirken können, ohne pro Tastendruck erneut `listJournal` zu rufen.
     var loadedJournal: List<JournalEntryDto> = emptyList()
-    var journalStatusFilter: JournalEntryStatus? = null
-    var journalUnitFilter: String? = null
+    var journalStatusFilter: JournalEntryStatus? = initialStatus
+    var journalUnitFilter: String? = ledgerUnitFilterArgument(initialUnit)
     var journalUnits: List<RegionalChapterRefDto> = emptyList()
-    var journalSearchTerm = ""
+    var journalSearchTerm = MasterDetailFocus.textOf(LEDGER_JOURNAL_BASE)
     var journalSort = SortState(key = JOURNAL_SORT_DATE, direction = SortDirection.DESC)
     var pendingJournalSortFocus: String? = null
     var journalGeneration = 0
@@ -540,14 +536,20 @@ internal fun renderLedgerJournalTab(
             // Erster Klick auf „Datum" zeigt die neuesten Buchungen zuerst -- die Reihenfolge, in der
             // ein Schatzmeister ein Journal liest (gleiche Entscheidung wie „Beitritt" im Roster).
             sortOptions = JOURNAL_SORT_OPTIONS,
-            actions = { actions, entry ->
-                val showButton = actions.tableActionButton(ActionIcon.VIEW, tr("Details anzeigen"))
-                showButton.onClick {
-                    selectJournalEntry(entry.id)
-                    refreshJournalDetail()
-                }
-            },
             focusSortKey = sortFocusKey,
+            label = gettext("Journal"),
+        )
+    }
+
+    fun writeFilters() {
+        writeLedgerFilters(
+            LedgerTab.JOURNAL,
+            mapOf(
+                "status" to journalStatusFilter?.name,
+                "from" to journalDateFilter.parseFrom()?.toString(),
+                "to" to journalDateFilter.parseTo()?.toString(),
+                "unit" to journalUnitFilter,
+            ),
         )
     }
 
@@ -583,6 +585,7 @@ internal fun renderLedgerJournalTab(
             }
             loadedJournal = entries
             renderJournalList()
+            MasterDetailFocus.finishRestore(LEDGER_JOURNAL_BASE) { journalHeading.getElement() }
         }
     }
     refreshJournalFn = ::refreshJournal
@@ -595,14 +598,24 @@ internal fun renderLedgerJournalTab(
         ariaLabel = tr("Status"),
     ) { status ->
         journalStatusFilter = status
+        writeFilters()
         refreshJournal()
     }
-    journalRefreshButton.onClick { refreshJournal() }
+    journalRefreshButton.onClick {
+        writeFilters()
+        refreshJournal()
+    }
     AppScope.launch {
         journalUnits = loadLedgerUnits()
         if (journalUnits.isNotEmpty()) {
-            journalUnitHost.ledgerUnitFilter(journalUnits, ledgerChapterOnly()) { argument ->
+            var firstUnitEvent = true
+            journalUnitHost.ledgerUnitFilter(journalUnits, ledgerChapterOnly(), initial = initialUnit) { argument ->
+                // KVision fires once on subscribe with the preselected value: that is not a change.
+                val synthetic = firstUnitEvent
+                firstUnitEvent = false
+                if (synthetic && argument == journalUnitFilter) return@ledgerUnitFilter
                 journalUnitFilter = argument
+                writeFilters()
                 refreshJournal()
             }
             renderJournalList()
@@ -618,6 +631,7 @@ internal fun renderLedgerJournalTab(
         // Kein Debounce -- rein clientseitige Filterung über die bereits geladene Seite, gleiche
         // Entscheidung wie bei der Kontensuche darüber.
         journalSearchTerm = value.orEmpty()
+        MasterDetailFocus.rememberText(LEDGER_JOURNAL_BASE, journalSearchTerm)
         renderJournalList()
     }
     refreshJournal()
@@ -662,6 +676,7 @@ internal fun renderLedgerJournalTab(
                     handle.snapshot
                 }
             newEntryPrefill = { entry -> entryForm.open(entry) }
+            duplicateRequest?.let(entryForm::open)
         }
     }
 }
@@ -801,7 +816,7 @@ private fun ledgerAccountColumns(): List<DataColumn<LedgerAccountDto>> =
             primary = true,
             sortKey = ACCOUNT_SORT_NUMBER,
             cell = { container, account ->
-                container.span(gettext("%1 · %2", account.accountNumber, account.name)) { addCssClass("fw-bold") }
+                container.recordLink(gettext("%1 · %2", account.accountNumber, account.name), LEDGER_ACCOUNTS_BASE, account.id)
             },
         ),
         textColumn(title = tr("Name"), sortKey = ACCOUNT_SORT_NAME) { account: LedgerAccountDto -> account.name },
@@ -838,15 +853,10 @@ internal fun ledgerAccountMetaText(account: LedgerAccountDto): String {
  */
 private fun Container.renderAccountActions(
     account: LedgerAccountDto,
-    canManage: Boolean,
-    onSelect: (LedgerAccountDto) -> Unit,
     onChanged: () -> Unit,
 ) {
+    if (!account.active) return
     val actionRow = tableActionGroup()
-    val showButton = actionRow.tableActionButton(ActionIcon.VIEW, tr("Details anzeigen"))
-    showButton.onClick { onSelect(account) }
-
-    if (!canManage || !account.active) return
     val deactivateButton = actionRow.tableActionButton(ActionIcon.REVOKE, tr("Deaktivieren"), ButtonStyle.OUTLINEDANGER)
     deactivateButton.onClick {
         confirmDialog(
@@ -971,6 +981,43 @@ internal fun renderAccountCreationForm(
 // ============================================================================================
 // Account drill-down: Hauptbuch (general ledger) / Kassenbuch (cash book)
 // ============================================================================================
+
+/** V1.9.355: the page of one ledger account (`/ledger/accounts/:id`): general ledger / cash book. */
+internal fun renderLedgerAccountDetailScreen(
+    container: SimplePanel,
+    id: String,
+) {
+    container.detailPage(
+        listRoute = ledgerListRoute(LedgerTab.ACCOUNTS),
+        load = { rpcService<IAccountingService>().listLedgerAccounts(activeOnly = false).firstOrNull { it.id == id } },
+    ) { body, account ->
+        body.pageHeader(sanitizeUntrustedI18nText(gettext("%1 · %2", account.accountNumber, account.name)))
+        renderAccountDrillDown(body.vPanel(spacing = 10), account)
+    }
+}
+
+/**
+ * V1.9.355: the page of one journal entry (`/ledger/journal/:id`). Booking a draft reloads the page; "Als neuen Entwurf duplizieren" goes to
+ * the journal tab, which opens the prefilled form there.
+ */
+internal fun renderLedgerJournalDetailScreen(
+    container: SimplePanel,
+    id: String,
+) {
+    val canBook = AppState.hasRole(AccountRole.TREASURER, AccountRole.ADMIN) || ledgerChapterOnly()
+    var section: DataSection? = null
+    section =
+        container.detailPage(
+            listRoute = ledgerListRoute(LedgerTab.JOURNAL),
+            load = { rpcService<IAccountingService>().getJournalEntry(id) },
+        ) { body, entry ->
+            body.pageHeader(sanitizeUntrustedI18nText(entry.description))
+            renderJournalEntryDetailBody(body, entry, canBook, onChanged = { section?.reload() }) { duplicate ->
+                pendingJournalDuplicate = duplicate
+                navigateTo(ledgerListRoute(LedgerTab.JOURNAL))
+            }
+        }
+}
 
 /** D10: the Kassenbuch toggle is entirely ABSENT (not disabled) unless [LedgerAccountDto
  * .isCashRegister] -- `getKassenbuch` rejects a non-cash-register account with a
@@ -1232,7 +1279,7 @@ private fun journalEntryColumns(showUnit: Boolean = false): List<DataColumn<Jour
             title = tr("Buchung"),
             primary = true,
             sortKey = JOURNAL_SORT_DESCRIPTION,
-            cell = { container, entry -> container.untrustedSpan(entry.description, className = "fw-bold") },
+            cell = { container, entry -> container.recordLink(entry.description, LEDGER_JOURNAL_BASE, entry.id) },
         ),
         dateColumn(title = tr("Datum"), numeric = true, sortKey = JOURNAL_SORT_DATE) { entry: JournalEntryDto -> entry.entryDate },
         DataColumn(
@@ -1259,24 +1306,6 @@ private fun journalEntryColumns(showUnit: Boolean = false): List<DataColumn<Jour
  * D1: the lifecycle caption states the irreversibility difference in plain text beneath the header
  * (the [statusBadge] pill itself stays terse, per that design decision).
  */
-internal fun renderJournalEntryDetail(
-    panel: SimplePanel,
-    entryId: String,
-    canManage: Boolean,
-    onChanged: () -> Unit,
-    onDuplicate: (JournalEntryDto) -> Unit,
-) {
-    panel.removeAll()
-    // Audit V1.4.27 (F): `dataSection` instead of "Wird geladen ..." forever (`?: return@launch`) when the load fails --
-    // a failed detail is an error state in the page with "Erneut versuchen".
-    panel
-        .dataSection<JournalEntryDto>(
-            isEmpty = { false },
-            load = { guarded { rpcService<IAccountingService>().getJournalEntry(entryId) } },
-            render = { body, entry -> renderJournalEntryDetailBody(body, entry, canManage, onChanged, onDuplicate) },
-        ).reload()
-}
-
 private fun renderJournalEntryDetailBody(
     panel: SimplePanel,
     entry: JournalEntryDto,

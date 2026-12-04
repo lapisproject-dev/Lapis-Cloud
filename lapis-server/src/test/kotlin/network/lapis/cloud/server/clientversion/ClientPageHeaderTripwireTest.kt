@@ -51,6 +51,14 @@ private val PAGE_HEADER_CALLS_PER_FILE: Map<String, Pair<Int, String>> =
         "MotionsScreen.kt" to (2 to "master-detail (V1.9.193): the list page and the motion detail page are separate routes"),
         "AgreementTextsScreen.kt" to (2 to "master-detail (V1.9.196): the list page and the detail page are separate routes"),
         "MemberFinancialHistoryScreen.kt" to (2 to "own history (isSelf) and another member's history: exclusive branches"),
+        "DonorsScreen.kt" to (2 to "master-detail (V1.9.355): the list page and the donor page are separate routes"),
+        "AuditLogScreen.kt" to (2 to "master-detail (V1.9.355): the list page and the entry page are separate routes"),
+        "SepaBatchesScreen.kt" to (2 to "master-detail (V1.9.355): the list page and the run page are separate routes"),
+        "DunningCasesScreen.kt" to (2 to "master-detail (V1.9.355): the list page and the case page are separate routes"),
+        "OpenItemsScreen.kt" to (2 to "master-detail (V1.9.355): the list page and the item page are separate routes"),
+        "DocumentsScreen.kt" to (2 to "master-detail (V1.9.355): the list page and the document page are separate routes"),
+        "LedgerScreen.kt" to (3 to "master-detail (V1.9.355): the ledger, the account page and the journal entry page are separate routes"),
+        "BankStatementImportScreen.kt" to (3 to "master-detail (V1.9.355): the imports, one import and one line are separate routes"),
     )
 
 /** Files that may write `document.title` besides the header itself, with the reason. */

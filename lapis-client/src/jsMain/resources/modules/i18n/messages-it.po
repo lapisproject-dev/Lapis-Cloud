@@ -589,10 +589,6 @@ msgstr "%1 -- %2, %3 – %4, %5"
 msgid "%1 Zeilen -- %2 automatisch gebucht, %3 Vorschläge, %4 mehrdeutig, %5 nicht zugeordnet, %6 ignoriert, %7 bereits vorhanden."
 msgstr "%1 righe -- %2 contabilizzate automaticamente, %3 suggerimenti, %4 ambigue, %5 non abbinate, %6 ignorate, %7 già presenti."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BankStatementImportScreen.kt:261
-msgid "%1 · %2 · %3 Zeilen, %4 automatisch gebucht"
-msgstr "%1 · %2 · %3 righe, %4 contabilizzate automaticamente"
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/CrmContactsScreen.kt:64
 msgid "-- Alle Typen --"
 msgstr "-- Tutti i tipi --"
@@ -3995,10 +3991,6 @@ msgstr "Registrazione (dare): %1"
 msgid "Buchung buchen -- unveränderlich"
 msgstr "Registra scrittura -- non modificabile"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:456
-msgid "Buchung oben auswählen, um Details zu sehen."
-msgstr "Selezionare una scrittura qui sopra per vedere i dettagli."
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1332
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1941
 msgid "Buchung wurde gebucht."
@@ -5015,10 +5007,6 @@ msgstr "Puntata (LTR)"
 #: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterRoom.kt:706
 msgid "Einstellungen"
 msgstr "Impostazioni"
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/AuditLogScreen.kt:98
-msgid "Eintrag oben auswählen, um Details zu sehen."
-msgstr "Selezionare una voce qui sopra per vedere i dettagli."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuditLogScreen.kt:79
 msgid "Einträge"
@@ -6476,10 +6464,6 @@ msgstr "Pianifica ora"
 msgid "Journal (Grundbuch)"
 msgstr "Giornale (libro giornale)"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:454
-msgid "Journaldetails"
-msgstr "Dettagli del giornale"
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/DonorsScreen.kt:448
 msgid "Kalenderjahr %1"
 msgstr "Anno solare %1"
@@ -6833,18 +6817,9 @@ msgstr "Disattiva conto"
 msgid "Konto gesperrt (AC06)"
 msgstr "Conto bloccato (AC06)"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:262
-msgid "Konto oben auswählen, um Hauptbuch/Kassenbuch zu sehen."
-msgstr ""
-"Selezionare un conto sopra per visualizzare il libro mastro/libro cassa."
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:867
 msgid "Konto wurde deaktiviert."
 msgstr "Il conto è stato disattivato."
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:260
-msgid "Kontodetails"
-msgstr "Dettagli conto"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/SepaLabels.kt:100
 msgid "Kontoinhaber-Angaben ungültig (AC13)"
@@ -6992,10 +6967,6 @@ msgid "Lauf anlegen (%1 Position, %2)"
 msgid_plural "Lauf anlegen (%1 Positionen, %2)"
 msgstr[0] "Crea lotto (%1 voce, %2)"
 msgstr[1] "Crea lotto (%1 voci, %2)"
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/SepaBatchesScreen.kt:76
-msgid "Lauf oben auswählen, um Details zu sehen."
-msgstr "Seleziona un lotto sopra per vedere i dettagli."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/SepaBatchesScreen.kt:574
 msgid "Lauf stornieren"
@@ -10182,10 +10153,6 @@ msgstr "Versione caricata."
 msgid "Versionen"
 msgstr "Versioni"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/DocumentsScreen.kt:73
-msgid "Versionen von \"%1\":"
-msgstr "Versioni di \"%1\":"
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2094
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2115
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConsensusOpenForm.kt:126
@@ -12692,10 +12659,6 @@ msgstr "Dimensione pagina"
 msgid "Anzeige begrenzt — bitte Filter einschränken."
 msgstr "Visualizzazione limitata — restringere il filtro."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/OpenItemsScreen.kt:148
-msgid "Posten oben auswählen, um Details zu sehen."
-msgstr "Selezionare una partita sopra per vedere i dettagli."
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/OpenItemsScreen.kt:175
 msgid "%1 Posten"
 msgstr "%1 partite"
@@ -14637,10 +14600,6 @@ msgstr "Dare e avere non corrispondono (differenza %1)."
 msgid "Spendenerlöskonto"
 msgstr "Conto ricavi da donazioni"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/DonorsScreen.kt:104
-msgid "Spender oben auswählen, um Details zu sehen."
-msgstr "Selezionare un donatore sopra per vedere i dettagli."
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/DonorsScreen.kt:95
 msgid "Spender suchen (Name)"
 msgstr "Cerca donatore (nome)"
@@ -14648,10 +14607,6 @@ msgstr "Cerca donatore (nome)"
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1730
 msgid "Spender-Zuordnung"
 msgstr "Assegnazione del donatore"
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/DonorsScreen.kt:102
-msgid "Spenderdetails"
-msgstr "Dettagli del donatore"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:616
 msgid "Sphäre der Veranstaltungserlöse"
@@ -14736,10 +14691,6 @@ msgstr "Da"
 #: src/jsMain/kotlin/network/lapis/cloud/client/DunningCasesScreen.kt:376
 msgid "Vorgang nicht gefunden."
 msgstr "Pratica non trovata."
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/DunningCasesScreen.kt:78
-msgid "Vorgang oben auswählen, um Details zu sehen."
-msgstr "Selezionare una pratica sopra per vedere i dettagli."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:2087
 msgid "Vorschlag aus der Sphäre -- jederzeit überschreibbar"
@@ -30208,9 +30159,6 @@ msgstr "Eliminare la riga?"
 msgid "Die Zeile wird aus der Liste entfernt. Das lässt sich nicht rückgängig machen."
 msgstr "La riga viene rimossa dall’elenco. L’operazione non può essere annullata."
 
-msgid "Neue Zeile"
-msgstr "Nuova riga"
-
 msgid "Zeile %1 bearbeiten"
 msgstr "Modifica riga %1"
 
@@ -34944,3 +34892,48 @@ msgstr "La traduzione automatica delle aste è disattivata."
 #: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
 msgid "Wenn eingeschaltet, kann der Verkäufer einer Auktion erlauben, dass Titel und Beschreibung für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt werden. Dazu werden nur diese beiden Texte an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Preise, Währung, Endzeit, Name und Zahlungsdaten nie. Übersetzte Texte sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung), das Original bleibt maßgeblich, und sie sind nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt. Titel aus Auktionshinweisen von Partnerservern werden dann ebenfalls übersetzt, und eigene Auktionen mit Zustimmung des Verkäufers werden Partnerservern als übersetzbar gemeldet."
 msgstr "Se attivata, il venditore di un'asta può consentire che titolo e descrizione siano tradotti automaticamente per i membri che usano un'altra lingua. Al servizio di traduzione predisposto dal gestore vengono inviati solo questi due testi (trattamento per conto terzi ai sensi dell'art. 28 GDPR); prezzi, valuta, ora di fine, nome e dati di pagamento mai. I testi tradotti sono contrassegnati come tradotti automaticamente (IA) (art. 50 del regolamento sull'IA), fa fede l'originale e sono visibili solo ai membri. L'interruttore ha effetto solo finché è attiva anche la traduzione degli eventi pubblici. La disattivazione interrompe subito la trasmissione; le traduzioni memorizzate non vengono più mostrate. Vengono allora tradotti anche i titoli degli avvisi d'asta dei server partner, e le proprie aste con il consenso del venditore sono segnalate ai server partner come traducibili."
+
+msgid "Einträge des Prüfprotokolls"
+msgstr "Voci del registro di controllo"
+
+msgid "%1 Zeilen, %2 automatisch gebucht"
+msgstr "%1 righe, %2 registrate automaticamente"
+
+msgid "Importiert am"
+msgstr "Importato il"
+
+msgid "Kontoauszug"
+msgstr "Estratto conto"
+
+msgid "Kontoauszug-Importe"
+msgstr "Importazioni di estratti conto"
+
+msgid "Nächste offene Zeile"
+msgstr "Prossima riga aperta"
+
+msgid "Zeile vom %1"
+msgstr "Riga del %1"
+
+msgid "Zeilen"
+msgstr "Righe"
+
+msgid "Zeilen des Kontoauszugs"
+msgstr "Righe dell’estratto conto"
+
+msgid "Zur Importübersicht"
+msgstr "Torna all’importazione"
+
+msgid "Nicht verfügbar."
+msgstr "Non disponibile."
+
+msgid "Eintrag nicht gefunden."
+msgstr "Voce non trovata."
+
+msgid "Zeile bearbeiten: %1"
+msgstr "Modifica riga: %1"
+
+msgid "Lauf vom %1"
+msgstr "Lotto del %1"
+
+msgid "SEPA-Läufe"
+msgstr "Lotti SEPA"

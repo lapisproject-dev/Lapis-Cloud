@@ -573,10 +573,6 @@ msgstr ""
 msgid "%1 Zeilen -- %2 automatisch gebucht, %3 Vorschläge, %4 mehrdeutig, %5 nicht zugeordnet, %6 ignoriert, %7 bereits vorhanden."
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BankStatementImportScreen.kt:261
-msgid "%1 · %2 · %3 Zeilen, %4 automatisch gebucht"
-msgstr ""
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/CrmContactsScreen.kt:64
 msgid "-- Alle Typen --"
 msgstr ""
@@ -3764,10 +3760,6 @@ msgstr ""
 msgid "Buchung buchen -- unveränderlich"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:456
-msgid "Buchung oben auswählen, um Details zu sehen."
-msgstr ""
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1332
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1941
 msgid "Buchung wurde gebucht."
@@ -4537,10 +4529,6 @@ msgstr ""
 #: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterDevicePicker.kt:272
 #: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterRoom.kt:706
 msgid "Einstellungen"
-msgstr ""
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/AuditLogScreen.kt:98
-msgid "Eintrag oben auswählen, um Details zu sehen."
 msgstr ""
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuditLogScreen.kt:79
@@ -5878,10 +5866,6 @@ msgstr ""
 msgid "Journal (Grundbuch)"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:454
-msgid "Journaldetails"
-msgstr ""
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/DonorsScreen.kt:448
 msgid "Kalenderjahr %1"
 msgstr ""
@@ -6222,16 +6206,8 @@ msgstr ""
 msgid "Konto gesperrt (AC06)"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:262
-msgid "Konto oben auswählen, um Hauptbuch/Kassenbuch zu sehen."
-msgstr ""
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:867
 msgid "Konto wurde deaktiviert."
-msgstr ""
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:260
-msgid "Kontodetails"
 msgstr ""
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/SepaLabels.kt:100
@@ -6375,10 +6351,6 @@ msgid "Lauf anlegen (%1 Position, %2)"
 msgid_plural "Lauf anlegen (%1 Positionen, %2)"
 msgstr[0] ""
 msgstr[1] ""
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/SepaBatchesScreen.kt:76
-msgid "Lauf oben auswählen, um Details zu sehen."
-msgstr ""
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/SepaBatchesScreen.kt:574
 msgid "Lauf stornieren"
@@ -9499,10 +9471,6 @@ msgstr ""
 msgid "Versionen"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/DocumentsScreen.kt:94
-msgid "Versionen von \"%1\":"
-msgstr ""
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2739
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2760
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConsensusOpenForm.kt:126
@@ -11924,10 +11892,6 @@ msgstr ""
 msgid "Anzeige begrenzt — bitte Filter einschränken."
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/OpenItemsScreen.kt:148
-msgid "Posten oben auswählen, um Details zu sehen."
-msgstr ""
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/OpenItemsScreen.kt:175
 msgid "%1 Posten"
 msgstr ""
@@ -13869,20 +13833,12 @@ msgstr ""
 msgid "Spendenerlöskonto"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/DonorsScreen.kt:104
-msgid "Spender oben auswählen, um Details zu sehen."
-msgstr ""
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/DonorsScreen.kt:95
 msgid "Spender suchen (Name)"
 msgstr ""
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1730
 msgid "Spender-Zuordnung"
-msgstr ""
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/DonorsScreen.kt:102
-msgid "Spenderdetails"
 msgstr ""
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:616
@@ -13967,10 +13923,6 @@ msgstr ""
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/DunningCasesScreen.kt:376
 msgid "Vorgang nicht gefunden."
-msgstr ""
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/DunningCasesScreen.kt:78
-msgid "Vorgang oben auswählen, um Details zu sehen."
 msgstr ""
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:2087
@@ -29655,9 +29607,6 @@ msgstr ""
 msgid "Die Zeile wird aus der Liste entfernt. Das lässt sich nicht rückgängig machen."
 msgstr ""
 
-msgid "Neue Zeile"
-msgstr ""
-
 msgid "Zeile %1 bearbeiten"
 msgstr ""
 
@@ -34416,4 +34365,49 @@ msgstr ""
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
 msgid "Wenn eingeschaltet, kann der Verkäufer einer Auktion erlauben, dass Titel und Beschreibung für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt werden. Dazu werden nur diese beiden Texte an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Preise, Währung, Endzeit, Name und Zahlungsdaten nie. Übersetzte Texte sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung), das Original bleibt maßgeblich, und sie sind nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt. Titel aus Auktionshinweisen von Partnerservern werden dann ebenfalls übersetzt, und eigene Auktionen mit Zustimmung des Verkäufers werden Partnerservern als übersetzbar gemeldet."
+msgstr ""
+
+msgid "Einträge des Prüfprotokolls"
+msgstr ""
+
+msgid "%1 Zeilen, %2 automatisch gebucht"
+msgstr ""
+
+msgid "Importiert am"
+msgstr ""
+
+msgid "Kontoauszug"
+msgstr ""
+
+msgid "Kontoauszug-Importe"
+msgstr ""
+
+msgid "Nächste offene Zeile"
+msgstr ""
+
+msgid "Zeile vom %1"
+msgstr ""
+
+msgid "Zeilen"
+msgstr ""
+
+msgid "Zeilen des Kontoauszugs"
+msgstr ""
+
+msgid "Zur Importübersicht"
+msgstr ""
+
+msgid "Nicht verfügbar."
+msgstr ""
+
+msgid "Eintrag nicht gefunden."
+msgstr ""
+
+msgid "Zeile bearbeiten: %1"
+msgstr ""
+
+msgid "Lauf vom %1"
+msgstr ""
+
+msgid "SEPA-Läufe"
 msgstr ""

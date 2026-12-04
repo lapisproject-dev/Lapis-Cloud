@@ -74,12 +74,13 @@ internal fun ledgerUnitLabel(entry: JournalEntryDto): String = entry.regionalCha
 internal fun Container.ledgerUnitFilter(
     units: List<RegionalChapterRefDto>,
     chapterOnly: Boolean,
+    initial: String? = null,
     onChange: (String?) -> Unit,
 ) {
     val options = ledgerUnitFilterOptions(units, chapterOnly)
     if (options.isEmpty()) return
     span(tr("Gliederung"), className = "fw-semibold me-1")
-    val picker = select(options = options, value = LEDGER_UNIT_ALL)
+    val picker = select(options = options, value = initial?.takeIf { wanted -> options.any { it.first == wanted } } ?: LEDGER_UNIT_ALL)
     val pickerLabel = resolvedAttributeText(tr("Gliederung"))
     picker.setAttribute("aria-label", pickerLabel)
     picker.subscribe { onChange(ledgerUnitFilterArgument(picker.value)) }

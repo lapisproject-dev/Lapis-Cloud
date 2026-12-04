@@ -98,6 +98,8 @@ fun <R> Container.dataTable(
     sortOptions: SortOptions = SortOptions(),
     actions: ((Container, R) -> Unit)? = null,
     focusSortKey: String? = null,
+    /** V1.9.355: accessible name of the table / card list, a resolved `gettext(...)` text. */
+    label: String? = null,
 ): SimplePanel =
     dataTableWith(
         columns = columns,
@@ -108,6 +110,7 @@ fun <R> Container.dataTable(
         actions = actions,
         focusSortKey = focusSortKey,
         viewport = BrowserNarrowViewport,
+        label = label,
     )
 
 /**

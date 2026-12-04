@@ -142,7 +142,7 @@ class FinanceCollapsibleFormsImportDomTest {
                 },
             ) { _ ->
                 mountedForm("r36b-finance-bank-import") { root, element ->
-                    renderBankStatementImportScreen(root, null)
+                    renderBankStatementImportScreen(root)
                     val screen = element()
                     awaitUntil("the empty state names the button") {
                         screen.shows("Noch keine Kontoauszüge importiert. Mit \"Kontoauszug hochladen\" laden Sie den ersten hoch.")
@@ -217,7 +217,7 @@ class FinanceCollapsibleFormsImportDomTest {
                 },
             ) { calls ->
                 mountedForm("r36b-finance-bank-import-success") { root, element ->
-                    renderBankStatementImportScreen(root, null)
+                    renderBankStatementImportScreen(root)
                     val screen = element()
                     awaitUntil("the empty state is shown", 15_000) { screen.shows("Noch keine Kontoauszüge importiert.") }
                     val host = openCreateForm(screen, "lapis-create-bank-import")
@@ -252,7 +252,7 @@ class FinanceCollapsibleFormsImportDomTest {
                 },
             ) { _ ->
                 mountedForm("r36b-finance-bank-import-board") { root, element ->
-                    renderBankStatementImportScreen(root, null)
+                    renderBankStatementImportScreen(root)
                     awaitUntil("the plain empty state is shown") { element().shows("Noch keine Kontoauszüge importiert.") }
                     assertFalse(element().shows("Kontoauszug hochladen"), "the text does not name a button the role does not have")
                     assertTrue(element().actionButtons().isEmpty())

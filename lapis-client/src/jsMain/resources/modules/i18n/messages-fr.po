@@ -591,10 +591,6 @@ msgstr "%1 -- %2, %3 – %4, %5"
 msgid "%1 Zeilen -- %2 automatisch gebucht, %3 Vorschläge, %4 mehrdeutig, %5 nicht zugeordnet, %6 ignoriert, %7 bereits vorhanden."
 msgstr "%1 lignes -- %2 comptabilisées automatiquement, %3 suggestions, %4 ambiguës, %5 non rapprochées, %6 ignorées, %7 déjà présentes."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BankStatementImportScreen.kt:261
-msgid "%1 · %2 · %3 Zeilen, %4 automatisch gebucht"
-msgstr "%1 · %2 · %3 lignes, %4 comptabilisées automatiquement"
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/CrmContactsScreen.kt:64
 msgid "-- Alle Typen --"
 msgstr "-- Tous les types --"
@@ -4011,10 +4007,6 @@ msgstr "Écriture (Débit) : %1"
 msgid "Buchung buchen -- unveränderlich"
 msgstr "Valider l'écriture -- définitif"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:456
-msgid "Buchung oben auswählen, um Details zu sehen."
-msgstr "Sélectionnez une écriture ci-dessus pour afficher les détails."
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1332
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1941
 msgid "Buchung wurde gebucht."
@@ -5026,10 +5018,6 @@ msgstr "Mise (LTR)"
 #: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterRoom.kt:706
 msgid "Einstellungen"
 msgstr "Paramètres"
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/AuditLogScreen.kt:98
-msgid "Eintrag oben auswählen, um Details zu sehen."
-msgstr "Sélectionnez une entrée ci-dessus pour afficher les détails."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuditLogScreen.kt:79
 msgid "Einträge"
@@ -6492,10 +6480,6 @@ msgstr "Planifier maintenant"
 msgid "Journal (Grundbuch)"
 msgstr "Journal (livre-journal)"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:454
-msgid "Journaldetails"
-msgstr "Détails du journal"
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/DonorsScreen.kt:448
 msgid "Kalenderjahr %1"
 msgstr "Année civile %1"
@@ -6850,19 +6834,9 @@ msgstr "Désactiver le compte"
 msgid "Konto gesperrt (AC06)"
 msgstr "Compte bloqué (AC06)"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:262
-msgid "Konto oben auswählen, um Hauptbuch/Kassenbuch zu sehen."
-msgstr ""
-"Sélectionnez un compte ci-dessus pour afficher le grand livre / livre de "
-"caisse."
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:867
 msgid "Konto wurde deaktiviert."
 msgstr "Le compte a été désactivé."
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:260
-msgid "Kontodetails"
-msgstr "Détails du compte"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/SepaLabels.kt:100
 msgid "Kontoinhaber-Angaben ungültig (AC13)"
@@ -7010,10 +6984,6 @@ msgid "Lauf anlegen (%1 Position, %2)"
 msgid_plural "Lauf anlegen (%1 Positionen, %2)"
 msgstr[0] "Créer le lot (%1 poste, %2)"
 msgstr[1] "Créer le lot (%1 postes, %2)"
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/SepaBatchesScreen.kt:76
-msgid "Lauf oben auswählen, um Details zu sehen."
-msgstr "Sélectionnez un lot ci-dessus pour voir les détails."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/SepaBatchesScreen.kt:574
 msgid "Lauf stornieren"
@@ -10198,10 +10168,6 @@ msgstr "Version téléversée."
 msgid "Versionen"
 msgstr "Versions"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/DocumentsScreen.kt:73
-msgid "Versionen von \"%1\":"
-msgstr "Versions de « %1 » :"
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2094
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2115
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConsensusOpenForm.kt:126
@@ -12707,10 +12673,6 @@ msgstr "Taille de page"
 msgid "Anzeige begrenzt — bitte Filter einschränken."
 msgstr "Affichage limité — veuillez restreindre le filtre."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/OpenItemsScreen.kt:148
-msgid "Posten oben auswählen, um Details zu sehen."
-msgstr "Sélectionnez un poste ci-dessus pour voir les détails."
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/OpenItemsScreen.kt:175
 msgid "%1 Posten"
 msgstr "%1 postes"
@@ -14652,10 +14614,6 @@ msgstr "Le débit et le crédit ne correspondent pas (écart %1)."
 msgid "Spendenerlöskonto"
 msgstr "Compte de produits des dons"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/DonorsScreen.kt:104
-msgid "Spender oben auswählen, um Details zu sehen."
-msgstr "Sélectionnez un donateur ci-dessus pour afficher les détails."
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/DonorsScreen.kt:95
 msgid "Spender suchen (Name)"
 msgstr "Rechercher un donateur (nom)"
@@ -14663,10 +14621,6 @@ msgstr "Rechercher un donateur (nom)"
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1730
 msgid "Spender-Zuordnung"
 msgstr "Affectation du donateur"
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/DonorsScreen.kt:102
-msgid "Spenderdetails"
-msgstr "Détails du donateur"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:616
 msgid "Sphäre der Veranstaltungserlöse"
@@ -14751,10 +14705,6 @@ msgstr "Du"
 #: src/jsMain/kotlin/network/lapis/cloud/client/DunningCasesScreen.kt:376
 msgid "Vorgang nicht gefunden."
 msgstr "Dossier introuvable."
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/DunningCasesScreen.kt:78
-msgid "Vorgang oben auswählen, um Details zu sehen."
-msgstr "Sélectionnez un dossier ci-dessus pour afficher les détails."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:2087
 msgid "Vorschlag aus der Sphäre -- jederzeit überschreibbar"
@@ -30223,9 +30173,6 @@ msgstr "Supprimer la ligne ?"
 msgid "Die Zeile wird aus der Liste entfernt. Das lässt sich nicht rückgängig machen."
 msgstr "La ligne est retirée de la liste. Cette action est irréversible."
 
-msgid "Neue Zeile"
-msgstr "Nouvelle ligne"
-
 msgid "Zeile %1 bearbeiten"
 msgstr "Modifier la ligne %1"
 
@@ -34959,3 +34906,48 @@ msgstr "La traduction automatique des enchères est désactivée."
 #: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationTranslationSettings.kt
 msgid "Wenn eingeschaltet, kann der Verkäufer einer Auktion erlauben, dass Titel und Beschreibung für Mitglieder, die eine andere Sprache nutzen, maschinell übersetzt werden. Dazu werden nur diese beiden Texte an den vom Betreiber eingerichteten Übersetzungsdienst gesendet (Auftragsverarbeitung nach Art. 28 DSGVO); Preise, Währung, Endzeit, Name und Zahlungsdaten nie. Übersetzte Texte sind als maschinell übersetzt (KI) gekennzeichnet (Art. 50 KI-Verordnung), das Original bleibt maßgeblich, und sie sind nur für Mitglieder sichtbar. Der Schalter wirkt nur, solange auch die Übersetzung öffentlicher Veranstaltungen eingeschaltet ist. Ausschalten stoppt die Übermittlung sofort; gespeicherte Übersetzungen werden nicht mehr angezeigt. Titel aus Auktionshinweisen von Partnerservern werden dann ebenfalls übersetzt, und eigene Auktionen mit Zustimmung des Verkäufers werden Partnerservern als übersetzbar gemeldet."
 msgstr "Si l'option est activée, le vendeur d'une enchère peut autoriser la traduction automatique de son titre et de sa description pour les membres qui utilisent une autre langue. Seuls ces deux textes sont envoyés au service de traduction mis en place par l'opérateur (sous-traitance au sens de l'art. 28 RGPD) ; les prix, la devise, l'heure de fin, le nom et les données de paiement ne le sont jamais. Les textes traduits sont signalés comme traduits automatiquement (IA) (art. 50 du règlement sur l'IA), l'original fait foi et ils ne sont visibles que des membres. Le commutateur n'a d'effet que si la traduction des événements publics est également activée. La désactivation arrête immédiatement la transmission ; les traductions enregistrées ne sont plus affichées. Les titres des avis d'enchères des serveurs partenaires sont alors également traduits, et les enchères propres avec l'accord du vendeur sont signalées aux serveurs partenaires comme traduisibles."
+
+msgid "Einträge des Prüfprotokolls"
+msgstr "Entrées du journal d’audit"
+
+msgid "%1 Zeilen, %2 automatisch gebucht"
+msgstr "%1 lignes, %2 comptabilisées automatiquement"
+
+msgid "Importiert am"
+msgstr "Importé le"
+
+msgid "Kontoauszug"
+msgstr "Relevé bancaire"
+
+msgid "Kontoauszug-Importe"
+msgstr "Importations de relevés bancaires"
+
+msgid "Nächste offene Zeile"
+msgstr "Ligne ouverte suivante"
+
+msgid "Zeile vom %1"
+msgstr "Ligne du %1"
+
+msgid "Zeilen"
+msgstr "Lignes"
+
+msgid "Zeilen des Kontoauszugs"
+msgstr "Lignes du relevé bancaire"
+
+msgid "Zur Importübersicht"
+msgstr "Retour à l’importation"
+
+msgid "Nicht verfügbar."
+msgstr "Non disponible."
+
+msgid "Eintrag nicht gefunden."
+msgstr "Entrée introuvable."
+
+msgid "Zeile bearbeiten: %1"
+msgstr "Modifier la ligne : %1"
+
+msgid "Lauf vom %1"
+msgstr "Lot du %1"
+
+msgid "SEPA-Läufe"
+msgstr "Lots SEPA"

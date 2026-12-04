@@ -43,11 +43,45 @@ internal fun defaultLedgerTab(
 internal fun ledgerHash(
     tab: LedgerTab,
     step: FinanceSetupStep? = null,
+    filters: Map<String, String> = emptyMap(),
 ): String =
     buildString {
         append("#").append(Routes.LEDGER).append("?tab=").append(tab.slug)
         if (step != null) append("&step=").append(step.slug)
+        // V1.9.355: structural filters only (enum, dates, UUID); the values never need encoding, anything else is left out.
+        filters.filterValues { LEDGER_FILTER_VALUE.matches(it) }.forEach { (key, value) ->
+            append("&").append(key).append("=").append(value)
+        }
     }
+
+private val LEDGER_FILTER_VALUE = Regex("[A-Za-z0-9_-]+")
+
+/** V1.9.355: the focus / depth bases of the two record lists of `/ledger` (their detail routes are below them). */
+internal const val LEDGER_ACCOUNTS_BASE = "${Routes.LEDGER}/accounts"
+internal const val LEDGER_JOURNAL_BASE = "${Routes.LEDGER}/journal"
+
+/** The route (no `#`) "Zur Übersicht" of an account / journal detail page goes to: the tab with the filters used last. */
+internal fun ledgerListRoute(tab: LedgerTab): String {
+    val base = if (tab == LedgerTab.ACCOUNTS) LEDGER_ACCOUNTS_BASE else LEDGER_JOURNAL_BASE
+    val query = MasterDetailFocus.listRoute(base).substringAfter('?', "")
+    val route = ledgerHash(tab).removePrefix("#")
+    return if (query.isEmpty()) route else "$route&$query"
+}
+
+/** Remembers the filters of a ledger tab and writes them into the address (`replaceState`, no history entry). */
+internal fun writeLedgerFilters(
+    tab: LedgerTab,
+    filters: Map<String, String?>,
+) {
+    val set = filters.mapNotNull { (key, value) -> value?.takeIf { it.isNotBlank() }?.let { key to it } }.toMap()
+    val base = if (tab == LedgerTab.ACCOUNTS) LEDGER_ACCOUNTS_BASE else LEDGER_JOURNAL_BASE
+    val hash = ledgerHash(tab, filters = set)
+    MasterDetailFocus.rememberQuery(base, hash.substringAfter("?tab=${tab.slug}", "").removePrefix("&"))
+    runCatching {
+        kotlinx.browser.window.history
+            .replaceState(null, "", hash)
+    }
+}
 
 /** The hash a `/ledger` route match stands for: its own query string (the browser URL is not updated yet while Navigo runs the handler). */
 internal fun ledgerHashOfMatch(queryString: String?): String =

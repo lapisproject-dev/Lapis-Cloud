@@ -8,7 +8,6 @@ import io.kvision.form.upload.upload
 import io.kvision.html.ButtonStyle
 import io.kvision.html.button
 import io.kvision.html.div
-import io.kvision.html.h2
 import io.kvision.html.icon
 import io.kvision.html.link
 import io.kvision.html.p
@@ -43,10 +42,17 @@ import network.lapis.cloud.shared.rpc.IDocumentService
  */
 fun renderDocumentsScreen(container: SimplePanel) = renderDocumentsScreen(container, liveStorageSpaceRpc())
 
+/** V1.9.355: the list with a folder from `?folder=<uuid>` already open (return from a document page). */
+fun renderDocumentsScreen(
+    container: SimplePanel,
+    hash: String,
+) = renderDocumentsScreen(container, liveStorageSpaceRpc(), parseHashQueryParam(hash, "folder"))
+
 /** Test seam (V1.9.263): the storage-space RPC can be replaced; the public overload keeps the route signature `(SimplePanel) -> Unit`. */
 internal fun renderDocumentsScreen(
     container: SimplePanel,
     storageSpaceRpc: StorageSpaceRpc,
+    initialFolderId: String? = null,
 ) {
     val root = container.dataScreenRoot(spacing = 14)
     root.pageHeader(tr("Dokumentenablage"), intro = PageIntros.forRoute(Routes.DOCUMENTS))
@@ -79,54 +85,6 @@ internal fun renderDocumentsScreen(
     var openFolder: DocumentFolderDto? = null
     var loadGeneration = 0
 
-    root.h2(tr("Versionen")) { addCssClass("h5") }
-    val versionPanel = root.vPanel(spacing = 6)
-
-    fun loadVersions(document: DocumentDto) {
-        versionPanel.removeAll()
-        AppScope.launch {
-            val versions = guarded { rpcService<IDocumentService>().listVersions(document.id) }
-            if (versions == null) {
-                // Welle V1.4.27 (W3): a failed load is an error state with a retry, not an empty panel.
-                versionPanel.dataErrorState(onRetry = { loadVersions(document) })
-                return@launch
-            }
-            versionPanel.p(gettext("Versionen von \"%1\":", document.title))
-            if (versions.isEmpty()) {
-                versionPanel.p(tr("Noch keine Version hochgeladen."))
-            } else {
-                // A `dataTable` (guideline 2.4): the version list is fully loaded, so it sorts on the client. Only
-                // this host is re-rendered by a sort click -- the upload form below must survive it.
-                val tableHost = versionPanel.vPanel(spacing = 0)
-                var versionSort: SortState? = null
-                var pendingSortFocus: String? = null
-
-                fun renderVersionTable() {
-                    tableHost.removeAll()
-                    val focusKey = pendingSortFocus
-                    pendingSortFocus = null
-                    tableHost.dataTable(
-                        columns = versionColumns(),
-                        rows = sortDocumentVersions(versions, versionSort),
-                        sort = versionSort,
-                        onSort = { next ->
-                            versionSort = next
-                            pendingSortFocus = next?.key
-                            renderVersionTable()
-                        },
-                        sortOptions = VERSION_SORT_OPTIONS,
-                        actions = { actions, version ->
-                            actions.versionDownloadButton(DocumentHttp.downloadUrl(document.id, version.id), version)
-                        },
-                        focusSortKey = focusKey,
-                    )
-                }
-                renderVersionTable()
-            }
-            if (canManage) renderVersionUpload(versionPanel, document.id) { loadVersions(document) }
-        }
-    }
-
     fun loadDocuments(folder: DocumentFolderDto) {
         val folderId = folder.id
         // The create button of the document form hides while the list loads and returns once THIS load succeeded; a late answer of an
@@ -135,7 +93,7 @@ internal fun renderDocumentsScreen(
         openFolder = folder
         documentButtonSlot.hide()
         documentPanel.removeAll()
-        versionPanel.removeAll()
+        replaceListQuery(Routes.DOCUMENTS, listOf("folder" to folderId))
         // Drei Geschwister-Panels statt einem gemeinsamen `documentPanel` fuer Suchzeile, Liste und
         // Anlage-Formular (Stolperfalle 1 der Implementierungswelle): `renderDocumentCreation` lief
         // frueher im selben Panel wie die Dokumentzeilen -- ein Filter-Re-Render haette das
@@ -179,11 +137,6 @@ internal fun renderDocumentsScreen(
                 searchInput = searchRow.text(label = tr("Dokumente in diesem Ordner durchsuchen"))
             }
 
-            // Aktuell im Versionen-Panel geoeffnetes Dokument -- getrackt, damit `renderList` das
-            // Panel nur leert, wenn dieses Dokument durch den Filter tatsaechlich herausfaellt
-            // (nicht bei jeder Filteraenderung pauschal, siehe Kommentar in `renderList`).
-            var openDocumentId: String? = null
-
             // Zuletzt tatsaechlich gerenderte Query -- dedupliziert einen doppelten `renderList`-Aufruf,
             // falls das programmatische `searchInput.value = null` im Reset-Link-Handler zusaetzlich
             // den `subscribe`-Callback ausloest (KVisions genaues Verhalten dabei ist nicht verifiziert,
@@ -194,14 +147,6 @@ internal fun renderDocumentsScreen(
                 lastRenderedQuery = query
                 listPanel.removeAll()
                 val filtered = filterDocuments(documents, query)
-                // Versionspanel nur leeren, wenn das aktuell geoeffnete Dokument durch den Filter
-                // herausfaellt -- sonst bleibt es bei jeder Filteraenderung ersatzlos verschwinden,
-                // obwohl das angezeigte Dokument weiterhin in der gefilterten Liste sichtbar ist.
-                val currentlyOpenId = openDocumentId
-                if (currentlyOpenId != null && filtered.none { it.id == currentlyOpenId }) {
-                    versionPanel.removeAll()
-                    openDocumentId = null
-                }
                 if (documents.isEmpty()) {
                     listPanel.p(tr("Keine Dokumente in diesem Ordner."))
                 } else if (filtered.isEmpty()) {
@@ -225,11 +170,8 @@ internal fun renderDocumentsScreen(
                     val focusKey = pendingDocumentSortFocus
                     pendingDocumentSortFocus = null
                     listPanel.dataTable(
-                        columns =
-                            documentColumns(showsKnowledgeColumn, knowledgeEntries) { document ->
-                                openDocumentId = document.id
-                                loadVersions(document)
-                            },
+                        columns = documentColumns(showsKnowledgeColumn, knowledgeEntries),
+                        label = gettext("Dokumente"),
                         rows = sortDocuments(filtered, documentSort),
                         sort = documentSort,
                         onSort = { next ->
@@ -253,6 +195,8 @@ internal fun renderDocumentsScreen(
             }
 
             renderList("")
+            // The remembered document is gone (deleted, or hidden now): the focus goes to the list instead.
+            MasterDetailFocus.finishRestore(Routes.DOCUMENTS) { listPanel.getElement() }
 
             // Kein Debounce (Design-Team-Entscheidung: rein clientseitige Filterung, kein
             // RPC-Roundtrip pro Tastendruck) -- nur der `isInitialSearchEvent`-Guard, weil KVisions
@@ -292,6 +236,8 @@ internal fun renderDocumentsScreen(
      * Sichtbarkeit, rest) as [documentColumns] -- a user should not have to learn twice where
      * visibility is shown.
      */
+    var restoreFolderId = initialFolderId?.takeIf { it.isNotBlank() }
+
     fun refreshFolders() {
         folderPanel.removeAll()
         AppScope.launch {
@@ -304,6 +250,8 @@ internal fun renderDocumentsScreen(
             if (folders.isEmpty()) {
                 folderPanel.p(tr("Noch keine Ordner vorhanden."))
             } else {
+                val pendingFolder = folders.firstOrNull { it.id == restoreFolderId }
+                restoreFolderId = null
                 folderPanel.dataTable(
                     columns = folderColumns { folder -> switchFolder(folder) },
                     rows = folders,
@@ -314,6 +262,7 @@ internal fun renderDocumentsScreen(
                             null
                         },
                 )
+                pendingFolder?.let { loadDocuments(it) }
             }
         }
     }
@@ -338,6 +287,104 @@ internal fun renderDocumentsScreen(
                 renderDocumentCreation(folder, AppState.session?.role, close) { loadDocuments(folder) }
             }
     }
+}
+
+/** What the page of one document needs. */
+private class DocumentDetailContext(
+    val document: DocumentDto,
+    val versions: List<DocumentVersionDto>,
+    val knowledgeEntries: MutableMap<String, AiKnowledgeEntryDto>,
+)
+
+/**
+ * `/documents/:id` (V1.9.355): versions, upload and knowledge-base release of one document. The document is looked up in the list the server
+ * already filters by access level -- an id the caller may not see is "not found" and no further call is made with it.
+ */
+internal fun renderDocumentDetailScreen(
+    container: SimplePanel,
+    documentId: String,
+) {
+    val role = AppState.session?.role
+    val canManage = DocumentsAuthzUi.canManage(role)
+    val showsKnowledge = DocumentsAuthzUi.showsKnowledgeBaseColumn(role, AppState.session?.aiAssistantEnabled == true)
+    var folderId: String? = null
+    var uploadIsDirty: () -> Boolean = { false }
+    var section: DataSection? = null
+    section =
+        container.detailPage(
+            listRoute = Routes.DOCUMENTS,
+            backRoute = { folderId?.let { "${Routes.DOCUMENTS}?folder=$it" } ?: MasterDetailFocus.listRoute(Routes.DOCUMENTS) },
+            isDirty = { uploadIsDirty() },
+            load = {
+                val service = rpcService<IDocumentService>()
+                val document = service.listDocuments(null).firstOrNull { it.id == documentId }
+                if (document == null) {
+                    null
+                } else {
+                    val versions = service.listVersions(document.id)
+                    val entries =
+                        if (showsKnowledge) {
+                            guarded { rpcService<IAiAssistantService>().listKnowledgeEntries() }?.associateBy { it.documentId }.orEmpty()
+                        } else {
+                            emptyMap()
+                        }
+                    DocumentDetailContext(document, versions, entries.toMutableMap())
+                }
+            },
+        ) { body, context ->
+            val document = context.document
+            folderId = document.folderId
+            uploadIsDirty = { false }
+            body.pageHeader(sanitizeUntrustedI18nText(document.title))
+            val badges = body.hPanel(spacing = 8) { addCssClasses("align-items-center flex-wrap") }
+            badges.documentAccessLevelBadge(document.accessLevel)
+            if (context.knowledgeEntries.containsKey(document.id)) {
+                renderKnowledgeControls(body.hPanel(spacing = 8), document.id, context.knowledgeEntries)
+            }
+            renderVersions(body, document.id, context.versions)
+            if (canManage) {
+                uploadIsDirty = renderVersionUpload(body, document.id) { section?.reload() }
+                body.leaveGuard { uploadIsDirty() }
+            }
+        }
+}
+
+private fun renderVersions(
+    panel: SimplePanel,
+    documentId: String,
+    versions: List<DocumentVersionDto>,
+) {
+    if (versions.isEmpty()) {
+        panel.p(tr("Noch keine Version hochgeladen."))
+        return
+    }
+    // A `dataTable` (guideline 2.4): the version list is fully loaded, so it sorts on the client. Only
+    // this host is re-rendered by a sort click -- the upload form below must survive it.
+    val tableHost = panel.vPanel(spacing = 0)
+    var versionSort: SortState? = null
+    var pendingSortFocus: String? = null
+
+    fun renderVersionTable() {
+        tableHost.removeAll()
+        val focusKey = pendingSortFocus
+        pendingSortFocus = null
+        tableHost.dataTable(
+            columns = versionColumns(),
+            rows = sortDocumentVersions(versions, versionSort),
+            sort = versionSort,
+            onSort = { next ->
+                versionSort = next
+                pendingSortFocus = next?.key
+                renderVersionTable()
+            },
+            sortOptions = VERSION_SORT_OPTIONS,
+            actions = { actions, version ->
+                actions.versionDownloadButton(DocumentHttp.downloadUrl(documentId, version.id), version)
+            },
+            focusSortKey = focusKey,
+        )
+    }
+    renderVersionTable()
 }
 
 /**
@@ -398,8 +445,7 @@ internal fun sortDocumentVersions(
 }
 
 /**
- * Columns of the document list / card list. The title is a link that opens the versions below (a purely local
- * click handler, `dataNavigo = false`, see `LoginScreen.kt`) and the card title. The "Sichtbarkeit" column
+ * Columns of the document list / card list. The title is the record link to the page of the document (V1.9.355) and the card title. The "Sichtbarkeit" column
  * (Welle V1.9.1) sits between title and "Wissensbasis" -- SAME position [folderColumns] gives it, one place a
  * user learns to look for visibility. The "Wissensbasis" column exists only where the AI layer is on and the
  * caller may decide (BOARD/ADMIN, see [DocumentsAuthzUi]).
@@ -407,7 +453,6 @@ internal fun sortDocumentVersions(
 private fun documentColumns(
     showsKnowledgeColumn: Boolean,
     knowledgeEntries: MutableMap<String, AiKnowledgeEntryDto>,
-    onOpen: (DocumentDto) -> Unit,
 ): List<DataColumn<DocumentDto>> =
     listOfNotNull(
         DataColumn(
@@ -416,7 +461,7 @@ private fun documentColumns(
             sortKey = DOCUMENT_SORT_TITLE,
             cell = { container, document ->
                 container.icon("fas fa-file")
-                container.untrustedLink(document.title, url = "javascript:void(0)", dataNavigo = false).onClick { onOpen(document) }
+                container.recordLink(document.title, Routes.DOCUMENTS, document.id)
             },
         ),
         DataColumn(
@@ -528,7 +573,7 @@ private fun renderVersionUpload(
     panel: SimplePanel,
     documentId: String,
     onUploaded: () -> Unit,
-) {
+): () -> Boolean {
     val uploadRow = panel.vPanel(spacing = 4) { addCssClasses("border-top pt-2 mt-2") }
     val form = uploadRow.lapisForm()
     val fileUpload = form.panel.upload(label = tr("Neue Version hochladen"))
@@ -571,6 +616,8 @@ private fun renderVersionUpload(
             }
         }
     }
+    // Unsent input: a chosen file or a change note.
+    return { selectedNativeFile() != null || !changeNoteField.value.isNullOrBlank() }
 }
 
 /**

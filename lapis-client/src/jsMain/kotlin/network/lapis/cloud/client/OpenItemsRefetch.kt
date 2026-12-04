@@ -22,22 +22,11 @@ internal sealed interface LoadMode {
 
     /**
      * The same data set once more, as deep as the user had scrolled ([depth] rows): after an action, "Aktualisieren"
-     * or a reload request, the list must not jump back to the first page. [detail] says what happens with the detail
-     * view afterwards.
+     * or the return from a detail page, the list must not jump back to the first page.
      */
     data class Refetch(
         val depth: Int,
-        val detail: RefetchDetail = RefetchDetail.FOLLOW_SELECTION,
     ) : LoadMode
-}
-
-/** What a [LoadMode.Refetch] does with the open detail view once the list is back. */
-internal enum class RefetchDetail {
-    /** Re-read the selected item; if it dropped out of the (filtered) list, close the detail and move the focus. */
-    FOLLOW_SELECTION,
-
-    /** The caller has just shown a fresh detail itself: leave it alone. */
-    KEEP,
 }
 
 /**

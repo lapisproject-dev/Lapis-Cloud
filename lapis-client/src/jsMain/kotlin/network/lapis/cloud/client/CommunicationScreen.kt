@@ -1,7 +1,6 @@
 package network.lapis.cloud.client
 
 import io.kvision.form.check.CheckBox
-import io.kvision.form.select.select
 import io.kvision.html.ButtonStyle
 import io.kvision.html.div
 import io.kvision.html.p
@@ -10,8 +9,10 @@ import io.kvision.i18n.tr
 import io.kvision.panel.SimplePanel
 import io.kvision.panel.hPanel
 import io.kvision.panel.vPanel
+import io.kvision.table.cell
 import io.kvision.table.row
 import kotlinx.coroutines.launch
+import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.MailingDeliveryMode
 import network.lapis.cloud.shared.domain.MailingHtmlPolicy
 import network.lapis.cloud.shared.domain.MailingListDto
@@ -110,10 +111,8 @@ internal fun renderMailingListAdminSection(
     ) { addCssClasses("text-muted small") }
     val createHost = root.formSection()
 
-    // `refreshListSelector` breaks the same forward-reference cycle `LedgerScreen.kt`'s
-    // `refreshJournalFn` does: the create-form's success callback needs to refresh the selector
-    // built below it, but the selector doesn't exist yet at the point the create form is rendered.
-    var refreshListSelector: ((selectId: String?) -> Unit)? = null
+    // Breaks the forward-reference cycle: the create form's success callback needs the list built below it.
+    var reloadLists: (() -> Unit)? = null
 
     collapsibleCreateForm<Unit>(
         actionSlot = titleSlot,
@@ -121,64 +120,80 @@ internal fun renderMailingListAdminSection(
         buttonLabel = tr("Neue Mailingliste"),
         formId = "mailing-list-create",
     ) { _, close ->
-        renderCreateMailingListForm(refreshSelfService, close) { newListId -> refreshListSelector?.invoke(newListId) }
+        renderCreateMailingListForm(refreshSelfService, close) { newListId ->
+            // V1.9.355: straight to the page of the new list.
+            val id: String? = newListId
+            if (id == null) reloadLists?.invoke() else navigateTo(detailRoute(Routes.MAILING_LISTS, id))
+        }
     }
 
-    refreshListSelector = renderManageListSelector(root, refreshSelfService)
+    reloadLists = renderManageListTable(root)
 }
 
 /**
- * `select` populated from [IMailingService.listMailingLists], plus a "Verwalten" button that
- * (re-)renders the detail panel below for the chosen list. Returns its own refresh closure --
- * `(selectId) -> Unit` -- so [renderMailingListAdminSection] can re-populate the option set (and
- * pre-select a freshly created list) after `createMailingList`, without rebuilding this whole
- * section's DOM (the "two panels, one refresh trigger" wiring `LedgerScreen.kt`'s
- * `refreshJournalFn` already establishes for the same kind of cross-panel dependency).
+ * V1.9.355: the lists of the administration tier as a record list; each name links to the page of the list. Returns its reload.
  */
-private fun renderManageListSelector(
-    root: SimplePanel,
-    refreshSelfService: () -> Unit,
-): (selectId: String?) -> Unit {
-    root.div(tr("Liste verwalten")) { addCssClasses("fw-bold mt-2") }
-    val row = root.lapisToolbar()
-    val listSelect = row.select(options = emptyList(), label = tr("Mailingliste"))
-    val manageButton = row.actionButton(ActionIcon.VIEW, tr("Öffnen"), ButtonStyle.OUTLINESECONDARY)
-    val detailPanel = root.vPanel(spacing = 10)
+private fun renderManageListTable(root: SimplePanel): () -> Unit {
+    lateinit var section: DataSection
+    section =
+        root.dataSection<List<MailingListDto>>(
+            emptyText = tr("Noch keine Mailinglisten."),
+            isEmpty = { it.isEmpty() },
+            load = { guarded { rpcService<IMailingService>().listMailingLists() } },
+            render = { panel, lists ->
+                val table =
+                    panel.masterTable(
+                        tr("Mailinglisten"),
+                        listOf(TableHeader(tr("Liste")), TableHeader(tr("Art")), TableHeader(tr("Abonnenten"), numeric = true)),
+                    )
+                lists.forEach { list ->
+                    val dynamic = list.kind == MailingListKind.DYNAMIC
+                    table.row {
+                        masterRow()
+                        cell { recordLink(list.name, Routes.MAILING_LISTS, list.id) }
+                        textCell(if (dynamic) tr("Automatisch") else tr("Manuell"))
+                        numCell(if (dynamic) "–" else list.subscriberCount.toString())
+                    }
+                }
+                MasterDetailFocus.finishRestore(Routes.MAILING_LISTS) { panel.getElement() }
+            },
+        )
+    section.reload()
+    return { section.reload() }
+}
 
-    var lists: List<MailingListDto> = emptyList()
-
-    fun refresh(selectId: String?) {
-        AppScope.launch {
-            lists = guarded { rpcService<IMailingService>().listMailingLists() } ?: emptyList()
-            // Security audit follow-up (untrusted-text sanitization gaps): the option label carries the
-            // member-/admin-editable list name -- sanitize via untrustedOptions like the memberSelect.options
-            // assignment below in this same file.
-            listSelect.options =
-                untrustedOptions(
-                    lists.map {
-                        it.id to
-                            if (it.kind == MailingListKind.DYNAMIC) {
-                                gettext("%1 (automatisch)", it.name)
-                            } else {
-                                gettext("%1 (%2 Abonnenten)", it.name, it.subscriberCount)
-                            }
-                    },
-                )
-            listSelect.value = selectId?.takeIf { id -> lists.any { it.id == id } } ?: lists.firstOrNull()?.id
-        }
+/**
+ * `/mailing-lists/:id` (V1.9.355): the administration of one list. Same guard as the tab (BOARD/ADMIN): without the role there is only the
+ * back button and one sentence, and no call is made (no existence oracle).
+ */
+internal fun renderMailingListDetailScreen(
+    container: SimplePanel,
+    listId: String,
+) {
+    if (!AppState.hasRole(AccountRole.BOARD, AccountRole.ADMIN)) {
+        val root = container.dataScreenRoot()
+        root.overviewBackButton(Routes.MAILING_LISTS)
+        root.detailNotFound(tr("Nicht verfügbar."))
+        return
     }
-    refresh(null)
-
-    manageButton.onClick {
-        val selected = lists.find { it.id == listSelect.value } ?: return@onClick
-        // V1.9.234: after a deletion the detail is emptied and the selector reloaded (the deleted list is gone from the server's answer).
-        renderMailingListDetail(detailPanel, selected, refreshSelfService, onDeleted = {
-            detailPanel.removeAll()
-            refresh(null)
-        })
+    val listRoute = mailingListsHash(MailingListsTab.MANAGE).removePrefix("#")
+    var composerIsDirty: () -> Boolean = { false }
+    container.detailPage(
+        listRoute = Routes.MAILING_LISTS,
+        backRoute = { listRoute },
+        isDirty = { composerIsDirty() },
+        load = { rpcService<IMailingService>().listMailingLists().firstOrNull { it.id == listId } },
+    ) { body, list ->
+        body.pageHeader(sanitizeUntrustedI18nText(list.name))
+        body.leaveGuard { composerIsDirty() }
+        renderMailingListDetail(
+            body.vPanel(spacing = 10),
+            list,
+            refreshSelfService = {},
+            onDeleted = { navigateTo(listRoute) },
+            onComposer = { composerIsDirty = it },
+        )
     }
-
-    return ::refresh
 }
 
 /**
@@ -191,6 +206,7 @@ internal fun renderMailingListDetail(
     list: MailingListDto,
     refreshSelfService: () -> Unit,
     onDeleted: () -> Unit = {},
+    onComposer: (isDirty: () -> Boolean) -> Unit = {},
 ) {
     panel.removeAll()
     val detail = panel.vPanel(spacing = 10) { addCssClasses("border rounded p-3") }
@@ -217,14 +233,14 @@ internal fun renderMailingListDetail(
             refreshSelfService()
             AppScope.launch {
                 val updated = guarded { rpcService<IMailingService>().listMailingLists() }?.firstOrNull { it.id == list.id }
-                if (updated != null) renderMailingListDetail(panel, updated, refreshSelfService, onDeleted)
+                if (updated != null) renderMailingListDetail(panel, updated, refreshSelfService, onDeleted, onComposer)
             }
         }
     }
 
     // ---- Abonnenten
     if (!dynamic) renderManualSubscriberSection(detail, list, refreshSelfService)
-    renderMailingMessagesSection(detail, list)
+    onComposer(renderMailingMessagesSection(detail, list))
 }
 
 /**
@@ -340,7 +356,7 @@ private fun renderManualSubscriberSection(
 private fun renderMailingMessagesSection(
     detail: SimplePanel,
     list: MailingListDto,
-) {
+): () -> Boolean {
     // ---- Nachrichten -------------------------------------------------------------------------
     detail.div(tr("Nachrichten")) { addCssClasses("fw-bold mt-2") }
     val composePanel = detail.vPanel(spacing = 6) { addCssClasses("border rounded p-3") }
@@ -409,6 +425,8 @@ private fun renderMailingMessagesSection(
             }
         }
     }
+    // Unsent input of the composer.
+    return { subjectField.value.isNotBlank() || !editor.isBlank() }
 }
 
 /**

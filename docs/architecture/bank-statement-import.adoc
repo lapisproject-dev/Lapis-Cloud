@@ -82,21 +82,19 @@ translated message keyed off `code`, never `detail`. `rawLineExcerpt` (present o
 "No `raw_line` column" above — the client shows it only transiently in the upload error box, never
 in a toast, `localStorage`, or the URL.
 
-== The `/bank-import` screen (V1.4.5.1.1)
+== The `/bank-import` screens (V1.4.5.1.1, V1.9.355)
 
-One page, no tabs (Design-Team, Raskin/Tesler) — the default view is the assignment work queue, not
-the upload form (Duarte): uploading is a single button in the header that expands an upload panel;
-the moment an import succeeds, the screen jumps straight to that import's line list with the filter
-pre-set to the first non-empty "needs attention" bucket (`AMBIGUOUS` if any, else `UNMATCHED`, else
-"all"). Selecting an import writes `?import=<uuid>` into the URL via `history.replaceState` (never
-a `Routing` round-trip, which would tear down and rebuild the whole screen and lose the in-progress
-state) — that state is directly linkable, mirroring the existing `?member=`/`?family=` pattern
-`MEMBER_HONORS`/`MEMBER_FAMILIES` already established.
+Three pages since V1.9.355 (master-detail): `/bank-import` lists the imports and holds the upload (a single button in the header that
+expands the upload panel); `/bank-import/:importId` lists the lines of one import (status filter and the debit switch in the hash query);
+`/bank-import/:importId/lines/:lineId` shows one line with the assignment workbench and "Nächste offene Zeile" (the next line that waits
+for an assignment, wrapping around; no automatic jump). After an upload the screen goes straight to the new import, with the filter pre-set
+to the first non-empty "needs attention" bucket (`AMBIGUOUS` if any, else `UNMATCHED`, else "all") and the summary shown once. Old
+`?import=<uuid>` links are redirected. The line page searches at most 10 pages of 200 lines for its line.
 
 Roles: TREASURER/BOARD/ADMIN can read; TREASURER/ADMIN can additionally upload, assign, and ignore
 lines (`BankStatementAuthzUi` in the client mirrors the server's own `BANK_STATEMENT_READ_ROLES`/
 `BANK_STATEMENT_WRITE_ROLES` split). A BOARD viewer sees a single read-only notice instead of the
-upload button and never sees the "Aktionen" table column at all — not a disabled affordance.
+upload button and no assignment workbench on a line page — not a disabled affordance.
 
 == Data shape
 

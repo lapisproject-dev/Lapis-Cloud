@@ -110,4 +110,72 @@ class MasterDetailDomTest {
                 )
             }
         }
+
+    // ---- V1.9.355 -----------------------------------------------------------------------------------------------------------
+
+    @Test
+    fun theOpenedRow_getsTheStaticMarker_andAFreshVisitDoesNot(): Promise<Unit> =
+        formTest {
+            MasterDetailFocus.clearAll()
+            MasterDetailFocus.remember("/marker", "b")
+            mountedForm("master-marker") { root, element ->
+                val table = root.masterTable("Gremien", listOf(TableHeader("Name")))
+                table.row { cell { recordLink("A", "/marker", "a") } }
+                table.row { cell { recordLink("B", "/marker", "b") } }
+                awaitUntil("the marker") { element().allOf("tbody tr.$ROW_MARKER_CLASS").size == 1 }
+                assertTrue(element().allOf("tbody tr")[1].classList.contains(ROW_MARKER_CLASS))
+                assertTrue(element().allOf(".$ROW_MARKER_CLASS").none { it.classList.contains("fade") })
+            }
+            mountedForm("master-marker-fresh") { root, element ->
+                val table = root.masterTable("Gremien", listOf(TableHeader("Name")))
+                table.row { cell { recordLink("B", "/marker", "b") } }
+                awaitUntil("the link") { element().querySelector("a[data-record-id]") != null }
+                kotlinx.coroutines.delay(150)
+                assertTrue(element().allOf(".$ROW_MARKER_CLASS").isEmpty())
+            }
+        }
+
+    @Test
+    fun theMarker_alsoWorksOnACard(): Promise<Unit> =
+        formTest {
+            MasterDetailFocus.clearAll()
+            MasterDetailFocus.remember("/cards", "x")
+            mountedForm("master-card") { root, element ->
+                val card = root.div { addCssClass("lapis-data-card") }
+                card.recordLink("X", "/cards", "x")
+                awaitUntil("the card marker") { element().querySelector(".lapis-data-card.$ROW_MARKER_CLASS") != null }
+            }
+        }
+
+    @Test
+    fun restoreDepth_isCapped_consumedOnce_andClearedByClearAll() {
+        MasterDetailFocus.clearAll()
+        MasterDetailFocus.rememberDepth("/d", 9)
+        assertEquals(MASTER_DETAIL_MAX_RESTORE_PAGES, MasterDetailFocus.takeRestoreDepth("/d"))
+        assertEquals(1, MasterDetailFocus.takeRestoreDepth("/d"), "consumed")
+        MasterDetailFocus.rememberDepth("/d", 4)
+        assertEquals(2, MasterDetailFocus.takeRestoreDepth("/d", screenCap = 2))
+        MasterDetailFocus.rememberDepth("/d", 3)
+        MasterDetailFocus.rememberText("/d", "Meier")
+        MasterDetailFocus.clearAll()
+        assertEquals(1, MasterDetailFocus.takeRestoreDepth("/d"))
+        assertEquals("", MasterDetailFocus.textOf("/d"))
+    }
+
+    @Test
+    fun finishRestore_focusesTheFallback_withoutALiveRegion(): Promise<Unit> =
+        formTest {
+            MasterDetailFocus.clearAll()
+            MasterDetailFocus.remember("/f", "gone")
+            mountedForm("master-fallback") { root, element ->
+                root.div("Liste") { addCssClass("fallback-target") }
+                awaitUntil("the target") { element().querySelector(".fallback-target") != null }
+                val target = element().querySelector(".fallback-target") as HTMLElement
+                MasterDetailFocus.finishRestore("/f") { target }
+                assertEquals("-1", target.getAttribute("tabindex"))
+                assertEquals<Any?>(target, kotlinx.browser.document.activeElement)
+                assertNull(target.getAttribute("aria-live"))
+                assertFalse(MasterDetailFocus.isPending("/f"))
+            }
+        }
 }

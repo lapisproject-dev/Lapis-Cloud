@@ -30,6 +30,9 @@ object Routes {
     const val CONTRIBUTIONS = "/contributions"
     const val DOCUMENTS = "/documents"
 
+    /** V1.9.355: one document with its versions. */
+    const val DOCUMENT_DETAIL = "/documents/:id"
+
     // V1.6.1 -- optional AI assistance (default OFF server-side); `requireAuth` like DOCUMENTS, the
     // server-side gates (feature switch, organization-member status, own opt-in) are the authority.
     const val STATUTE_QA = "/statute-qa"
@@ -40,6 +43,9 @@ object Routes {
      */
     const val MESSAGES = "/messages"
     const val MAILING_LISTS = "/mailing-lists"
+
+    /** V1.9.355: administration of one mailing list. */
+    const val MAILING_LIST_DETAIL = "/mailing-lists/:id"
 
     /** V1.9.231 -- legacy alias (bookmarks, old mails): redirects to [MESSAGES]; has no sidebar entry of its own. */
     const val COMMUNICATION = "/communication"
@@ -109,6 +115,12 @@ object Routes {
     // routing posture, verified against every `requireRole` call site in `AccountingService.kt`.
     const val LEDGER = "/ledger"
 
+    /** V1.9.355: one ledger account. */
+    const val LEDGER_ACCOUNT_DETAIL = "/ledger/accounts/:id"
+
+    /** V1.9.355: one journal entry. */
+    const val LEDGER_JOURNAL_DETAIL = "/ledger/journal/:id"
+
     // Screen 2 of 5 -- GuV/Bilanz/Jahresabschluss, purely read-only (`getIncomeStatement`/
     // `getBalanceSheet`/`getAnnualFinancialStatement` are all `ACCOUNTING_READ_ROLES`, same
     // TREASURER/BOARD/ADMIN tier as [LEDGER]'s route guard below).
@@ -136,11 +148,17 @@ object Routes {
     // inside the screen itself.
     const val DONORS = "/donors"
 
+    /** V1.9.355: one external donor. */
+    const val DONOR_DETAIL = "/donors/:id"
+
     // Compliance UI wave, screen 1 of 5 -- GoBD-revisionssicheres Prüfprotokoll, purely read-only
     // (`IAuditLogService` has no write method at all -- see that interface's own KDoc). Role gate
     // verified against `AuditLogService.kt`'s `AUDIT_READ_ROLES` constant: TREASURER/BOARD/ADMIN,
     // the same tier as [LEDGER]/[FINANCIAL_REPORTS]/[COMPLIANCE_REPORTS]/[COST_CENTERS]/[DONORS].
     const val AUDIT_LOG = "/audit-log"
+
+    /** V1.9.355: one audit log entry. */
+    const val AUDIT_LOG_DETAIL = "/audit-log/:id"
 
     // Compliance UI wave, screen 2 of 5 -- full-organization export/restore + operations log.
     // Role gate verified against `BackupService.kt`/`BackupRoutes.kt`'s `requireRole` call sites:
@@ -423,6 +441,9 @@ object Routes {
     // is gated IN-SCREEN via `SepaAuthzUi.canTreasuryAct`/`canRecordReturn`, not a second route.
     const val SEPA_BATCHES = "/sepa-batches"
 
+    /** V1.9.355: one SEPA run. */
+    const val SEPA_BATCH_DETAIL = "/sepa-batches/:id"
+
     // V1.2.2 SEPA-Client-UI wave -- ADMIN-only, verified against `SepaService.kt`:
     // `getSepaComplianceDisclaimer`/`enableSepaDebit`/`disableSepaDebit`/`getSepaSettings`/
     // `getSepaCreditorSettings`/`updateSepaCreditorSettings` all call
@@ -438,6 +459,9 @@ object Routes {
     // not a second route -- same posture as [SEPA_MANDATES]/[SEPA_BATCHES].
     const val DUNNING_CASES = "/dunning"
 
+    /** V1.9.355: one dunning case, id = contributionId (`/dunning-settings` has no slash, no clash). */
+    const val DUNNING_CASE_DETAIL = "/dunning/:id"
+
     // Client-UI wave for GitHub Issue #5 -- ADMIN-only, verified against `DunningService.kt`:
     // `getDunningComplianceDisclaimer`/`enableDunning`/`disableDunning`/`createDunningLevel`/
     // `updateDunningLevel`/`deactivateDunningLevel` call `current.requireRole(AccountRole.ADMIN)`.
@@ -451,10 +475,12 @@ object Routes {
     // verifiziert gegen `OpenItemService.OPEN_ITEM_READ_ROLES`. Die engere TREASURER/ADMIN-Stufe
     // (`OPEN_ITEM_WRITE_ROLES`: anlegen, ausgleichen, verrechnen, stornieren, mahnen) wird IN-SCREEN
     // über `OpenItemAuthzUi` durchgesetzt, nie als zweite Route -- gleiche Haltung wie
-    // [DUNNING_CASES]/[BANK_IMPORT]. Optionaler Query-Parameter `?item=<uuid>` im Hash-Fragment
-    // (Muster [BANK_IMPORT]) wählt einen Posten direkt an -- Deep-Link aus dem Prüfprotokoll
-    // ([AuditLogScreen]); in der URL steht nur die opake UUID, nie Name oder Betrag.
+    // [DUNNING_CASES]/[BANK_IMPORT]. V1.9.355: ein Posten hat seine eigene Seite [OPEN_ITEM_DETAIL]; alte
+    // Links `?item=<uuid>` werden dorthin umgeleitet. In der URL steht nur die opake UUID, nie Name oder Betrag.
     const val OPEN_ITEMS = "/open-items"
+
+    /** V1.9.355: one open item. */
+    const val OPEN_ITEM_DETAIL = "/open-items/:id"
 
     // Welle V1.4.21 -- ADMIN-only, verifiziert gegen `ReceivableDunningService`: enable/disable und
     // die Mahnstufen-CRUD sind `requireRole(ADMIN)`. Bewusst KEIN Disclaimer-Flow (anders als
@@ -658,10 +684,15 @@ object Routes {
     // `BankStatementService.kt`s `BANK_STATEMENT_READ_ROLES`. Die engere TREASURER/ADMIN-Stufe
     // (`BANK_STATEMENT_WRITE_ROLES` = `BankStatementRoutes.BANK_STATEMENT_UPLOAD_ROLES`) wird
     // IN-SCREEN ueber `BankStatementAuthzUi.canWrite` durchgesetzt, nie als zweite Route -- gleiche
-    // Haltung wie [SEPA_MANDATES]/[DUNNING_CASES]/[LEDGER]. Optionaler Query-Parameter
-    // `?import=<uuid>` im Hash-Fragment (Muster [MEMBER_HONORS]) waehlt einen Import direkt an --
-    // ein Zustand, den man einer Kollegin verlinken kann (Design-Team, Tesler).
+    // Haltung wie [SEPA_MANDATES]/[DUNNING_CASES]/[LEDGER]. V1.9.355: ein Import hat seine eigene Seite
+    // [BANK_IMPORT_DETAIL]; alte Links `?import=<uuid>` werden dorthin umgeleitet.
     const val BANK_IMPORT = "/bank-import"
+
+    /** V1.9.355: one bank statement import with its lines. */
+    const val BANK_IMPORT_DETAIL = "/bank-import/:importId"
+
+    /** V1.9.355: one line of an import. */
+    const val BANK_IMPORT_LINE = "/bank-import/:importId/lines/:lineId"
 
     /**
      * Welle V1.4.14 "Mehrere Bankkonten" + Wave 2 "FinTS/HBCI-Live-Kontoabruf" -- TREASURER/BOARD/
@@ -798,7 +829,7 @@ internal fun rerenderCurrentRoute() {
     }
 }
 
-/** The routes between which the master-detail list focus survives (V1.9.192; Anträge added in V1.9.193). */
+/** The routes between which the master-detail list focus survives: all master-detail families (V1.9.192, extended in V1.9.193 and V1.9.355). */
 private val MASTER_DETAIL_ROUTES =
     setOf(
         Routes.COMMITTEES,
@@ -813,7 +844,30 @@ private val MASTER_DETAIL_ROUTES =
         Routes.TENDER_DETAIL,
         Routes.EVENT_MANAGEMENT,
         Routes.EVENT_DETAIL,
+        Routes.SEPA_BATCHES,
+        Routes.SEPA_BATCH_DETAIL,
+        Routes.DUNNING_CASES,
+        Routes.DUNNING_CASE_DETAIL,
+        Routes.OPEN_ITEMS,
+        Routes.OPEN_ITEM_DETAIL,
+        Routes.DONORS,
+        Routes.DONOR_DETAIL,
+        Routes.LEDGER,
+        Routes.LEDGER_ACCOUNT_DETAIL,
+        Routes.LEDGER_JOURNAL_DETAIL,
+        Routes.AUDIT_LOG,
+        Routes.AUDIT_LOG_DETAIL,
+        Routes.DOCUMENTS,
+        Routes.DOCUMENT_DETAIL,
+        Routes.BANK_IMPORT,
+        Routes.BANK_IMPORT_DETAIL,
+        Routes.BANK_IMPORT_LINE,
+        Routes.MAILING_LISTS,
+        Routes.MAILING_LIST_DETAIL,
     )
+
+/** V1.9.355: words that are never a record id of a master-detail route. */
+internal val RESERVED_RECORD_IDS = setOf("new", "import")
 
 /** Programmatic navigation (nav tiles, post-login/-logout redirects, guards) -- see [initRouting]. */
 fun navigateTo(route: String) {
@@ -857,7 +911,7 @@ fun initRouting(pageContainer: SimplePanel) {
         render: (SimplePanel) -> Unit,
     ) {
         NavHighlight.setActiveRoute(route)
-        // V1.9.192: the remembered list focus lives only while the person stays inside the Gremien / Sitzungen families.
+        // V1.9.192: the remembered list focus lives only while the person stays inside a master-detail family.
         if (route !in MASTER_DETAIL_ROUTES) MasterDetailFocus.clearAll()
         // Welle V1.4.31: a ROUTE CHANGE lets the next page header take the focus -- not the first route shown (M7, see `PageFocus`).
         PageFocus.onRouteShown()
@@ -871,6 +925,23 @@ fun initRouting(pageContainer: SimplePanel) {
         } catch (e: Throwable) {
             kotlin.js.console.error("Screen render failed: ${e.message}", e)
             notifyError(tr("Diese Seite konnte nicht geladen werden -- bitte laden Sie die Seite neu."))
+        }
+    }
+
+    /**
+     * V1.9.355: shows the detail page of one record. A blank id, or a literal sub-route word that could be added next to the list later
+     * ([RESERVED_RECORD_IDS], same protection as `/events/import`), goes back to the list.
+     */
+    fun showRecord(
+        route: String,
+        listRoute: String,
+        id: String?,
+        render: (SimplePanel, String) -> Unit,
+    ) {
+        if (id.isNullOrBlank() || id in RESERVED_RECORD_IDS) {
+            routing.navigate(listRoute)
+        } else {
+            show(route) { container -> render(container, id) }
         }
     }
 
@@ -930,8 +1001,13 @@ fun initRouting(pageContainer: SimplePanel) {
     routing.kvOn(Routes.CONTRIBUTIONS) {
         requireAuth(routing) { show(Routes.CONTRIBUTIONS, ::renderContributionsScreen) }
     }
-    routing.kvOn(Routes.DOCUMENTS) {
-        requireAuth(routing) { show(Routes.DOCUMENTS, ::renderDocumentsScreen) }
+    routing.kvOn(Routes.DOCUMENTS) { params ->
+        val hash = routeHashOfMatch(Routes.DOCUMENTS, params.asDynamic().queryString as? String)
+        requireAuth(routing) { show(Routes.DOCUMENTS) { container -> renderDocumentsScreen(container, hash) } }
+    }
+    routing.kvOn(Routes.DOCUMENT_DETAIL) { params ->
+        val id = params.asDynamic().data.id as? String
+        requireAuth(routing) { showRecord(Routes.DOCUMENT_DETAIL, Routes.DOCUMENTS, id, ::renderDocumentDetailScreen) }
     }
     routing.kvOn(Routes.STATUTE_QA) {
         requireAuth(routing) { show(Routes.STATUTE_QA, ::renderStatuteQaScreen) }
@@ -943,6 +1019,11 @@ fun initRouting(pageContainer: SimplePanel) {
     routing.kvOn(Routes.MAILING_LISTS) { params ->
         val hash = routeHashOfMatch(Routes.MAILING_LISTS, params.asDynamic().queryString as? String)
         requireAuth(routing) { show(Routes.MAILING_LISTS) { container -> renderMailingListsScreen(container, hash) } }
+    }
+    routing.kvOn(Routes.MAILING_LIST_DETAIL) { params ->
+        val id = params.asDynamic().data.id as? String
+        // The role is checked inside the screen, like the "Verwalten" tab.
+        requireAuth(routing) { showRecord(Routes.MAILING_LIST_DETAIL, Routes.MAILING_LISTS, id, ::renderMailingListDetailScreen) }
     }
     // V1.9.231 -- legacy alias: a FIXED target (never taken from a parameter, so no open redirect). The address is replaced in place
     // (`replaceState`, no history entry, no `hashchange`), so the Back button never lands on the alias again.
@@ -1093,6 +1174,18 @@ fun initRouting(pageContainer: SimplePanel) {
             show(Routes.LEDGER) { container -> renderLedgerScreen(container, hash) }
         }
     }
+    routing.kvOn(Routes.LEDGER_ACCOUNT_DETAIL) { params ->
+        val id = params.asDynamic().data.id as? String
+        requireRoleOrChapterTreasurer(routing, AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) {
+            showRecord(Routes.LEDGER_ACCOUNT_DETAIL, Routes.LEDGER, id, ::renderLedgerAccountDetailScreen)
+        }
+    }
+    routing.kvOn(Routes.LEDGER_JOURNAL_DETAIL) { params ->
+        val id = params.asDynamic().data.id as? String
+        requireRoleOrChapterTreasurer(routing, AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) {
+            showRecord(Routes.LEDGER_JOURNAL_DETAIL, Routes.LEDGER, id, ::renderLedgerJournalDetailScreen)
+        }
+    }
     routing.kvOn(Routes.FINANCIAL_REPORTS) {
         requireRole(routing, AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) {
             show(Routes.FINANCIAL_REPORTS, ::renderFinancialReportsScreen)
@@ -1114,14 +1207,28 @@ fun initRouting(pageContainer: SimplePanel) {
             show(Routes.COST_CENTERS, ::renderCostCentersScreen)
         }
     }
-    routing.kvOn(Routes.DONORS) {
+    routing.kvOn(Routes.DONORS) { params ->
+        val hash = routeHashOfMatch(Routes.DONORS, params.asDynamic().queryString as? String)
         requireRole(routing, AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) {
-            show(Routes.DONORS, ::renderDonorsScreen)
+            show(Routes.DONORS) { container -> renderDonorsScreen(container, hash) }
         }
     }
-    routing.kvOn(Routes.AUDIT_LOG) {
+    routing.kvOn(Routes.DONOR_DETAIL) { params ->
+        val id = params.asDynamic().data.id as? String
         requireRole(routing, AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) {
-            show(Routes.AUDIT_LOG, ::renderAuditLogScreen)
+            showRecord(Routes.DONOR_DETAIL, Routes.DONORS, id, ::renderDonorDetailScreen)
+        }
+    }
+    routing.kvOn(Routes.AUDIT_LOG) { params ->
+        val hash = routeHashOfMatch(Routes.AUDIT_LOG, params.asDynamic().queryString as? String)
+        requireRole(routing, AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) {
+            show(Routes.AUDIT_LOG) { container -> renderAuditLogScreen(container, hash) }
+        }
+    }
+    routing.kvOn(Routes.AUDIT_LOG_DETAIL) { params ->
+        val id = params.asDynamic().data.id as? String
+        requireRole(routing, AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) {
+            showRecord(Routes.AUDIT_LOG_DETAIL, Routes.AUDIT_LOG, id, ::renderAuditLogDetailScreen)
         }
     }
     routing.kvOn(Routes.BACKUP) {
@@ -1287,14 +1394,27 @@ fun initRouting(pageContainer: SimplePanel) {
             show(Routes.SEPA_BATCHES, ::renderSepaBatchesScreen)
         }
     }
+    routing.kvOn(Routes.SEPA_BATCH_DETAIL) { params ->
+        val id = params.asDynamic().data.id as? String
+        requireRole(routing, AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) {
+            showRecord(Routes.SEPA_BATCH_DETAIL, Routes.SEPA_BATCHES, id, ::renderSepaBatchDetailScreen)
+        }
+    }
     routing.kvOn(Routes.SEPA_SETTINGS) {
         requireRole(routing, AccountRole.ADMIN) {
             show(Routes.SEPA_SETTINGS, ::renderSepaSettingsScreen)
         }
     }
-    routing.kvOn(Routes.DUNNING_CASES) {
+    routing.kvOn(Routes.DUNNING_CASES) { params ->
+        val hash = routeHashOfMatch(Routes.DUNNING_CASES, params.asDynamic().queryString as? String)
         requireRole(routing, AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) {
-            show(Routes.DUNNING_CASES, ::renderDunningCasesScreen)
+            show(Routes.DUNNING_CASES) { container -> renderDunningCasesScreen(container, hash) }
+        }
+    }
+    routing.kvOn(Routes.DUNNING_CASE_DETAIL) { params ->
+        val id = params.asDynamic().data.id as? String
+        requireRole(routing, AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) {
+            showRecord(Routes.DUNNING_CASE_DETAIL, Routes.DUNNING_CASES, id, ::renderDunningCaseDetailScreen)
         }
     }
     routing.kvOn(Routes.DUNNING_SETTINGS) {
@@ -1302,11 +1422,26 @@ fun initRouting(pageContainer: SimplePanel) {
             show(Routes.DUNNING_SETTINGS, ::renderDunningSettingsScreen)
         }
     }
-    routing.kvOn(Routes.OPEN_ITEMS) {
+    routing.kvOn(Routes.OPEN_ITEMS) { params ->
+        val hash = routeHashOfMatch(Routes.OPEN_ITEMS, params.asDynamic().queryString as? String)
         requireRole(routing, AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) {
-            // `hashQueryParam` ist private in dieser Datei -- der Query-Parameter wird deshalb HIER
-            // gelesen und als Argument übergeben (Muster BANK_IMPORT), nicht im Screen.
-            show(Routes.OPEN_ITEMS) { container -> renderOpenItemsScreen(container, hashQueryParam("item")) }
+            // V1.9.355: old `?item=<uuid>` links lead to the page of that item.
+            val redirect = legacyRecordRedirect(hash, "item", Routes.OPEN_ITEMS)
+            if (redirect != null) {
+                kotlinx.browser.window.history
+                    .replaceState(null, "", "#$redirect")
+                show(Routes.OPEN_ITEM_DETAIL) { container ->
+                    renderOpenItemDetailScreen(container, parseHashQueryParam(hash, "item").orEmpty())
+                }
+            } else {
+                show(Routes.OPEN_ITEMS) { container -> renderOpenItemsScreen(container, hash) }
+            }
+        }
+    }
+    routing.kvOn(Routes.OPEN_ITEM_DETAIL) { params ->
+        val id = params.asDynamic().data.id as? String
+        requireRole(routing, AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) {
+            showRecord(Routes.OPEN_ITEM_DETAIL, Routes.OPEN_ITEMS, id, ::renderOpenItemDetailScreen)
         }
     }
     routing.kvOn(Routes.RECEIVABLE_DUNNING_SETTINGS) {
@@ -1472,9 +1607,41 @@ fun initRouting(pageContainer: SimplePanel) {
             show(Routes.MAIL_DELIVERY, ::renderMailDeliveryStatusScreen)
         }
     }
-    routing.kvOn(Routes.BANK_IMPORT) {
+    // The line route is registered BEFORE the import route (more specific first).
+    routing.kvOn(Routes.BANK_IMPORT_LINE) { params ->
+        val importId = params.asDynamic().data.importId as? String
+        val lineId = params.asDynamic().data.lineId as? String
         requireRole(routing, AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) {
-            show(Routes.BANK_IMPORT) { container -> renderBankStatementImportScreen(container, hashQueryParam("import")) }
+            if (importId.isNullOrBlank() || lineId.isNullOrBlank()) {
+                routing.navigate(Routes.BANK_IMPORT)
+            } else {
+                show(Routes.BANK_IMPORT_LINE) { container -> renderBankImportLineScreen(container, importId, lineId) }
+            }
+        }
+    }
+    routing.kvOn(Routes.BANK_IMPORT_DETAIL) { params ->
+        val id = params.asDynamic().data.importId as? String
+        val query = params.asDynamic().queryString as? String
+        requireRole(routing, AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) {
+            showRecord(Routes.BANK_IMPORT_DETAIL, Routes.BANK_IMPORT, id) { container, importId ->
+                renderBankImportDetailScreen(container, importId, routeHashOfMatch(detailRoute(Routes.BANK_IMPORT, importId), query))
+            }
+        }
+    }
+    routing.kvOn(Routes.BANK_IMPORT) { params ->
+        val hash = routeHashOfMatch(Routes.BANK_IMPORT, params.asDynamic().queryString as? String)
+        requireRole(routing, AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) {
+            // V1.9.355: old `?import=<uuid>` links lead to the page of that import.
+            val redirect = legacyRecordRedirect(hash, "import", Routes.BANK_IMPORT)
+            if (redirect != null) {
+                kotlinx.browser.window.history
+                    .replaceState(null, "", "#$redirect")
+                show(Routes.BANK_IMPORT_DETAIL) { container ->
+                    renderBankImportDetailScreen(container, parseHashQueryParam(hash, "import").orEmpty())
+                }
+            } else {
+                show(Routes.BANK_IMPORT, ::renderBankStatementImportScreen)
+            }
         }
     }
     routing.kvOn(Routes.BANK_ACCOUNTS) {

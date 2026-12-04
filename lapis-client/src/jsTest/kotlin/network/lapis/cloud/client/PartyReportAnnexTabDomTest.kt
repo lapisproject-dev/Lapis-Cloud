@@ -154,8 +154,20 @@ class PartyReportAnnexTabDomTest {
                         .contains("Eingaben verwerfen?")
                 }
                 (document.querySelectorAll(".modal-footer button").item(1) as HTMLElement).click()
-                awaitUntil("the edit form") { element().shows("Zeile 1 bearbeiten") }
+                awaitUntil("the edit form") { element().shows("Zeile bearbeiten: Fixture Person Eins") }
                 assertEquals(1, element().allOf("label").count { it.shows("Art der Person") })
+            }
+        }
+
+    @Test
+    fun theEditorOpensAboveTheTable(): Promise<Unit> =
+        formTest {
+            withAnnexTab("annex-editor-above") { _, element, _ ->
+                element().buttonNamed("Zeile hinzufügen").click()
+                awaitUntil("the form") { element().allOf("label").any { it.shows("Art der Person") } }
+                val field = element().controlOf("Art der Person")
+                val table = element().allOf("table").first { it.shows("Fixture Person Eins") }
+                assertTrue((field.compareDocumentPosition(table).toInt() and 4) != 0, "the table follows the form")
             }
         }
 
@@ -178,7 +190,7 @@ class PartyReportAnnexTabDomTest {
         formTest {
             withAnnexTab("annex-cancel-edit") { _, element, _ ->
                 element().allOf("tbody button[title=Bearbeiten]")[1].click()
-                awaitUntil("the form") { element().shows("Zeile 2 bearbeiten") }
+                awaitUntil("the form") { element().shows("Zeile bearbeiten: Fixture Firma Zwei") }
                 element().buttonNamed("Abbrechen").click()
                 awaitUntil("the focus", detail = { "active=${document.activeElement?.tagName}#${document.activeElement?.id}" }) {
                     (document.activeElement as? HTMLElement)?.id == "partg-donor-edit-d2"

@@ -205,14 +205,7 @@ class DocumentsScreenFormDomTest {
                     ),
             ) { calls ->
                 mountedForm("documents-version-upload-invalid") { root, element ->
-                    renderDocumentsScreen(root)
-                    awaitUntil("folder link rendered", timeoutMs = 800) {
-                        element().allOf("a").any { it.textContent?.trim() == "Satzungen" }
-                    }
-                    element().linkNamed("Satzungen").click()
-                    awaitUntil("documents loaded", timeoutMs = 800) { calls.toRoute(listDocumentsRoute).size == 1 }
-                    delay(80)
-                    element().linkNamed("Satzung").click()
+                    renderDocumentDetailScreen(root, "doc-1")
                     awaitUntil("versions loaded", timeoutMs = 800) { calls.toRoute(listVersionsRoute).size == 1 }
                     awaitUntil("upload button rendered", timeoutMs = 800) {
                         element().allOf("button").any { it.textContent?.trim() == "Hochladen" }
