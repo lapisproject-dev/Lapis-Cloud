@@ -101,6 +101,8 @@ internal object EventIcsFeed {
         val zone: ZoneId,
         val durationMinutes: Int,
         val eventsByOriginalStart: Map<LocalDateTime, ResultRow>,
+        /** V1.9.356 -- additional single dates (RDATE). */
+        val extraDates: Set<LocalDateTime> = emptySet(),
     )
 
     /**
@@ -127,6 +129,7 @@ internal object EventIcsFeed {
                     zone = ZoneId.of(seriesRow[EventSeriesTable.timezone]),
                     durationMinutes = seriesRow[EventSeriesTable.durationMinutes],
                     eventsByOriginalStart = eventsByOriginalStart,
+                    extraDates = EventStore.extraDatesOf(listOf(seriesId))[seriesId] ?: emptySet(),
                 )
         }
         return result
@@ -314,6 +317,14 @@ internal object EventIcsFeed {
         // EXDATE listing several -- one property per date, matching this class' one-line-folding
         // helper without needing a separate comma-joining/length-budget calculation.
         exdates.forEach { occurrenceStart -> sb.append(foldLine("EXDATE;TZID=$tzid:${icsLocal(occurrenceStart)}")) }
+        // V1.9.356: an additional date is announced only while its event is public and published -- otherwise it is simply left out (no EXDATE).
+        data.extraDates
+            .filter { it !in occurrences }
+            .sorted()
+            .filter { start ->
+                val ev = data.eventsByOriginalStart[start]
+                ev != null && ev[EventTable.status] == EventStatus.PUBLISHED && ev[EventTable.visibility] == EventVisibility.PUBLIC
+            }.forEach { sb.append(foldLine("RDATE;TZID=$tzid:${icsLocal(it)}")) }
         sb.append(foldLine("SUMMARY:${icsEscape(representative[EventTable.title])}"))
         representative[EventTable.description].takeIf { it.isNotBlank() }?.let {
             sb.append(foldLine("DESCRIPTION:${icsEscape(it)}"))

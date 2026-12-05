@@ -628,7 +628,8 @@ class DomainModelMergerTest :
             // 84-donation.kuml.kts (V1.9.328, donation entity) adds ONE real table (donation); its Member and PaymentTransaction stubs dedup, and so does the
             // Donation stub in 19-price-oracle.kuml.kts, 296 -> 297.
             // 85-content-translation.kuml.kts (V1.9.342) adds ONE real table (content_translation), no stubs, 297 -> 298.
-            val distinctTableNames = 298
+            // V1.9.356: event_series_extra_date (298 -> 299).
+            val distinctTableNames = 299
 
             val result =
                 UmlToExposedViaErmScriptTransformer().transform(
@@ -839,6 +840,8 @@ class DomainModelMergerTest :
                     // real table (event_series), no new cross-domain stub beyond the file's
                     // already-present Member stub (reused for event_series.created_by).
                     "EventSeriesTable.kt",
+                    // V1.9.356 -- additional single dates of a series.
+                    "EventSeriesExtraDateTable.kt",
                     // Welle V1.4.5.1 "Kontoauszugs-Import (CSV/MT940)" -- two new real tables
                     // (bank_statement_import, bank_statement_line); their Member/Contribution/
                     // PaymentTransaction cross-domain stubs all dedup into already-real entities, no

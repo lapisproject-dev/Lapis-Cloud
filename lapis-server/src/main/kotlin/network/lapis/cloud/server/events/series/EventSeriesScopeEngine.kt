@@ -45,6 +45,11 @@ internal object EventSeriesScopeEngine {
     data class ScopePlan(
         val affectedOriginalStarts: Set<LocalDateTime>,
         val split: SplitPlan?,
+        /**
+         * V1.9.356 -- the occurrences of THIS segment that belong to the edited part, unfiltered: a FOLLOWING split must move ALL of their
+         * rows (detached and cancelled ones too) to the new segment, even though the write set skips them.
+         */
+        val membershipOriginalStarts: Set<LocalDateTime> = affectedOriginalStarts,
     )
 
     private val COUNT_PATTERN = Regex(";COUNT=\\d+")
@@ -67,8 +72,11 @@ internal object EventSeriesScopeEngine {
         zone: ZoneId,
         targetOriginalStart: LocalDateTime,
         exdates: Set<LocalDateTime> = emptySet(),
+        // V1.9.356: the additional single dates of the segment (RDATE).
+        extraDates: Set<LocalDateTime> = emptySet(),
     ): ScopePlan {
-        val occurrences = RecurrenceExpander.expand(rrule = rrule, dtstart = dtstart, zone = zone, exdates = exdates)
+        val ruleOccurrences = RecurrenceExpander.expand(rrule = rrule, dtstart = dtstart, zone = zone, exdates = exdates)
+        val occurrences = (ruleOccurrences + extraDates.filterNot { it in exdates }).distinct().sorted()
         val targetIndex = occurrences.indexOf(targetOriginalStart)
         if (targetIndex < 0) {
             throw BadRequestException(
@@ -85,7 +93,13 @@ internal object EventSeriesScopeEngine {
 
             EventSeriesEditScope.FOLLOWING -> {
                 val following = occurrences.drop(targetIndex).toSet()
-                if (targetIndex == 0) {
+                // A split only ever cuts the RRULE part: the target must be a rule occurrence with at least one rule occurrence before it.
+                // Otherwise (first occurrence, or an additional date) "following" applies without a split.
+                val splittable =
+                    targetIndex > 0 &&
+                        targetOriginalStart in ruleOccurrences &&
+                        RecurrenceExpander.expand(rrule = rrule, dtstart = dtstart, zone = zone).indexOf(targetOriginalStart) > 0
+                if (!splittable) {
                     // Nothing precedes the edited occurrence -- "following" IS "all", no split.
                     ScopePlan(affectedOriginalStarts = following, split = null)
                 } else {

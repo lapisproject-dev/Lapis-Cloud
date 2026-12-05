@@ -208,4 +208,52 @@ class EventIcsFeedSeriesTest :
             vevents.size shouldBe 1
             body shouldContain "EXDATE;TZID=Europe/Berlin:"
         }
+
+        test("an additional date of the series is listed as RDATE on the master") {
+            val (seriesId, eventIds) = createWeeklySeries()
+            val extra = LocalDateTime(2032, 4, 1, 19, 0)
+            transaction {
+                EventStore.insertExtraDates(seriesId = seriesId, dates = listOf(extra), now = DbClock.nowLocalDateTime())
+                EventTable.update({ EventTable.id eq eventIds[3] }) {
+                    it[seriesOriginalStart] = extra
+                    it[startsAt] = extra
+                    it[endsAt] = LocalDateTime(2032, 4, 1, 21, 0)
+                }
+            }
+            val now = LocalDateTime(2026, 1, 1, 0, 0)
+            val rows = transaction { EventIcsFeed.loadUpcomingPublicPublished(wallNow = now).filter { it[EventTable.id] in eventIds } }
+            val seriesData = transaction { EventIcsFeed.loadSeriesRenderData(setOf(seriesId)) }
+            val body = EventIcsFeed.render(rows = rows, baseUrl = "https://example.org", brandTitle = "Testverein", seriesData = seriesData)
+
+            parseVevents(body).size shouldBe 1
+            body shouldContain "RDATE;TZID=Europe/Berlin:20320401T190000"
+        }
+
+        test("an additional date that is not public or cancelled is left out: no RDATE and no EXDATE") {
+            listOf<Pair<EventVisibility, EventStatus>>(
+                EventVisibility.MEMBERS_ONLY to EventStatus.PUBLISHED,
+                EventVisibility.PUBLIC to EventStatus.CANCELLED,
+            ).forEach { (hiddenVisibility, hiddenStatus) ->
+                val (seriesId, eventIds) = createWeeklySeries()
+                val extra = LocalDateTime(2032, 4, 1, 19, 0)
+                transaction {
+                    EventStore.insertExtraDates(seriesId = seriesId, dates = listOf(extra), now = DbClock.nowLocalDateTime())
+                    EventTable.update({ EventTable.id eq eventIds[3] }) {
+                        it[seriesOriginalStart] = extra
+                        it[startsAt] = extra
+                        it[endsAt] = LocalDateTime(2032, 4, 1, 21, 0)
+                        it[visibility] = hiddenVisibility
+                        it[status] = hiddenStatus
+                    }
+                }
+                val now = LocalDateTime(2026, 1, 1, 0, 0)
+                val rows = transaction { EventIcsFeed.loadUpcomingPublicPublished(wallNow = now).filter { it[EventTable.id] in eventIds } }
+                val seriesData = transaction { EventIcsFeed.loadSeriesRenderData(setOf(seriesId)) }
+                val body =
+                    EventIcsFeed.render(rows = rows, baseUrl = "https://example.org", brandTitle = "Testverein", seriesData = seriesData)
+
+                body shouldNotContain "RDATE"
+                body shouldNotContain "20320401T190000"
+            }
+        }
     })

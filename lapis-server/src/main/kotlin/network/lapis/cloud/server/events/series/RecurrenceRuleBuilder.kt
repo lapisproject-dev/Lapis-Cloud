@@ -239,6 +239,21 @@ internal object RecurrenceRuleBuilder {
         return endOfDay.withZoneSameInstant(ZoneId.of("UTC")).format(UNTIL_FORMAT)
     }
 
+    /**
+     * V1.9.356 -- [rrule] with its COUNT or UNTIL bound replaced by an UNTIL at the end of [untilDate] (UTC form, [untilUtc]). The result is
+     * re-validated by [parseWhitelisted], which also enforces the column length.
+     */
+    internal fun withUntil(
+        rrule: String,
+        untilDate: LocalDate,
+        zone: ZoneId,
+    ): String {
+        val parts = rrule.split(";").filterNot { it.startsWith("COUNT=") || it.startsWith("UNTIL=") }
+        val result = (parts + "UNTIL=${untilUtc(lastLocalDate = untilDate, zone = zone)}").joinToString(";")
+        parseWhitelisted(result)
+        return result
+    }
+
     private val UNTIL_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'")
     private val UNTIL_PATTERN = Regex("^\\d{8}T\\d{6}Z$")
     private val KNOWN_KEYS = setOf("FREQ", "INTERVAL", "BYDAY", "BYMONTHDAY", "COUNT", "UNTIL")

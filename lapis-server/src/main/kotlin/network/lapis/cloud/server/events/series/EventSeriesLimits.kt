@@ -10,8 +10,14 @@ package network.lapis.cloud.server.events.series
 internal object EventSeriesLimits {
     /** RFC 5545 places no upper bound on `COUNT`; this codebase caps at two years of weekly
      * occurrences (52 * 2) so a single series can never materialize an unbounded number of `event`
-     * rows in one transaction. */
+     * rows in one transaction.
+     *
+     * V1.9.356: at creation the limit counts ALL occurrences of the rule; at an extension it counts the FUTURE events of the whole line
+     * (cancelled ones included, past ones not) plus the new ones. */
     const val MAX_INSTANCES_PER_SERIES = 104
+
+    /** V1.9.356 -- upper bound of single additional dates in one extension request. */
+    const val MAX_EXTRA_DATES_PER_REQUEST = 52
 
     /** How far into the future [RecurrenceExpander] is willing to search for occurrences,
      * independent of [MAX_INSTANCES_PER_SERIES] -- a `MONTHLY` rule with a huge `COUNT` but no

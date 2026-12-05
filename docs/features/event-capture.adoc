@@ -52,6 +52,7 @@ the database (`event.capture_allowed` keeps `DEFAULT FALSE`), so no path that do
 |`createEvent` (UI, API, MCP) |`resolve(input.captureAllowed, kind)` |The form's box travels in the same transaction as the event.
 |`createEventSeries` |`resolve(template.captureAllowed, kind)` per occurrence |An explicit `false` applies to every occurrence; one audit entry per released occurrence.
 |Series edit (`applyEdit`), `updateEvent` |unchanged |An edit never grants or withdraws a release.
+|`setSeriesCaptureAllowed` (V1.9.356) |the chosen scope |The same rules as for a single event, one audit entry per changed occurrence; occurrences with a running recording or without a Lapis conference are skipped and named.
 |Event importer |`false` |Past events; a release is meaningless.
 |Sitzung announcement (`MeetingEventLinkOperations`) |`resolve(null, kind)` |No explicit choice exists on this path. The start gate and `SecretBallotStreamLock` stay in force.
 |Staging seeds |`false` |Deterministic seeds.

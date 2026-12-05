@@ -108,6 +108,21 @@ internal object ContentTranslationStore {
         }
     }
 
+    /**
+     * V1.9.356 -- copies the stored translations of [fromId] to [toId] (all language pairs) where the source hash of a field is EXACTLY the
+     * current one of the target. Duplicates are ignored. The caller has established that both may be translated.
+     */
+    fun copyMatching(
+        type: TranslatableContentType,
+        fromId: Uuid,
+        toId: Uuid,
+        hashes: Map<TranslatableField, String>,
+    ) {
+        if (hashes.isEmpty()) return
+        val matching = listForContents(type = type, ids = listOf(fromId)).filter { hashes[it.field] == it.sourceSha256 }
+        insertIgnoringDuplicates(matching.map { it.copy(contentId = toId) })
+    }
+
     fun deleteForContent(
         type: TranslatableContentType,
         id: Uuid,

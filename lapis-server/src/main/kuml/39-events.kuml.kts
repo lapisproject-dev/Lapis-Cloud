@@ -225,6 +225,10 @@
 // `translationConsentBy`/`translationConsentAt` (the last decision, grant or revoke; both NOT NULL while the consent is true, CHECK
 // chk_event_translation_consent, SQL-only). Written ONLY by `network.lapis.cloud.server.translation.EventTranslationConsent`.
 //
+// **Welle V1.9.356 addendum** (`V183__event_series_extensions.sql`) adds ONE table, `event_series_extra_date` (composite key
+// series_id + local_start): single additional dates of a series (RDATE). No personal data. FK ON DELETE CASCADE is SQL-only. The Exposed
+// object is hand-maintained, like EventSeriesTable.
+//
 import dev.kuml.profile.erm.ermMappingProfile
 import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.dsl.applyProfile
@@ -335,6 +339,24 @@ classDiagram(name = "Events") {
         }
         attribute(name = "createdBy", type = "UUID") {
             stereotype("Column") { "columnName" to "created_by"; "fkEntity" to "Member" }
+        }
+        attribute(name = "createdAt", type = "LocalDateTime") {
+            stereotype("Column") { "columnName" to "created_at" }
+        }
+    }
+
+    val eventSeriesExtraDate = classOf(name = "EventSeriesExtraDate") {
+        stereotype("Entity") { "tableName" to "event_series_extra_date"; "kotlinObjectName" to "EventSeriesExtraDateTable" }
+
+        // Composite primary key (series_id, local_start).
+        attribute(name = "seriesId", type = "UUID") {
+            stereotype("Id")
+            stereotype("Column") { "columnName" to "series_id"; "fkEntity" to "EventSeries" }
+        }
+        // Wall-clock time in the series' time zone, like event_series.dtstart.
+        attribute(name = "localStart", type = "LocalDateTime") {
+            stereotype("Id")
+            stereotype("Column") { "columnName" to "local_start" }
         }
         attribute(name = "createdAt", type = "LocalDateTime") {
             stereotype("Column") { "columnName" to "created_at" }

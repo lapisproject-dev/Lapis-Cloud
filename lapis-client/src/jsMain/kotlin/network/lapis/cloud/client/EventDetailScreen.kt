@@ -119,7 +119,10 @@ private fun renderEventDetail(
     }
 
     // An officer sees neither the registrations nor the guests: that is the board's view.
-    if (!officer) renderEventRegistrationsSection(panel, event.id)
+    if (!officer) {
+        if (event.seriesId != null && !event.seriesDetached) panel.perDateBadge()
+        renderEventRegistrationsSection(panel, event.id)
+    }
 }
 
 private fun renderEventFacts(
@@ -139,6 +142,8 @@ private fun renderEventFacts(
         }
     }
     box.weekdayDateTimeSpan(event.startsAt).apply { addCssClasses("text-muted small") }
+    val attachedToSeries = event.seriesId != null && !event.seriesDetached
+    if (attachedToSeries) box.perDateBadge()
     if (event.roomName != null) box.div(gettext("Raum: %1", event.roomName)) { addCssClasses("text-muted small") }
     if (!officer) {
         box.div(gettext("Belegung: %1 belegt, %2 auf Warteliste", event.occupiedSeats.toString(), event.waitlistCount.toString())) {
@@ -176,6 +181,11 @@ private fun renderEventFacts(
     }
 
     val actionRow = box.hPanel(spacing = 8)
+    if (event.seriesId != null && !officer) {
+        actionRow.actionButton(ActionIcon.EXTEND_SERIES, tr("Serie verlängern"), style = ButtonStyle.OUTLINESECONDARY).onClick {
+            extendSeriesDialog(event.id, reload)
+        }
+    }
     // An officer publishes a members-only draft; a public one stays with the board (the server refuses it too).
     if (event.status == EventStatus.DRAFT && (!officer || event.visibility == EventVisibility.MEMBERS_ONLY)) {
         actionRow.actionButton(ActionIcon.SEND, tr("Veröffentlichen"), style = ButtonStyle.SUCCESS).onClick {

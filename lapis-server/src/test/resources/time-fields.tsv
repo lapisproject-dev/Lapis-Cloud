@@ -1264,3 +1264,12 @@ col:EventTable.translationConsentAt	A	EventTranslationConsent.set: stamped by th
 col:ContentTranslationTable.createdAt	A	ContentTranslationStore.insert: stamped by the server clock (ServerClock.now()); stored as UTC (V1.9.342)
 col:AuctionTable.translationConsentAt	A	to be stamped by the server clock (ServerClock.now()) by the consent writer (AuctionTranslationConsent, not yet built -- T5 part 2; must use ServerClock); stored as UTC (V1.9.346)
 col:CarpoolPostingTable.translationConsentAt	A	CarpoolTranslationConsent.set: stamped by the server clock (the caller passes DbClock.nowLocalDateTime()); stored as UTC (V1.9.347)
+dto:SeriesSkippedOccurrenceDto.startsAt	B	occurrence of a series, wall-clock in the series zone
+dto:SeriesExtensionInput.untilDate	D	calendar date (LocalDate); never converted
+dto:SeriesExtensionCandidateDto.startsAt	B	occurrence of a series, wall-clock in the series zone
+dto:SeriesExtensionCandidateDto.endsAt	B	occurrence of a series, wall-clock in the series zone
+dto:SeriesExtensionPreviewDto.templateStartsAt	B	occurrence of a series, wall-clock in the series zone
+dto:SeriesExtensionPreviewDto.minDate	D	calendar date (LocalDate); never converted
+dto:SeriesExtensionPreviewDto.maxDate	D	calendar date (LocalDate); never converted
+col:EventSeriesExtraDateTable.localStart	B	additional date of a series, wall-clock in event_series.timezone
+col:EventSeriesExtraDateTable.createdAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC

@@ -104,6 +104,8 @@ import kotlin.uuid.Uuid
  * satellite of the event domain" posture the Room/Catering/Volunteer addenda above already
  * establish -- `event_series` is owned by this very file's own `39-events.kuml.kts` addendum, not
  * a separate domain file.
+ *
+ * **V1.9.356 addendum.** `event_series_extra_date` holds only a series id and a wall-clock time, no personal data, so it is not listed here.
  */
 object EventPersonalData : MemberPersonalDataContributor {
     override val sectionKey = "events"

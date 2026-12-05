@@ -23,8 +23,7 @@ internal object CarpoolTranslationUiLogic {
     fun shown(
         available: Boolean?,
         stored: Boolean,
-    ): Boolean =
-        available != null && TranslationConsentUi.shouldShowConsent(available = available, storedConsent = stored, seriesLocked = false)
+    ): Boolean = available != null && TranslationConsentUi.shouldShowConsent(available = available, storedConsent = stored)
 
     /** `null` (= no call) when the box is invisible or the value did not change. */
     fun valueToSave(

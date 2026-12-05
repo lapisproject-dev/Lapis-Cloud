@@ -8,6 +8,7 @@ import io.kvision.html.Button
 import io.kvision.html.ButtonStyle
 import io.kvision.html.button
 import io.kvision.html.div
+import io.kvision.html.span
 import io.kvision.i18n.gettext
 import io.kvision.i18n.tr
 import io.kvision.modal.Modal
@@ -521,6 +522,21 @@ fun seriesEditScopeDialog(
         loadingBox.hide()
         val options = impacts.entries.map { (scope, impact) -> scope.name to seriesScopeOptionLabel(scope, impact) }
         val scopeSelect = formHolder.select(options = options, value = EventSeriesEditScope.THIS.name, label = tr("Betrifft"))
+        // V1.9.356: what the chosen scope leaves alone, in words and with its number.
+        val skippedBox = formHolder.vPanel(spacing = 0) { addCssClasses("text-muted small") }
+
+        fun renderSkipped() {
+            skippedBox.removeAll()
+            val chosen = EventSeriesEditScope.entries.firstOrNull { it.name == scopeSelect.value } ?: EventSeriesEditScope.THIS
+            impacts[chosen]?.skipped.orEmpty().groupingBy { it.reason }.eachCount().forEach { (reason, count) ->
+                val row = skippedBox.div()
+                row.span(gettext("%1 Termine werden nicht geändert:", count))
+                row.span(" ")
+                row.span(skipReasonText(reason))
+            }
+        }
+        renderSkipped()
+        scopeSelect.subscribe { renderSkipped() }
         formHolder.show()
         confirmButton.disabled = false
         confirmButton.onClick {

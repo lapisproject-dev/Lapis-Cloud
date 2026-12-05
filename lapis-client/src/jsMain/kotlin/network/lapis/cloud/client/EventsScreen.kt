@@ -29,6 +29,7 @@ import io.kvision.table.Scope
 import io.kvision.table.cell
 import io.kvision.table.row
 import kotlinx.browser.window
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
@@ -39,10 +40,13 @@ import network.lapis.cloud.shared.domain.EventOnlineKind
 import network.lapis.cloud.shared.domain.EventQuery
 import network.lapis.cloud.shared.domain.EventRoomDto
 import network.lapis.cloud.shared.domain.EventRoomStatus
+import network.lapis.cloud.shared.domain.EventSeriesEditScope
 import network.lapis.cloud.shared.domain.EventStatus
 import network.lapis.cloud.shared.domain.EventVisibility
 import network.lapis.cloud.shared.rpc.IEventRoomService
 import network.lapis.cloud.shared.rpc.IEventService
+import org.w3c.dom.url.URL
+import org.w3c.files.File
 
 /**
  * Welle V1.4.3.x "Veranstaltungen: BOARD/ADMIN-Verwaltungsoberfläche" -- the admin-facing CRUD
@@ -225,6 +229,11 @@ private fun Container.eventRowActions(
         group
             .tableActionButton(ActionIcon.SEND, gettext("Veröffentlichen: %1", name), ButtonStyle.OUTLINESUCCESS)
             .onClick { publishEventDialog(event, onChanged) }
+    }
+    if (event.seriesId != null) {
+        group
+            .tableActionButton(ActionIcon.EXTEND_SERIES, gettext("Serie verlängern: %1", name))
+            .onClick { extendSeriesDialog(event.id, onChanged) }
     }
     if (event.status != EventStatus.CANCELLED) {
         group
@@ -468,6 +477,7 @@ private fun buildEventFormFields(
     val startsAtInput = panel.localDateTimeInput(label = gettext("Beginn"), value = prefill?.startsAt, stepMinutes = 5)
     val endsAtInput = panel.localDateTimeInput(label = gettext("Ende"), value = prefill?.endsAt, stepMinutes = 5)
     linkDateRange(startsAtInput.date, endsAtInput.date)
+    if (prefill?.seriesId != null && !prefill.seriesDetached) panel.perDateBadge()
     val registrationClosesAtInput =
         panel.localDateTimeInput(label = gettext("Anmeldeschluss (optional)"), value = prefill?.registrationClosesAt, stepMinutes = 5)
     val capacityInput = panel.text(label = tr("Kapazität (optional)")).apply { value = prefill?.capacity?.toString() }
@@ -489,7 +499,7 @@ private fun buildEventFormFields(
             label = tr("Sichtbarkeit"),
         )
     visibilityHolder = visibilitySelect
-    // V1.9.344: below the visibility (the hint depends on it). A series event (not detached) never offers it: the server ignores it there.
+    // V1.9.344: below the visibility (the hint depends on it). V1.9.356: series events are translatable too.
     val translationConsent =
         buildTranslationConsentBox(
             panel = panel,
@@ -497,7 +507,6 @@ private fun buildEventFormFields(
             visibility = {
                 visibilitySelect.value?.let { runCatching { EventVisibility.valueOf(it) }.getOrNull() } ?: EventVisibility.MEMBERS_ONLY
             },
-            seriesLocked = prefill?.let { it.seriesId != null && !it.seriesDetached } == true,
         )
     visibilitySelect.subscribe {
         online.refresh()
@@ -634,8 +643,6 @@ private fun renderEventCreationForm(
     val fields = buildEventFormFields(panel, prefill = null, rooms = rooms)
     onRoomSelect(fields.roomSelect)
     val recurrenceEditor = renderRecurrenceEditor(panel, fields.startsAtInput, fields.endsAtInput)
-    // A series is not translatable: hide the consent box while the recurrence is on (otherwise the tick would be dropped silently).
-    recurrenceEditor.onEnabledChanged { fields.translationConsent.onSeriesPendingChanged(it) }
     val errorBox =
         panel.div().apply {
             addCssClass("text-danger")
@@ -649,7 +656,6 @@ private fun renderEventCreationForm(
         val input =
             readEventForm(fields, errorBox, existingStartsAt = null)?.copy(captureAllowed = fields.capture.createValue()) ?: return@onClick
         if (recurrenceEditor.isEnabled) {
-            // A series is not translatable in V1.9.344: the consent is not sent (the server would ignore it anyway).
             val rule = recurrenceEditor.currentRule()
             if (rule == null) {
                 errorBox.content = tr("Bitte die Wiederholungsregel prüfen -- sie kann so nicht angelegt werden.")
@@ -658,7 +664,13 @@ private fun renderEventCreationForm(
             }
             createButton.disabled = true
             AppScope.launch {
-                val result = guarded { rpcService<IEventService>().createEventSeries(input, rule) }
+                val result =
+                    guarded {
+                        rpcService<IEventService>().createEventSeries(
+                            input.copy(translationConsent = fields.translationConsent.inputValue()),
+                            rule,
+                        )
+                    }
                 createButton.disabled = false
                 if (result != null) {
                     notifySuccess(
@@ -723,7 +735,8 @@ internal fun renderEventEditForm(
     if (event.slug.isNotBlank()) {
         panel.div(gettext("Adresse: /veranstaltung/%1", event.slug)) { addCssClasses("text-muted small") }
     }
-    if (event.slug.isNotBlank()) renderEventCoverCard(panel, event)
+    // V1.9.356: an event of a series saves its picture together with the form, so the chosen scope applies to it too.
+    val coverCard = if (event.slug.isNotBlank()) renderEventCoverCard(panel, event) else null
     val fields = buildEventFormFields(panel, prefill = event, rooms = rooms)
     val errorBox =
         panel.div().apply {
@@ -748,20 +761,15 @@ internal fun renderEventEditForm(
             ) { scope ->
                 saveButton.disabled = true
                 AppScope.launch {
-                    val result =
-                        guarded { rpcService<IEventService>().updateSeriesEvent(eventId = event.id, input = input, scope = scope) }
+                    saveSeriesEvent(
+                        event = event,
+                        input = input.copy(translationConsent = fields.translationConsent.inputValue()),
+                        scope = scope,
+                        cover = coverCard?.pending(),
+                        capture = fields.capture,
+                        onSaved = onSaved,
+                    )
                     saveButton.disabled = false
-                    if (result != null) {
-                        applyEventCaptureRelease(eventId = event.id, refs = fields.capture)
-                        notifySuccess(
-                            gettext(
-                                "%1 Termin(e) wurden aktualisiert (%2 Angemeldete betroffen).",
-                                result.affectedEventCount,
-                                result.affectedRegistrationCount,
-                            ),
-                        )
-                        onSaved()
-                    }
                 }
             }
             return@onClick
@@ -775,15 +783,82 @@ internal fun renderEventEditForm(
                         input = input.copy(translationConsent = fields.translationConsent.inputValue()),
                     )
                 }
-            saveButton.disabled = false
             if (result != null) {
                 applyEventCaptureRelease(eventId = event.id, refs = fields.capture)
                 notifySuccess(gettext("Veranstaltung \"%1\" wurde aktualisiert.", input.title))
                 onSaved()
             }
+            saveButton.disabled = false
         }
     }
     cancelButton.onClick { onCancel() }
+}
+
+/** V1.9.356 -- what the cover card of a series event wants to happen on save. */
+internal sealed interface PendingCover {
+    data class Upload(
+        val file: File,
+    ) : PendingCover
+
+    data object Remove : PendingCover
+}
+
+internal class EventCoverCardRefs(
+    val pending: () -> PendingCover?,
+)
+
+/** The same limits as the server's `EventCoverPolicy` (type and size only; the server stays authoritative). */
+internal fun coverFileProblem(
+    type: String,
+    size: Double,
+): String? =
+    if (type != "image/jpeg" && type != "image/png" || size > MAX_COVER_BYTES) {
+        tr("Kein Titelbild – JPEG oder PNG, mind. 800x600, max. 5 MB")
+    } else {
+        null
+    }
+
+private const val MAX_COVER_BYTES = 5.0 * 1024 * 1024
+
+/**
+ * V1.9.356 -- saving an event of a series: the fields first, then the pending picture and the capture release with the same scope. The three calls
+ * are not atomic: a failure after the first is reported in words and the page reloads; nothing is rolled back.
+ */
+private suspend fun saveSeriesEvent(
+    event: EventDto,
+    input: EventInput,
+    scope: EventSeriesEditScope,
+    cover: PendingCover?,
+    capture: EventCaptureRefs,
+    onSaved: () -> Unit,
+) {
+    val service = rpcService<IEventService>()
+    val result = guarded { service.updateSeriesEvent(eventId = event.id, input = input, scope = scope) } ?: return
+    val skipped = result.skipped.toMutableList()
+    if (cover != null) {
+        val coverResult =
+            when (cover) {
+                is PendingCover.Upload -> EventCoverHttp.upload(slug = event.slug, file = cover.file, scope = scope)
+                PendingCover.Remove -> EventCoverHttp.remove(slug = event.slug, scope = scope)
+            }
+        when (coverResult) {
+            is EventCoverHttp.Result.Ok -> skipped += coverResult.skipped
+            is EventCoverHttp.Result.Error ->
+                notifyError(gettext("Die Änderungen wurden gespeichert, das Titelbild nicht: %1", coverResult.message))
+        }
+    }
+    if (capture.changed()) {
+        try {
+            skipped += service.setSeriesCaptureAllowed(eventId = event.id, scope = scope, allowed = capture.wanted()).skipped
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            val reason = typedRefusalText(e) ?: e.message.orEmpty()
+            notifyError(gettext("Die Änderungen wurden gespeichert, die Freigabe nicht: %1", sanitizeUntrustedI18nText(reason)))
+        }
+    }
+    showSeriesResult(updatedCount = result.affectedEventCount, skipped = skipped)
+    onSaved()
 }
 
 /**
@@ -797,10 +872,17 @@ internal fun renderEventEditForm(
 internal fun renderEventCoverCard(
     panel: SimplePanel,
     event: EventDto,
-) {
+    deferred: Boolean = event.seriesId != null && !event.seriesDetached,
+): EventCoverCardRefs {
     val card = panel.vPanel(spacing = 4) { addCssClasses("border rounded p-2 mb-2") }
     card.div(tr("Titelbild")) { addCssClasses("fw-bold") }
-    card.div(tr("Änderungen am Titelbild werden sofort gespeichert.")) { addCssClasses("text-muted small") }
+    val saveHint =
+        if (deferred) {
+            tr("Das Titelbild wird beim Speichern mit der gewählten Reichweite übernommen.")
+        } else {
+            tr("Änderungen am Titelbild werden sofort gespeichert.")
+        }
+    card.div(saveHint) { addCssClasses("text-muted small") }
 
     var currentUrl = event.coverImageUrl
     val preview =
@@ -841,6 +923,34 @@ internal fun renderEventCoverCard(
     val uploadButton = buttonRow.actionButton(ActionIcon.UPLOAD, tr("Hochladen"), style = ButtonStyle.PRIMARY)
     val removeButton = buttonRow.actionButton(ActionIcon.REMOVE, tr("Entfernen"), style = ButtonStyle.OUTLINEDANGER)
     removeButton.visible = currentUrl != null
+
+    var pending: PendingCover? = null
+    if (deferred) {
+        // Nothing is sent here: the choice waits for "Änderungen speichern".
+        uploadButton.visible = false
+        fileUpload.subscribe {
+            val file = fileUpload.value?.firstOrNull()?.let { fileUpload.getNativeFile(it) } ?: return@subscribe
+            val problem = coverFileProblem(type = file.type, size = file.size.toDouble())
+            if (problem != null) {
+                pending = null
+                statusBox.content = problem
+                statusBox.show()
+            } else {
+                pending = PendingCover.Upload(file)
+                currentUrl = URL.createObjectURL(file)
+                renderPreview()
+                removeButton.visible = true
+                statusBox.hide()
+            }
+        }
+        removeButton.onClick {
+            pending = if (event.coverImageUrl != null) PendingCover.Remove else null
+            currentUrl = null
+            renderPreview()
+            removeButton.visible = false
+        }
+        return EventCoverCardRefs { pending }
+    }
 
     uploadButton.onClick {
         val nativeFile = fileUpload.value?.firstOrNull()?.let { fileUpload.getNativeFile(it) }
@@ -907,6 +1017,7 @@ internal fun renderEventCoverCard(
             removeButton.disabled = false
         }
     }
+    return EventCoverCardRefs { null }
 }
 
 /**

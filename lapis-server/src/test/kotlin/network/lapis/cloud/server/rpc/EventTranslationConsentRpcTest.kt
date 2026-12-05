@@ -48,8 +48,8 @@ private val MEMBER = Uuid.parse("00000000-0000-0000-0000-000000000004")
 
 /**
  * V1.9.344 (T3) -- the author's translation consent through the RPC: granting needs the operator service AND the instance switch (only the
- * transition false -> true is checked), revoking is always possible and deletes the stored translations, `null` leaves it unchanged, a series ignores
- * it, an officer cannot change it, and the audit entry never carries event text.
+ * transition false -> true is checked), revoking is always possible and deletes the stored translations, `null` leaves it unchanged, a series takes
+ * it for every occurrence (V1.9.356), an officer cannot change it, and the audit entry never carries event text.
  */
 class EventTranslationConsentRpcTest :
     FunSpec({
@@ -205,7 +205,9 @@ class EventTranslationConsentRpcTest :
             }
         }
 
-        test("a series ignores the consent; translationAvailable is true only for a manager on an instance that can translate") {
+        test(
+            "a series takes the consent for every occurrence; translationAvailable is true only for a manager on an instance that can translate",
+        ) {
             switchOn()
             encounterApp {
                 val series =
@@ -224,7 +226,7 @@ class EventTranslationConsentRpcTest :
                             )
                         }.getOrThrow()
                 series.createdEventIds.forEach { createdEventIds += Uuid.parse(it) }
-                series.createdEventIds.forEach { consentOf(it) shouldBe false }
+                series.createdEventIds.forEach { consentOf(it) shouldBe true }
                 client.runAs(member = BOARD) { service(call = it).translationAvailable() }.getOrThrow() shouldBe true
                 client.runAs(member = ADMIN) { service(call = it).translationAvailable() }.getOrThrow() shouldBe true
                 client.runAs(member = MEMBER) { service(call = it).translationAvailable() }.getOrThrow() shouldBe false
@@ -235,7 +237,7 @@ class EventTranslationConsentRpcTest :
             }
         }
 
-        test("an RPC update with a consent on a non-detached series event is ignored on the server") {
+        test("an update of one series event with a consent applies it to that event only") {
             switchOn()
             encounterApp {
                 val series =
@@ -254,7 +256,8 @@ class EventTranslationConsentRpcTest :
                 series.createdEventIds.forEach { createdEventIds += Uuid.parse(it) }
                 val id = series.createdEventIds.first()
                 client.runAs(member = BOARD) { service(call = it).updateEvent(id = id, input = input(consent = true)) }.getOrThrow()
-                consentOf(id) shouldBe false
+                consentOf(id) shouldBe true
+                consentOf(series.createdEventIds.last()) shouldBe false
             }
         }
 

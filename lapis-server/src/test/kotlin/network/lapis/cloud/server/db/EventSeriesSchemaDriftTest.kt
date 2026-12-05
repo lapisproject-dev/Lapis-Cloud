@@ -31,7 +31,15 @@ class EventSeriesSchemaDriftTest :
 
         test("model declares event_series alongside the pre-existing event/event_registration and their stubs") {
             model.entities.map { it.name }.toSet() shouldBe
-                setOf("event", "event_registration", "event_series", "member", "event_room", "open_item")
+                setOf(
+                    "event",
+                    "event_registration",
+                    "event_series",
+                    "event_series_extra_date",
+                    "member",
+                    "event_room",
+                    "open_item",
+                )
         }
 
         test("event_series table shape matches the real migrated schema") {

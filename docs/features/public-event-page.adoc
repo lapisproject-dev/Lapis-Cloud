@@ -142,7 +142,7 @@ sentence ("Jeden ersten Montag im Monat") and a link "Alle Termine (n)" to the a
 remaining date of a series shows "Letzter Termin dieser Serie" and no link. Single events render exactly as before. The `/veranstaltungen`
 cap of 50 counts entries, not dates.
 
-The detail page of a series date shows, in the STANDARD mode only, the block "Weitere Termine dieser Serie" after the registration card:
+Since V1.9.356 the dates of a series may share one stored cover image; each date keeps its own image address, whose `?v=` value changes with the file. The detail page of a series date shows, in the STANDARD mode only, the block "Weitere Termine dieser Serie" after the registration card:
 the sentence, "Noch n Termine, bis ...", and the other public upcoming dates (the first five open, the rest inside a closed `details`
 element, at most 50 in total, then "... und n weitere Termine"). The block also shows on the page of a date that has already taken place.
 Each row can carry two tags: *geändert* (the date was edited on its own -- every "only this date" edit sets `series_detached` -- or moved

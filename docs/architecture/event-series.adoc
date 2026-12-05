@@ -354,3 +354,41 @@ overview query (`PublicSeriesQueries.loadOverviewRepresentatives`, then `loadSer
 single events unchanged, an optional `seriesText` on series entries. Two extra statements regardless of the number of series, cap 50 entries,
 no migration. A series id is never published (a stable public key would make all dates permanently linkable). Every other spelling is the
 default feed, byte for byte (`EmbedEventsFeedGoldenTest`); tests: `EmbedEventsFeedSeriesScenarios` (H2 and PostgreSQL).
+
+[[series-changes]]
+== Changing and extending a series (V1.9.356, V183)
+
+*Write set and membership set.* A change with the scope FOLLOWING or ALL writes only regular occurrences: individually changed (detached), cancelled and past ones are skipped and reported with a reason. A split of FOLLOWING moves the *membership set* -- every row of the later part, detached and cancelled ones included -- to the new segment, together with its additional dates.
+
+*The line.* A series and the segments split off it (`split_from_series_id`) form one line; FOLLOWING and ALL act on the line, not on one segment.
+
+*Lock order* (global): line (root segment first, then the others ascending), event rows ascending, room rows ascending, the audit record last.
+
+*Field behaviour on a series edit.*
+
+[cols="2,3",options="header"]
+|===
+|Field |Behaviour
+|title, description, summary, location, online link and its public flag, capacity, visibility |follow the scope
+|online kind, encounter space |follow; checked per occurrence
+|room |follows; an occurrence with a collision is skipped as a whole (with the scope THIS the change is refused)
+|duration |follows; the segment duration (ICS `DTEND`) is updated
+|registration deadline |keeps its distance to each start
+|fee |follows; locked for an occurrence with active registrations
+|alternative text of the cover |follows occurrences without an image or with the same image as the edited one
+|cover image |scope parameter of the upload route; an occurrence with its own image keeps it
+|recording release |`setSeriesCaptureAllowed` with a scope
+|translation consent |follows the scope
+|start date and time, status, registrations |stay per occurrence
+|===
+
+Saving the form, the cover and the release are three requests; they are not atomic. The client reports a failure of the second or third in words.
+
+*Cover files.* Occurrences share one stored file. A file is deleted only after the transaction committed and no `event.cover_image_id` refers to it any more (counted under the locks).
+
+*Extending a series.* `previewSeriesExtension` computes the candidates without writing; `extendSeries` takes the preview token (SHA-256 of the state of the line and the input) and is refused with a conflict if the series changed. Up to a date: the youngest segment's rule gets a later `UNTIL` only while the bounded expansion yields exactly the old plus the new dates; otherwise a new segment is appended. Single dates are stored in `event_series_extra_date` and published as `RDATE;TZID` in the ICS feed. The new occurrences copy the latest regular occurrence.
+
+*Limits.* Creation counts all occurrences of the rule (at most 104). An extension counts the future occurrences of the line, cancelled ones included, plus the new ones (at most 104); no date may be more than 24 months from today; at most 52 single dates per request.
+
+*Known limitation.* An occurrence skipped because of a room collision keeps its old duration, while the segment duration is updated; the ICS master then describes the new duration for it.
+

@@ -152,4 +152,23 @@ class RecurrenceExpanderTest :
             occurrences shouldHaveSize 3
             occurrences shouldNotContain deleted
         }
+
+        test("V1.9.356: expandFrom keeps the DAILY interval phase from a seed far in the past") {
+            val seed = kotlinx.datetime.LocalDateTime(2000, 1, 1, 18, 0)
+            val dates =
+                RecurrenceExpander.expandFrom(
+                    rrule = "FREQ=DAILY;INTERVAL=3;COUNT=2",
+                    phaseSeed = seed,
+                    zone = java.time.ZoneId.of("Europe/Berlin"),
+                    after = kotlinx.datetime.LocalDateTime(2030, 1, 1, 18, 0),
+                    untilInclusive = kotlinx.datetime.LocalDate(2030, 1, 15),
+                )
+            val expected =
+                generateSequence(java.time.LocalDate.of(2000, 1, 1)) { it.plusDays(3) }
+                    .dropWhile { !it.isAfter(java.time.LocalDate.of(2030, 1, 1)) }
+                    .takeWhile { !it.isAfter(java.time.LocalDate.of(2030, 1, 15)) }
+                    .map { kotlinx.datetime.LocalDateTime(it.year, it.monthValue, it.dayOfMonth, 18, 0) }
+                    .toList()
+            io.kotest.assertions.withClue(dates) { (dates == expected) shouldBe true }
+        }
     })

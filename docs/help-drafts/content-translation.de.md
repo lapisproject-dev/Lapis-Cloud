@@ -28,10 +28,10 @@ Erst wenn alle drei zustimmen, wird ein Text an den Übersetzungsdienst gesendet
 ## Widerrufen
 
 Haken entfernen und speichern: Die gespeicherten Übersetzungen dieser Veranstaltung werden sofort gelöscht. Schaltet die Administration die
-Übersetzung aus, wird nichts mehr gesendet, und gespeicherte Übersetzungen werden nicht mehr angezeigt. Kopien, Importe und Serientermine
+Übersetzung aus, wird nichts mehr gesendet, und gespeicherte Übersetzungen werden nicht mehr angezeigt. Kopien und Importe
 beginnen ohne Einwilligung.
 
 ## Gut zu wissen
 
 * Die Übersetzung stammt von einer Maschine und kann Fehler enthalten; sie ist entsprechend gekennzeichnet.
-* Serien werden noch nicht übersetzt.
+* Bei Serien gilt die Zustimmung für die beim Speichern gewählte Reichweite.

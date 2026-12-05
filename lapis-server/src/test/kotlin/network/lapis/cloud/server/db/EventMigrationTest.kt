@@ -923,6 +923,21 @@ class EventMigrationTest :
             deleteException shouldBe null
         }
 
+        // ── V1.9.356 -- V183__event_series_extensions.sql ──────────────────────────────────────
+
+        test("event_series_extra_date: one row per series and start, removed together with its series") {
+            val seriesId = newSeriesId()
+            probeInsert(seriesColumns(id = seriesId)) shouldBe null
+            val row =
+                "INSERT INTO event_series_extra_date (series_id, local_start, created_at) " +
+                    "VALUES ('$seriesId', TIMESTAMP '2027-01-01 18:00:00', TIMESTAMP '2026-01-01 00:00:00')"
+            probeInsert(row) shouldBe null
+            (probeInsert(row) is ExposedSQLException) shouldBe true
+            probeInsert("DELETE FROM event_series WHERE id = '$seriesId'") shouldBe null
+            // inserting again fails on the foreign key now: the series and its row are gone
+            (probeInsert(row) is ExposedSQLException) shouldBe true
+        }
+
         // ── V1.9.35 "Erstattungsvermerk" -- V66__event_refund_marking.sql ───────────────────────
 
         fun cancelledRegistrationId(): Uuid {

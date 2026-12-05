@@ -24,6 +24,8 @@ import network.lapis.cloud.shared.domain.EventSeriesEditResultDto
 import network.lapis.cloud.shared.domain.EventSeriesEditScope
 import network.lapis.cloud.shared.domain.EventSeriesImpactDto
 import network.lapis.cloud.shared.domain.RecurrenceRuleInput
+import network.lapis.cloud.shared.domain.SeriesExtensionInput
+import network.lapis.cloud.shared.domain.SeriesExtensionPreviewDto
 import network.lapis.cloud.shared.domain.SeriesPreviewDto
 
 /**
@@ -298,4 +300,27 @@ interface IEventService {
      * missing right (answers `false`).
      */
     suspend fun translationAvailable(): Boolean
+
+    /**
+     * V1.9.356 -- BOARD/ADMIN. [setEventCaptureAllowed] for a series scope (THIS also for an individually changed occurrence). FOLLOWING / ALL
+     * skip changed, cancelled and finished occurrences; a running recording or an event without a Lapis conference is reported per date.
+     */
+    suspend fun setSeriesCaptureAllowed(
+        eventId: String,
+        scope: EventSeriesEditScope,
+        allowed: Boolean,
+    ): EventSeriesEditResultDto
+
+    /** V1.9.356 -- BOARD/ADMIN. What an extension of the series of [eventId] would create. */
+    suspend fun previewSeriesExtension(
+        eventId: String,
+        input: SeriesExtensionInput,
+    ): SeriesExtensionPreviewDto
+
+    /** V1.9.356 -- BOARD/ADMIN. Extends the series; [previewToken] must still match the series (otherwise a conflict). */
+    suspend fun extendSeries(
+        eventId: String,
+        input: SeriesExtensionInput,
+        previewToken: String,
+    ): EventSeriesEditResultDto
 }

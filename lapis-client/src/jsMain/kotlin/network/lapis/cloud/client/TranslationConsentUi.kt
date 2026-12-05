@@ -16,17 +16,16 @@ import network.lapis.cloud.shared.rpc.IEventService
 /*
  * V1.9.344 -- the author's consent to the automatic translation of the public text of ONE event (box in the event form, below "Sichtbarkeit").
  * The pure decisions live in [TranslationConsentUi] (testable without a DOM). The server is the only lock: it refuses a consent the instance
- * cannot honour and ignores the field for series; this box only decides what is OFFERED.
+ * cannot honour; this box only decides what is OFFERED.
  */
 
 /** Pure decisions of the consent box. */
 internal object TranslationConsentUi {
-    /** The box is offered when the instance can translate OR the stored consent must stay visible (so it can be revoked); never for a series event. */
+    /** The box is offered when the instance can translate OR the stored consent must stay visible (so it can be revoked). */
     fun shouldShowConsent(
         available: Boolean,
         storedConsent: Boolean,
-        seriesLocked: Boolean,
-    ): Boolean = (available || storedConsent) && !seriesLocked
+    ): Boolean = available || storedConsent
 
     /** Basic hint plus, for a non-public event, the note that it only takes effect once the event is public. Every line is already translated (`tr`). */
     fun hintLines(visibility: EventVisibility): List<String> =
@@ -59,11 +58,7 @@ internal class TranslationConsentRefs(
     private val stored: Boolean,
     private val isVisible: () -> Boolean,
     private val resync: () -> Unit,
-    private val setSeriesPending: (Boolean) -> Unit = {},
 ) {
-    /** The creation form's recurrence editor was switched on/off: a series is not translatable, so the box is hidden while it is on. */
-    fun onSeriesPendingChanged(pending: Boolean) = setSeriesPending(pending)
-
     /** Re-evaluates the hint lines (the visibility select changed). */
     fun onVisibilityChanged() = resync()
 
@@ -75,15 +70,11 @@ internal class TranslationConsentRefs(
 
 private var translationConsentSerial = 0
 
-/**
- * Builds the consent box. It starts hidden and appears when the server says translation is available (or the event already holds a consent).
- * [seriesLocked]: the event is part of a series that is not detached -- the server ignores the field there, so the box is not offered at all.
- */
+/** Builds the consent box. It starts hidden and appears when the server says translation is available (or the event already holds a consent). */
 internal fun buildTranslationConsentBox(
     panel: SimplePanel,
     prefill: EventDto?,
     visibility: () -> EventVisibility,
-    seriesLocked: Boolean,
 ): TranslationConsentRefs {
     val stored = prefill?.translationConsent == true
     val box = panel.vPanel(spacing = 4)
@@ -97,10 +88,8 @@ internal fun buildTranslationConsentBox(
     revoke.addCssClasses("text-warning small")
     revoke.setAttribute("role", "status")
     var available: Boolean? = null
-    var seriesPending = false
 
-    fun shown(): Boolean =
-        available != null && !seriesPending && TranslationConsentUi.shouldShowConsent(available == true, stored, seriesLocked)
+    fun shown(): Boolean = available != null && TranslationConsentUi.shouldShowConsent(available == true, stored)
 
     fun sync() {
         box.visible = shown()
@@ -114,11 +103,9 @@ internal fun buildTranslationConsentBox(
     box.visible = false
     sync()
     check.subscribe { sync() }
-    if (!seriesLocked) {
-        AppScope.launch {
-            available = quietly { rpcService<IEventService>().translationAvailable() } ?: false
-            sync()
-        }
+    AppScope.launch {
+        available = quietly { rpcService<IEventService>().translationAvailable() } ?: false
+        sync()
     }
     return TranslationConsentRefs(
         box = box,
@@ -126,9 +113,5 @@ internal fun buildTranslationConsentBox(
         stored = stored,
         isVisible = { shown() },
         resync = { sync() },
-        setSeriesPending = {
-            seriesPending = it
-            sync()
-        },
     )
 }

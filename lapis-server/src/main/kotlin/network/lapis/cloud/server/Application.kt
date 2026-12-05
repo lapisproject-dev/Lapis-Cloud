@@ -3192,6 +3192,7 @@ internal fun Application.module(
                 eventOnline = eventOnline,
                 messageNotifier = eventMessageNotifier,
                 translationOperatorReady = translationService.isOperational,
+                deleteCoverFile = { eventCoverStorage.delete(it) },
             )
         }
         // Welle V1.4.5.1 "Kontoauszugs-Import (CSV/MT940)".

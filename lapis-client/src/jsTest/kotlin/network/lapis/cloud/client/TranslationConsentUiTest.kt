@@ -12,11 +12,9 @@ import kotlin.test.assertTrue
 class TranslationConsentUiTest {
     @Test
     fun theBoxIsOfferedWhenTheInstanceCanTranslateOrAConsentMustStayRevocableButNeverForASeries() {
-        assertTrue(TranslationConsentUi.shouldShowConsent(available = true, storedConsent = false, seriesLocked = false))
-        assertTrue(TranslationConsentUi.shouldShowConsent(available = false, storedConsent = true, seriesLocked = false))
-        assertFalse(TranslationConsentUi.shouldShowConsent(available = false, storedConsent = false, seriesLocked = false))
-        assertFalse(TranslationConsentUi.shouldShowConsent(available = true, storedConsent = false, seriesLocked = true))
-        assertFalse(TranslationConsentUi.shouldShowConsent(available = true, storedConsent = true, seriesLocked = true))
+        assertTrue(TranslationConsentUi.shouldShowConsent(available = true, storedConsent = false))
+        assertTrue(TranslationConsentUi.shouldShowConsent(available = false, storedConsent = true))
+        assertFalse(TranslationConsentUi.shouldShowConsent(available = false, storedConsent = false))
     }
 
     @Test

@@ -187,6 +187,9 @@ class EventsCollapsibleFormsDomTest {
                     assertEquals("Sommerfest", (reopened.controlOf("Titel") as HTMLInputElement).value, "keep editing keeps the input")
 
                     reopened.fillRequiredEventFields("Sommerfest")
+                    // The screen loads the list three times (two filter subscriptions, then once the rooms are in). Under load the third
+                    // call can be late: wait for it, or it is counted as a reload of the save.
+                    awaitUntil("the initial list loads are done") { calls.toRoute(list).size >= 3 }
                     val listCallsBefore = calls.toRoute(list).size
                     screen.buttonNamed("Veranstaltung anlegen").click()
                     awaitUntil("createEvent was called") { calls.toRoute(create).size == 1 }
@@ -274,7 +277,7 @@ class EventsCollapsibleFormsDomTest {
         }
 
     @Test
-    fun events_theTranslationConsentBoxIsHiddenWhileTheRecurrenceIsOnAndBackWhenItIsOff(): Promise<Unit> =
+    fun events_theTranslationConsentBoxStaysVisibleWhileTheRecurrenceIsOn(): Promise<Unit> =
         formTest {
             AppState.setSession(boardSession())
             val list = routeOf { rpcService<IEventService>().listEvents() }
@@ -294,9 +297,8 @@ class EventsCollapsibleFormsDomTest {
                     val host = openForm(element(), "lapis-create-event")
                     awaitUntil("the consent box is visible") { host.consentCheck()?.offsetParent != null }
                     host.tick("Wiederkehrende Veranstaltung")
-                    awaitUntil("the consent box is hidden while the series is on") { host.consentCheck()?.offsetParent == null }
-                    (host.controlOf("Wiederkehrende Veranstaltung", 0) as HTMLInputElement).click()
-                    awaitUntil("the consent box is back after the series is switched off") { host.consentCheck()?.offsetParent != null }
+                    // V1.9.356: a series is translatable.
+                    awaitUntil("the consent box stays while the series is on") { host.consentCheck()?.offsetParent != null }
                 }
             }
         }

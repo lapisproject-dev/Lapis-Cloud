@@ -1,11 +1,15 @@
 package network.lapis.cloud.server.events.series
 
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toJavaLocalDateTime
 import kotlinx.datetime.toKotlinLocalDateTime
 import net.fortuna.ical4j.model.Recur
+import network.lapis.cloud.shared.domain.RecurrenceFrequency
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 
 /**
  * Thrown by [RecurrenceExpander.expand] when a (structurally valid, whitelist-passing) rule would
@@ -87,4 +91,37 @@ internal object RecurrenceExpander {
         val local = occurrences.map { it.toLocalDateTime().toKotlinLocalDateTime() }
         return if (exdates.isEmpty()) local else local.filterNot { it in exdates }
     }
+
+    /**
+     * V1.9.356 (series extension) -- the occurrences of [rrule] after [after] and up to the date [untilInclusive], iterated from [phaseSeed],
+     * which must be an existing occurrence of the same rule (it carries the INTERVAL phase and the wall-clock time). Unlike [expand] there is
+     * no horizon relative to the original DTSTART. A DAILY seed far in the past is moved forward by whole INTERVAL periods so that ical4j
+     * stays below its `maxincrementcount`; the other frequencies need no shift within any realistic age.
+     */
+    fun expandFrom(
+        rrule: String,
+        phaseSeed: LocalDateTime,
+        zone: ZoneId,
+        after: LocalDateTime,
+        untilInclusive: LocalDate,
+    ): List<LocalDateTime> {
+        val parsed = RecurrenceRuleBuilder.parseWhitelisted(rrule)
+        var seedLocal = phaseSeed.toJavaLocalDateTime()
+        if (parsed.frequency == RecurrenceFrequency.DAILY) {
+            val days = ChronoUnit.DAYS.between(seedLocal.toLocalDate(), after.toJavaLocalDateTime().toLocalDate())
+            if (days > 0) seedLocal = seedLocal.plusDays((days / parsed.interval) * parsed.interval)
+        }
+        val unbounded =
+            BOUND_PATTERN.replace(rrule, "") + ";UNTIL=" + RecurrenceRuleBuilder.untilUtc(lastLocalDate = untilInclusive, zone = zone)
+        val seed = ZonedDateTime.of(seedLocal, zone)
+        val periodEnd = ZonedDateTime.of(untilInclusive.toJavaLocalDate().plusDays(1).atStartOfDay(), zone)
+        val occurrences: List<ZonedDateTime> =
+            Recur<ZonedDateTime>(unbounded).getDates(seed, seed, periodEnd, EXPAND_FROM_LIMIT)
+        return occurrences
+            .map { it.toLocalDateTime().toKotlinLocalDateTime() }
+            .filter { it > after && it.date <= untilInclusive }
+    }
+
+    private val BOUND_PATTERN = Regex(";(COUNT|UNTIL)=[^;]+")
+    private const val EXPAND_FROM_LIMIT = 1000
 }

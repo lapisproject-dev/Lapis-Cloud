@@ -3,15 +3,34 @@ package network.lapis.cloud.server.events.series
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toJavaLocalDateTime
 import kotlinx.datetime.toKotlinLocalDateTime
+import network.lapis.cloud.server.audit.AuditLogRecorder
 import network.lapis.cloud.server.db.generated.EventRegistrationTable
+import network.lapis.cloud.server.db.generated.EventSeriesTable
+import network.lapis.cloud.server.db.generated.EventTable
 import network.lapis.cloud.server.events.EventCaptureDefaults
+import network.lapis.cloud.server.events.EventCoverReferences
 import network.lapis.cloud.server.events.EventOnlineLifecycle
+import network.lapis.cloud.server.events.EventPolicy
 import network.lapis.cloud.server.events.EventRoomCollisionGuard
 import network.lapis.cloud.server.events.EventStore
 import network.lapis.cloud.server.security.CurrentMember
+import network.lapis.cloud.server.translation.ContentTranslationStore
+import network.lapis.cloud.server.translation.EventTranslationConsent
+import network.lapis.cloud.server.translation.EventTranslationSource
+import network.lapis.cloud.server.translation.TranslatableContentType
+import network.lapis.cloud.shared.domain.AuditAction
+import network.lapis.cloud.shared.domain.AuditEntityType
 import network.lapis.cloud.shared.domain.EventInput
+import network.lapis.cloud.shared.domain.EventOnlineKind
+import network.lapis.cloud.shared.domain.EventSeriesEditScope
 import network.lapis.cloud.shared.domain.EventStatus
+import network.lapis.cloud.shared.domain.EventVisibility
+import network.lapis.cloud.shared.domain.SeriesSkipReason
+import network.lapis.cloud.shared.domain.SeriesSkippedOccurrenceDto
 import network.lapis.cloud.shared.rpc.ConflictException
+import org.jetbrains.exposed.v1.core.ResultRow
+import java.math.BigDecimal
+import java.time.Duration
 import java.time.ZoneId
 import kotlin.uuid.Uuid
 
@@ -59,12 +78,16 @@ internal object EventSeriesMaterializer {
         // V1.9.280 -- the creator: only then every occurrence gets the default release (EventCaptureDefaults) and its audit entry. `null` (the staging
         // seeds) never releases anything.
         captureActor: CurrentMember? = null,
+        // V1.9.356 -- a series may be translatable: the consent of the new form, written per occurrence (before any audit record).
+        translationConsentActor: CurrentMember? = null,
     ): List<Uuid> {
-        val occurrences = RecurrenceExpander.expand(rrule = rrule, dtstart = dtstart, zone = zone)
+        val starts = RecurrenceExpander.expand(rrule = rrule, dtstart = dtstart, zone = zone)
+        val released =
+            captureActor != null && EventCaptureDefaults.resolve(explicit = template.captureAllowed, onlineKind = template.onlineKind)
+        val offset = registrationOffset(registrationClosesAt = template.registrationClosesAt, startsAt = template.startsAt)
         val roomId = template.roomId?.let { Uuid.parse(it) }
-
         val ids = mutableListOf<Uuid>()
-        for (occurrenceStart in occurrences) {
+        for (occurrenceStart in starts) {
             val occurrenceEnd = occurrenceStart.plusMinutesKt(durationMinutes)
             if (roomId != null) {
                 EventRoomCollisionGuard.assertNoOverlap(
@@ -74,58 +97,205 @@ internal object EventSeriesMaterializer {
                     excludingEventId = null,
                 )
             }
-            val id = Uuid.random()
-            val captureAllowed =
-                captureActor != null &&
-                    EventCaptureDefaults.resolve(explicit = template.captureAllowed, onlineKind = template.onlineKind)
-            val slug =
-                network.lapis.cloud.server.events.EventPolicy.slugFor(title = template.title) { candidate ->
-                    EventStore.slugTaken(slug = candidate, excludingId = null)
-                }
-            EventStore.insertEvent(
-                id = id,
-                slug = slug,
-                title = template.title.trim(),
-                description = template.description.trim(),
-                locationText = template.locationText?.trim()?.takeIf { it.isNotBlank() },
-                onlineUrl = template.onlineUrl?.trim()?.takeIf { it.isNotBlank() },
-                startsAt = occurrenceStart,
-                endsAt = occurrenceEnd,
-                capacity = template.capacity,
-                feeAmount = template.feeAmount,
-                feeCurrency = template.feeCurrency,
-                visibility = template.visibility,
-                registrationClosesAt = template.registrationClosesAt,
-                createdAt = now,
-                createdBy = createdBy,
-                roomId = roomId,
-                status = EventStatus.PUBLISHED,
-                seriesId = seriesId,
-                seriesOriginalStart = occurrenceStart,
-                summary =
-                    network.lapis.cloud.server.events.EventPolicy
-                        .normalizedSummary(template.summary),
-                coverImageAlt =
-                    network.lapis.cloud.server.events.EventPolicy
-                        .normalizedCoverImageAlt(template.coverImageAlt),
-                onlineUrlPublic = template.onlineUrlPublic,
-                onlineKind = template.onlineKind,
-                encounterSpaceId = template.encounterSpaceId?.let { Uuid.parse(it) },
-                captureAllowed = captureAllowed,
-            )
-            // One entry per occurrence (counters and flags only); the last lock-taking operation of this iteration.
-            if (captureAllowed && captureActor != null) {
-                EventCaptureDefaults.auditCreated(eventId = id, actor = captureActor, explicit = template.captureAllowed)
-            }
-            ids += id
+            ids +=
+                insertOccurrence(
+                    seriesId = seriesId,
+                    start = occurrenceStart,
+                    durationMinutes = durationMinutes,
+                    template =
+                        EventTemplate(
+                            title = template.title.trim(),
+                            description = template.description.trim(),
+                            locationText = template.locationText?.trim()?.takeIf { it.isNotBlank() },
+                            onlineUrl = template.onlineUrl?.trim()?.takeIf { it.isNotBlank() },
+                            capacity = template.capacity,
+                            feeAmount = template.feeAmount,
+                            feeCurrency = template.feeCurrency,
+                            visibility = template.visibility,
+                            registrationOffsetMinutes = offset,
+                            roomId = roomId,
+                            status = EventStatus.PUBLISHED,
+                            summary = EventPolicy.normalizedSummary(template.summary),
+                            coverImageAlt = EventPolicy.normalizedCoverImageAlt(template.coverImageAlt),
+                            coverImageId = null,
+                            onlineUrlPublic = template.onlineUrlPublic,
+                            onlineKind = template.onlineKind,
+                            encounterSpaceId = template.encounterSpaceId?.let { Uuid.parse(it) },
+                            captureAllowed = released,
+                            translationConsent = template.translationConsent == true,
+                        ),
+                    createdBy = createdBy,
+                    now = now,
+                )
+        }
+        // Consent first, audit records last (AuditLogRecorder.record is the last lock-taking operation of the transaction).
+        if (template.translationConsent == true && translationConsentActor != null) {
+            ids.forEach { EventTranslationConsent.set(eventId = it, consent = true, actorId = translationConsentActor.memberId, now = now) }
+            ids.forEach { auditTranslationConsent(actor = translationConsentActor, eventId = it, before = false, after = true) }
+        }
+        if (released && captureActor != null) {
+            ids.forEach { EventCaptureDefaults.auditCreated(eventId = it, actor = captureActor, explicit = template.captureAllowed) }
         }
         return ids
+    }
+
+    /** V1.9.356 -- everything a series extension copies from its template occurrence (never registrations; a fresh slug per date). */
+    data class EventTemplate(
+        val title: String,
+        val description: String,
+        val locationText: String?,
+        val onlineUrl: String?,
+        val capacity: Int?,
+        val feeAmount: BigDecimal,
+        val feeCurrency: String,
+        val visibility: EventVisibility,
+        /** Registration deadline as the distance to each occurrence's start (never an absolute instant). */
+        val registrationOffsetMinutes: Long?,
+        val roomId: Uuid?,
+        val status: EventStatus,
+        val summary: String?,
+        val coverImageAlt: String?,
+        val coverImageId: Uuid?,
+        val onlineUrlPublic: Boolean,
+        val onlineKind: EventOnlineKind,
+        val encounterSpaceId: Uuid?,
+        val captureAllowed: Boolean,
+        val translationConsent: Boolean,
+    )
+
+    /**
+     * V1.9.356 -- inserts one occurrence per entry of [starts] (the caller has checked room collisions and limits). Consent is written with
+     * [EventTranslationConsent] and copies the translations of [templateEventId] with identical texts. NO audit record here: the caller writes
+     * them last.
+     */
+    fun materializeAt(
+        seriesId: Uuid,
+        starts: List<LocalDateTime>,
+        durationMinutes: Int,
+        template: EventTemplate,
+        templateEventId: Uuid,
+        createdBy: Uuid,
+        now: LocalDateTime,
+    ): List<Uuid> {
+        val ids =
+            starts.map {
+                insertOccurrence(
+                    seriesId = seriesId,
+                    start = it,
+                    durationMinutes = durationMinutes,
+                    template = template,
+                    createdBy = createdBy,
+                    now = now,
+                )
+            }
+        if (template.translationConsent) {
+            ids.forEach { id ->
+                EventTranslationConsent.set(eventId = id, consent = true, actorId = createdBy, now = now)
+                ContentTranslationStore.copyMatching(
+                    type = TranslatableContentType.EVENT,
+                    fromId = templateEventId,
+                    toId = id,
+                    hashes =
+                        EventTranslationSource.hashes(
+                            title = template.title,
+                            summary = template.summary,
+                            description = template.description,
+                            coverImageAlt = template.coverImageAlt,
+                        ),
+                )
+            }
+        }
+        return ids
+    }
+
+    private fun insertOccurrence(
+        seriesId: Uuid,
+        start: LocalDateTime,
+        durationMinutes: Int,
+        template: EventTemplate,
+        createdBy: Uuid,
+        now: LocalDateTime,
+    ): Uuid {
+        val id = Uuid.random()
+        val slug = EventPolicy.slugFor(title = template.title) { candidate -> EventStore.slugTaken(slug = candidate, excludingId = null) }
+        EventStore.insertEvent(
+            id = id,
+            slug = slug,
+            title = template.title,
+            description = template.description,
+            locationText = template.locationText,
+            onlineUrl = template.onlineUrl,
+            startsAt = start,
+            endsAt = start.plusMinutesKt(durationMinutes),
+            capacity = template.capacity,
+            feeAmount = template.feeAmount,
+            feeCurrency = template.feeCurrency,
+            visibility = template.visibility,
+            registrationClosesAt = template.registrationOffsetMinutes?.let { start.plusMinutesKt(it.toInt()) },
+            createdAt = now,
+            createdBy = createdBy,
+            roomId = template.roomId,
+            status = template.status,
+            seriesId = seriesId,
+            seriesOriginalStart = start,
+            summary = template.summary,
+            coverImageAlt = template.coverImageAlt,
+            onlineUrlPublic = template.onlineUrlPublic,
+            onlineKind = template.onlineKind,
+            encounterSpaceId = template.encounterSpaceId,
+            captureAllowed = template.captureAllowed,
+            coverImageId = template.coverImageId,
+        )
+        return id
+    }
+
+    private fun auditCaptureWithdrawn(
+        actor: CurrentMember,
+        eventId: Uuid,
+    ) {
+        AuditLogRecorder.record(
+            actorMemberId = actor.memberId,
+            actorRole = actor.role,
+            entityType = AuditEntityType.EVENT_CAPTURE,
+            entityId = eventId,
+            action = AuditAction.UPDATE,
+            before = "{\"eventId\":\"$eventId\",\"captureAllowed\":true}",
+            after = "{\"eventId\":\"$eventId\",\"captureAllowed\":false}",
+        )
+    }
+
+    private fun releasedOf(row: ResultRow): Boolean = row[EventTable.captureAllowed]
+
+    /** The distance of the registration deadline to the start, in wall-clock minutes (negative = before the start). */
+    fun registrationOffset(
+        registrationClosesAt: LocalDateTime?,
+        startsAt: LocalDateTime,
+    ): Long? = registrationClosesAt?.let { Duration.between(startsAt.toJavaLocalDateTime(), it.toJavaLocalDateTime()).toMinutes() }
+
+    fun auditTranslationConsent(
+        actor: CurrentMember,
+        eventId: Uuid,
+        before: Boolean,
+        after: Boolean,
+    ) {
+        AuditLogRecorder.record(
+            actorMemberId = actor.memberId,
+            actorRole = actor.role,
+            entityType = AuditEntityType.EVENT,
+            entityId = eventId,
+            action = AuditAction.UPDATE,
+            before = "{\"eventId\":\"$eventId\",\"translationConsent\":$before}",
+            after = "{\"eventId\":\"$eventId\",\"translationConsent\":$after}",
+        )
     }
 
     /** Result of [applyEdit]/[deleteOrCancel] -- the affected `event` ids, for the caller's `EventSeriesEditResultDto`/mail step. */
     data class EditApplyResult(
         val affectedEventIds: List<Uuid>,
         val notices: List<SeriesCancellationNotice> = emptyList(),
+        val skipped: List<SeriesSkippedOccurrenceDto> = emptyList(),
+        /** V1.9.356 -- cover files of hard-deleted occurrences no row refers to any more; delete after the commit. */
+        val freedCoverIds: Set<Uuid> = emptySet(),
     )
 
     /** A cancellation-notice recipient, resolved to a plain value INSIDE the transaction -- mail is sent by the caller AFTER commit (same idiom `EventService.cancelEvent` establishes). */
@@ -135,86 +305,129 @@ internal object EventSeriesMaterializer {
     )
 
     /**
-     * Applies [scopePlan] to [seriesId]: locks every affected `event` row (ascending UUID order --
-     * deadlock avoidance for concurrent series edits, same discipline `EventService.updateEvent`/
-     * `.cancelEvent` already establish for a single row), updates each with [newTemplate]'s fields
-     * (title/description/location/online-link/capacity/fee/visibility/room -- never `startsAt`/
-     * `endsAt`, which stay tied to the occurrence's own `series_original_start`+series duration).
-     * For [network.lapis.cloud.shared.domain.EventSeriesEditScope.THIS] this also detaches the
-     * single occurrence ([EventStore.markSeriesEventsDetached]). For a genuine FOLLOWING split
-     * ([scopePlan]'s `split` non-null), inserts the new [EventSeriesTable] row and re-points the
-     * moved-forward occurrences' `series_id`.
+     * Applies a series edit to [rows] (V1.9.356: the rows of the whole LINE in scope; default: this segment's [scopePlan]). The caller holds the
+     * line lock and every row lock. The WRITE set is [EventSeriesScopeClassifier.classify] (detached / cancelled occurrences are left alone for
+     * FOLLOWING / ALL); a FOLLOWING split re-points the unfiltered MEMBERSHIP set, so no occurrence stays behind on the truncated segment.
+     * Never changes `startsAt`; `endsAt` follows the new duration, the registration deadline keeps its distance to each start. Per occurrence:
+     * a fee change with an active registration is left out (`FEE_LOCKED`), a room collision skips the whole occurrence (`ROOM_CONFLICT`, THIS
+     * still throws), the cover alt text only follows occurrences without a cover or with the same cover as the clicked one. Translation consent and its audit
+     * records: consent is written in the loop, all audit records afterwards.
      */
     fun applyEdit(
-        scope: network.lapis.cloud.shared.domain.EventSeriesEditScope,
+        scope: EventSeriesEditScope,
         scopePlan: EventSeriesScopeEngine.ScopePlan,
         seriesId: Uuid,
         newTemplate: EventInput,
         durationMinutes: Int,
         createdBy: Uuid,
         now: LocalDateTime,
+        rows: List<ResultRow>? = null,
+        clickedCoverImageId: Uuid? = null,
+        // V1.9.113 / V1.9.356 -- the encounter space per occurrence (an unchanged space is not re-checked).
+        resolveSpace: (ResultRow) -> Uuid? = { newTemplate.encounterSpaceId?.let { space -> Uuid.parse(space) } },
+        actor: CurrentMember? = null,
+        wallNow: LocalDateTime = now,
     ): EditApplyResult {
-        val affectedRows =
-            EventStore
-                .findSeriesEventsByOriginalStarts(seriesId = seriesId, originalStarts = scopePlan.affectedOriginalStarts)
-                .sortedBy { it[network.lapis.cloud.server.db.generated.EventTable.id].toString() }
+        val inScope =
+            rows ?: EventStore.findSeriesEventsByOriginalStarts(seriesId = seriesId, originalStarts = scopePlan.affectedOriginalStarts)
+        val classified = EventSeriesScopeClassifier.classify(rows = inScope, scope = scope, wallNow = wallNow, skipPast = false)
+        val skipped = classified.skipped.toMutableList()
+        val writeRows = classified.write.sortedBy { it[EventTable.id].toString() }
         val roomId = newTemplate.roomId?.let { Uuid.parse(it) }
+        val offset = registrationOffset(registrationClosesAt = newTemplate.registrationClosesAt, startsAt = newTemplate.startsAt)
+        val newAlt = EventPolicy.normalizedCoverImageAlt(newTemplate.coverImageAlt)
+        writeRows.forEach { EventStore.lockEventForUpdate(it[EventTable.id]) }
 
         val affectedIds = mutableListOf<Uuid>()
-        for (row in affectedRows) {
-            val eventId = row[network.lapis.cloud.server.db.generated.EventTable.id]
-            EventStore.lockEventForUpdate(eventId)
+        val consentChanges = mutableListOf<Pair<Uuid, Boolean>>()
+        val captureWithdrawn = mutableListOf<Uuid>()
+        for (row in writeRows) {
+            val eventId = row[EventTable.id]
+            val startsAt = row[EventTable.startsAt]
+            val endsAt = startsAt.plusMinutesKt(durationMinutes)
             if (roomId != null) {
-                EventRoomCollisionGuard.assertNoOverlap(
-                    roomId = roomId,
-                    startsAt = row[network.lapis.cloud.server.db.generated.EventTable.startsAt],
-                    endsAt = row[network.lapis.cloud.server.db.generated.EventTable.startsAt].plusMinutesKt(durationMinutes),
-                    excludingEventId = eventId,
-                )
+                if (scope == EventSeriesEditScope.THIS) {
+                    EventRoomCollisionGuard.assertNoOverlap(
+                        roomId = roomId,
+                        startsAt = startsAt,
+                        endsAt = endsAt,
+                        excludingEventId = eventId,
+                    )
+                } else if (EventRoomCollisionGuard.overlaps(
+                        roomId = roomId,
+                        startsAt = startsAt,
+                        endsAt = endsAt,
+                        excludingEventId = eventId,
+                    )
+                ) {
+                    skipped += EventSeriesScopeClassifier.skippedDto(row = row, reason = SeriesSkipReason.ROOM_CONFLICT)
+                    continue
+                }
             }
+            val feeChanged =
+                newTemplate.feeAmount.compareTo(row[EventTable.feeAmount]) != 0 || newTemplate.feeCurrency != row[EventTable.feeCurrency]
+            val feeLocked = feeChanged && EventStore.hasNonInactiveRegistration(eventId)
+            if (feeLocked) skipped += EventSeriesScopeClassifier.skippedDto(row = row, reason = SeriesSkipReason.FEE_LOCKED)
+            val rowCover = row[EventTable.coverImageId]
+            // Same rule as EventSeriesCoverPropagation: a date without a picture of its own follows the clicked date.
+            val sameCover = scope == EventSeriesEditScope.THIS || rowCover == null || rowCover == clickedCoverImageId
+            val alt = if (sameCover) newAlt else row[EventTable.coverImageAlt]
+            if (!sameCover &&
+                alt != newAlt
+            ) {
+                skipped += EventSeriesScopeClassifier.skippedDto(row = row, reason = SeriesSkipReason.OWN_COVER_IMAGE)
+            }
+            val registrationClosesAt = offset?.let { startsAt.plusMinutesKt(it.toInt()) }
             EventStore.updateEvent(
                 id = eventId,
                 title = newTemplate.title.trim(),
                 description = newTemplate.description.trim(),
                 locationText = newTemplate.locationText?.trim()?.takeIf { it.isNotBlank() },
                 onlineUrl = newTemplate.onlineUrl?.trim()?.takeIf { it.isNotBlank() },
-                startsAt = row[network.lapis.cloud.server.db.generated.EventTable.startsAt],
-                endsAt = row[network.lapis.cloud.server.db.generated.EventTable.startsAt].plusMinutesKt(durationMinutes),
+                startsAt = startsAt,
+                endsAt = endsAt,
                 capacity = newTemplate.capacity,
-                feeAmount = newTemplate.feeAmount,
-                feeCurrency = newTemplate.feeCurrency,
+                feeAmount = if (feeLocked) null else newTemplate.feeAmount,
+                feeCurrency = if (feeLocked) null else newTemplate.feeCurrency,
                 visibility = newTemplate.visibility,
-                registrationClosesAt = newTemplate.registrationClosesAt,
+                registrationClosesAt = registrationClosesAt,
                 roomId = roomId,
-                summary =
-                    network.lapis.cloud.server.events.EventPolicy
-                        .normalizedSummary(newTemplate.summary),
-                coverImageAlt =
-                    network.lapis.cloud.server.events.EventPolicy
-                        .normalizedCoverImageAlt(newTemplate.coverImageAlt),
+                summary = EventPolicy.normalizedSummary(newTemplate.summary),
+                coverImageAlt = alt,
                 onlineUrlPublic = newTemplate.onlineUrlPublic,
                 onlineKind = newTemplate.onlineKind,
-                encounterSpaceId = newTemplate.encounterSpaceId?.let { Uuid.parse(it) },
+                encounterSpaceId = resolveSpace(row),
             )
             // V1.9.113: the occurrence's conference follows the edit (veto while it runs, window follows the kind).
             EventOnlineLifecycle.onEventSaved(
                 eventId = eventId,
                 kind = newTemplate.onlineKind,
-                startsAt = row[network.lapis.cloud.server.db.generated.EventTable.startsAt],
-                endsAt = row[network.lapis.cloud.server.db.generated.EventTable.startsAt].plusMinutesKt(durationMinutes),
-                previousVisibility = row[network.lapis.cloud.server.db.generated.EventTable.visibility],
+                startsAt = startsAt,
+                endsAt = endsAt,
+                previousVisibility = row[EventTable.visibility],
                 newVisibility = newTemplate.visibility,
-                previousRegistrationClosesAt = row[network.lapis.cloud.server.db.generated.EventTable.registrationClosesAt],
-                newRegistrationClosesAt = newTemplate.registrationClosesAt,
+                previousRegistrationClosesAt = row[EventTable.registrationClosesAt],
+                newRegistrationClosesAt = registrationClosesAt,
             )
+            val wanted = newTemplate.translationConsent
+            if (actor != null && wanted != null && wanted != row[EventTable.translationConsent]) {
+                if (EventTranslationConsent.set(eventId = eventId, consent = wanted, actorId = actor.memberId, now = now)) {
+                    consentChanges += eventId to wanted
+                }
+            }
+            // Switching away from a Lapis conference withdraws the release (EventOnlineLifecycle); the audit trail must show it.
+            if (actor != null && releasedOf(row) && !releasedOf(EventStore.getEventOrThrow(eventId))) {
+                captureWithdrawn += eventId
+            }
             affectedIds += eventId
         }
 
-        if (scope == network.lapis.cloud.shared.domain.EventSeriesEditScope.THIS) {
+        if (scope == EventSeriesEditScope.THIS) {
             EventStore.markSeriesEventsDetached(affectedIds)
         }
 
         val split = scopePlan.split
+        val touchedSegments = writeRows.filter { it[EventTable.id] in affectedIds }.mapNotNull { it[EventTable.seriesId] }.toMutableSet()
         if (split != null) {
             val newSeriesId = Uuid.random()
             val originalSeries = EventStore.getSeriesOrThrow(seriesId)
@@ -222,17 +435,33 @@ internal object EventSeriesMaterializer {
                 id = newSeriesId,
                 rrule = split.newSeriesRrule,
                 dtstart = split.newSeriesDtstart,
-                timezone = originalSeries[network.lapis.cloud.server.db.generated.EventSeriesTable.timezone],
+                timezone = originalSeries[EventSeriesTable.timezone],
                 durationMinutes = durationMinutes,
                 splitFromSeriesId = seriesId,
                 createdBy = createdBy,
                 createdAt = now,
             )
             EventStore.updateSeriesRrule(id = seriesId, rrule = split.originalSeriesRrule)
-            EventStore.repointSeriesId(eventIds = affectedIds, newSeriesId = newSeriesId)
+            // The MEMBERSHIP set: every row of the later part, detached and cancelled ones too.
+            val members =
+                EventStore
+                    .findSeriesEventsByOriginalStarts(seriesId = seriesId, originalStarts = scopePlan.membershipOriginalStarts)
+                    .map { it[EventTable.id] }
+            EventStore.repointSeriesId(eventIds = members, newSeriesId = newSeriesId)
+            EventStore.moveExtraDates(from = seriesId, to = newSeriesId, fromInclusive = split.newSeriesDtstart)
+            // The truncated original keeps its old duration.
+            touchedSegments -= seriesId
+        } else if (scope == EventSeriesEditScope.THIS) {
+            touchedSegments.clear()
         }
+        // The ICS master's DTEND follows the duration of the segments that were edited.
+        touchedSegments.forEach { EventStore.updateSeriesDuration(id = it, durationMinutes = durationMinutes) }
 
-        return EditApplyResult(affectedEventIds = affectedIds)
+        if (actor != null) {
+            consentChanges.forEach { (id, value) -> auditTranslationConsent(actor = actor, eventId = id, before = !value, after = value) }
+            captureWithdrawn.forEach { auditCaptureWithdrawn(actor = actor, eventId = it) }
+        }
+        return EditApplyResult(affectedEventIds = affectedIds, skipped = skipped)
     }
 
     /**
@@ -244,26 +473,29 @@ internal object EventSeriesMaterializer {
      * resolved mail notices (to/name) for the caller to send AFTER the transaction commits.
      */
     fun deleteOrCancel(
-        scope: network.lapis.cloud.shared.domain.EventSeriesEditScope,
+        scope: EventSeriesEditScope,
         scopePlan: EventSeriesScopeEngine.ScopePlan,
         seriesId: Uuid,
         now: LocalDateTime,
+        // V1.9.356 -- the rows of the whole line in scope (default: this segment).
+        rows: List<ResultRow>? = null,
     ): EditApplyResult {
         val affectedRows =
-            EventStore
-                .findSeriesEventsByOriginalStarts(seriesId = seriesId, originalStarts = scopePlan.affectedOriginalStarts)
-                .sortedBy { it[network.lapis.cloud.server.db.generated.EventTable.id].toString() }
+            (rows ?: EventStore.findSeriesEventsByOriginalStarts(seriesId = seriesId, originalStarts = scopePlan.affectedOriginalStarts))
+                .sortedBy { it[EventTable.id].toString() }
+        val deletedCovers = mutableSetOf<Uuid>()
 
         val affectedIds = mutableListOf<Uuid>()
         val notices = mutableListOf<SeriesCancellationNotice>()
         for (row in affectedRows) {
-            val eventId = row[network.lapis.cloud.server.db.generated.EventTable.id]
+            val eventId = row[EventTable.id]
             EventStore.lockEventForUpdate(eventId)
             val registrationCount = EventStore.countAllRegistrationsForEvents(listOf(eventId))
             if (registrationCount == 0) {
+                row[EventTable.coverImageId]?.let { deletedCovers += it }
                 EventStore.deleteEventHard(eventId)
             } else {
-                if (row[network.lapis.cloud.server.db.generated.EventTable.status] != EventStatus.CANCELLED) {
+                if (row[EventTable.status] != EventStatus.CANCELLED) {
                     EventStore.setStatus(id = eventId, status = EventStatus.CANCELLED, cancelledAt = now)
                 }
                 val activeRegistrations =
@@ -286,10 +518,15 @@ internal object EventSeriesMaterializer {
             }
             affectedIds += eventId
         }
-        if (scope == network.lapis.cloud.shared.domain.EventSeriesEditScope.THIS) {
+        if (scope == EventSeriesEditScope.THIS) {
             EventStore.markSeriesEventsDetached(affectedIds)
         }
-        return EditApplyResult(affectedEventIds = affectedIds, notices = notices)
+        // The caller holds the line lock: counting references now is safe; the files go after the commit.
+        return EditApplyResult(
+            affectedEventIds = affectedIds,
+            notices = notices,
+            freedCoverIds = EventCoverReferences.unreferenced(deletedCovers),
+        )
     }
 }
 

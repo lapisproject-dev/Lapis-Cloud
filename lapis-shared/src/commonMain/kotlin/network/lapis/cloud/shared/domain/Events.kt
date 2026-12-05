@@ -89,12 +89,12 @@ data class EventInput(
     /**
      * V1.9.280 -- only `createEvent` and `createEventSeries` evaluate this: `null` = no explicit choice (the server applies the default "released" when the
      * instance switch is on and the online kind is a Lapis conference), `false` = explicitly not released, `true` = explicitly released (silently `false`
-     * while the instance switch is off). `updateEvent` and the series edit IGNORE it; the only way to change a release afterwards is `setEventCaptureAllowed`.
+     * while the instance switch is off). `updateEvent` and the series edit IGNORE it; the only way to change a release afterwards is `setEventCaptureAllowed` (series: `setSeriesCaptureAllowed`).
      */
     val captureAllowed: Boolean? = null,
     /**
-     * V1.9.344 -- the author's consent to have the public text of THIS event machine-translated. `null` = unchanged (and `false` on create). Only
-     * `createEvent` and `updateEvent` evaluate it; `createEventSeries` and the series edit IGNORE it (a series is not translatable in this wave).
+     * V1.9.344 -- the author's consent to have the public text of THIS event machine-translated. `null` = unchanged (and `false` on create).
+     * `createEvent`, `updateEvent`, `createEventSeries` and the series edit evaluate it (since V1.9.356 a series is translatable).
      * Switching it on needs the instance switch AND an operator-configured service ([network.lapis.cloud.shared.rpc.IEventService.translationAvailable]);
      * switching it off is always allowed and deletes the stored translations.
      */
@@ -334,6 +334,9 @@ data class EventRefundDto(
 @Serializable
 data class EventCoverResultDto(
     val coverImageUrl: String?,
+    /** V1.9.356 -- how many events the write changed (series scope), and what was left alone. */
+    val affectedEventCount: Int = 1,
+    val skipped: List<SeriesSkippedOccurrenceDto> = emptyList(),
 )
 
 @Serializable

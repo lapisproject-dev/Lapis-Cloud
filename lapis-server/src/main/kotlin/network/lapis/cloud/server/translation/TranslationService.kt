@@ -26,6 +26,7 @@ import network.lapis.cloud.server.db.generated.AuctionTable
 import network.lapis.cloud.server.db.generated.CarpoolPostingTable
 import network.lapis.cloud.server.db.generated.EventTable
 import network.lapis.cloud.server.events.EventStore
+import network.lapis.cloud.server.events.series.EventSeriesLineage
 import network.lapis.cloud.server.partner.PartnerEventDisplay
 import network.lapis.cloud.server.partner.PartnerServerStore
 import network.lapis.cloud.server.time.OrganizationTimeZone
@@ -216,6 +217,9 @@ internal class TranslationService(
         }
         val missing = snapshot.hashes.filterKeys { it !in cached }
         if (missing.isEmpty()) return translatedOutcome(cached)
+        // V1.9.356: another occurrence of the same series line may already hold the same texts -- copy instead of a new job.
+        val sibling = seriesSiblingHit(eventId = eventId, target = requested, snapshot = snapshot, missing = missing)
+        sibling.fields?.let { return translatedOutcome(cached + it) }
 
         val key =
             FlightKey(
@@ -322,11 +326,19 @@ internal class TranslationService(
         val jobs = LinkedHashMap<Uuid, Deferred<JobResult>>()
         var started = 0
         var spendAnswer: Boolean? = null
+        // V1.9.356: one new job per series line and text per call; the other occurrences stay pending and copy its result next time.
+        val seriesGroups = HashSet<Pair<Uuid, Map<TranslatableField, String>>>()
         for ((id, snapshot) in candidates) {
             val have = cached[id] ?: emptyMap()
             val missing = snapshot.hashes.filterKeys { it !in have }
             if (missing.isEmpty()) {
                 outcomes[id] = translated(snapshot, have)
+                continue
+            }
+            val sibling = seriesSiblingHit(eventId = id, target = target, snapshot = snapshot, missing = missing)
+            val copied = sibling.fields
+            if (copied != null) {
+                outcomes[id] = translated(snapshot, have + copied)
                 continue
             }
             val key =
@@ -352,7 +364,8 @@ internal class TranslationService(
                 jobs[id] = running
                 continue
             }
-            if (started >= maxNewJobs) {
+            val group = sibling.lineRoot?.let { it to missing }
+            if (started >= maxNewJobs || (group != null && group in seriesGroups)) {
                 outcomes[id] = pending
                 continue
             }
@@ -363,6 +376,7 @@ internal class TranslationService(
                 continue
             }
             started++
+            group?.let { seriesGroups += it }
             jobs[id] = job
         }
         // ONE wait budget for the whole call, not one per entry.
@@ -1563,6 +1577,75 @@ internal class TranslationService(
         // per-origin / per-root limit of [TranslationPartnerBudget] still bounds what a partner can make us spend.
         cooldownUntil[key] = now() + duration
     }
+
+    private class SiblingHit(
+        val lineRoot: Uuid?,
+        val fields: Map<TranslatableField, String>?,
+    )
+
+    /**
+     * V1.9.356 -- before a NEW job: does another occurrence of the same series line, with consent, already hold rows for exactly these source
+     * hashes and this language pair? Then they are copied to [eventId] under the SAME locked write path as a job result (event row lock;
+     * visibility, consent, generation, hashes and switches of the TARGET re-checked). No provider call. "One job is one event" stays true.
+     */
+    private suspend fun seriesSiblingHit(
+        eventId: Uuid,
+        target: String,
+        snapshot: Snapshot,
+        missing: Map<TranslatableField, String>,
+    ): SiblingHit =
+        withContext(Dispatchers.IO) {
+            transaction {
+                val seriesId =
+                    EventStore.getEventOrNull(eventId)?.get(EventTable.seriesId)
+                        ?: return@transaction SiblingHit(lineRoot = null, fields = null)
+                val lineage = EventSeriesLineage.load(seriesId)
+                val siblings =
+                    EventSeriesLineage
+                        .rowsOf(lineage)
+                        .filter { it[EventTable.id] != eventId && it[EventTable.translationConsent] }
+                        .map { it[EventTable.id] }
+                val hit =
+                    ContentTranslationStore
+                        .findAllForMany(
+                            type = TranslatableContentType.EVENT,
+                            hashesById = siblings.associateWith { missing },
+                            sourceLang = snapshot.sourceLang,
+                            targetLang = target,
+                        ).values
+                        .firstOrNull { it.keys.containsAll(missing.keys) }
+                        ?: return@transaction SiblingHit(lineRoot = lineage.rootId, fields = null)
+                EventStore.lockEventForUpdate(eventId) ?: return@transaction SiblingHit(lineRoot = lineage.rootId, fields = null)
+                val locked = currentSnapshot(row = EventStore.getEventOrThrow(eventId))
+                val flight =
+                    FlightKey(
+                        type = TranslatableContentType.EVENT,
+                        id = eventId,
+                        sourceLang = snapshot.sourceLang,
+                        targetLang = target,
+                        hashes = missing,
+                    )
+                if (!stillAllowed(key = flight, snapshot = snapshot, current = locked)) {
+                    return@transaction SiblingHit(lineRoot = lineage.rootId, fields = null)
+                }
+                val copied = hit.filterKeys { it in missing }
+                ContentTranslationStore.insertIgnoringDuplicates(
+                    copied.map { (field, text) ->
+                        ContentTranslationRow(
+                            contentType = TranslatableContentType.EVENT,
+                            contentId = eventId,
+                            field = field,
+                            sourceSha256 = missing.getValue(field),
+                            sourceLang = snapshot.sourceLang,
+                            targetLang = target,
+                            translatedText = text,
+                            modelProfile = modelProfile,
+                        )
+                    },
+                )
+                SiblingHit(lineRoot = lineage.rootId, fields = copied)
+            }
+        }
 
     private fun loadSnapshot(eventId: Uuid): Snapshot? {
         val row = EventStore.getEventOrNull(eventId) ?: return null

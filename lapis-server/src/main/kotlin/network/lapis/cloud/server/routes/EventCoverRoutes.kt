@@ -11,17 +11,21 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.EventTable
 import network.lapis.cloud.server.events.CoverImageLimits
 import network.lapis.cloud.server.events.EventCoverPolicy
 import network.lapis.cloud.server.events.EventCoverStorage
 import network.lapis.cloud.server.events.EventStore
+import network.lapis.cloud.server.events.series.EventSeriesCoverPropagation
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.security.isPrivileged
 import network.lapis.cloud.server.security.requireRole
 import network.lapis.cloud.server.security.resolveCurrentMember
+import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.EventCoverResultDto
+import network.lapis.cloud.shared.domain.EventSeriesEditScope
 import network.lapis.cloud.shared.domain.EventStatus
 import network.lapis.cloud.shared.domain.EventVisibility
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -90,6 +94,13 @@ internal fun Route.registerEventCoverRoutes(
             call.respond(HttpStatusCode.NotFound)
             return@post
         }
+        // V1.9.356 -- series scope of the write (ignored for an event without a series).
+        val scope =
+            parseCoverScope(call.request.queryParameters.getAll("scope"))
+                ?: run {
+                    call.respond(HttpStatusCode.BadRequest, "Unknown scope")
+                    return@post
+                }
         val eventId =
             transaction { EventStore.getEventBySlugOrNull(slug)?.get(EventTable.id) }
                 ?: run {
@@ -110,42 +121,47 @@ internal fun Route.registerEventCoverRoutes(
         val newId = Uuid.random()
         storage.write(id = newId, format = ok.format, bytes = ok.bytes)
 
-        // Wraps the previous cover id in an Optional-shaped sealed result so "event not found" and
-        // "found, previous cover was null" (both otherwise represented as a bare Kotlin `null`) stay
-        // distinguishable -- see below.
-        val setOutcome: SetCoverOutcome =
+        val outcome =
             try {
                 transaction {
-                    val locked = EventStore.lockEventForUpdate(eventId)
-                    if (locked == null) {
-                        SetCoverOutcome.EventNotFound
-                    } else {
-                        SetCoverOutcome.Set(EventStore.setCoverImageId(id = eventId, coverImageId = newId))
-                    }
+                    EventSeriesCoverPropagation.apply(
+                        eventId = eventId,
+                        scope = scope,
+                        newCoverId = newId,
+                        wallNow = OrganizationTimeZone.wallNowOf(DbClock.nowLocalDateTime()),
+                    )
                 }
             } catch (e: Exception) {
                 storage.delete(newId)
                 throw e
             }
-        val previousId =
-            when (setOutcome) {
-                SetCoverOutcome.EventNotFound -> {
-                    storage.delete(newId)
-                    call.respond(HttpStatusCode.NotFound)
-                    return@post
-                }
-                is SetCoverOutcome.Set -> setOutcome.previousCoverImageId
-            }
-        // May be `null` (no previous cover) -- `storage.delete` on a `null` id is not called at all.
-        if (previousId != null) storage.delete(previousId)
+        if (!outcome.eventFound) {
+            storage.delete(newId)
+            call.respond(HttpStatusCode.NotFound)
+            return@post
+        }
+        // Only after the commit, and only files no row refers to any more.
+        outcome.freedIds.forEach { storage.delete(it) }
+        // Nothing in scope took the new picture (everything skipped): no orphan.
+        if (outcome.changedEventIds.isEmpty()) storage.delete(newId)
 
-        logger.info { "Event cover set: eventId=$eventId memberId=${current.memberId} action=cover.set bytes=${ok.bytes.size}" }
+        logger.info {
+            "Event cover set: eventId=$eventId memberId=${current.memberId} action=cover.set bytes=${ok.bytes.size} " +
+                "scope=$scope changed=${outcome.changedEventIds.size} skipped=${outcome.skipped.size}"
+        }
 
-        val slugFresh = transaction { EventStore.getEventOrThrow(eventId)[EventTable.slug] }
+        val fresh = transaction { EventStore.getEventOrThrow(eventId) }
         call.response.header(HttpHeaders.CacheControl, "no-store")
         call.respond(
             HttpStatusCode.OK,
-            EventCoverResultDto(coverImageUrl = EventCoverPolicy.coverImageUrl(baseUrl = baseUrl, slug = slugFresh, coverImageId = newId)),
+            EventCoverResultDto(
+                coverImageUrl =
+                    fresh[EventTable.coverImageId]?.let {
+                        EventCoverPolicy.coverImageUrl(baseUrl = baseUrl, slug = fresh[EventTable.slug], coverImageId = it)
+                    },
+                affectedEventCount = outcome.changedEventIds.size,
+                skipped = outcome.skipped,
+            ),
         )
     }
 
@@ -168,6 +184,12 @@ internal fun Route.registerEventCoverRoutes(
             call.respond(HttpStatusCode.NotFound)
             return@delete
         }
+        val scope =
+            parseCoverScope(call.request.queryParameters.getAll("scope"))
+                ?: run {
+                    call.respond(HttpStatusCode.BadRequest, "Unknown scope")
+                    return@delete
+                }
         val eventId =
             transaction { EventStore.getEventBySlugOrNull(slug)?.get(EventTable.id) }
                 ?: run {
@@ -175,16 +197,32 @@ internal fun Route.registerEventCoverRoutes(
                     return@delete
                 }
 
-        val previousId =
+        val outcome =
             transaction {
-                EventStore.lockEventForUpdate(eventId) ?: return@transaction null
-                EventStore.setCoverImageId(id = eventId, coverImageId = null)
+                EventSeriesCoverPropagation.apply(
+                    eventId = eventId,
+                    scope = scope,
+                    newCoverId = null,
+                    wallNow = OrganizationTimeZone.wallNowOf(DbClock.nowLocalDateTime()),
+                )
             }
-        if (previousId != null) storage.delete(previousId)
-        logger.info { "Event cover removed: eventId=$eventId memberId=${current.memberId} action=cover.remove" }
+        outcome.freedIds.forEach { storage.delete(it) }
+        logger.info {
+            "Event cover removed: eventId=$eventId memberId=${current.memberId} action=cover.remove " +
+                "scope=$scope changed=${outcome.changedEventIds.size} skipped=${outcome.skipped.size}"
+        }
 
+        val remaining =
+            transaction { EventStore.getEventOrNull(eventId) }?.let { row ->
+                row[EventTable.coverImageId]?.let {
+                    EventCoverPolicy.coverImageUrl(baseUrl = baseUrl, slug = row[EventTable.slug], coverImageId = it)
+                }
+            }
         call.response.header(HttpHeaders.CacheControl, "no-store")
-        call.respond(HttpStatusCode.OK, EventCoverResultDto(coverImageUrl = null))
+        call.respond(
+            HttpStatusCode.OK,
+            EventCoverResultDto(coverImageUrl = remaining, affectedEventCount = outcome.changedEventIds.size, skipped = outcome.skipped),
+        )
     }
 
     /**
@@ -266,11 +304,8 @@ internal fun Route.registerEventCoverRoutes(
     }
 }
 
-/** See the upload route's own comment for why this exists instead of a bare `Uuid?`. */
-private sealed interface SetCoverOutcome {
-    data object EventNotFound : SetCoverOutcome
-
-    data class Set(
-        val previousCoverImageId: Uuid?,
-    ) : SetCoverOutcome
+/** `scope` absent = THIS; exactly one known literal; anything else `null` (400). */
+private fun parseCoverScope(values: List<String>?): EventSeriesEditScope? {
+    if (values == null) return EventSeriesEditScope.THIS
+    return values.singleOrNull()?.let { value -> EventSeriesEditScope.entries.firstOrNull { it.name == value } }
 }

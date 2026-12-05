@@ -39,6 +39,9 @@ enum class ActionIcon(
     CLEAR("fas fa-xmark"),
     ADD("fas fa-plus"),
 
+    /** V1.9.356: add further dates to an event series ("Serie verlängern"). Assigned to this purpose only. */
+    EXTEND_SERIES("fas fa-calendar-plus"),
+
     /** V1.9.187: the "Hilfe und Feedback" menu of the sidebar. NOT [QUESTION] (the reaction "Frage" of the rooms). Assigned to this purpose only. */
     HELP("fas fa-life-ring"),
     SEARCH("fas fa-magnifying-glass"),

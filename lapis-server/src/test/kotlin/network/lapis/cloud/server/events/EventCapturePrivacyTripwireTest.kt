@@ -107,10 +107,11 @@ class EventCapturePrivacyTripwireTest :
         }
 
         test("the audit snapshots of the release and of the switch name only the allowed keys") {
+            // V1.9.356: the single and the series path share one writer and audit draft.
             val release =
                 EncounterSourceScan
                     .functions(EncounterSourceScan.mainFile("rpc/EventService.kt"))
-                    .first { it.name == "setEventCaptureAllowed" }
+                    .first { it.name == "applyCaptureAllowedLocked" }
                     .body
             val releaseKeys = Regex("""\\"(\w+)\\":""").findAll(release).map { it.groupValues[1] }.toSet()
             releaseKeys shouldBe setOf("eventId", "captureAllowed", "afterStart")

@@ -100,6 +100,8 @@ data class EventSeriesImpactDto(
     val isFirstOccurrence: Boolean,
     /** `true` wenn die Regel (Wochentag/Frequenz) sich geändert hat -- steuert "THIS ausgeblendet" + Split-Hinweis. */
     val ruleChanged: Boolean,
+    /** V1.9.356 -- the occurrences a write would leave alone for input-independent reasons (changed individually, cancelled). */
+    val skipped: List<SeriesSkippedOccurrenceDto> = emptyList(),
 )
 
 /**
@@ -119,6 +121,64 @@ data class EventSeriesImpactDto(
 data class EventSeriesEditResultDto(
     val affectedEventCount: Int,
     val affectedRegistrationCount: Int,
+    /** V1.9.356 -- what was NOT changed, per date and reason. */
+    val skipped: List<SeriesSkippedOccurrenceDto> = emptyList(),
+    val changedEventIds: List<String> = emptyList(),
+)
+
+/** V1.9.356 -- why an occurrence was left out of a series write. Only append new literals at the end. */
+@Serializable
+enum class SeriesSkipReason {
+    DETACHED,
+    CANCELLED,
+    PAST,
+    OWN_COVER_IMAGE,
+    CAPTURE_RUNNING,
+    CAPTURE_NOT_APPLICABLE,
+    FEE_LOCKED,
+    ROOM_CONFLICT,
+    ALREADY_EXISTS,
+    DATE_EXCLUDED,
+}
+
+@Serializable
+data class SeriesSkippedOccurrenceDto(
+    val eventId: String?,
+    val startsAt: LocalDateTime,
+    val reason: SeriesSkipReason,
+)
+
+/** V1.9.356 -- how a series is extended: the rule up to a date, or single additional dates. */
+@Serializable
+enum class SeriesExtensionMode { UNTIL_DATE, EXTRA_DATES }
+
+@Serializable
+data class SeriesExtensionInput(
+    val mode: SeriesExtensionMode,
+    val untilDate: LocalDate? = null,
+    val extraDates: List<LocalDate> = emptyList(),
+)
+
+@Serializable
+data class SeriesExtensionCandidateDto(
+    val startsAt: LocalDateTime,
+    val endsAt: LocalDateTime,
+    /** `null` = this date will be created. */
+    val skipReason: SeriesSkipReason? = null,
+)
+
+@Serializable
+data class SeriesExtensionPreviewDto(
+    val candidates: List<SeriesExtensionCandidateDto>,
+    val newCount: Int,
+    val futureCountAfter: Int,
+    val maxFuture: Int,
+    val templateStartsAt: LocalDateTime?,
+    val minDate: LocalDate,
+    val maxDate: LocalDate,
+    /** Goes back with `extendSeries`; a changed series (or input) answers with a conflict. */
+    val previewToken: String,
+    val errors: List<String> = emptyList(),
 )
 
 /**

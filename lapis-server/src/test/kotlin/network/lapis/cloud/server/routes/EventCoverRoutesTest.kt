@@ -25,10 +25,12 @@ import kotlinx.serialization.json.Json
 import network.lapis.cloud.server.db.DatabaseConfig
 import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.AccountTable
+import network.lapis.cloud.server.db.generated.EventSeriesTable
 import network.lapis.cloud.server.db.generated.EventTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.events.CoverImageFormat
 import network.lapis.cloud.server.events.EventCoverImageProcessor
+import network.lapis.cloud.server.events.EventStore
 import network.lapis.cloud.server.module
 import network.lapis.cloud.server.testdb.legacyAccountRole
 import network.lapis.cloud.shared.domain.AccountRole
@@ -36,12 +38,14 @@ import network.lapis.cloud.shared.domain.EventCoverResultDto
 import network.lapis.cloud.shared.domain.EventStatus
 import network.lapis.cloud.shared.domain.EventVisibility
 import network.lapis.cloud.shared.domain.MemberStatus
+import network.lapis.cloud.shared.domain.SeriesSkipReason
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.update
 import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
@@ -633,6 +637,99 @@ class EventCoverRoutesTest :
                 val coverIdAfter =
                     transaction { EventTable.selectAll().where { EventTable.id eq eventId }.single()[EventTable.coverImageId] }
                 coverIdAfter shouldBe coverIdBefore
+            }
+        }
+        // V1.9.356 -- the scope of a cover change on an event of a series.
+        test("series scope: ALL shares one file and keeps an own picture; the file stays while referenced; unknown scope -> 400") {
+            testApplication {
+                application { module() }
+                val board = createMember("event-cover-series-${Uuid.random()}@example.org", AccountRole.BOARD)
+                val events = (1..3).map { createEvent() }
+                val seriesId = Uuid.random()
+                transaction {
+                    EventStore.insertSeries(
+                        id = seriesId,
+                        rrule = "FREQ=WEEKLY;COUNT=3",
+                        dtstart = LocalDateTime(2030, 1, 1, 18, 0),
+                        timezone = "Europe/Berlin",
+                        durationMinutes = 240,
+                        splitFromSeriesId = null,
+                        createdBy = board,
+                        createdAt = DbClock.nowLocalDateTime(),
+                    )
+                    events.forEachIndexed { index, (id, _) ->
+                        EventTable.update({ EventTable.id eq id }) {
+                            it[EventTable.seriesId] = seriesId
+                            it[seriesOriginalStart] = LocalDateTime(2030, 1, 1 + 7 * index, 18, 0)
+                        }
+                    }
+                }
+
+                suspend fun upload(
+                    slug: String,
+                    query: String,
+                    width: Int,
+                ) = client.post("/api/embed/v1/event/$slug/cover$query") {
+                    header(HttpHeaders.Origin, TEST_ORIGIN)
+                    header("X-Member-Id", board.toString())
+                    setBody(MultiPartFormDataContent(uploadFormData(renderJpegBytes(width = width))))
+                }
+
+                fun covers() =
+                    transaction {
+                        events.map { (id, _) ->
+                            EventTable.selectAll().where { EventTable.id eq id }.single()[EventTable.coverImageId]
+                        }
+                    }
+
+                fun fileExists(id: Uuid) = java.io.File("build/document-storage/event-covers/$id.jpg").exists()
+
+                try {
+                    upload(events[2].second, "", 900).status shouldBe HttpStatusCode.OK
+                    val own = covers()[2]!!
+                    val all = upload(events[0].second, "?scope=ALL", 1000)
+                    all.status shouldBe HttpStatusCode.OK
+                    decodeResult(all.bodyAsText()).skipped.map { it.reason } shouldBe listOf(SeriesSkipReason.OWN_COVER_IMAGE)
+                    val shared = covers()[0]!!
+                    covers() shouldBe listOf(shared, shared, own)
+
+                    client
+                        .delete("/api/embed/v1/event/${events[0].second}/cover") {
+                            header(HttpHeaders.Origin, TEST_ORIGIN)
+                            header("X-Member-Id", board.toString())
+                        }.status shouldBe HttpStatusCode.OK
+                    covers() shouldBe listOf(null, shared, own)
+                    fileExists(shared) shouldBe true
+
+                    client
+                        .delete("/api/embed/v1/event/${events[1].second}/cover?scope=THIS") {
+                            header(HttpHeaders.Origin, TEST_ORIGIN)
+                            header("X-Member-Id", board.toString())
+                        }.status shouldBe HttpStatusCode.OK
+                    fileExists(shared) shouldBe false
+
+                    upload(events[0].second, "?scope=EVERYTHING", 1000).status shouldBe HttpStatusCode.BadRequest
+
+                    // The clicked date has a picture, the others have none (e.g. a THIS upload of an older version): they follow.
+                    upload(events[0].second, "?scope=THIS", 900).status shouldBe HttpStatusCode.OK
+                    covers()[1] shouldBe null
+                    transaction { EventStore.setCoverImageId(id = events[2].first, coverImageId = null) }
+                    val replaced = upload(events[0].second, "?scope=ALL", 1100)
+                    replaced.status shouldBe HttpStatusCode.OK
+                    decodeResult(replaced.bodyAsText()).skipped shouldBe emptyList()
+                    val everywhere = covers()[0]!!
+                    covers() shouldBe listOf(everywhere, everywhere, everywhere)
+                } finally {
+                    transaction {
+                        events.forEach { (id, _) ->
+                            EventTable.update({ EventTable.id eq id }) {
+                                it[EventTable.seriesId] = null
+                                it[seriesOriginalStart] = null
+                            }
+                        }
+                        EventSeriesTable.deleteWhere { EventSeriesTable.id eq seriesId }
+                    }
+                }
             }
         }
     })

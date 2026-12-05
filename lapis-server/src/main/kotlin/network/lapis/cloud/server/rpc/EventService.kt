@@ -15,6 +15,7 @@ import network.lapis.cloud.server.db.generated.EventSeriesTable
 import network.lapis.cloud.server.db.generated.EventTable
 import network.lapis.cloud.server.db.generated.OpenItemTable
 import network.lapis.cloud.server.db.generated.OrganizationSettingsTable
+import network.lapis.cloud.server.db.isUniqueViolation
 import network.lapis.cloud.server.events.EVENT_ROOM_UNSUPPORTED
 import network.lapis.cloud.server.events.EventCapacityGuard
 import network.lapis.cloud.server.events.EventCaptureAcknowledgments
@@ -43,8 +44,11 @@ import network.lapis.cloud.server.events.EventTicketIssuer
 import network.lapis.cloud.server.events.EventTicketPolicy
 import network.lapis.cloud.server.events.MemberEventSelfRegistration
 import network.lapis.cloud.server.events.mailPromotion
+import network.lapis.cloud.server.events.series.EventSeriesExtension
 import network.lapis.cloud.server.events.series.EventSeriesLimits
+import network.lapis.cloud.server.events.series.EventSeriesLineage
 import network.lapis.cloud.server.events.series.EventSeriesMaterializer
+import network.lapis.cloud.server.events.series.EventSeriesScopeClassifier
 import network.lapis.cloud.server.events.series.EventSeriesScopeEngine
 import network.lapis.cloud.server.events.series.RecurrenceExpander
 import network.lapis.cloud.server.events.series.RecurrenceRuleBuilder
@@ -108,7 +112,12 @@ import network.lapis.cloud.shared.domain.OpenItemSnapshot
 import network.lapis.cloud.shared.domain.OpenItemStatus
 import network.lapis.cloud.shared.domain.PaymentProvider
 import network.lapis.cloud.shared.domain.RecurrenceRuleInput
+import network.lapis.cloud.shared.domain.SeriesExtensionInput
+import network.lapis.cloud.shared.domain.SeriesExtensionMode
+import network.lapis.cloud.shared.domain.SeriesExtensionPreviewDto
 import network.lapis.cloud.shared.domain.SeriesPreviewDto
+import network.lapis.cloud.shared.domain.SeriesSkipReason
+import network.lapis.cloud.shared.domain.SeriesSkippedOccurrenceDto
 import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.EventCaptureChangeLockedException
@@ -206,6 +215,8 @@ class EventService(
     private val mailLanguage: () -> String = { MailLanguage.instanceLanguage() },
     // V1.9.344 -- whether the operator configured a translation service at all (the organisation switch is read from the database).
     private val translationOperatorReady: Boolean = false,
+    // V1.9.356 -- deletes a cover file no event refers to any more (after a series hard-delete); the default leaves it (older constructions).
+    private val deleteCoverFile: (Uuid) -> Unit = {},
 ) : IEventService {
     private fun mailLang(): String = MailLanguage.instance(mailLanguage)
 
@@ -516,13 +527,11 @@ class EventService(
             newRegistrationClosesAt = normalized.registrationClosesAt,
         )
         // V1.9.344: the consent is written BEFORE every audit record (AuditLogRecorder.record is the last lock-taking operation).
-        val inLiveSeries = existing[EventTable.seriesId] != null && !existing[EventTable.seriesDetached]
         applyTranslationConsent(
             current = current,
             eventId = eventId,
             existingConsent = existing[EventTable.translationConsent],
-            // A series is not translatable: the field is ignored for an event that belongs to a series (not detached).
-            wanted = if (inLiveSeries) null else normalized.translationConsent,
+            wanted = normalized.translationConsent,
             now = now,
         )
         // V1.9.156: switching an event away from a Lapis conference withdraws its capture release (EventOnlineLifecycle). The audit trail of the release
@@ -1077,11 +1086,11 @@ class EventService(
         requireLapisOnlineAvailable(kind = normalized.onlineKind)
         val durationMinutes = minutesBetween(startsAt = normalized.startsAt, endsAt = normalized.endsAt)
         if (durationMinutes <= 0 ||
-            durationMinutes > network.lapis.cloud.server.events.series.EventSeriesLimits.MAX_INSTANCE_DURATION_MINUTES
+            durationMinutes > EventSeriesLimits.MAX_INSTANCE_DURATION_MINUTES
         ) {
             throw BadRequestException(
                 "Die Dauer einer Serien-Instanz muss zwischen 1 und " +
-                    "${network.lapis.cloud.server.events.series.EventSeriesLimits.MAX_INSTANCE_DURATION_MINUTES} Minuten liegen.",
+                    "${EventSeriesLimits.MAX_INSTANCE_DURATION_MINUTES} Minuten liegen.",
             )
         }
         // Server re-validates the RRULE regardless of any prior previewSeries call -- never trust
@@ -1094,12 +1103,14 @@ class EventService(
             }
         return transaction {
             resolveEncounterSpace(input = normalized, existing = null)
+            // V1.9.356: refuse a consent the instance cannot honour BEFORE anything is written.
+            if (normalized.translationConsent == true) requireTranslationAvailable()
             if (EventStore.countActiveSeries(OrganizationTimeZone.wallNowOf(now)) >=
-                network.lapis.cloud.server.events.series.EventSeriesLimits.MAX_ACTIVE_SERIES_PER_ORG
+                EventSeriesLimits.MAX_ACTIVE_SERIES_PER_ORG
             ) {
                 throw ConflictException(
                     "Es sind bereits " +
-                        "${network.lapis.cloud.server.events.series.EventSeriesLimits.MAX_ACTIVE_SERIES_PER_ORG} aktive Serien vorhanden.",
+                        "${EventSeriesLimits.MAX_ACTIVE_SERIES_PER_ORG} aktive Serien vorhanden.",
                 )
             }
             val seriesId = Uuid.random()
@@ -1124,6 +1135,7 @@ class EventService(
                     createdBy = current.memberId,
                     now = now,
                     captureActor = current,
+                    translationConsentActor = current,
                 )
             val firstEvent =
                 EventStore
@@ -1146,8 +1158,9 @@ class EventService(
         current.requireRole(*EVENT_MANAGE_ROLES)
         requireWithinSeriesPreviewRate(current.memberId)
         val id = eventId.toEventUuid()
+        val wallNow = OrganizationTimeZone.wallNowOf(DbClock.nowLocalDateTime())
         return transaction {
-            computeSeriesImpact(id = id, scope = scope).impact
+            computeSeriesImpact(id = id, scope = scope, wallNow = wallNow).impact
         }
     }
 
@@ -1160,27 +1173,42 @@ class EventService(
         current.requireRole(*EVENT_MANAGE_ROLES)
         requireWithinRate(current.memberId)
         val now = DbClock.nowLocalDateTime()
+        val wallNow = OrganizationTimeZone.wallNowOf(now)
         val normalized = EventPolicy.normalizedOnline(input)
-        EventPolicy.validate(input = normalized, wallNow = OrganizationTimeZone.wallNowOf(now))
+        EventPolicy.validate(input = normalized, wallNow = wallNow)
         val id = eventId.toEventUuid()
         val durationMinutes = minutesBetween(startsAt = normalized.startsAt, endsAt = normalized.endsAt)
+        // The segment duration (ICS master, split) is stored: only a series-wide write is bound by it.
+        if (scope != EventSeriesEditScope.THIS) requireSeriesDuration(durationMinutes)
         return transaction {
-            resolveEncounterSpace(input = normalized, existing = null)
-            requireLapisOnlineAvailable(kind = normalized.onlineKind)
-            val (_, scopePlan, seriesId) = computeSeriesImpact(id = id, scope = scope)
+            val computed = computeSeriesImpact(id = id, scope = scope, wallNow = wallNow)
+            val clicked = EventStore.getEventOrThrow(id)
+            // Like the single-event path: only a CHANGE of the online kind needs conferencing on this server.
+            if (normalized.onlineKind != clicked[EventTable.onlineKind]) requireLapisOnlineAvailable(kind = normalized.onlineKind)
+            // Only a transition false -> true needs the switch and an operator service (see applyTranslationConsent).
+            if (normalized.translationConsent == true && computed.rows.any { !it[EventTable.translationConsent] }) {
+                requireTranslationAvailable()
+            }
             val result =
                 EventSeriesMaterializer.applyEdit(
                     scope = scope,
-                    scopePlan = scopePlan,
-                    seriesId = seriesId,
+                    scopePlan = computed.scopePlan,
+                    seriesId = computed.seriesId,
                     newTemplate = normalized,
                     durationMinutes = durationMinutes,
                     createdBy = current.memberId,
                     now = now,
+                    rows = computed.rows,
+                    clickedCoverImageId = clicked[EventTable.coverImageId],
+                    resolveSpace = { row -> resolveEncounterSpace(input = normalized, existing = row) },
+                    actor = current,
+                    wallNow = wallNow,
                 )
             EventSeriesEditResultDto(
                 affectedEventCount = result.affectedEventIds.size,
                 affectedRegistrationCount = EventStore.countActiveRegistrationsForEvents(result.affectedEventIds),
+                skipped = result.skipped,
+                changedEventIds = result.affectedEventIds.map { it.toString() },
             )
         }
     }
@@ -1198,8 +1226,15 @@ class EventService(
         val id = eventId.toEventUuid()
         val outcome =
             transaction {
-                val (_, scopePlan, seriesId, title) = computeSeriesImpact(id = id, scope = scope)
-                val result = EventSeriesMaterializer.deleteOrCancel(scope = scope, scopePlan = scopePlan, seriesId = seriesId, now = now)
+                val computed = computeSeriesImpact(id = id, scope = scope, wallNow = OrganizationTimeZone.wallNowOf(now))
+                val result =
+                    EventSeriesMaterializer.deleteOrCancel(
+                        scope = scope,
+                        scopePlan = computed.scopePlan,
+                        seriesId = computed.seriesId,
+                        now = now,
+                        rows = computed.rows,
+                    )
                 // V1.9.227: a cancelled (not a hard-deleted -- that row is gone, the FK is ON DELETE SET NULL) occurrence dissolves a Sitzung link.
                 result.affectedEventIds.forEach { affectedId ->
                     if (EventStore.getEventOrNull(affectedId)?.get(EventTable.status) == EventStatus.CANCELLED) {
@@ -1211,23 +1246,343 @@ class EventService(
                         EventSeriesEditResultDto(
                             affectedEventCount = result.affectedEventIds.size,
                             affectedRegistrationCount = result.notices.size,
+                            changedEventIds = result.affectedEventIds.map { it.toString() },
                         ),
                     notices = result.notices,
-                    eventTitle = title,
+                    eventTitle = computed.title,
                     affectedEventIds = result.affectedEventIds,
+                    freedCoverIds = result.freedCoverIds,
                 )
             }
-        val dtoResult = outcome.dto
-        val notices = outcome.notices
-        val eventTitle = outcome.eventTitle
+        // V1.9.356: only after the commit -- a rollback must never leave a row pointing at a deleted file.
+        outcome.freedCoverIds.forEach { deleteCoverFile(it) }
         // V1.9.113: a cancelled occurrence ends its conference right now (a hard-deleted one has no conference row any more).
         endConferencesBestEffort(outcome.affectedEventIds)
         mailEventCancelledAll(
-            notices = notices.map { notice -> EventCancellationNotice(to = notice.to, recipientName = notice.recipientName) },
-            eventTitle = eventTitle,
+            notices = outcome.notices.map { notice -> EventCancellationNotice(to = notice.to, recipientName = notice.recipientName) },
+            eventTitle = outcome.eventTitle,
             reason = reason,
         )
-        return dtoResult
+        return outcome.dto
+    }
+
+    // ── V1.9.356 "Serie verlängern" / series capture release ─────────────────────────────────────
+
+    override suspend fun setSeriesCaptureAllowed(
+        eventId: String,
+        scope: EventSeriesEditScope,
+        allowed: Boolean,
+    ): EventSeriesEditResultDto {
+        val current = resolveCurrentMember(call)
+        current.requireRole(*EVENT_MANAGE_ROLES)
+        requireWithinRate(current.memberId)
+        val id = eventId.toEventUuid()
+        val wallNow = OrganizationTimeZone.wallNowOf(DbClock.nowLocalDateTime())
+        val outcome =
+            transaction {
+                // Same check as the single-event path: switching ON needs the instance switch.
+                if (allowed && !EventCaptureSettingsStore.load().startAllowed()) throw EventCaptureChangeLockedException()
+                val snapshot = EventStore.getEventOrThrow(id)
+                val seriesId = snapshot[EventTable.seriesId] ?: throw ConflictException("Dieser Termin gehört zu keiner Serie.")
+                // Global lock order: line, event rows, room rows, audit.
+                val lineage = EventSeriesLineage.lockLineage(seriesId)
+                val clicked = EventStore.getEventOrThrow(id)
+                if (scope != EventSeriesEditScope.THIS && clicked[EventTable.seriesDetached]) {
+                    throw ConflictException("Dieser Termin wurde bereits aus der Serie gelöst.")
+                }
+                val inScope = EventSeriesLineage.rowsInScope(lineage = lineage, clicked = clicked, scope = scope)
+                val ids = inScope.map { it[EventTable.id] }.sortedBy { it.toString() }
+                ids.forEach { EventStore.lockEventForUpdate(it) }
+                val locked =
+                    EventSeriesLineage.rowsInScope(lineage = lineage, clicked = EventStore.getEventOrThrow(id), scope = scope)
+                val classified = EventSeriesScopeClassifier.classify(rows = locked, scope = scope, wallNow = wallNow, skipPast = true)
+                val rows = classified.write.sortedBy { it[EventTable.id].toString() }
+                rows
+                    .mapNotNull { EventCaptureLock.roomIdOf(it[EventTable.id]) }
+                    .sortedBy { it.toString() }
+                    .forEach { lockConferenceRoom(it) }
+                val skipped = classified.skipped.toMutableList()
+                val changed = mutableListOf<Uuid>()
+                val audits = mutableListOf<CaptureAuditDraft>()
+                for (row in rows) {
+                    val (result, audit) = applyCaptureAllowedLocked(row = row, allowed = allowed)
+                    when (result) {
+                        CaptureApplyOutcome.CHANGED -> changed += row[EventTable.id]
+                        CaptureApplyOutcome.RUNNING ->
+                            skipped += EventSeriesScopeClassifier.skippedDto(row = row, reason = SeriesSkipReason.CAPTURE_RUNNING)
+                        CaptureApplyOutcome.NOT_APPLICABLE ->
+                            skipped += EventSeriesScopeClassifier.skippedDto(row = row, reason = SeriesSkipReason.CAPTURE_NOT_APPLICABLE)
+                        CaptureApplyOutcome.UNCHANGED -> Unit
+                    }
+                    audit?.let { audits += it }
+                }
+                // AuditLogRecorder.record is the LAST lock-taking operation of the transaction.
+                audits.forEach { recordCaptureAudit(actor = current, draft = it) }
+                changed to
+                    EventSeriesEditResultDto(
+                        affectedEventCount = changed.size,
+                        affectedRegistrationCount = EventStore.countActiveRegistrationsForEvents(changed),
+                        skipped = skipped,
+                        changedEventIds = changed.map { it.toString() },
+                    )
+            }
+        // After the commit, never in a transaction. Best-effort.
+        outcome.first.forEach { EventCaptureLiveBroadcaster.notifyConsentChanged(it) }
+        return outcome.second
+    }
+
+    override suspend fun previewSeriesExtension(
+        eventId: String,
+        input: SeriesExtensionInput,
+    ): SeriesExtensionPreviewDto {
+        val current = resolveCurrentMember(call)
+        current.requireRole(*EVENT_MANAGE_ROLES)
+        requireWithinSeriesPreviewRate(current.memberId)
+        requireExtensionInputBounds(input)
+        val id = eventId.toEventUuid()
+        val now = DbClock.nowLocalDateTime()
+        val wallNow = OrganizationTimeZone.wallNowOf(now)
+        return transaction {
+            val orgToday = OrganizationTimeZone.today()
+            val row = EventStore.getEventOrThrow(id)
+            val seriesId = row[EventTable.seriesId] ?: throw ConflictException("Dieser Termin gehört zu keiner Serie.")
+            val lineage = EventSeriesLineage.load(seriesId)
+            val rows = EventSeriesLineage.rowsOf(lineage)
+            val template = EventSeriesExtension.templateOf(rows)
+            val base =
+                SeriesExtensionPreviewDto(
+                    candidates = emptyList(),
+                    newCount = 0,
+                    futureCountAfter = rows.count { it[EventTable.startsAt] >= wallNow },
+                    maxFuture = EventSeriesLimits.MAX_INSTANCES_PER_SERIES,
+                    templateStartsAt = template?.get(EventTable.startsAt),
+                    minDate = EventSeriesExtension.minDate(lineage = lineage, mode = input.mode, orgToday = orgToday),
+                    maxDate = EventSeriesExtension.horizonDate(orgToday),
+                    previewToken = EventSeriesExtension.token(lineage = lineage, rows = rows, input = input, orgToday = orgToday),
+                )
+            val empty =
+                when (input.mode) {
+                    SeriesExtensionMode.UNTIL_DATE -> input.untilDate == null
+                    SeriesExtensionMode.EXTRA_DATES -> input.extraDates.isEmpty()
+                }
+            if (empty && template != null) return@transaction base
+            val plan =
+                try {
+                    EventSeriesExtension
+                        .plan(lineage = lineage, rows = rows, input = input, wallNow = wallNow, orgToday = orgToday)
+                        .also { requireExtensionTemplateUsable(it.template) }
+                } catch (e: BadRequestException) {
+                    return@transaction base.copy(errors = listOf(e.message ?: "Die Serie kann so nicht verlängert werden."))
+                }
+            val duration = EventSeriesExtension.durationOf(plan.template)
+            val roomId = plan.template[EventTable.roomId]
+            // Read only: no room lock in a preview.
+            val candidates =
+                plan.toCreate.map { start ->
+                    val busy =
+                        roomId != null &&
+                            EventRoomStore.findOverlapping(
+                                roomId = roomId,
+                                startsAt = start,
+                                endsAt = EventSeriesExtension.plusMinutes(start = start, minutes = duration),
+                                excludingEventId = null,
+                            ) != null
+                    EventSeriesExtension.candidate(
+                        start = start,
+                        durationMinutes = duration,
+                        reason = if (busy) SeriesSkipReason.ROOM_CONFLICT else null,
+                    )
+                }
+            val newCount = candidates.count { it.skipReason == null }
+            base.copy(
+                candidates = (candidates + plan.rejected).sortedBy { it.startsAt },
+                newCount = newCount,
+                futureCountAfter = base.futureCountAfter + newCount,
+            )
+        }
+    }
+
+    override suspend fun extendSeries(
+        eventId: String,
+        input: SeriesExtensionInput,
+        previewToken: String,
+    ): EventSeriesEditResultDto {
+        val current = resolveCurrentMember(call)
+        current.requireRole(*EVENT_MANAGE_ROLES)
+        requireWithinRate(current.memberId)
+        requireExtensionInputBounds(input)
+        val id = eventId.toEventUuid()
+        val now = DbClock.nowLocalDateTime()
+        val wallNow = OrganizationTimeZone.wallNowOf(now)
+        return try {
+            transaction {
+                // A unique violation means a concurrent extension: never silently run the block again.
+                maxAttempts = 1
+                extendSeriesLocked(current = current, id = id, input = input, previewToken = previewToken, now = now, wallNow = wallNow)
+            }
+        } catch (e: Exception) {
+            if (!e.isUniqueViolation()) throw e
+            throw seriesChanged()
+        }
+    }
+
+    private fun seriesChanged() = ConflictException("Die Serie wurde inzwischen geändert. Bitte Vorschau neu laden.")
+
+    private fun requireExtensionInputBounds(input: SeriesExtensionInput) {
+        if (input.extraDates.size > EventSeriesLimits.MAX_EXTRA_DATES_PER_REQUEST) {
+            throw BadRequestException("Bitte 1 bis ${EventSeriesLimits.MAX_EXTRA_DATES_PER_REQUEST} Termine angeben.")
+        }
+    }
+
+    /** Body of [extendSeries]; runs in the transaction. Lock order: line, (new rows), room rows, audit. */
+    private fun extendSeriesLocked(
+        current: CurrentMember,
+        id: Uuid,
+        input: SeriesExtensionInput,
+        previewToken: String,
+        now: LocalDateTime,
+        wallNow: LocalDateTime,
+    ): EventSeriesEditResultDto {
+        val orgToday = OrganizationTimeZone.today()
+        val snapshot = EventStore.getEventOrThrow(id)
+        val seriesId = snapshot[EventTable.seriesId] ?: throw ConflictException("Dieser Termin gehört zu keiner Serie.")
+        val lineage = EventSeriesLineage.lockLineage(seriesId)
+        val rows = EventSeriesLineage.rowsOf(lineage)
+        val expected = EventSeriesExtension.token(lineage = lineage, rows = rows, input = input, orgToday = orgToday)
+        if (!EventSeriesExtension.tokensMatch(a = expected, b = previewToken)) throw seriesChanged()
+        val plan = EventSeriesExtension.plan(lineage = lineage, rows = rows, input = input, wallNow = wallNow, orgToday = orgToday)
+        val duration = EventSeriesExtension.durationOf(plan.template)
+        requireSeriesDuration(duration)
+        val templateRow = plan.template
+        requireExtensionTemplateUsable(templateRow)
+        val roomId = templateRow[EventTable.roomId]
+        val skipped = plan.rejected.map { SeriesSkippedOccurrenceDto(eventId = null, startsAt = it.startsAt, reason = it.skipReason!!) }
+        val roomBusy = mutableListOf<SeriesSkippedOccurrenceDto>()
+        val starts =
+            plan.toCreate.filter { start ->
+                val busy =
+                    roomId != null &&
+                        EventRoomCollisionGuard.overlaps(
+                            roomId = roomId,
+                            startsAt = start,
+                            endsAt = EventSeriesExtension.plusMinutes(start = start, minutes = duration),
+                            excludingEventId = null,
+                        )
+                if (busy) roomBusy += SeriesSkippedOccurrenceDto(eventId = null, startsAt = start, reason = SeriesSkipReason.ROOM_CONFLICT)
+                !busy
+            }
+        if (starts.isEmpty()) throw BadRequestException("Es gibt keinen Termin, der angelegt werden kann.")
+        val lineHadActive = rows.any { it[EventTable.endsAt] > wallNow && it[EventTable.status] != EventStatus.CANCELLED }
+        if ((!lineHadActive || plan.newSegment != null) &&
+            EventStore.countActiveSeries(wallNow) >= EventSeriesLimits.MAX_ACTIVE_SERIES_PER_ORG
+        ) {
+            throw ConflictException("Es sind bereits ${EventSeriesLimits.MAX_ACTIVE_SERIES_PER_ORG} aktive Serien vorhanden.")
+        }
+
+        val newSegment = plan.newSegment
+        val segmentId =
+            if (newSegment != null) {
+                val newId = Uuid.random()
+                EventStore.insertSeries(
+                    id = newId,
+                    rrule = newSegment.rrule,
+                    dtstart = newSegment.dtstart,
+                    timezone = plan.target.zone.id,
+                    durationMinutes = duration,
+                    splitFromSeriesId = plan.target.id,
+                    createdBy = current.memberId,
+                    createdAt = now,
+                )
+                newId
+            } else {
+                plan.inPlaceRrule?.let { EventStore.updateSeriesRrule(id = plan.target.id, rrule = it) }
+                plan.target.id
+            }
+        if (input.mode == SeriesExtensionMode.EXTRA_DATES) {
+            EventStore.insertExtraDates(seriesId = segmentId, dates = starts, now = now)
+        }
+        // 1:1 from the template, never EventCaptureDefaults: only while the instance switch is on and the kind is a Lapis conference.
+        val released =
+            templateRow[EventTable.captureAllowed] &&
+                templateRow[EventTable.onlineKind] == EventOnlineKind.LAPIS_CONFERENCE &&
+                EventCaptureSettingsStore.load().startAllowed()
+        val template =
+            EventSeriesMaterializer.EventTemplate(
+                title = templateRow[EventTable.title],
+                description = templateRow[EventTable.description],
+                locationText = templateRow[EventTable.locationText],
+                onlineUrl = templateRow[EventTable.onlineUrl],
+                capacity = templateRow[EventTable.capacity],
+                feeAmount = templateRow[EventTable.feeAmount],
+                feeCurrency = templateRow[EventTable.feeCurrency],
+                visibility = templateRow[EventTable.visibility],
+                registrationOffsetMinutes =
+                    EventSeriesMaterializer.registrationOffset(
+                        registrationClosesAt = templateRow[EventTable.registrationClosesAt],
+                        startsAt = templateRow[EventTable.startsAt],
+                    ),
+                roomId = roomId,
+                status = templateRow[EventTable.status],
+                summary = templateRow[EventTable.summary],
+                coverImageAlt = templateRow[EventTable.coverImageAlt],
+                coverImageId = templateRow[EventTable.coverImageId],
+                onlineUrlPublic = templateRow[EventTable.onlineUrlPublic],
+                onlineKind = templateRow[EventTable.onlineKind],
+                encounterSpaceId = templateRow[EventTable.encounterSpaceId],
+                captureAllowed = released,
+                translationConsent = templateRow[EventTable.translationConsent],
+            )
+        val created =
+            EventSeriesMaterializer.materializeAt(
+                seriesId = segmentId,
+                starts = starts,
+                durationMinutes = duration,
+                template = template,
+                templateEventId = templateRow[EventTable.id],
+                createdBy = current.memberId,
+                now = now,
+            )
+        // Audit records last: ids, counters and flags only -- never a text.
+        if (template.translationConsent) {
+            created.forEach { EventSeriesMaterializer.auditTranslationConsent(actor = current, eventId = it, before = false, after = true) }
+        }
+        if (released) {
+            created.forEach {
+                recordCaptureAudit(
+                    actor = current,
+                    draft =
+                        CaptureAuditDraft(
+                            eventId = it,
+                            action = AuditAction.CREATE,
+                            before = null,
+                            after = "{\"eventId\":\"$it\",\"captureAllowed\":true,\"source\":\"extension\"}",
+                        ),
+                )
+            }
+        }
+        AuditLogRecorder.record(
+            actorMemberId = current.memberId,
+            actorRole = current.role,
+            entityType = AuditEntityType.EVENT,
+            entityId = lineage.rootId,
+            action = AuditAction.UPDATE,
+            before = null,
+            after = "{\"seriesRoot\":\"${lineage.rootId}\",\"mode\":\"${input.mode.name}\",\"created\":${created.size}}",
+        )
+        return EventSeriesEditResultDto(
+            affectedEventCount = created.size,
+            affectedRegistrationCount = 0,
+            skipped = (skipped + roomBusy).sortedBy { it.startsAt },
+            changedEventIds = created.map { it.toString() },
+        )
+    }
+
+    private fun requireSeriesDuration(durationMinutes: Int) {
+        if (durationMinutes <= 0 || durationMinutes > EventSeriesLimits.MAX_INSTANCE_DURATION_MINUTES) {
+            throw BadRequestException(
+                "Die Dauer einer Serien-Instanz muss zwischen 1 und ${EventSeriesLimits.MAX_INSTANCE_DURATION_MINUTES} Minuten liegen.",
+            )
+        }
     }
 
     // ── V1.9.113 "Online-Teilnahme an Veranstaltungen" ──────────────────────────────────────────────
@@ -1298,43 +1653,86 @@ class EventService(
                 // granted between a person's look and their token. Lock order: event row, THEN room row (a start of a recording locks the room row only).
                 val row = EventStore.lockEventForUpdate(id) ?: throw NotFoundException("Event $eventId not found")
                 if (row[EventTable.captureAllowed] == allowed) return@transaction captureStateOf(row = row, isManager = true)
-                val settings = EventCaptureSettingsStore.load()
-                if (allowed && !settings.startAllowed()) throw EventCaptureChangeLockedException()
-                if (allowed && row[EventTable.onlineKind] != EventOnlineKind.LAPIS_CONFERENCE) {
-                    throw BadRequestException("Recording can only be released for an event with a Lapis video conference")
+                if (allowed && !EventCaptureSettingsStore.load().startAllowed()) throw EventCaptureChangeLockedException()
+                val (outcome, audit) = applyCaptureAllowedLocked(row = row, allowed = allowed)
+                when (outcome) {
+                    CaptureApplyOutcome.RUNNING -> throw EventCaptureStillCapturingException()
+                    CaptureApplyOutcome.NOT_APPLICABLE ->
+                        throw BadRequestException("Recording can only be released for an event with a Lapis video conference")
+                    CaptureApplyOutcome.CHANGED -> changed = true
+                    CaptureApplyOutcome.UNCHANGED -> Unit
                 }
-                // V1.9.280: switching ON works at any time (also after the start: the people inside are asked in the room). Switching OFF is refused only
-                // while a recording / stream runs. The room row is locked too, so this serializes against a concurrent start (which locks the room row and
-                // reads the release): either the start commits first and this is refused, or this commits first and the start is refused.
-                val roomId = EventCaptureLock.roomIdOf(id)
-                if (roomId != null) {
-                    ConferenceRoomTable
-                        .selectAll()
-                        .where { ConferenceRoomTable.id eq roomId }
-                        .forUpdate()
-                        .singleOrNull()
-                    if (!allowed && EventCaptureLock.isCapturing(roomId)) throw EventCaptureStillCapturingException()
-                }
-                // Read under the locks, for the audit entry only (counters and flags -- no names).
-                val afterStart =
-                    EventCaptureLock.isActive(eventRow = row, now = ServerClock.nowInstant(), orgZone = OrganizationTimeZone.current())
-                EventTable.update({ EventTable.id eq id }) { it[captureAllowed] = allowed }
-                changed = true
                 // AuditLogRecorder.record is the LAST lock-taking operation of the transaction (its deadlock-avoidance contract).
-                AuditLogRecorder.record(
-                    actorMemberId = current.memberId,
-                    actorRole = current.role,
-                    entityType = AuditEntityType.EVENT_CAPTURE,
-                    entityId = id,
-                    action = AuditAction.UPDATE,
-                    before = "{\"eventId\":\"$id\",\"captureAllowed\":${!allowed}}",
-                    after = "{\"eventId\":\"$id\",\"captureAllowed\":$allowed,\"afterStart\":$afterStart}",
-                )
+                audit?.let { recordCaptureAudit(actor = current, draft = it) }
                 captureStateOf(row = EventStore.getEventOrThrow(id), isManager = true)
             }
         // After the commit, never in a transaction: the people inside are asked right now, not at the next sweep. Best-effort.
         if (changed) EventCaptureLiveBroadcaster.notifyConsentChanged(id)
         return state
+    }
+
+    private enum class CaptureApplyOutcome { UNCHANGED, CHANGED, RUNNING, NOT_APPLICABLE }
+
+    private data class CaptureAuditDraft(
+        val eventId: Uuid,
+        val action: AuditAction,
+        val before: String?,
+        val after: String,
+    )
+
+    private fun recordCaptureAudit(
+        actor: CurrentMember,
+        draft: CaptureAuditDraft,
+    ) {
+        AuditLogRecorder.record(
+            actorMemberId = actor.memberId,
+            actorRole = actor.role,
+            entityType = AuditEntityType.EVENT_CAPTURE,
+            entityId = draft.eventId,
+            action = draft.action,
+            before = draft.before,
+            after = draft.after,
+        )
+    }
+
+    private fun lockConferenceRoom(roomId: Uuid) {
+        ConferenceRoomTable
+            .selectAll()
+            .where { ConferenceRoomTable.id eq roomId }
+            .forUpdate()
+            .singleOrNull()
+    }
+
+    /**
+     * The ONE writer of `event.capture_allowed` after creation (single event and series). [row] is locked by the caller, which has also checked the
+     * instance switch for `allowed = true`. Returns the audit draft; the caller writes it LAST.
+     *
+     * V1.9.280: switching ON works at any time (also after the start: the people inside are asked in the room). Switching OFF is refused only
+     * while a recording / stream runs. The room row is locked too, so this serializes against a concurrent start (which locks the room row and
+     * reads the release): either the start commits first and this is refused, or this commits first and the start is refused.
+     */
+    private fun applyCaptureAllowedLocked(
+        row: ResultRow,
+        allowed: Boolean,
+    ): Pair<CaptureApplyOutcome, CaptureAuditDraft?> {
+        val id = row[EventTable.id]
+        if (row[EventTable.captureAllowed] == allowed) return CaptureApplyOutcome.UNCHANGED to null
+        if (allowed && row[EventTable.onlineKind] != EventOnlineKind.LAPIS_CONFERENCE) return CaptureApplyOutcome.NOT_APPLICABLE to null
+        val roomId = EventCaptureLock.roomIdOf(id)
+        if (roomId != null) {
+            lockConferenceRoom(roomId)
+            if (!allowed && EventCaptureLock.isCapturing(roomId)) return CaptureApplyOutcome.RUNNING to null
+        }
+        // Read under the locks, for the audit entry only (counters and flags -- no names).
+        val afterStart = EventCaptureLock.isActive(eventRow = row, now = ServerClock.nowInstant(), orgZone = OrganizationTimeZone.current())
+        EventTable.update({ EventTable.id eq id }) { it[captureAllowed] = allowed }
+        return CaptureApplyOutcome.CHANGED to
+            CaptureAuditDraft(
+                eventId = id,
+                action = AuditAction.UPDATE,
+                before = "{\"eventId\":\"$id\",\"captureAllowed\":${!allowed}}",
+                after = "{\"eventId\":\"$id\",\"captureAllowed\":$allowed,\"afterStart\":$afterStart}",
+            )
     }
 
     override suspend fun acknowledgeEventCaptureInRoom(
@@ -1454,6 +1852,7 @@ class EventService(
         val notices: List<EventSeriesMaterializer.SeriesCancellationNotice>,
         val eventTitle: String,
         val affectedEventIds: List<Uuid>,
+        val freedCoverIds: Set<Uuid>,
     )
 
     /**
@@ -1479,14 +1878,29 @@ class EventService(
         if (input.onlineKind != EventOnlineKind.LAPIS_ENCOUNTER) return null
         val spaceId = Uuid.parse(checkNotNull(input.encounterSpaceId))
         if (existing != null && existing[EventTable.encounterSpaceId] == spaceId) return spaceId
-        val usable =
-            EncounterSpaceTable
-                .selectAll()
-                .where { EncounterSpaceTable.id eq spaceId }
-                .singleOrNull()
-                ?.let { it[EncounterSpaceTable.archivedAt] == null } == true
-        if (!usable) throw BadRequestException("Der ausgewählte Begegnungsraum existiert nicht oder ist archiviert.")
+        requireUsableEncounterSpace(spaceId)
         return spaceId
+    }
+
+    private fun requireUsableEncounterSpace(spaceId: Uuid?) {
+        val usable =
+            spaceId != null &&
+                EncounterSpaceTable
+                    .selectAll()
+                    .where { EncounterSpaceTable.id eq spaceId }
+                    .singleOrNull()
+                    ?.let { it[EncounterSpaceTable.archivedAt] == null } == true
+        if (!usable) throw BadRequestException("Der ausgewählte Begegnungsraum existiert nicht oder ist archiviert.")
+    }
+
+    /**
+     * V1.9.356 -- an extension creates NEW events from the template row, so the online guards of a creation apply: the Lapis kinds need
+     * conferencing on this server, an encounter entry needs a space that still exists and is not archived. Runs inside a transaction.
+     */
+    private fun requireExtensionTemplateUsable(template: ResultRow) {
+        val kind = template[EventTable.onlineKind]
+        requireLapisOnlineAvailable(kind = kind)
+        if (kind == EventOnlineKind.LAPIS_ENCOUNTER) requireUsableEncounterSpace(template[EventTable.encounterSpaceId])
     }
 
     /** Ends the conferences of cancelled events; a failure never fails the cancellation (the poller ends them at the latest after the window). */
@@ -1513,6 +1927,8 @@ class EventService(
         val scopePlan: EventSeriesScopeEngine.ScopePlan,
         val seriesId: Uuid,
         val title: String,
+        /** V1.9.356 -- the rows of the whole line in scope (all locked). */
+        val rows: List<ResultRow>,
     )
 
     /**
@@ -1556,6 +1972,7 @@ class EventService(
     private fun computeSeriesImpact(
         id: Uuid,
         scope: EventSeriesEditScope,
+        wallNow: LocalDateTime,
     ): SeriesImpactComputation {
         repeat(MAX_SERIES_IMPACT_LOCK_ATTEMPTS) {
             val snapshot = EventStore.getEventOrThrow(id)
@@ -1565,24 +1982,24 @@ class EventService(
             }
             val originalStart =
                 snapshot[EventTable.seriesOriginalStart] ?: throw ConflictException("Serien-Termin ohne series_original_start.")
-            val series = EventStore.getSeriesOrThrow(seriesId)
+            // V1.9.356: the LINE is locked first (global lock order, see EventSeriesLineage), then every event row in one ascending pass.
+            val lineage = EventSeriesLineage.lockLineage(seriesId)
+            val underLineLock = EventStore.getEventOrThrow(id)
+            if (underLineLock[EventTable.seriesId] != seriesId) return@repeat
+            val segment = lineage.segment(seriesId)
             val scopePlan =
                 EventSeriesScopeEngine.plan(
                     scope = scope,
-                    rrule = series[EventSeriesTable.rrule],
-                    dtstart = series[EventSeriesTable.dtstart],
+                    rrule = segment.rrule,
+                    dtstart = segment.dtstart,
                     zone = seriesZone,
                     targetOriginalStart = originalStart,
+                    extraDates = segment.extraDates,
                 )
-            val affectedRowsUnlocked =
-                EventStore.findSeriesEventsByOriginalStarts(
-                    seriesId = seriesId,
-                    originalStarts = scopePlan.affectedOriginalStarts,
-                )
+            val unlocked = EventSeriesLineage.rowsInScope(lineage = lineage, clicked = underLineLock, scope = scope)
             // Single ascending-UUID lock pass over the WHOLE affected set (clicked row included) --
             // see KDoc above for why the clicked row must never be locked separately/first.
-            val idsToLock = (affectedRowsUnlocked.map { it[EventTable.id] } + id).distinct().sortedBy { it.toString() }
-            idsToLock.forEach { EventStore.lockEventForUpdate(it) }
+            (unlocked.map { it[EventTable.id] } + id).distinct().sortedBy { it.toString() }.forEach { EventStore.lockEventForUpdate(it) }
 
             // Re-check the clicked row UNDER LOCK: a concurrent transaction may have committed a
             // `repointSeriesId`/detach between the unlocked snapshot above and the locks just taken.
@@ -1596,19 +2013,25 @@ class EventService(
                 return@repeat
             }
 
-            val affectedIds = affectedRowsUnlocked.map { it[EventTable.id] }
-            val isFirstOccurrence = originalStart == series[EventSeriesTable.dtstart]
+            // Fresh values of the (now locked) rows.
+            val rows = EventSeriesLineage.rowsInScope(lineage = lineage, clicked = lockedRow, scope = scope)
+            val affectedIds = rows.map { it[EventTable.id] }
             return SeriesImpactComputation(
                 impact =
                     EventSeriesImpactDto(
                         affectedEventCount = affectedIds.size,
                         affectedRegistrationCount = EventStore.countActiveRegistrationsForEvents(affectedIds),
-                        isFirstOccurrence = isFirstOccurrence,
+                        isFirstOccurrence = originalStart == lineage.segment(lineage.rootId).dtstart,
                         ruleChanged = false,
+                        skipped =
+                            EventSeriesScopeClassifier
+                                .classify(rows = rows, scope = scope, wallNow = wallNow, skipPast = false)
+                                .skipped,
                     ),
                 scopePlan = scopePlan,
                 seriesId = seriesId,
                 title = lockedRow[EventTable.title],
+                rows = rows,
             )
         }
         throw ConflictException(

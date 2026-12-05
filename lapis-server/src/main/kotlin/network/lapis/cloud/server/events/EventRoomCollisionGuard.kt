@@ -50,4 +50,26 @@ internal object EventRoomCollisionGuard {
                 "(${conflict[EventTable.startsAt]} – ${conflict[EventTable.endsAt]}).",
         )
     }
+
+    /**
+     * V1.9.356 -- like [assertNoOverlap] but answers an overlap with `true` instead of throwing, so a series edit or extension can skip
+     * ONE occurrence and go on in the same transaction. Locks the room row the same way; a missing or inactive room still throws.
+     */
+    fun overlaps(
+        roomId: Uuid,
+        startsAt: LocalDateTime,
+        endsAt: LocalDateTime,
+        excludingEventId: Uuid?,
+    ): Boolean {
+        val room = EventRoomStore.lockRoomForUpdate(roomId) ?: throw NotFoundException("EventRoom $roomId not found")
+        if (room[EventRoomTable.status] != EventRoomStatus.ACTIVE) {
+            throw ConflictException("Der Raum ist deaktiviert und kann keiner Veranstaltung mehr zugeordnet werden.")
+        }
+        return EventRoomStore.findOverlapping(
+            roomId = roomId,
+            startsAt = startsAt,
+            endsAt = endsAt,
+            excludingEventId = excludingEventId,
+        ) != null
+    }
 }

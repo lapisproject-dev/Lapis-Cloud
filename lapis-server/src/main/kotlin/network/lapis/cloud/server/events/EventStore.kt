@@ -2,6 +2,7 @@ package network.lapis.cloud.server.events
 
 import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.server.db.generated.EventRegistrationTable
+import network.lapis.cloud.server.db.generated.EventSeriesExtraDateTable
 import network.lapis.cloud.server.db.generated.EventSeriesTable
 import network.lapis.cloud.server.db.generated.EventTable
 import network.lapis.cloud.server.db.generated.MemberTable
@@ -23,6 +24,7 @@ import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
+import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
@@ -139,6 +141,8 @@ internal object EventStore {
         encounterSpaceId: Uuid? = null,
         // V1.9.280 -- the resolved release (EventCaptureDefaults.resolve); `false` keeps every pre-existing caller unchanged.
         captureAllowed: Boolean = false,
+        // V1.9.356 -- only a series extension copies the template's cover (the file is shared; see EventCoverReferences).
+        coverImageId: Uuid? = null,
     ) {
         EventTable.insert {
             it[EventTable.id] = id
@@ -168,6 +172,7 @@ internal object EventStore {
             it[EventTable.onlineKind] = onlineKind
             it[EventTable.encounterSpaceId] = encounterSpaceId
             it[EventTable.captureAllowed] = captureAllowed
+            it[EventTable.coverImageId] = coverImageId
         }
     }
 
@@ -249,9 +254,8 @@ internal object EventStore {
      * Welle "Veranstaltungs-Titelbild" (Event Cover Image) -- must run inside a transaction; the
      * caller holds [lockEventForUpdate]'s row lock on [id] (same discipline every OTHER
      * capacity/state-changing write in this store requires, see class KDoc). Returns the PREVIOUS
-     * `coverImageId` (possibly `null`) so the caller can delete the now-orphaned file AFTER the
-     * transaction commits -- deleting it before commit would leave a dangling reference if the
-     * transaction later rolled back.
+     * `coverImageId` (possibly `null`). Since V1.9.356 several events may share one file: the caller must NEVER delete the file just
+     * because this returned it, but ask [network.lapis.cloud.server.events.EventCoverReferences.unreferenced] and delete after the commit.
      *
      * Deliberately its own function, not folded into [updateEvent] -- `updateEvent` must NEVER
      * touch this column (see `EventCoverRoutesTest` regression test), so keeping the write path
@@ -266,6 +270,20 @@ internal object EventStore {
             it[EventTable.coverImageId] = coverImageId
         }
         return previous
+    }
+
+    /** V1.9.356 -- how many `event` rows point at this cover file. */
+    fun countCoverReferences(coverImageId: Uuid): Long = EventTable.selectAll().where { EventTable.coverImageId eq coverImageId }.count()
+
+    /** V1.9.356 -- the same cover for many occurrences; the caller holds their row locks (and the line lock). */
+    fun setCoverImageIdForEvents(
+        ids: List<Uuid>,
+        coverImageId: Uuid?,
+    ) {
+        if (ids.isEmpty()) return
+        EventTable.update({ EventTable.id inList ids }) {
+            it[EventTable.coverImageId] = coverImageId
+        }
     }
 
     // ── event_registration ─────────────────────────────────────────────────────────────────────
@@ -812,6 +830,53 @@ internal object EventStore {
     ) {
         EventSeriesTable.update({ EventSeriesTable.id eq id }) {
             it[EventSeriesTable.rrule] = rrule
+        }
+    }
+
+    fun updateSeriesDuration(
+        id: Uuid,
+        durationMinutes: Int,
+    ) {
+        EventSeriesTable.update({ EventSeriesTable.id eq id }) {
+            it[EventSeriesTable.durationMinutes] = durationMinutes
+        }
+    }
+
+    // ── event_series_extra_date (V1.9.356, RDATE) ──
+
+    fun extraDatesOf(seriesIds: Collection<Uuid>): Map<Uuid, Set<LocalDateTime>> {
+        if (seriesIds.isEmpty()) return emptyMap()
+        return EventSeriesExtraDateTable
+            .selectAll()
+            .where { EventSeriesExtraDateTable.seriesId inList seriesIds }
+            .groupBy({ it[EventSeriesExtraDateTable.seriesId] }, { it[EventSeriesExtraDateTable.localStart] })
+            .mapValues { it.value.toSet() }
+    }
+
+    fun insertExtraDates(
+        seriesId: Uuid,
+        dates: Collection<LocalDateTime>,
+        now: LocalDateTime,
+    ) {
+        for (date in dates) {
+            EventSeriesExtraDateTable.insert {
+                it[EventSeriesExtraDateTable.seriesId] = seriesId
+                it[localStart] = date
+                it[createdAt] = now
+            }
+        }
+    }
+
+    /** The FOLLOWING split: additional dates from [fromInclusive] on move to the new segment. */
+    fun moveExtraDates(
+        from: Uuid,
+        to: Uuid,
+        fromInclusive: LocalDateTime,
+    ) {
+        EventSeriesExtraDateTable.update({
+            (EventSeriesExtraDateTable.seriesId eq from) and (EventSeriesExtraDateTable.localStart greaterEq fromInclusive)
+        }) {
+            it[seriesId] = to
         }
     }
 

@@ -6,6 +6,22 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.356 Event series: cover image, recording release, extension and field audit
+
+**Migration V183** (`event_series_extra_date`, index on `event.cover_image_id`). New RPC methods at the end of `IEventService`; the cover routes take an optional `scope` query.
+
+- The cover image of a series date is saved with the form and applies to the chosen scope; dates with their own image keep it. Dates share one file.
+- The recording release and the translation consent apply to a series by scope; series are translatable now.
+- "Extend series": up to a date or with single dates, with a preview; refused while the online kind of the copied date cannot be used (conferencing off, encounter space archived). Single dates are published as RDATE in the ICS feed.
+- The app lists the dates a change did not touch and why, and marks what applies to one date only.
+- Fixed: a series-wide change overwrote individually changed and cancelled dates.
+- Fixed: a series edit set the same absolute registration deadline on every date; it now keeps the distance to the start.
+- Fixed: the stored series duration stayed stale after an edit.
+- Fixed: encounter space and online kind were not checked per date on a series edit.
+- Fixed: cover files stayed on disk after a date was deleted for good.
+- Fixed: the fee of a date with active registrations could be changed by a series edit.
+- Limits: saving the form, the image and the release is not atomic; a date skipped for a room collision keeps its old duration while the ICS series carries the new one; start time and date cannot be moved for a whole series. Translations of the new texts are not checked by native speakers.
+
 ### V1.9.355 Record lists open their details on a page of their own
 
 **No migration.** Client only; no server code, RPC or DTO change (only tests under `lapis-server/src/test`).

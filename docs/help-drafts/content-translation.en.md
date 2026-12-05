@@ -27,9 +27,9 @@ Only when all three agree is a text sent to the translation service.
 ## Withdrawing
 
 Untick the box and save: the stored translations of that event are deleted at once. If the administration switches the translation off, nothing
-is sent any more and stored translations are no longer shown. Copies of an event, imported events and events of a series start without consent.
+is sent any more and stored translations are no longer shown. Copies of an event and imported events start without consent.
 
 ## Good to know
 
 * The translation is produced by a machine and can contain mistakes; it is marked as such.
-* Series are not translated yet.
+* For a series the consent applies to the scope chosen when saving.
