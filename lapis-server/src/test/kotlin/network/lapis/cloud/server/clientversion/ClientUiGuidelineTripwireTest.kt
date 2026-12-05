@@ -1813,6 +1813,16 @@ class ClientUiGuidelineTripwireTest :
             visibleCreateFormFindings("renderUploadPanel(box, onUploadStarted = {}) { }").size shouldBe 1
         }
 
+        test("V1.9.358: the board appointment form host is declared above the roster") {
+            val code = clientKotlinFiles().single { it.name == "BoardMembershipScreen.kt" }.readText()
+            val host = code.indexOf("val appointmentHost")
+            val roster = code.indexOf("tr(\"Aktueller Vorstand\")")
+            withClue("host at $host, roster heading at $roster (-1 = not found)") {
+                (host >= 0 && roster >= 0) shouldBe true
+                (host < roster) shouldBe true
+            }
+        }
+
         test("R36B (V1.9.45): every collapsed finance and events form hangs its button in the page header's action slot") {
             val byName = clientKotlinFiles().associateBy { it.name }
             val financeFiles =

@@ -1462,7 +1462,7 @@ msgstr ""
 msgid "%1 (%2) -- eingereicht am %3"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:417
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:437
 msgid "%1 (%2): fehlt %3"
 msgstr ""
 
@@ -1534,7 +1534,7 @@ msgstr ""
 msgid "%1 neue Beiträge erzeugt (bereits vorhandene wurden übersprungen)."
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:384
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:404
 msgid "%1 offene Erinnerung(en) -- siehe Abschnitt \"Erinnerungen\" unten."
 msgstr ""
 
@@ -1601,7 +1601,7 @@ msgstr ""
 msgid "%1 wurde abgelehnt."
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:315
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:335
 msgid "%1 wurde als %2 ernannt."
 msgstr ""
 
@@ -1691,7 +1691,7 @@ msgstr ""
 #: src/jsMain/kotlin/network/lapis/cloud/client/BackupScreen.kt:261
 #: src/jsMain/kotlin/network/lapis/cloud/client/BankAccountsScreen.kt:344
 #: src/jsMain/kotlin/network/lapis/cloud/client/BankAccountsScreen.kt:398
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:236
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:240
 #: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolScreen.kt:395
 #: src/jsMain/kotlin/network/lapis/cloud/client/CateringScreen.kt:220
 #: src/jsMain/kotlin/network/lapis/cloud/client/CollapsibleCreateForm.kt:250
@@ -2068,7 +2068,7 @@ msgid "Aktivkonto"
 msgstr ""
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuctionScreen.kt:177
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:171
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:175
 #: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolMessagesUi.kt:146
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:104
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:528
@@ -2104,7 +2104,7 @@ msgstr ""
 msgid "aktualisiert"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:90
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:106
 msgid "Aktuell keine Vorstandsmitglieder erfasst."
 msgstr ""
 
@@ -2122,7 +2122,7 @@ msgstr ""
 msgid "Aktueller Schlüssel: %1 -- wird hier nie im Klartext angezeigt."
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:80
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:96
 msgid "Aktueller Vorstand"
 msgstr ""
 
@@ -2761,7 +2761,7 @@ msgstr ""
 msgid "Ausgeführt am %1"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:442
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:462
 msgid "Ausgelöst am: %1"
 msgstr ""
 
@@ -3500,7 +3500,7 @@ msgstr ""
 msgid "Bitte ein gültiges Geschäftsjahr angeben (z. B. 2026)."
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:281
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:301
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:678
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:844
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommunicationScreen.kt:330
@@ -4806,11 +4806,11 @@ msgstr ""
 msgid "Erhöht?"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:455
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:475
 msgid "Erinnerung wurde bestätigt."
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:145
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:149
 msgid "Erinnerungen"
 msgstr ""
 
@@ -4821,11 +4821,11 @@ msgstr ""
 msgid "Erlassen"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:150
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:154
 msgid "Erledigte anzeigen"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:327
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:347
 msgid "Ernennen"
 msgstr ""
 
@@ -4946,7 +4946,7 @@ msgstr ""
 msgid "Farbe wählen"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:396
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:416
 msgid "Fehlende Angaben für das Transparenzregister: %1 Vorstandsmitglied(er) ohne Geburtsdatum, Land des Wohnsitzes und/oder Staatsangehörigkeit."
 msgstr ""
 
@@ -5243,7 +5243,7 @@ msgstr ""
 msgid "Gebührenkonto (LedgerAccount-ID)"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:407
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:427
 #: src/jsMain/kotlin/network/lapis/cloud/client/LupaSyncTexts.kt:35
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberAddressCard.kt:313
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberAddressCard.kt:391
@@ -6036,7 +6036,7 @@ msgstr ""
 msgid "Keine entfernten eigenen Beiträge."
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:161
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:165
 msgid "Keine Erinnerungen vorhanden."
 msgstr ""
 
@@ -6044,7 +6044,7 @@ msgstr ""
 msgid "Keine fälligen Beiträge mit aktivem Mandat gefunden."
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:380
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:400
 msgid "Keine fehlenden Angaben für das Transparenzregister."
 msgstr ""
 
@@ -6642,7 +6642,7 @@ msgstr ""
 msgid "Mandatstext speichern"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:119
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:90
 msgid "Manuelle Eintragung"
 msgstr ""
 
@@ -6780,7 +6780,7 @@ msgstr ""
 #: src/jsMain/kotlin/network/lapis/cloud/client/ActivismTexts.kt:54
 #: src/jsMain/kotlin/network/lapis/cloud/client/BankStatementImportScreen.kt:757
 #: src/jsMain/kotlin/network/lapis/cloud/client/BankStatementImportScreen.kt:772
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:278
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:298
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:675
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:841
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:914
@@ -6899,15 +6899,15 @@ msgstr ""
 msgid "Mitgliedschaft"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:197
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:239
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:201
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:243
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:798
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:813
 #: src/jsMain/kotlin/network/lapis/cloud/client/LeaveMembershipSection.kt:12
 msgid "Mitgliedschaft beenden"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:220
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:224
 msgid "Mitgliedschaft von \"%1\" (%2) wirklich beenden?"
 msgstr ""
 
@@ -6915,7 +6915,7 @@ msgstr ""
 msgid "Mitgliedschaft von \"%1\" wirklich beenden?"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:203
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:207
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:779
 msgid "Mitgliedschaft von %1 wurde beendet."
 msgstr ""
@@ -7145,7 +7145,7 @@ msgstr ""
 msgid "Neue Sitzung"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:126
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:86
 msgid "Neue Bestellung"
 msgstr ""
 
@@ -7543,7 +7543,7 @@ msgstr ""
 #: src/jsMain/kotlin/network/lapis/cloud/client/AiDraftLabels.kt:15
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuctionOfferUi.kt:33
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuctionScreen.kt:817
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:467
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:487
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConsensusLabels.kt:41
 #: src/jsMain/kotlin/network/lapis/cloud/client/DunningLabels.kt:38
 #: src/jsMain/kotlin/network/lapis/cloud/client/ElectionsScreen.kt:224
@@ -8057,7 +8057,7 @@ msgid "Rohdaten ein-/ausblenden"
 msgstr ""
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuditLogScreen.kt:821
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:284
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:304
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:680
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:748
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:847
@@ -8199,7 +8199,7 @@ msgstr ""
 msgid "Schriftführung"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:191
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:195
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:761
 #: src/jsMain/kotlin/network/lapis/cloud/client/RegionalChaptersScreen.kt:441
 #: src/jsMain/kotlin/network/lapis/cloud/client/RegionalChaptersScreen.kt:545
@@ -8760,7 +8760,7 @@ msgstr ""
 msgid "Sprecher"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:410
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:430
 #: src/jsMain/kotlin/network/lapis/cloud/client/CountryLegacyMappingCard.kt:88
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberAddressCard.kt:318
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberAddressCard.kt:392
@@ -9196,7 +9196,7 @@ msgstr ""
 msgid "Transaktion untersagt (AG01)"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:131
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:135
 msgid "Transparenzregister-Bericht"
 msgstr ""
 
@@ -9599,7 +9599,7 @@ msgstr ""
 msgid "Vorstand"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:59
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:60
 #: src/jsMain/kotlin/network/lapis/cloud/client/NavRegistry.kt:236
 msgid "Vorstand & Transparenzregister"
 msgstr ""
@@ -9608,8 +9608,8 @@ msgstr ""
 msgid "Vorstandsentscheidung"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:302
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:325
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:322
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:345
 msgid "Vorstandsmitglied ernennen"
 msgstr ""
 
@@ -9617,7 +9617,7 @@ msgstr ""
 msgid "Vorstandsmitgliedschaft"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:218
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:222
 msgid "Vorstandsmitgliedschaft beenden"
 msgstr ""
 
@@ -12998,11 +12998,11 @@ msgstr ""
 msgid "Vorabankündigungsfrist in Tagen"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:206
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:210
 msgid "Enddatum"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:213
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:217
 msgid "Beispiel: 2026-03-14."
 msgstr ""
 

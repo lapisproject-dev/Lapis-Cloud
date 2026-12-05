@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.358 Board membership: "Neue Bestellung" opens above the roster
+
+**No migration.** Client only; no server code, RPC, DTO or permission change (only a tripwire test under `lapis-server/src/test`).
+
+- The appointment form now opens directly under the page header note, above "Aktueller Vorstand", like the other create forms. This closes the follow-up named in V1.9.355.
+- The heading "Manuelle Eintragung" and the hint about the election function appear with the form and are no longer shown while it is closed.
+- Form fields, warnings (including the displaced-incumbent question) and the refresh after saving are unchanged.
+- **Verified:** `clean check --no-build-cache --rerun-tasks` (ktlint, server tests on H2 with 10 skipped, client and shared tests) and the production webpack build (with `NODE_OPTIONS=--max-old-space-size=8192`, as the Dockerfile does). Not verified: the PostgreSQL lane and a browser walk-through against a server.
+
 ### V1.9.357 Partner servers and foreign servers, country of the organization
 
 **Migration V184** (`organization_settings.country_code`, `remote_country_code` on `partner_server` and `partner_discovered_server`; resets the stored partner ETags once). New RPC method `updateOrganizationCountryCode` at the end of `IOrganizationSettingsService`; additive DTO fields.

@@ -2802,7 +2802,7 @@ Rules added by this wave:
 * A record page has exactly the guard of its list. Mailing list administration without the role shows one sentence and makes no call.
 * `ClientMasterDetailBelowTableTripwireTest` keeps converted screens converted.
 
-Not changed on purpose: editors that open above their list (rooms, catering, volunteer shifts, travel expenses, Ehrenamtspauschale), modals (families, membership tiers, member administration), expanders inside a row or card (CRM, API keys, data-protection records, nonprofit reports, crowdfunding payout, check-in, mailing subscription settings, article review), the "Meine Artikel" editor, result areas (accounting export run, backup log, cost-center report, transparency register) and the other blocks of the party report annex (the donor editor there now opens above its table). Open follow-up: "Neue Bestellung" of the board membership screen still opens below its list.
+Not changed on purpose: editors that open above their list (rooms, catering, volunteer shifts, travel expenses, Ehrenamtspauschale, board appointment (V1.9.358)), modals (families, membership tiers, member administration), expanders inside a row or card (CRM, API keys, data-protection records, nonprofit reports, crowdfunding payout, check-in, mailing subscription settings, article review), the "Meine Artikel" editor, result areas (accounting export run, backup log, cost-center report, transparency register) and the other blocks of the party report annex (the donor editor there now opens above its table).
 
 == Nachrichten and Mailinglisten (V1.9.231)
 

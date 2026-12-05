@@ -51,7 +51,8 @@ import network.lapis.cloud.shared.rpc.IMemberService
  * header note and every roster row link back to `CommitteesScreen.kt`'s `EXECUTIVE_BOARD` committee
  * (D9), and the "Manuelle Eintragung" appoint form is captioned as the administrative/supplementary
  * path (co-option/gap-correction outside an election), not competing with the election/co-option
- * paths that also populate this same roster.
+ * paths that also populate this same roster. The form is shown with its heading and caption when opened, directly under the header
+ * (V1.9.358).
  */
 fun renderBoardMembershipScreen(container: SimplePanel) {
     val root =
@@ -74,6 +75,21 @@ fun renderBoardMembershipScreen(container: SimplePanel) {
         refreshRosterFn?.invoke()
         refreshReportFn?.invoke()
         refreshRemindersFn?.invoke()
+    }
+
+    // ---- Manual appointment (administrative/supplementary path, see D9 KDoc above) -----------
+    // V1.9.40 (R36B) / V1.9.358: the appointment form is collapsed; "Neue Bestellung" opens it directly under the header note, above the roster.
+    val appointmentHost = root.vPanel(spacing = 6)
+    collapsibleCreateForm<Unit>(
+        actionSlot = header.actionSlot,
+        formHost = appointmentHost,
+        buttonLabel = tr("Neue Bestellung"),
+        formId = "lapis-create-board-appointment",
+        onOpenChange = { open -> appointmentHost.labelAsAppointmentGroup(open) },
+    ) { _, close ->
+        h2(tr("Manuelle Eintragung")) { addCssClass("h5") }.id = APPOINTMENT_TITLE_ID
+        div(tr(MANUAL_APPOINTMENT_CAPTION)) { addCssClasses("text-muted small") }.id = APPOINTMENT_CAPTION_ID
+        renderAppointmentForm(this, currentBoardProvider = { currentBoard }, onAppointed = ::refreshAll, collapse = close)
     }
 
     // ---- Current roster -----------------------------------------------------------------------
@@ -114,18 +130,6 @@ fun renderBoardMembershipScreen(container: SimplePanel) {
     }
     refreshRosterFn = ::refreshRoster
     refreshRoster()
-
-    // ---- Manual appointment (administrative/supplementary path, see D9 KDoc above) -----------
-    root.h2(tr("Manuelle Eintragung")) { addCssClass("h5") }
-    root.div(tr(MANUAL_APPOINTMENT_CAPTION)) { addCssClasses("text-muted small") }
-    // V1.9.40 (R36B): the appointment form is collapsed; "Neue Bestellung" in the title row opens it right here, below its caption.
-    val appointmentHost = root.vPanel(spacing = 6)
-    collapsibleCreateForm<Unit>(
-        actionSlot = header.actionSlot,
-        formHost = appointmentHost,
-        buttonLabel = tr("Neue Bestellung"),
-        formId = "lapis-create-board-appointment",
-    ) { _, close -> renderAppointmentForm(this, currentBoardProvider = { currentBoard }, onAppointed = ::refreshAll, collapse = close) }
 
     // ---- Transparenzregister report ------------------------------------------------------------
     root.h2(tr("Transparenzregister-Bericht")) { addCssClass("h5") }
@@ -251,6 +255,22 @@ internal fun endBoardMembershipDialog(
 // ================================================================================================
 // Manual appointment
 // ================================================================================================
+
+private const val APPOINTMENT_TITLE_ID = "lapis-create-board-appointment-title"
+private const val APPOINTMENT_CAPTION_ID = "lapis-create-board-appointment-caption"
+
+/** Names the open form host as a group (title and caption); a closed host is empty, so the references are removed again. */
+private fun SimplePanel.labelAsAppointmentGroup(open: Boolean) {
+    if (open) {
+        setAttr("role", "group")
+        setAttr("aria-labelledby", APPOINTMENT_TITLE_ID)
+        setAttr("aria-describedby", APPOINTMENT_CAPTION_ID)
+    } else {
+        removeAttribute("role")
+        removeAttribute("aria-labelledby")
+        removeAttribute("aria-describedby")
+    }
+}
 
 /**
  * Member picker sourced from `IMemberService.listMembers()` -- same ACTIVE-filtered directory

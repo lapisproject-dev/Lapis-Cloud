@@ -385,14 +385,18 @@ The LTR account (`LtrLedgerScreen`) applies the pattern twice and adds one rule.
 
 Tests: `LtrLedgerAccountDisclosureDomTest`. Checked in headless Chrome only.
 
+== V1.9.358 -- Board appointment above the roster
+
+The form host of the board appointment sits directly under the header note, above "Aktueller Vorstand". The title "Manuelle Eintragung" and
+the caption are built together with the form, so a closed page shows neither. While open, the host is a `group` labelled by the title and
+described by the caption; closing removes these attributes.
+
 == Not done
 
 * Groups not yet converted: none. `R36B_NOT_YET_COLLAPSED` is empty since V1.9.49; a new finding is converted or exempted with a reason.
 * "Save and add another": every save folds the form back, so entering many bookings in a row costs one click each. A candidate for its own wave.
 * `BoardMembershipScreen` (pilot) still uses `rebaseline()`; it should move to `applyProgrammatic` (same race, smaller exposure).
 * The journal form loads its accounts, cost centers, members and donors when the page is built; a newly created account appears there only after the page is reloaded (unchanged behaviour).
-* The board appointment keeps its section title and caption ("Manuelle Eintragung") where it was, below the roster, because the caption explains
-  the administrative path; the form opens right beneath it, not under the page header.
 
 == V1.9.222: forms with pictures
 

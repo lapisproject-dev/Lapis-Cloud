@@ -8,6 +8,7 @@ import network.lapis.cloud.shared.domain.BoardMembershipDto
 import network.lapis.cloud.shared.domain.CommitteeRole
 import network.lapis.cloud.shared.domain.TransparenzregisterReminderDto
 import network.lapis.cloud.shared.rpc.IBoardMembershipService
+import network.lapis.cloud.shared.rpc.IMemberService
 import kotlin.js.Promise
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -55,6 +56,7 @@ class BoardMembershipTranslationDomTest {
             TRANSPARENZREGISTER_REMINDER_HONESTY_BANNER to "T-BANNER",
             RESOLVE_REMINDER_BUTTON_LABEL to "T-RESOLVE",
             BOARD_COMMITTEE_CROSS_LINK_CAPTION to "T-CROSSLINK",
+            "Manuelle Eintragung" to "T-APPOINT-TITLE",
             "Erledigt" to "T-DONE",
             "Offen" to "T-OPEN",
             "Bestätigt von %1 am %2" to "T-CONFIRMED %1 / %2",
@@ -65,6 +67,7 @@ class BoardMembershipTranslationDomTest {
         formTest {
             val remindersRoute = routeOf { rpcService<IBoardMembershipService>().listTransparenzregisterReminders(true) }
             val boardRoute = routeOf { rpcService<IBoardMembershipService>().listCurrentBoard() }
+            val membersRoute = routeOf { rpcService<IMemberService>().listMembers() }
             val board =
                 BoardMembershipDto(
                     id = "b1",
@@ -83,6 +86,7 @@ class BoardMembershipTranslationDomTest {
                         )
                     request.rpcRoute == boardRoute ->
                         request.answerWith(jsonOf(ListSerializer(BoardMembershipDto.serializer()), listOf(board)))
+                    request.rpcRoute == membersRoute -> request.answerWith("[]")
                     else -> rpcResult(request.json.id as Int, "null")
                 }
             }
@@ -94,9 +98,16 @@ class BoardMembershipTranslationDomTest {
                             val text = element().textContent.orEmpty()
                             text.contains("T-RESOLVE") && text.contains("T-CROSSLINK")
                         }
+                        // The title and caption of the manual appointment exist only while its form is open (V1.9.358).
+                        openCreateForm(element(), "lapis-create-board-appointment")
+                        awaitUntil("the appointment title and caption are rendered") {
+                            val shown = element().textContent.orEmpty()
+                            shown.contains("T-APPOINT-TITLE") && shown.contains("T-MANUAL")
+                        }
                         val text = element().textContent.orEmpty()
                         listOf(
                             "T-HEADER",
+                            "T-APPOINT-TITLE",
                             "T-MANUAL",
                             "T-BANNER",
                             "T-RESOLVE",
