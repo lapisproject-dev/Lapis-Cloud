@@ -17,6 +17,9 @@
 //
 // The new columns `partner_list_hidden` / `partner_server_id` of `organization_settings` are modelled in 11-organization-settings.kuml.kts.
 // CHECK constraints, the CASCADE and the audit CHECK widening are plain SQL in V131 (not expressible in the ERM profile).
+//
+// **V1.9.357 (V184__partner_server_country.sql):** `partner_server` and `partner_discovered_server` gained `remote_country_code`;
+// `organization_settings.country_code` is modelled in 11-organization-settings.kuml.kts.
 import dev.kuml.profile.erm.ermMappingProfile
 import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.dsl.applyProfile
@@ -50,6 +53,11 @@ classDiagram(name = "PartnerServers") {
         attribute(name = "remoteName", type = "String") {
             multiplicity = Multiplicity(0, 1)
             stereotype("Column") { "columnName" to "remote_name"; "sqlType" to "VARCHAR(100)" }
+        }
+        // V1.9.357 (V184): the country the server announced about itself (feed field `country`, unverified).
+        attribute(name = "remoteCountryCode", type = "String") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "remote_country_code"; "sqlType" to "VARCHAR(2)" }
         }
         attribute(name = "active", type = "Boolean") {
             defaultValue = "TRUE"
@@ -344,6 +352,11 @@ classDiagram(name = "PartnerServers") {
         attribute(name = "remoteName", type = "String") {
             multiplicity = Multiplicity(0, 1)
             stereotype("Column") { "columnName" to "remote_name"; "sqlType" to "VARCHAR(100)" }
+        }
+        // V1.9.357 (V184): the country the server announced about itself (feed field `country`, unverified).
+        attribute(name = "remoteCountryCode", type = "String") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "remote_country_code"; "sqlType" to "VARCHAR(2)" }
         }
         attribute(name = "rootPartnerServerId", type = "UUID") {
             stereotype("Column") { "columnName" to "root_partner_server_id"; "fkEntity" to "PartnerServer" }

@@ -3,10 +3,13 @@ package network.lapis.cloud.server.partner
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import network.lapis.cloud.server.db.DatabaseConfig
 import network.lapis.cloud.server.db.DevSeedData
 import network.lapis.cloud.server.db.generated.EventSeriesTable
@@ -289,5 +292,21 @@ class PartnerFeedBuilderTest :
                 }
             }
             feedText() shouldNotContain "$prefix-private"
+        }
+
+        test("V1.9.357: without a country there is no key; with one, the feed gains exactly the key country") {
+            insertEvent("$prefix-country")
+
+            fun keys(): Set<String> = Json.parseToJsonElement(feedText()).jsonObject.keys
+            try {
+                transaction { OrganizationSettingsTable.update { it[countryCode] = null } }
+                val without = keys()
+                ("country" in without) shouldBe false
+                transaction { OrganizationSettingsTable.update { it[countryCode] = "DE" } }
+                keys() shouldBe without + "country"
+                feedText() shouldContain "\"country\":\"DE\""
+            } finally {
+                transaction { OrganizationSettingsTable.update { it[countryCode] = null } }
+            }
         }
     })

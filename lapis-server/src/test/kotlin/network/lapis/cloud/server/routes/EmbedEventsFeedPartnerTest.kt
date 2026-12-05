@@ -27,6 +27,7 @@ import network.lapis.cloud.server.db.DatabaseConfig
 import network.lapis.cloud.server.db.DevSeedData
 import network.lapis.cloud.server.db.generated.OrganizationSettingsTable
 import network.lapis.cloud.server.db.generated.PartnerBlocklistTable
+import network.lapis.cloud.server.db.generated.PartnerDiscoveredServerTable
 import network.lapis.cloud.server.db.generated.PartnerEventTable
 import network.lapis.cloud.server.db.generated.PartnerServerTable
 import network.lapis.cloud.server.embed.EmbedConfig
@@ -292,6 +293,22 @@ class EmbedEventsFeedPartnerTest :
                     PartnerServerTable.update { it[active] = false }
                 }
                 feed().partners() shouldHaveSize 0
+            }
+        }
+
+        test("V1.9.357: country appears only for a valid code of the origin") {
+            tickWorld(seedWorld())
+            feedApp {
+                val without = feed().partners().single().keys
+                ("country" in without) shouldBe false
+                transaction { PartnerDiscoveredServerTable.update { it[remoteCountryCode] = "CH" } }
+                PartnerDisplayEpoch.bump()
+                val item = feed().partners().single()
+                item.keys shouldBe without + "country"
+                item.getValue("country").jsonPrimitive.content shouldBe "CH"
+                transaction { PartnerDiscoveredServerTable.update { it[remoteCountryCode] = "ZZ" } }
+                PartnerDisplayEpoch.bump()
+                feed().partners().single().containsKey("country") shouldBe false
             }
         }
 

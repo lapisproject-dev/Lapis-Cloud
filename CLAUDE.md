@@ -111,6 +111,12 @@ Transaktion nach einem fehlgeschlagenen Statement, die echte Flyway-Kette), prü
 - PZB (`gitlab.com/pdv7/pzb`) — Vorgänger-Repo, read-only Referenz für die Neuimplementierung
 - Lapis Net — dezentrales P2P-Schwesterprojekt (eigenes Repo, noch anzulegen)
 
+## Partnerserver (V1.9.357)
+
+* "Partnerserver oder Fremdserver" wird nur über `PartnerOriginDirectory` entschieden: Ursprungs-Host in der Partnertabelle = Partnerserver, egal auf welchem Weg.
+* `remote_country_code` wird nur von den beiden Stores geschrieben (`PartnerServerStore`, `PartnerDiscoveryStore`); beim Lesen erneut mit `CountryCodes.strictCodeOrNull` prüfen.
+* Flaggenpfade nur aus geprüftem Code (`flagAssetPath`), nie aus Eingaben. Das Land ist eine ungeprüfte Selbstauskunft und wird nie aus der Postanschrift abgeleitet.
+
 ## Logging und Datenschutz (V1.9.65)
 
 Details: `docs/architecture/logging-privacy.adoc`. Kurzregeln:

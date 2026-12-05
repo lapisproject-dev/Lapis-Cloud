@@ -44,6 +44,7 @@ import kotlinx.html.id
 import kotlinx.html.input
 import kotlinx.html.label
 import kotlinx.html.li
+import kotlinx.html.optGroup
 import kotlinx.html.option
 import kotlinx.html.p
 import kotlinx.html.select
@@ -84,8 +85,10 @@ import network.lapis.cloud.server.federation.OidcTokenResponseDto
 import network.lapis.cloud.server.federation.federationHttpClient
 import network.lapis.cloud.server.federation.readCappedFederationBodyOrNull
 import network.lapis.cloud.server.federation.requireSafeFederationUrl
+import network.lapis.cloud.server.geo.CountryDisplayNames
 import network.lapis.cloud.server.mcp.McpResource
 import network.lapis.cloud.server.mcp.optin.McpMemberBlockStore
+import network.lapis.cloud.server.partner.PartnerLoginChoice
 import network.lapis.cloud.server.partner.PartnerLoginChoices
 import network.lapis.cloud.server.partner.PartnerLoginFilterResult
 import network.lapis.cloud.server.security.LoginRateLimiter
@@ -97,6 +100,7 @@ import network.lapis.cloud.shared.auth.safeReturnTo
 import network.lapis.cloud.shared.domain.LoginMethod
 import network.lapis.cloud.shared.domain.MemberStatusSets
 import network.lapis.cloud.shared.domain.OidcLoginEventType
+import network.lapis.cloud.shared.domain.PartnerServerKind
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
@@ -1928,7 +1932,7 @@ private fun FlowContent.rpPartnerSearchForm(picker: RpPartnerPicker) {
         div(classes = "auth-field") {
             label {
                 htmlFor = "partner_q"
-                +"Partner suchen"
+                +"Server suchen"
             }
             input(type = InputType.search, name = "q") {
                 id = "partner_q"
@@ -1956,19 +1960,22 @@ private fun FlowContent.rpPartnerSearchForm(picker: RpPartnerPicker) {
     if (result.capped) {
         p {
             +(
-                "Es werden die ersten ${PartnerLoginChoices.MAX_CHOICES} von ${result.totalMatches} Partnerservern angezeigt. " +
+                "Es werden die ersten ${PartnerLoginChoices.MAX_CHOICES} von ${result.totalMatches} Servern angezeigt. " +
                     "Grenzen Sie die Suche ein."
             )
         }
     }
 }
 
+private fun partnerOptionText(choice: PartnerLoginChoice): String =
+    choice.label + (choice.countryCode?.let { " – ${CountryDisplayNames.germanName(it)}" } ?: "")
+
 private fun FORM.rpPartnerSelect(picker: RpPartnerPicker) {
-    h2 { +"Partnerserver auswählen" }
+    h2 { +"Server auswählen" }
     div(classes = "auth-field") {
         label {
             htmlFor = "partner_host"
-            +"Partnerserver"
+            +"Server"
         }
         select {
             id = "partner_host"
@@ -1976,20 +1983,36 @@ private fun FORM.rpPartnerSelect(picker: RpPartnerPicker) {
             attributes["aria-describedby"] = if (picker.result.query != null) "partner_host_hint partner_result" else "partner_host_hint"
             option {
                 value = ""
-                +"– Partnerserver wählen –"
+                +"– Server wählen –"
             }
-            picker.result.shown.forEach { choice ->
-                option {
-                    value = choice.host
-                    selected = choice.host == picker.selectedHost
-                    +choice.label
+            // V1.9.357: groups only when both kinds are shown, else a flat list. No flags inside a select.
+            val groups = picker.result.shown.groupBy { it.kind }
+            if (groups.size > 1) {
+                groups.forEach { (kind, choices) ->
+                    optGroup(label = if (kind == PartnerServerKind.PARTNER) "Partnerserver" else "Fremdserver") {
+                        choices.forEach { choice ->
+                            option {
+                                value = choice.host
+                                selected = choice.host == picker.selectedHost
+                                +partnerOptionText(choice)
+                            }
+                        }
+                    }
+                }
+            } else {
+                picker.result.shown.forEach { choice ->
+                    option {
+                        value = choice.host
+                        selected = choice.host == picker.selectedHost
+                        +partnerOptionText(choice)
+                    }
                 }
             }
         }
     }
     p {
         id = "partner_host_hint"
-        +"Ihre Anmeldung erfolgt auf dem gewählten Server, nicht hier. Nicht jeder Partner erlaubt die Anmeldung von Gästen; "
+        +"Ihre Anmeldung erfolgt auf dem gewählten Server, nicht hier. Nicht jeder Server erlaubt die Anmeldung von Gästen; "
         +"in diesem Fall erscheint die bekannte Fehlerseite."
     }
     p { +"oder" }

@@ -15,6 +15,7 @@ import network.lapis.cloud.server.federation.SigningKeyFingerprint
 import network.lapis.cloud.server.rpc.ORGANIZATION_SETTINGS_ID
 import network.lapis.cloud.server.translation.PartnerTranslationCleanup
 import network.lapis.cloud.server.translation.PartnerTranslationKey
+import network.lapis.cloud.shared.domain.CountryCodes
 import network.lapis.cloud.shared.domain.PartnerFetchErrorCode
 import network.lapis.cloud.shared.domain.PartnerFetchStatus
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -63,6 +64,8 @@ internal data class DiscoveredRow(
     /** The hosts of the stored partner list (re-validated); empty when hidden or none. */
     val partners: List<String>,
     val partnersHidden: Boolean,
+    /** V1.9.357: the announced country, re-validated on read. */
+    val countryCode: String? = null,
 )
 
 /** V1.9.258 -- the five small columns the guest sign-in page needs (NOT the stored partner list). */
@@ -72,6 +75,8 @@ internal data class DiscoveredLoginRow(
     val rootPartnerId: Uuid,
     val hops: Int,
     val via: List<String>,
+    /** V1.9.357: re-validated on read. */
+    val countryCode: String? = null,
 )
 
 /** Everything one recursion run reads in its first transaction. */
@@ -184,6 +189,7 @@ internal object PartnerDiscoveryStore {
                     PartnerFeedParser.partnerHostsOf(this[PartnerDiscoveredServerTable.remotePartnersJson])
                 },
             partnersHidden = this[PartnerDiscoveredServerTable.partnersHidden],
+            countryCode = CountryCodes.strictCodeOrNull(this[PartnerDiscoveredServerTable.remoteCountryCode]),
         )
 
     private fun findByHost(host: String): DiscoveredRow? =
@@ -256,6 +262,7 @@ internal object PartnerDiscoveryStore {
                 PartnerDiscoveredServerTable.rootPartnerServerId,
                 PartnerDiscoveredServerTable.hops,
                 PartnerDiscoveredServerTable.viaHosts,
+                PartnerDiscoveredServerTable.remoteCountryCode,
             ).limit(PartnerRecursionLimits.MAX_DISCOVERED_ROWS)
             .map {
                 DiscoveredLoginRow(
@@ -264,6 +271,7 @@ internal object PartnerDiscoveryStore {
                     rootPartnerId = it[PartnerDiscoveredServerTable.rootPartnerServerId],
                     hops = it[PartnerDiscoveredServerTable.hops].toInt(),
                     via = PartnerProvenance.decode(it[PartnerDiscoveredServerTable.viaHosts]),
+                    countryCode = CountryCodes.strictCodeOrNull(it[PartnerDiscoveredServerTable.remoteCountryCode]),
                 )
             }
 
@@ -333,6 +341,7 @@ internal object PartnerDiscoveryStore {
                     PartnerDiscoveredServerTable.update({ PartnerDiscoveredServerTable.id eq id }) {
                         it[remoteServerId] = parsed.remoteServerId
                         it[remoteName] = parsed.remoteName
+                        it[remoteCountryCode] = parsed.remoteCountryCode
                         it[lastFetchAt] = now
                         it[lastStatus] = PartnerFetchStatus.OK
                         it[lastError] = null

@@ -119,6 +119,8 @@ internal fun Route.registerClientAssetRoutes(clientDistRoot: File) {
             call.response.header(HttpHeaders.CacheControl, CLIENT_ASSETS_IMMUTABLE_CACHE_CONTROL)
             call.response.header("X-Content-Type-Options", "nosniff")
             call.response.header("Content-Security-Policy", FLAG_ICONS_CONTENT_SECURITY_POLICY)
+            // V1.9.357: public static files shown by the embed widgets on other sites, also where they require COEP `require-corp`.
+            call.response.header("Cross-Origin-Resource-Policy", "cross-origin")
         }
         contentType { file -> if (file.extension == "svg") ContentType.Image.SVG else ContentType.Text.Plain }
     }

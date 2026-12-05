@@ -178,6 +178,41 @@ class EmbedEventsWidgetDomTest {
         }
 
     @Test
+    fun aForeignServerIsNamedAsSuchAndOnlyAValidCountryGetsAFlag(): Promise<Unit> {
+        fun foreign(
+            title: String,
+            day: Int,
+            country: String,
+        ): dynamic {
+            val e = partnerEvent(title, "2099-01-0${day}T10:00:00Z")
+            val via = js("[]")
+            via.push("a.example")
+            e.via = via
+            e.country = country
+            return e
+        }
+        return embedTest(
+            hostsHtml = hostHtml("data-source=\"all\""),
+            handler =
+                ok(
+                    feedOf(
+                        arrayOf(),
+                        arrayOf(foreign("A", 1, "CH"), foreign("B", 2, "de"), foreign("C", 3, "<x>"), foreign("D", 4, "DEU")),
+                    ),
+                ),
+        ) { h, hosts ->
+            val lis = items(h.awaitRoot(hosts[0]))
+            assertEquals(4, lis.size)
+            lis.forEach { assertTrue(text(it).contains("Fremdserver: Partner e.V."), text(it)) }
+            assertTrue(text(lis[0]).contains("Schweiz"), text(lis[0]))
+            lis.drop(1).forEach {
+                assertNull(it.querySelector("img"))
+                assertFalse(text(it).contains(" · Deutschland"), text(it))
+            }
+        }
+    }
+
+    @Test
     fun hostileTextStaysTextAndNeverBecomesMarkup(): Promise<Unit> {
         val evil = "<img src=x onerror=\"window.__pwned=1\">"
         return embedTest(

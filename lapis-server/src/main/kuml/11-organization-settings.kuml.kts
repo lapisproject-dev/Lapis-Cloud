@@ -713,6 +713,13 @@ classDiagram(name = "OrganizationSettings") {
             defaultValue = "DE"
             stereotype("Column") { "columnName" to "activism_notice_country"; "sqlType" to "VARCHAR(2)" }
         }
+        // Welle V1.9.357 (V184__partner_server_country.sql). The organisation's country (ISO 3166-1 alpha-2 or XK), a public self-declaration sent to
+        // partner servers. NOT derived from the postal address. NOT part of the generic write-set: settable ONLY through
+        // IOrganizationSettingsService.updateOrganizationCountryCode (ADMIN, audited on change).
+        attribute(name = "countryCode", type = "String") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "country_code"; "sqlType" to "VARCHAR(2)" }
+        }
         // Welle V1.9.255 "Pausenbild und Pausenmusik" (V135__conference_pause_media.sql). The stored pause picture (<key>.png) and pause music
         // (<key>.m4a) the server sends to the stream targets while the room pause holds the stream. All NULL = built-in default picture, no music.
         // NOT part of the generic update write-set: written ONLY by PauseMediaStore / PauseMediaRoutes.

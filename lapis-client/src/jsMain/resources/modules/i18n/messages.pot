@@ -32719,19 +32719,7 @@ msgid "LTR als Anerkennung für die Teilnahme an Sitzungen"
 msgstr ""
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerCarpoolHintsUi.kt:1
-msgid "Angebote von Partnerorganisationen"
-msgstr ""
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerCarpoolHintsUi.kt:1
-msgid "Kurzhinweise von Partnerorganisationen: nur Tag und PLZ-Gebiete, keine Namen und keine Kontaktdaten. Einzelheiten gibt es nur bei der jeweiligen Organisation."
-msgstr ""
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerCarpoolHintsUi.kt:1
 msgid "PLZ-Gebiet %1 → PLZ-Gebiet %2"
-msgstr ""
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerCarpoolHintsUi.kt:1
-msgid "von %1 – Details und Kontakt nur bei dieser Organisation"
 msgstr ""
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerCarpoolHintsUi.kt:1
@@ -32744,10 +32732,6 @@ msgstr ""
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerCarpoolHintsUi.kt:1
 msgid "Die Hinweise konnten nicht geladen werden."
-msgstr ""
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerCarpoolHintsUi.kt:1
-msgid "Zurzeit liegen keine Hinweise von Partnerorganisationen vor."
 msgstr ""
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerCarpoolHintsUi.kt:1
@@ -33495,18 +33479,6 @@ msgid "Auktionen für diesen Partner zurückziehen?"
 msgstr ""
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerAuctionHintsUi.kt:1
-msgid "Auktionen von Partnerservern"
-msgstr ""
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerAuctionHintsUi.kt:1
-msgid "Kurzhinweise von Partnerservern: Titel, Preis und Ende. Bieten und Kaufen ist nur beim anbietenden Server möglich."
-msgstr ""
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerAuctionHintsUi.kt:1
-msgid "Noch keine Auktionen von Partnerservern."
-msgstr ""
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerAuctionHintsUi.kt:1
 msgid "LTR von %1"
 msgstr ""
 
@@ -33544,10 +33516,6 @@ msgstr ""
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerAuctionHintsUi.kt:1
 msgid "Hinweis ausblenden?"
-msgstr ""
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerAuctionHintsUi.kt:1
-msgid "Der Hinweis von %1 verschwindet bei uns und kommt nicht wieder, auch wenn der Partnerserver ihn erneut meldet. Der Partnerserver erfährt davon nichts."
 msgstr ""
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerAuctionHintsUi.kt:1
@@ -34487,4 +34455,72 @@ msgid "%1 Termine anlegen"
 msgstr ""
 
 msgid "Die Serie wurde inzwischen geändert. Bitte Vorschau neu laden."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerAuctionHintsUi.kt:1
+msgid "Auktionen anderer Server"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerAuctionHintsUi.kt:1
+msgid "Kurzhinweise von Partner- und Fremdservern: Titel, Preis und Ende. Bieten und Kaufen ist nur beim anbietenden Server möglich."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerAuctionHintsUi.kt:1
+msgid "Noch keine Auktionen anderer Server."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerAuctionHintsUi.kt:1
+msgid "Der Hinweis von %1 verschwindet bei uns und kommt nicht wieder, auch wenn der Server ihn erneut meldet. Der Server erfährt davon nichts."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerCarpoolHintsUi.kt:1
+msgid "Fahrtangebote anderer Server"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerCarpoolHintsUi.kt:1
+msgid "Kurzhinweise von Partner- und Fremdservern: nur Tag und PLZ-Gebiete, keine Namen und keine Kontaktdaten. Einzelheiten gibt es nur beim anbietenden Server."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolFederationUi.kt:1
+msgid "Zurzeit liegen keine Hinweise anderer Server vor."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolFederationUi.kt:1
+msgid "Details und Kontakt nur beim anbietenden Server"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerOriginUi.kt:1
+msgid "Partnerserver: %1"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerOriginUi.kt:1
+msgid "Fremdserver: %1"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersScreen.kt:1
+msgid "Art: Partnerserver"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersScreen.kt:1
+msgid "Art: Fremdserver"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersScreen.kt:1
+msgid "Land (eigene Angabe):"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationCountrySettings.kt:1
+msgid "Wird an Partnerserver übermittelt und dort mit Ländername und Flagge angezeigt. Wird nicht aus der Postanschrift übernommen."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationCountrySettings.kt:1
+msgid "Land der Organisation"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationScreen.kt:1
+msgid "Land der Organisation: %1"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationCountrySettings.kt:1
+msgid "Land der Organisation gespeichert."
 msgstr ""

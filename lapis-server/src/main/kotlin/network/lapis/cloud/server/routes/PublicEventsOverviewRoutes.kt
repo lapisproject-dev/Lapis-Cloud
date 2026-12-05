@@ -47,11 +47,14 @@ private class RenderedEventsBody(
     val body: String,
     val anyTranslated: Boolean,
     val anyPending: Boolean,
+    /** V1.9.357: the body holds a same-origin flag image, so `img-src` needs `'self'` also without a configured logo. */
+    val hasFlags: Boolean,
 )
 
 private data class CachedEventsOverviewBody(
     val body: String,
     val anyTranslated: Boolean,
+    val hasFlags: Boolean,
     val expiresAt: Instant,
 )
 
@@ -143,7 +146,7 @@ internal fun Route.registerPublicEventsOverviewRoutes(
                         rendered.anyTranslated -> "public, max-age=60"
                         else -> "public, max-age=300"
                     },
-                imgSrcSelf = branding.servesAnyLogo,
+                imgSrcSelf = branding.servesAnyLogo || rendered.hasFlags,
             )
         }
     }
@@ -164,7 +167,14 @@ private suspend fun renderCachedEventsBody(
     val epoch = PartnerDisplayEpoch.current()
     val key = EventsOverviewKey(lang = lang, source = source, epoch = epoch, originalView = originalView)
     cachedBody[key]?.let { cached ->
-        if (cached.expiresAt > now) return RenderedEventsBody(body = cached.body, anyTranslated = cached.anyTranslated, anyPending = false)
+        if (cached.expiresAt > now) {
+            return RenderedEventsBody(
+                body = cached.body,
+                anyTranslated = cached.anyTranslated,
+                anyPending = false,
+                hasFlags = cached.hasFlags,
+            )
+        }
     }
     val nav = navAvailability.current()
     var partnerEvents: List<PartnerEventView> = emptyList()
@@ -201,13 +211,25 @@ private suspend fun renderCachedEventsBody(
             translation = languageContent,
         )
     val anyTranslated = languageContent.anyTranslated
+    val hasFlags = partnerEvents.any { it.countryCode != null }
     // A body with entries still being translated is never memoized: the next request must find the finished job's result.
     if (!languageContent.anyPending) {
         // Entries of an older epoch can never be hit again: drop them so the map stays small.
         cachedBody.keys.removeIf { it.epoch != epoch }
-        cachedBody[key] = CachedEventsOverviewBody(body = body, anyTranslated = anyTranslated, expiresAt = now + EVENTS_OVERVIEW_CACHE_TTL)
+        cachedBody[key] =
+            CachedEventsOverviewBody(
+                body = body,
+                anyTranslated = anyTranslated,
+                hasFlags = hasFlags,
+                expiresAt = now + EVENTS_OVERVIEW_CACHE_TTL,
+            )
     }
-    return RenderedEventsBody(body = body, anyTranslated = anyTranslated, anyPending = languageContent.anyPending)
+    return RenderedEventsBody(
+        body = body,
+        anyTranslated = anyTranslated,
+        anyPending = languageContent.anyPending,
+        hasFlags = hasFlags,
+    )
 }
 
 private fun ResultRow.toEventItem(stats: Map<Uuid, PublicSeriesQueries.SeriesStats>): PublicOverviewHtml.EventItem? {

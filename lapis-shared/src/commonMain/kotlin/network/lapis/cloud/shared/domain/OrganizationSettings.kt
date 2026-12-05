@@ -293,6 +293,11 @@ data class OrganizationSettingsDto(
      * [translationEnabled].
      */
     val auctionTranslationEnabled: Boolean = false,
+    /**
+     * V1.9.357 -- the organisation's country code. **Read-only here** (no field in [OrganizationSettingsInput]: an input replaces everything
+     * and a stale browser tab would clear it); changes only through `updateOrganizationCountryCode`.
+     */
+    val countryCode: String? = null,
 )
 
 /** Replaces every field of the single [OrganizationSettingsDto] row wholesale (no partial update). */

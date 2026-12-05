@@ -40,6 +40,8 @@ import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.AuctionTeaserPriceKind
 import network.lapis.cloud.shared.domain.AuditEntityType
 import network.lapis.cloud.shared.domain.MemberStatus
+import network.lapis.cloud.shared.domain.PartnerOriginInfoDto
+import network.lapis.cloud.shared.domain.PartnerServerKind
 import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.ForbiddenException
 import network.lapis.cloud.shared.rpc.NotFoundException
@@ -131,6 +133,8 @@ abstract class AuctionPartnerHintsScenarios(
                 val page = call(member = member) { svc(it).listPartnerAuctionHints(page = 0) }
                 page.items.map { it.title } shouldBe listOf("Lastenrad 1", "Lastenrad 2")
                 page.hasMore shouldBe false
+                // V1.9.357: each origin host of the page exactly once, with its kind.
+                page.origins shouldBe listOf(PartnerOriginInfoDto(host = ORIGIN_HOST, kind = PartnerServerKind.PARTNER, countryCode = null))
                 page.items.first().let {
                     it.originHost shouldBe ORIGIN_HOST
                     it.currency shouldBe "EUR"

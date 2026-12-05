@@ -4,6 +4,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toJavaLocalDateTime
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonPrimitive
 import network.lapis.cloud.server.db.generated.EventTable
 import network.lapis.cloud.server.db.generated.FederationActorKeyTable
 import network.lapis.cloud.server.events.series.PublicSeriesSummary
@@ -49,7 +50,7 @@ internal object PartnerFeedBuilder {
         val wallNow = now.toLocalDateTime(zone)
         val horizon = wallNow.toJavaLocalDateTime().plusDays(HORIZON_DAYS)
         val baseUrl = publicBaseUrl.trimEnd('/')
-        val (serverId, name, partners, hidden, events, signingKey) =
+        val (serverId, name, partners, hidden, events, signingKey, country) =
             transaction {
                 // V1.9.345: the content language, read ONCE per build in the same transaction (every entry of this feed is written in it).
                 val contentLang = TranslationLanguages.normalizeSource(OrganizationTranslationSwitch.loadWithContentLanguage().first)
@@ -114,6 +115,7 @@ internal object PartnerFeedBuilder {
                     hidden = hiddenList,
                     events = mapped,
                     signingKey = ownSigningKey(),
+                    country = PartnerServerStore.organizationCountryCode(),
                 )
             }
         return serializeBounded(
@@ -127,6 +129,7 @@ internal object PartnerFeedBuilder {
                 partners = partners,
                 partnersHidden = hidden,
                 signingKey = signingKey,
+                country = country?.let { JsonPrimitive(it) },
             ),
         )
     }
@@ -151,6 +154,7 @@ internal object PartnerFeedBuilder {
         val hidden: Boolean,
         val events: List<PartnerFeedEvent>,
         val signingKey: PartnerFeedSigningKey?,
+        val country: String?,
     )
 
     /** Serialises; while the body is over [MAX_BYTES] the event list is halved (the latest events go first). */

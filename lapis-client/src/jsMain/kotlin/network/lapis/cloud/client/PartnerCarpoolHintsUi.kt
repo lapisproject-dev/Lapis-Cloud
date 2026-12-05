@@ -4,12 +4,14 @@ import io.kvision.core.Container
 import io.kvision.form.text.Text
 import io.kvision.html.div
 import io.kvision.html.h2
+import io.kvision.html.span
 import io.kvision.i18n.tr
 import io.kvision.panel.SimplePanel
 import io.kvision.panel.vPanel
 import kotlinx.coroutines.launch
 import network.lapis.cloud.shared.domain.PartnerCarpoolHintDto
 import network.lapis.cloud.shared.domain.PartnerCarpoolHintPageDto
+import network.lapis.cloud.shared.domain.PartnerOriginInfoDto
 
 /*
  * V1.9.317 "Mitfahrzentrale-Foederation" W5 -- the hints of partner organisations, shown to ACTIVE members below the own list. Four facts per row
@@ -47,6 +49,7 @@ internal class PartnerCarpoolHintsSection(
     private val listBox: SimplePanel
     private val footer: SimplePanel
     private val items = mutableListOf<PartnerCarpoolHintDto>()
+    private val origins = mutableMapOf<String, PartnerOriginInfoDto>()
     private var page = 0
     private var hasMore = false
     private var failed = false
@@ -54,11 +57,11 @@ internal class PartnerCarpoolHintsSection(
     private var loading = false
 
     init {
-        box.h2(tr("Angebote von Partnerorganisationen")) { addCssClass("h5") }
+        box.h2(tr("Fahrtangebote anderer Server")) { addCssClass("h5") }
         box.div(
             tr(
-                "Kurzhinweise von Partnerorganisationen: nur Tag und PLZ-Gebiete, keine Namen und keine Kontaktdaten. " +
-                    "Einzelheiten gibt es nur bei der jeweiligen Organisation.",
+                "Kurzhinweise von Partner- und Fremdservern: nur Tag und PLZ-Gebiete, keine Namen und keine Kontaktdaten. " +
+                    "Einzelheiten gibt es nur beim anbietenden Server.",
             ),
             className = "text-muted small",
         )
@@ -78,6 +81,7 @@ internal class PartnerCarpoolHintsSection(
     /** The first page. */
     fun start() {
         items.clear()
+        origins.clear()
         page = 0
         hasMore = false
         fetch(0)
@@ -96,8 +100,12 @@ internal class PartnerCarpoolHintsSection(
                 failed = true
                 failedTarget = target
             } else {
-                if (target == 0) items.clear()
+                if (target == 0) {
+                    items.clear()
+                    origins.clear()
+                }
                 items += answer.items
+                answer.origins.forEach { origins[it.host] = it }
                 page = target
                 hasMore = answer.hasMore
             }
@@ -172,8 +180,12 @@ internal class PartnerCarpoolHintsSection(
         val first = row.div(className = "d-flex flex-wrap gap-2")
         first.untrustedSpan(formatDate(hint.departureDate), className = "fw-bold")
         first.untrustedSpan(PartnerCarpoolHintsUiLogic.routeText(hint))
-        row.untrustedDiv(PartnerCarpoolHintsUiLogic.originText(hint.originHost), className = "text-muted small text-truncate") {
+        val info = originInfoFor(hint.originHost, origins)
+        row.div(className = "d-flex flex-wrap align-items-center gap-1 text-muted small partner-origin") {
             setAttribute("title", hint.originHost)
+            untrustedSpan(partnerOriginLabel(info.kind, hint.originHost), className = "text-truncate")
+            countrySegment(info.countryCode)
+            span(" – " + PartnerCarpoolHintsUiLogic.originSuffix())
         }
     }
 }

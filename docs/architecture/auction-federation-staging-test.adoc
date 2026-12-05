@@ -22,7 +22,7 @@ WARNING: Run it on **staging servers only**, never on a production instance (PdV
 | 1 | On A: add B as partner. On B: add A. Compare the fingerprints of the pinned keys by phone | the numbers match the other server's own key
 | 2 | Both switches off (instance and partner). A1 tries to give the consent | the consent box says that sharing is not possible; `SELECT federation_opt_in FROM auction` stays false
 | 3 | On both: switch the instance on (hop limit 1). On A: share auctions with B. A1 gives the consent | no hint on B yet (B has not allowed A); `auction_received_hint` on B is empty
-| 4 | On B: allow auctions from A. Wait one pull tick | the pull state is READY; B1 (active) sees the auction in "Auktionen von Partnerservern" with host A, price and age; the guest and the friend see no section
+| 4 | On B: allow auctions from A. Wait one pull tick | the pull state is READY; B1 (active) sees the auction in "Auktionen anderer Server" with "Partnerserver: <host A>" (and A's country if set), price and age; the guest and the friend see no section
 | 5 | On B read `SELECT teaser_id, origin_host, hops FROM auction_received_hint` | exactly one row, hops 1, origin host A; no member, no description, no payment data
 | 6 | B switches the auction module off, then on again | B shows nothing while it is off (the display needs both switches)
 | 7 | B2 bids on A (through A's own site). Look at B within 30 minutes, then after 31 minutes and one pull | B still shows the old price, afterwards the new one; the price age is shown

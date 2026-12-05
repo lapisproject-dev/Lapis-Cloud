@@ -284,6 +284,8 @@ data class PartnerAuctionHintDto(
 data class PartnerAuctionHintPageDto(
     val items: List<PartnerAuctionHintDto>,
     val hasMore: Boolean,
+    /** V1.9.357: one entry per distinct origin host of [items]. */
+    val origins: List<PartnerOriginInfoDto> = emptyList(),
 )
 
 /** V1.9.322 c3: THE display rule of a received hint, used by the server read path and by the client minute tick. */

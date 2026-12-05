@@ -15,6 +15,8 @@ public object PartnerServerTable : Table("partner_server") {
     public val displayName: Column<String?> = varchar("display_name", 100).nullable()
     public val remoteServerId: Column<Uuid?> = uuid("remote_server_id").nullable()
     public val remoteName: Column<String?> = varchar("remote_name", 100).nullable()
+    // Welle V1.9.357 -- hand-edited (V184). Cache of foreign data.
+    public val remoteCountryCode: Column<String?> = varchar("remote_country_code", 2).nullable()
     public val active: Column<Boolean> = bool("active").default(true)
     public val carpoolSharing: Column<Boolean> = bool("carpool_sharing").default(false)
     public val createdAt: Column<LocalDateTime> = datetime("created_at")

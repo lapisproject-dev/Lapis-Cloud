@@ -27,6 +27,7 @@ import network.lapis.cloud.server.db.generated.CarpoolParticipationTable
 import network.lapis.cloud.server.db.generated.CarpoolPostingTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.partner.ForeignText
+import network.lapis.cloud.server.partner.PartnerOriginDirectory
 import network.lapis.cloud.server.partner.PartnerServerStore
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.resolveCurrentMember
@@ -553,6 +554,7 @@ class CarpoolService internal constructor(
                         )
                     },
                 hasMore = result.hasMore,
+                origins = PartnerOriginDirectory.infosFor(result.items.map { it.originHost }),
             )
         }
     }

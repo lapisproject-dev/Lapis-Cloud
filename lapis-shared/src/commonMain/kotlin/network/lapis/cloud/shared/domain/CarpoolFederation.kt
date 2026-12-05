@@ -265,6 +265,8 @@ data class PartnerCarpoolHintDto(
 data class PartnerCarpoolHintPageDto(
     val items: List<PartnerCarpoolHintDto>,
     val hasMore: Boolean,
+    /** V1.9.357: one entry per distinct origin host of [items]. */
+    val origins: List<PartnerOriginInfoDto> = emptyList(),
 )
 
 /**

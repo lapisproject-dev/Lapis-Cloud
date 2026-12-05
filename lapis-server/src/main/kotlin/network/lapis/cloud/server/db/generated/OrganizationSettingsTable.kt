@@ -150,6 +150,8 @@ public object OrganizationSettingsTable : Table("organization_settings") {
     // Welle V1.9.246 -- hand-edited (V133). Written ONLY by ActivismStore; NOT part of the generic update write-set.
     public val activismReviewRequired: Column<Boolean> = bool("activism_review_required").default(false)
     public val activismNoticeCountry: Column<String> = varchar("activism_notice_country", 2).default("DE")
+    // Welle V1.9.357 -- hand-edited (V184). Public self-declaration; written ONLY by updateOrganizationCountryCode.
+    public val countryCode: Column<String?> = varchar("country_code", 2).nullable()
     // Welle V1.9.255 -- hand-edited (V135). Written ONLY by PauseMediaStore; NOT part of the generic update write-set.
     public val pauseImageKey: Column<Uuid?> = uuid("pause_image_key").nullable()
     public val pauseImageUpdatedAt: Column<LocalDateTime?> = datetime("pause_image_updated_at").nullable()

@@ -63,8 +63,8 @@ class PartnerRecursionScenarioTest :
             partnerPublicApp {
                 val body = client.get("/veranstaltungen").bodyAsText()
                 body shouldContain "Partnerserver: Alpha Verein"
-                body shouldContain "Partnerserver: Bravo (b.beispiel.de) · über Alpha Verein"
-                body shouldContain "Partnerserver: Charlie (c.beispiel.de) · über Alpha Verein"
+                body shouldContain "Fremdserver: Bravo (b.beispiel.de) · über Alpha Verein"
+                body shouldContain "Fremdserver: Charlie (c.beispiel.de) · über Alpha Verein"
                 body shouldContain "aria-label=\"Herkunft der Veranstaltungen\""
                 body shouldContain "aria-current=\"page\""
                 body shouldContain "rel=\"noopener noreferrer external\""
@@ -88,6 +88,7 @@ class PartnerRecursionScenarioTest :
                 own.status shouldBe HttpStatusCode.OK
                 val body = own.bodyAsText()
                 body shouldNotContain "Partnerserver:"
+                body shouldNotContain "Fremdserver:"
                 body shouldContain "noindex,follow"
                 body shouldContain "Derzeit keine eigenen Veranstaltungen."
                 val noFollow = createClient { followRedirects = false }
@@ -106,6 +107,7 @@ class PartnerRecursionScenarioTest :
                 val plain = client.get("/veranstaltungen").bodyAsText()
                 plain shouldNotContain "Herkunft der Veranstaltungen"
                 plain shouldNotContain "Partnerserver:"
+                plain shouldNotContain "Fremdserver:"
             }
         }
 
@@ -122,7 +124,7 @@ class PartnerRecursionScenarioTest :
             )
             partnerPublicApp {
                 val body = client.get("/veranstaltungen").bodyAsText()
-                (body.indexOf("Partnerserver: Charlie") < body.indexOf("Eigenes Treffen")) shouldBe true
+                (body.indexOf("Fremdserver: Charlie") < body.indexOf("Eigenes Treffen")) shouldBe true
                 body shouldContain "href=\"http://localhost:8080/veranstaltung/eigenes-treffen\""
                 client.get("/veranstaltungen?quelle=eigene").bodyAsText() shouldContain "Eigenes Treffen"
             }
@@ -134,7 +136,7 @@ class PartnerRecursionScenarioTest :
             val world = seedWorld()
             tickWorld(world)
             partnerPublicApp {
-                client.get("/veranstaltungen").bodyAsText() shouldContain "Partnerserver: Bravo"
+                client.get("/veranstaltungen").bodyAsText() shouldContain "Fremdserver: Bravo"
                 val plain = client.get("/veranstaltung.ics").bodyAsText()
                 plain shouldNotContain "partner-"
                 plain shouldNotContain "CATEGORIES:Partnerserver"
@@ -145,14 +147,14 @@ class PartnerRecursionScenarioTest :
                 ics shouldContain "UID:partner-"
                 ics shouldContain "@example.org"
                 ics shouldContain "URL:https://b.beispiel.de/veranstaltung/e1"
-                ics shouldContain "Partnerserver: Bravo (b.beispiel.de) · über Alpha Verein"
+                ics shouldContain "Fremdserver: Bravo (b.beispiel.de) · über Alpha Verein"
                 ics shouldNotContain "RRULE"
                 // the block: the memoised overview changes immediately, the iCal feed too
                 transaction { PartnerServerStore.addBlock(pattern = "b.beispiel.de", now = realNow()) }
                 PartnerDisplayEpoch.bump()
                 val after = client.get("/veranstaltungen").bodyAsText()
-                after shouldNotContain "Partnerserver: Bravo"
-                after shouldNotContain "Partnerserver: Charlie"
+                after shouldNotContain "Fremdserver: Bravo"
+                after shouldNotContain "Fremdserver: Charlie"
                 client.get("/veranstaltung.ics?quelle=alle").bodyAsText() shouldNotContain "b.beispiel.de/veranstaltung"
             }
         }

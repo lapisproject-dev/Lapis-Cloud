@@ -25,6 +25,7 @@ import network.lapis.cloud.shared.domain.PartnerAuctionHintDto
 import network.lapis.cloud.shared.domain.PartnerAuctionHintLimits
 import network.lapis.cloud.shared.domain.PartnerAuctionHintPageDto
 import network.lapis.cloud.shared.domain.PartnerAuctionHintRules
+import network.lapis.cloud.shared.domain.PartnerOriginInfoDto
 import network.lapis.cloud.shared.domain.buildAuctionHintLink
 import network.lapis.cloud.shared.domain.mayShowPartnerAuctionHints
 import org.w3c.dom.HTMLElement
@@ -210,6 +211,7 @@ internal class PartnerAuctionHintsSection(
     private val listBox: SimplePanel
     private val footer: SimplePanel
     private val items = mutableListOf<PartnerAuctionHintDto>()
+    private val origins = mutableMapOf<String, PartnerOriginInfoDto>()
     private var page = 0
     private var hasMore = false
     private var failed = false
@@ -224,9 +226,11 @@ internal class PartnerAuctionHintsSection(
     private val handles = mutableMapOf<Pair<String, String>, PartnerAuctionCardHandle>()
 
     init {
-        box.h2(tr("Auktionen von Partnerservern")) { addCssClass("h5") }
+        box.h2(tr("Auktionen anderer Server")) { addCssClass("h5") }
         box.div(
-            tr("Kurzhinweise von Partnerservern: Titel, Preis und Ende. Bieten und Kaufen ist nur beim anbietenden Server möglich."),
+            tr(
+                "Kurzhinweise von Partner- und Fremdservern: Titel, Preis und Ende. Bieten und Kaufen ist nur beim anbietenden Server möglich.",
+            ),
             className = "text-muted small",
         )
         listBox = SimplePanel()
@@ -254,6 +258,7 @@ internal class PartnerAuctionHintsSection(
         cancelFollowUps()
         showOriginal.clear()
         items.clear()
+        origins.clear()
         page = 0
         hasMore = false
         fetch(0)
@@ -271,8 +276,12 @@ internal class PartnerAuctionHintsSection(
                 failed = true
                 failedTarget = target
             } else {
-                if (target == 0) items.clear()
+                if (target == 0) {
+                    items.clear()
+                    origins.clear()
+                }
                 items += answer.items
+                answer.origins.forEach { origins[it.host] = it }
                 page = target
                 hasMore = answer.hasMore
             }
@@ -350,7 +359,7 @@ internal class PartnerAuctionHintsSection(
     private fun renderItems(all: List<PartnerAuctionHintDto>) {
         val now = clock()
         val shown = PartnerAuctionHintsUiLogic.visible(items = all, now = now)
-        if (shown.isEmpty()) listBox.div(tr("Noch keine Auktionen von Partnerservern."), className = "text-muted small")
+        if (shown.isEmpty()) listBox.div(tr("Noch keine Auktionen anderer Server."), className = "text-muted small")
         handles.clear()
         shown.forEach {
             handles[PartnerAuctionHintTranslationLogic.key(it)] =
@@ -361,6 +370,7 @@ internal class PartnerAuctionHintsSection(
                     isAdmin = isAdmin,
                     onHide = ::hideOne,
                     showOriginal = showOriginal,
+                    origin = originInfoFor(it.originHost, origins),
                 )
         }
     }
@@ -370,7 +380,7 @@ internal class PartnerAuctionHintsSection(
             title = tr("Hinweis ausblenden?"),
             message =
                 gettext(
-                    "Der Hinweis von %1 verschwindet bei uns und kommt nicht wieder, auch wenn der Partnerserver ihn erneut meldet. Der Partnerserver erfährt davon nichts.",
+                    "Der Hinweis von %1 verschwindet bei uns und kommt nicht wieder, auch wenn der Server ihn erneut meldet. Der Server erfährt davon nichts.",
                     sanitizeUntrustedI18nText(dto.originHost),
                 ),
             confirmLabel = tr("Ausblenden"),
@@ -464,11 +474,13 @@ internal fun renderPartnerAuctionCard(
     isAdmin: Boolean,
     onHide: (PartnerAuctionHintDto) -> Unit,
     showOriginal: MutableSet<Pair<String, String>> = mutableSetOf(),
+    origin: PartnerOriginInfoDto = originInfoFor(dto.originHost, emptyMap()),
 ): PartnerAuctionCardHandle {
     val card = into.vPanel(spacing = 2) { addCssClasses("border rounded p-3 lapis-card-federated") }
-    val origin = card.div(className = "d-flex align-items-center gap-2 text-muted small")
-    origin.span(className = ActionIcon.FEDERATED.css) { setAttribute("aria-hidden", "true") }
-    origin.untrustedSpan(dto.originHost, className = "text-truncate")
+    val originLine = card.div(className = "d-flex flex-wrap align-items-center gap-1 text-muted small partner-origin")
+    originLine.span(className = ActionIcon.FEDERATED.css) { setAttribute("aria-hidden", "true") }
+    originLine.untrustedSpan(partnerOriginLabel(origin.kind, dto.originHost), className = "text-truncate")
+    originLine.countrySegment(origin.countryCode)
     val title = PartnerAuctionCardTitle(card = card, dto = dto, showOriginal = showOriginal)
     val priceRow = card.div(className = "d-flex flex-wrap gap-2")
     priceRow.div(PartnerAuctionHintsUiLogic.priceLabel(dto.priceKind), className = "text-muted")

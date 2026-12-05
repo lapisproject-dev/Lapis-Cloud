@@ -23,6 +23,7 @@ import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.shared.domain.AuctionCurrencies
 import network.lapis.cloud.shared.domain.BackupOperationStatus
 import network.lapis.cloud.shared.domain.BackupOperationType
+import network.lapis.cloud.shared.domain.CountryCodes
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -69,6 +70,30 @@ internal fun withValidMailLanguage(row: JsonObject): JsonObject {
         )
     }
     return row
+}
+
+/**
+ * V1.9.357 -- the `country_code` of a restored `organization_settings` row: absent or `null` stays `null` (older bundle), a value that is not
+ * exactly a selectable code is refused (same rule as [withValidMailLanguage]).
+ */
+internal fun withValidOrganizationCountryCode(row: JsonObject): JsonObject {
+    val value = row["country_code"]
+    if (value == null || value == JsonNull) return JsonObject(row + ("country_code" to JsonNull))
+    val code = (value as? JsonPrimitive)?.takeIf { it.isString }?.content
+    if (CountryCodes.strictCodeOrNull(code) == null) {
+        throw RestoreIncompleteException(
+            "Column 'country_code' of table 'organization_settings' holds an unsupported country code -- the bundle is invalid " +
+                "or comes from an incompatible version. The target instance now holds a partial restore and should be discarded.",
+        )
+    }
+    return row
+}
+
+/** V1.9.357 -- `partner_server.remote_country_code` is a cache of foreign data: an invalid value becomes `null`, never an abort. */
+internal fun withValidRemoteCountryCode(row: JsonObject): JsonObject {
+    val value = row["remote_country_code"]
+    val code = (value as? JsonPrimitive)?.takeIf { it.isString }?.content
+    return if (CountryCodes.strictCodeOrNull(code) != null) row else JsonObject(row + ("remote_country_code" to JsonNull))
 }
 
 /**
@@ -712,6 +737,7 @@ class OrganizationRestoreService(
                 var result = row
                 result = withValidMailLanguage(result)
                 result = withValidContentLanguage(result)
+                result = withValidOrganizationCountryCode(result)
                 result = withTranslationSwitchOff(result)
                 result = withAuctionTranslationSwitchOff(result)
                 result = withCarpoolTranslationSwitchOff(result)
@@ -726,7 +752,7 @@ class OrganizationRestoreService(
                 result
             }
             "event" -> withDefaultTranslationConsent(row)
-            "partner_server" -> withPartnerTranslationAllowedRestored(row)
+            "partner_server" -> withValidRemoteCountryCode(withPartnerTranslationAllowedRestored(row))
             "auction" -> {
                 val row = withAuctionTranslationConsentTextVersion(withDefaultAuctionTranslationConsent(row))
                 val consented = (row["federation_opt_in"] as? JsonPrimitive)?.contentOrNull == "true"

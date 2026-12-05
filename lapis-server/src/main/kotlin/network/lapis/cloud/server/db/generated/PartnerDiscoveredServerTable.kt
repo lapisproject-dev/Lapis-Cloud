@@ -14,6 +14,8 @@ public object PartnerDiscoveredServerTable : Table("partner_discovered_server") 
     public val host: Column<String> = varchar("host", 253)
     public val remoteServerId: Column<Uuid?> = uuid("remote_server_id").nullable()
     public val remoteName: Column<String?> = varchar("remote_name", 100).nullable()
+    // Welle V1.9.357 -- hand-edited (V184). Cache of foreign data.
+    public val remoteCountryCode: Column<String?> = varchar("remote_country_code", 2).nullable()
     public val rootPartnerServerId: Column<Uuid> = reference("root_partner_server_id", PartnerServerTable.id)
     public val hops: Column<Short> = short("hops")
     public val viaHosts: Column<String?> = varchar("via_hosts", 800).nullable()

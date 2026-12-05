@@ -370,7 +370,7 @@
   // Erst nach gueltiger Antwort mounten (F-5). Feed-Daten (auch fremde) nur als textContent / geprueftes href.
   var EVS = {
     empty: "Zurzeit sind keine Veranstaltungen geplant.", label: "Nächste Veranstaltungen",
-    more: "Alle Veranstaltungen", online: "Online", series: "Reihe: ", partner: "Partnerserver: ",
+    more: "Alle Veranstaltungen", online: "Online", series: "Reihe: ", partner: "Partnerserver: ", foreign: "Fremdserver: ",
     ext: " (externe Seite)", uhr: " Uhr"
   };
   // V1.9.344: nur diese acht Codes duerfen je in ein lang-Attribut oder eine URL (alles andere wird ignoriert).
@@ -396,6 +396,7 @@
     "border-radius:var(--lapis-embed-radius,6px)}" +
     "time,.m{display:block;color:var(--lapis-embed-muted,#5B6472);font-size:.875em}" +
     ".w{color:var(--lapis-embed-text,inherit)}" +
+    ".cf{vertical-align:-.1em;margin-right:.25em;outline:1px solid rgba(0,0,0,.15);outline-offset:-1px}" +
     ".vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}";
 
   function cut(s, n) {
@@ -432,6 +433,21 @@
     } catch (e) { return null; }
   }
 
+  // V1.9.357: "Partnerserver|Fremdserver: Name · [Flagge] Land". Nur aus geprueftem Code; ohne Flagge bleibt der Laendername.
+  function evOrigin(it) {
+    var line = el("span", { className: "m", textContent: (it.far ? EVS.foreign : EVS.partner) + it.name });
+    if (!it.cc) return line;
+    var land = it.cc;
+    try { land = new Intl.DisplayNames(["de"], { type: "region" }).of(it.cc) || it.cc; } catch (e) {}
+    var img = el("img", { alt: "", width: 16, height: 12, className: "cf", loading: "lazy", decoding: "async", "aria-hidden": "true" });
+    img.onerror = function () { img.remove(); };
+    img.src = LAPIS_ORIGIN + "/assets/flag-icons-v7/4x3/" + it.cc.toLowerCase() + ".svg";
+    line.appendChild(document.createTextNode(" · "));
+    line.appendChild(img);
+    line.appendChild(document.createTextNode(land));
+    return line;
+  }
+
   function evRender(root, d, host, zone, all) {
     var items = [], prefix = LAPIS_ORIGIN + "/veranstaltung/";
     [d.events, Array.isArray(d.partnerEvents) ? d.partnerEvents : []].forEach(function (list, k) {
@@ -448,7 +464,8 @@
         }
         items.push({ ml: ml, src: k ? evLang(e.sourceLang) : null, pend: e.translationPending === true, t: t, k: k, i: i, s: e.startsAt, z: k ? evZone(e.timezone) : zone, title: cut(e.title, 200), href: href,
           loc: cut(e.locationText, 120) || (e.online === true ? EVS.online : ""),
-          series: cut(e.seriesText, 120), name: cut(e.originName, 80) });
+          series: cut(e.seriesText, 120), name: cut(e.originName, 80), far: Array.isArray(e.via) && e.via.length > 0,
+          cc: typeof e.country === "string" && /^[A-Z]{2}$/.test(e.country) ? e.country : null });
       });
     });
     items.sort(function (a, b) { return a.t - b.t || a.k - b.k || a.i - b.i; });
@@ -480,9 +497,10 @@
       li.appendChild(a);
       // Als Geschwister HINTER dem Link: der Linkname bleibt der Titel.
       if (it.ml) li.appendChild(el("span", { className: "mt", lang: it.ml, textContent: MT[it.ml] }));
-      [it.loc, it.series && EVS.series + it.series, it.name && EVS.partner + it.name].forEach(function (m) {
+      [it.loc, it.series && EVS.series + it.series].forEach(function (m) {
         if (m) li.appendChild(el("span", { className: "m", textContent: m }));
       });
+      if (it.name) li.appendChild(evOrigin(it));
       ul.appendChild(li);
     });
     root.appendChild(ul);

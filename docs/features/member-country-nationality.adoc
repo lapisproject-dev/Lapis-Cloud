@@ -118,6 +118,8 @@ scripts, event handlers, external references, entities, source maps and embedded
 * A hairline (`--lapis-flag-outline`, a token with a dark-mode value) keeps white flags visible on a light background; the aspect ratio is 4:3.
 * A missing file (404) makes the image disappear quietly.
 
+Since V1.9.357 the same code list (`CountryCodes`), flag files and `CountrySelect` are also used for the self-declared country of an organization and of partner servers (see link:partner-servers.adoc[partner servers]). That value is not personal data and is stored apart from the member columns.
+
 == Accessibility
 
 Keyboard: arrows open and move, Enter picks, Esc closes, Tab leaves (a second Esc restores). `aria-activedescendant` follows the active row. Every chip has its own remove button named

@@ -21,13 +21,18 @@ import network.lapis.cloud.server.db.DatabaseConfig
 import network.lapis.cloud.server.db.DevSeedData
 import network.lapis.cloud.server.db.generated.OidcGuestLoginEventTable
 import network.lapis.cloud.server.db.generated.OrganizationSettingsTable
+import network.lapis.cloud.server.db.generated.PartnerServerTable
 import network.lapis.cloud.server.module
+import network.lapis.cloud.server.partner.FakeWorld
 import network.lapis.cloud.server.partner.PartnerBlocklistPattern
 import network.lapis.cloud.server.partner.PartnerDisplayEpoch
 import network.lapis.cloud.server.partner.PartnerLoginChoice
 import network.lapis.cloud.server.partner.PartnerLoginChoices
 import network.lapis.cloud.server.partner.PartnerServerStore
 import network.lapis.cloud.server.partner.addDirectPartner
+import network.lapis.cloud.server.partner.feedTime
+import network.lapis.cloud.server.partner.realNow
+import network.lapis.cloud.server.partner.tickWorld
 import network.lapis.cloud.server.partner.wipePartnerTables
 import org.jetbrains.exposed.v1.jdbc.deleteAll
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -105,10 +110,11 @@ class OidcRpLoginPartnerChoiceTest :
                 body shouldContain "for=\"partner_host\""
                 body shouldContain "role=\"search\""
                 body shouldContain "partner_host_hint"
-                body shouldContain "<h2>Partnerserver auswählen</h2>"
+                body shouldContain "<h2>Server auswählen</h2>"
                 body shouldContain "<h2>Andere Adresse eingeben</h2>"
                 body shouldContain "<p>oder</p>"
                 body shouldContain "<option value=\"a.beispiel.de\">Alpha (a.beispiel.de)</option>"
+                body shouldNotContain "<optgroup"
                 val search = body.indexOf("method=\"get\"")
                 val post = body.indexOf("method=\"post\"")
                 (search in 0 until post) shouldBe true
@@ -118,6 +124,27 @@ class OidcRpLoginPartnerChoiceTest :
                 postForm.substringAfter("name=\"home_server\"").substringBefore(">") shouldNotContain "required"
                 val firstSubmit = postForm.indexOf("type=\"submit\"")
                 postForm.substring(firstSubmit).startsWith("type=\"submit\" class=\"auth-primary\">Weiter") shouldBe true
+            }
+        }
+
+        test("V1.9.357: option groups only when both kinds are present; the country follows the label") {
+            addDirectPartner(host = "a.beispiel.de", displayName = "Alpha", partners = listOf("f.beispiel.de"), now = realNow())
+            val world = FakeWorld()
+            world.serve(
+                host = "f.beispiel.de",
+                name = "Fern",
+                startsAt = feedTime(days = 4),
+                endsAt = feedTime(days = 4, hour = 21),
+            )
+            tickWorld(world)
+            transaction { PartnerServerTable.update { it[remoteCountryCode] = "AT" } }
+            PartnerDisplayEpoch.bump()
+            PartnerLoginChoices.resetMemoForTests()
+            getPage { _, body ->
+                body shouldContain "<optgroup label=\"Partnerserver\">"
+                body shouldContain "<optgroup label=\"Fremdserver\">"
+                body shouldContain "Alpha (a.beispiel.de) – Österreich"
+                body shouldContain "Fern (f.beispiel.de)"
             }
         }
 
@@ -195,7 +222,7 @@ class OidcRpLoginPartnerChoiceTest :
                             selectedHost = null,
                         ),
                 )
-            html shouldContain "Es werden die ersten 200 von 201 Partnerservern angezeigt."
+            html shouldContain "Es werden die ersten 200 von 201 Servern angezeigt."
             html.split("<option").size - 1 shouldBe 201 // 200 hosts + the placeholder
         }
 

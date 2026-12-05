@@ -39,7 +39,7 @@ xref:../architecture/dsgvo.adoc[dsgvo.adoc].
 
 == 4. What members see
 
-* Active members see "Angebote von Partnerorganisationen": day, postcode areas, origin host. No booking, no contact.
+* Active members see "Fahrtangebote anderer Server": day, postcode areas, origin ("Partnerserver" or "Fremdserver" plus host, with the declared country when known; V1.9.357). No booking, no contact.
 * The owner of a trip sees which partner organisations can fetch the hint, next to the consent box. Check this text with a test trip before you announce the feature.
 
 == 5. Emergency stop

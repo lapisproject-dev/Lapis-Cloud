@@ -6,6 +6,8 @@ import network.lapis.cloud.server.db.generated.PartnerDiscoveredServerTable
 import network.lapis.cloud.server.db.generated.PartnerEventTable
 import network.lapis.cloud.server.db.generated.PartnerServerTable
 import network.lapis.cloud.server.time.ServerClock
+import network.lapis.cloud.shared.domain.CountryCodes
+import network.lapis.cloud.shared.domain.PartnerServerKind
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
@@ -59,6 +61,10 @@ internal data class PartnerEventView(
     val translationConsent: Boolean = false,
     /** V1.9.345 -- the language the origin announced for title/summary; `null` = unknown. */
     val sourceLang: String? = null,
+    /** V1.9.357 -- direct partner or foreign server (see [PartnerOriginDirectory]). */
+    val kind: PartnerServerKind = if (hops <= 1) PartnerServerKind.PARTNER else PartnerServerKind.FOREIGN,
+    /** V1.9.357 -- the origin's own, unverified country (validated), or `null`. */
+    val countryCode: String? = null,
 )
 
 /**
@@ -109,6 +115,7 @@ internal object PartnerEventDisplay {
                 .orderBy(PartnerEventTable.startsAt to SortOrder.ASC, PartnerEventTable.remoteEventId to SortOrder.ASC)
                 .limit(MAX_SCAN)
                 .toList()
+        val directory = PartnerOriginDirectory.load()
         val views =
             rows.mapNotNull { row ->
                 val hops = row[PartnerEventTable.hops].toInt()
@@ -128,6 +135,16 @@ internal object PartnerEventDisplay {
                 val url = revalidatedUrl(url = row[PartnerEventTable.url], originHost = originHost) ?: return@mapNotNull null
                 val rootName = row[PartnerServerTable.displayName] ?: row[PartnerServerTable.remoteName] ?: row[PartnerServerTable.host]
                 val startsUtc = row[PartnerEventTable.startsAt]
+                // An origin that is a direct partner by now is never called foreign, whatever way the event took.
+                val origin =
+                    if (hops <= 1) {
+                        PartnerOrigin(
+                            kind = PartnerServerKind.PARTNER,
+                            countryCode = CountryCodes.strictCodeOrNull(row[PartnerServerTable.remoteCountryCode]),
+                        )
+                    } else {
+                        PartnerOriginDirectory.resolve(host = originHost, directory = directory)
+                    }
                 PartnerEventView(
                     remoteServerId = row[PartnerEventTable.remoteServerId],
                     remoteEventId = row[PartnerEventTable.remoteEventId],
@@ -149,6 +166,8 @@ internal object PartnerEventDisplay {
                     translationKey = row[PartnerEventTable.translationKey],
                     translationConsent = row[PartnerEventTable.translationConsent],
                     sourceLang = row[PartnerEventTable.sourceLang],
+                    kind = origin.kind,
+                    countryCode = origin.countryCode,
                 )
             }
         return capAndSort(views)

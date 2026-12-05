@@ -109,7 +109,7 @@ internal object PartnerCarpoolHintsUiLogic {
     ): String? =
         when {
             visible > 0 -> null
-            totalLoaded == 0 -> gettext("Zurzeit liegen keine Hinweise von Partnerorganisationen vor.")
+            totalLoaded == 0 -> gettext("Zurzeit liegen keine Hinweise anderer Server vor.")
             hasMore -> gettext("Keine Treffer für PLZ-Gebiet %1 in den geladenen Hinweisen.", filter)
             else -> gettext("Keine Angebote für PLZ-Gebiet %1.", filter)
         }
@@ -117,7 +117,7 @@ internal object PartnerCarpoolHintsUiLogic {
     fun routeText(hint: PartnerCarpoolHintDto): String =
         gettext("PLZ-Gebiet %1 → PLZ-Gebiet %2", hint.fromPostcodeArea, hint.toPostcodeArea)
 
-    fun originText(host: String): String = gettext("von %1 – Details und Kontakt nur bei dieser Organisation", host)
+    fun originSuffix(): String = gettext("Details und Kontakt nur beim anbietenden Server")
 
     /** The client never asks for a page the server would refuse. */
     fun canLoadMore(

@@ -41,6 +41,8 @@ import network.lapis.cloud.shared.domain.CarpoolFederationLimits
 import network.lapis.cloud.shared.domain.MemberStatus
 import network.lapis.cloud.shared.domain.PartnerCarpoolHintDto
 import network.lapis.cloud.shared.domain.PartnerCarpoolHintLimits
+import network.lapis.cloud.shared.domain.PartnerOriginInfoDto
+import network.lapis.cloud.shared.domain.PartnerServerKind
 import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.ForbiddenException
 import org.jetbrains.exposed.v1.jdbc.deleteAll
@@ -291,6 +293,10 @@ abstract class CarpoolFederationDisplayScenarios(
                 call(member = member) { listPartnerCarpoolHints(0) }.items.map { it.originHost } shouldContainExactly
                     listOf("rpc.beispiel.de")
                 call(member = member) { getCarpoolFederationReach() }.enabled shouldBe true
+                // V1.9.357: two hints of one origin give one entry; an origin that is no direct partner is foreign.
+                hint("rpc2", p, origin = "rpc.beispiel.de", from = "11")
+                call(member = member) { listPartnerCarpoolHints(0) }.origins shouldContainExactly
+                    listOf(PartnerOriginInfoDto(host = "rpc.beispiel.de", kind = PartnerServerKind.FOREIGN, countryCode = null))
                 listOf(guest, friend).forEach {
                     attempt(member = it) { listPartnerCarpoolHints(0) }.exceptionOrNull().shouldBeInstanceOf<ForbiddenException>()
                     attempt(member = it) { listPartnerCarpoolHints(99) }.exceptionOrNull().shouldBeInstanceOf<ForbiddenException>()

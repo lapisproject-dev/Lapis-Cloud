@@ -156,8 +156,8 @@ class PartnerAuctionHintsDomTest {
         formTest {
             mountedForm("partner-auction-empty") { root, element ->
                 PartnerAuctionHintsSection(root, loadPage = { page() }).start()
-                awaitUntil("the empty line") { element().textContent.orEmpty().contains("Noch keine Auktionen von Partnerservern.") }
-                assertTrue(element().textContent.orEmpty().contains("Auktionen von Partnerservern"))
+                awaitUntil("the empty line") { element().textContent.orEmpty().contains("Noch keine Auktionen anderer Server.") }
+                assertTrue(element().textContent.orEmpty().contains("Auktionen anderer Server"))
             }
         }
 
@@ -203,7 +203,7 @@ class PartnerAuctionHintsDomTest {
                 }, loadPage = load, hide = none)
                 settleAppScope()
                 assertEquals(0, pageCalls, "listPartnerAuctionHints is never called in an excluded case")
-                assertFalse(element().textContent.orEmpty().contains("Auktionen von Partnerservern"))
+                assertFalse(element().textContent.orEmpty().contains("Auktionen anderer Server"))
                 mountPartnerAuctionHints(
                     root,
                     status = MemberStatus.ACTIVE,
@@ -212,7 +212,7 @@ class PartnerAuctionHintsDomTest {
                     loadPage = load,
                     hide = none,
                 )
-                awaitUntil("the section appears") { element().textContent.orEmpty().contains("Auktionen von Partnerservern") }
+                awaitUntil("the section appears") { element().textContent.orEmpty().contains("Auktionen anderer Server") }
                 assertNotNull(element().all(".lapis-card-federated").firstOrNull() ?: element())
                 assertTrue(pageCalls >= 1)
             }

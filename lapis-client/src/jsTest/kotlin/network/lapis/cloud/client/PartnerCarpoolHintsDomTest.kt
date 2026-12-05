@@ -79,7 +79,7 @@ class PartnerCarpoolHintsDomTest {
                         .single { it.textContent.orEmpty().contains("Erneut versuchen") }
                 retry.click()
                 awaitUntil("the empty text appears after the retry") {
-                    element().textContent.orEmpty().contains("Zurzeit liegen keine Hinweise von Partnerorganisationen vor.")
+                    element().textContent.orEmpty().contains("Zurzeit liegen keine Hinweise anderer Server vor.")
                 }
                 assertEquals(2, calls)
             }
@@ -174,11 +174,11 @@ class PartnerCarpoolHintsDomTest {
                 mountPartnerCarpoolHints(root, isMember = true, readEnabled = { false }, loadPage = { page() })
                 mountPartnerCarpoolHints(root, isMember = true, readEnabled = { error("forbidden") }, loadPage = { page() })
                 settleAppScope()
-                assertFalse(element().textContent.orEmpty().contains("Angebote von Partnerorganisationen"))
+                assertFalse(element().textContent.orEmpty().contains("Fahrtangebote anderer Server"))
                 assertEquals(0, element().querySelectorAll("input").length)
                 mountPartnerCarpoolHints(root, isMember = true, readEnabled = { true }, loadPage = { page(hint()) })
                 awaitUntil("the section appears for a member with the exchange on") {
-                    element().textContent.orEmpty().contains("Angebote von Partnerorganisationen")
+                    element().textContent.orEmpty().contains("Fahrtangebote anderer Server")
                 }
             }
         }

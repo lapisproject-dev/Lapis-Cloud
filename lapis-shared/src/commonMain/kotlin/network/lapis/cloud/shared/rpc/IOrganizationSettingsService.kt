@@ -134,4 +134,10 @@ interface IOrganizationSettingsService {
      * A change writes one audit entry; setting the value it already has writes nothing.
      */
     suspend fun updateAuctionTranslationEnabled(enabled: Boolean): OrganizationSettingsDto
+
+    /**
+     * V1.9.357. Role: ADMIN only. Sets or clears (`null`) the organisation's country, a public self-declaration sent to partner servers.
+     * [code] must be exactly an upper-case code of the selectable list, otherwise [ConflictException]. A change writes one audit entry.
+     */
+    suspend fun updateOrganizationCountryCode(code: String?): OrganizationSettingsDto
 }

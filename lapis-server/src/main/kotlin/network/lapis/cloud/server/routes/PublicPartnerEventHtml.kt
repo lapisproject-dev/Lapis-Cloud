@@ -1,16 +1,22 @@
 package network.lapis.cloud.server.routes
 
+import kotlinx.html.P
 import kotlinx.html.UL
 import kotlinx.html.a
+import kotlinx.html.img
 import kotlinx.html.li
 import kotlinx.html.p
 import kotlinx.html.span
 import kotlinx.html.unsafe
+import network.lapis.cloud.server.geo.CountryDisplayNames
+import network.lapis.cloud.server.geo.flagAssetPath
 import network.lapis.cloud.server.partner.ForeignText
 import network.lapis.cloud.server.partner.PartnerEventView
 import network.lapis.cloud.server.translation.TranslatableField
 import network.lapis.cloud.server.translation.TranslationLanguages
 import network.lapis.cloud.server.translation.TranslationOutcome
+import network.lapis.cloud.shared.domain.PartnerServerKind
+import java.util.Locale
 
 /**
  * V1.9.245 "Partnerserver P2" -- the ONE place that renders an event of a FOREIGN server on a public page, and therefore the ONE place with an
@@ -24,13 +30,53 @@ import network.lapis.cloud.server.translation.TranslationOutcome
 private const val NAME_MAX_CHARS = 60
 private const val EXTERNAL_ARROW_SVG = "&#8599;"
 
-/** "Partnerserver: Name" (direct partner) or "Partnerserver: Name (host) · über Partner" (reached through one). Names are cut to 60 characters. */
-internal fun partnerMarkLine(view: PartnerEventView): String {
-    val root = ForeignText.ellipsize(text = view.rootName, maxChars = NAME_MAX_CHARS)
-    if (view.hops <= 1) return "Partnerserver: $root"
+/** The two halves of the mark line; the country (with its flag on the pages) goes between them. */
+private fun markHead(view: PartnerEventView): String {
+    val prefix = if (view.kind == PartnerServerKind.PARTNER) "Partnerserver" else "Fremdserver"
+    if (view.hops <= 1) return "$prefix: ${ForeignText.ellipsize(text = view.rootName, maxChars = NAME_MAX_CHARS)}"
     val origin = ForeignText.ellipsize(text = view.originName ?: view.originHost, maxChars = NAME_MAX_CHARS)
     val withHost = if (view.originName != null) "$origin (${view.originHost})" else origin
-    return "Partnerserver: $withHost · über $root"
+    return "$prefix: $withHost"
+}
+
+private fun markTail(view: PartnerEventView): String =
+    if (view.hops <= 1) "" else " · über ${ForeignText.ellipsize(text = view.rootName, maxChars = NAME_MAX_CHARS)}"
+
+/**
+ * "Partnerserver: Name[ · Land]" (direct partner) or "Partnerserver|Fremdserver: Name (host)[ · Land] · über Partner" (reached through one).
+ * The prefix follows [PartnerEventView.kind]: an origin that is a direct partner is never called foreign. Names are cut to 60 characters.
+ * [countryName] comes from the JDK, never from foreign text.
+ */
+internal fun partnerMarkLine(
+    view: PartnerEventView,
+    countryName: String? = null,
+): String = markHead(view) + (countryName?.let { " · $it" } ?: "") + markTail(view)
+
+/** The mark line of a public page: as [partnerMarkLine], with the flag directly in front of the country name. */
+private fun P.partnerMark(
+    view: PartnerEventView,
+    lang: PublicLanguage?,
+) {
+    val flag = flagAssetPath(view.countryCode)
+    val code = view.countryCode
+    if (flag == null || code == null) {
+        +partnerMarkLine(view = view)
+        return
+    }
+    val pageLang = lang?.code ?: "de"
+    +"${markHead(view)} · "
+    img(alt = "", src = flag, classes = "country-flag") {
+        attributes["aria-hidden"] = "true"
+        attributes["width"] = "16"
+        attributes["height"] = "12"
+        attributes["loading"] = "lazy"
+        attributes["decoding"] = "async"
+    }
+    span {
+        attributes["lang"] = pageLang
+        +CountryDisplayNames.name(code = code, locale = Locale.forLanguageTag(pageLang))
+    }
+    +markTail(view)
 }
 
 /**
@@ -77,6 +123,6 @@ internal fun UL.partnerEventItem(
             repeatMark(tip = recurrence.replaceFirstChar { it.uppercase() })
             span(classes = "section-note series-note") { +"Reihe: $recurrence" }
         }
-        p(classes = "public-event-partner") { +partnerMarkLine(view) }
+        p(classes = "public-event-partner") { partnerMark(view = view, lang = lang) }
     }
 }

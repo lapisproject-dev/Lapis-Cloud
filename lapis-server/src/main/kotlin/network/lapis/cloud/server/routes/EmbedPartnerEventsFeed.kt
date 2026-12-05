@@ -9,6 +9,7 @@ import network.lapis.cloud.server.partner.PartnerEventView
 import network.lapis.cloud.server.translation.TranslatableField
 import network.lapis.cloud.server.translation.TranslationLanguages
 import network.lapis.cloud.server.translation.TranslationOutcome
+import network.lapis.cloud.shared.domain.CountryCodes
 
 private const val MAX_ORIGIN_NAME_CHARS = 80
 private const val HTTPS_PREFIX = "https://"
@@ -44,6 +45,8 @@ internal data class EmbedPartnerEventItemDto(
     val machineTranslated: Boolean? = null,
     /** V1.9.345 -- `true` iff a translation was wanted but is not ready yet (the entry is the original). */
     val translationPending: Boolean? = null,
+    /** V1.9.357 -- the origin's own, unverified country code; omitted unless valid. */
+    val country: String? = null,
 )
 
 @Serializable
@@ -91,6 +94,7 @@ internal fun PartnerEventView.toEmbedPartnerEventItem(
         translated = if (withLanguage) translatedNow else null,
         machineTranslated = if (withLanguage) translatedNow else null,
         translationPending = if (withLanguage) outcome?.translationPending == true else null,
+        country = CountryCodes.strictCodeOrNull(countryCode),
     )
 }
 

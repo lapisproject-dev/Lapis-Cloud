@@ -8,6 +8,7 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.shared.domain.PartnerFetchStatus
+import network.lapis.cloud.shared.domain.PartnerServerKind
 import kotlin.uuid.Uuid
 
 private val T0 = LocalDateTime(2026, 11, 5, 10, 0, 0)
@@ -61,6 +62,24 @@ private fun build(
 
 class PartnerLoginChoicesTest :
     FunSpec({
+        test("V1.9.357: direct partners come first, then foreign servers by name; kind and country travel with the choice") {
+            val z = partner(host = "z.beispiel.de", name = "Zulu").copy(countryCode = "AT")
+            val choices =
+                build(
+                    direct = listOf(z),
+                    discovered =
+                        listOf(
+                            disc(host = "c.beispiel.de", root = z, name = "Aaa", hops = 3),
+                            disc(host = "b.beispiel.de", root = z, name = "Mmm", hops = 2).copy(countryCode = "CH"),
+                        ),
+                )
+            choices.map { it.host } shouldBe listOf("z.beispiel.de", "c.beispiel.de", "b.beispiel.de")
+            choices.map { it.kind } shouldBe
+                listOf(PartnerServerKind.PARTNER, PartnerServerKind.FOREIGN, PartnerServerKind.FOREIGN)
+            choices.map { it.hops } shouldBe listOf(1, 3, 2)
+            choices.map { it.countryCode } shouldBe listOf("AT", null, "CH")
+        }
+
         test("direct partners and discovered servers are listed together") {
             val a = partner(host = "a.beispiel.de", name = "Alpha")
             build(

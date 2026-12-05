@@ -22,7 +22,7 @@ run it, the sentence "tested against a real partner" must not be written anywher
 | # | Action | Expected
 | 1 | On A: add B as partner. On B: add A. Compare the fingerprints of the pinned keys with the other administrator by phone | each shows a fingerprint; the two numbers match the other server's own key; the rows show "Kein Signaturschlüssel" only if the other side is too old
 | 2 | On both: switch the exchange on (reach 1). On A: "Fahrten teilen" for B. A1 ticks the consent on the OFFER | no hint is visible on B yet (B has not allowed A); `SELECT * FROM carpool_received_hint` on B is empty; A's partner row says "Kurzhinweise: noch nie abgerufen"
-| 3 | On B: "Fahrten teilen" for A. Wait one pull tick (up to about 30 minutes) | B shows the pull state READY and "accepted 1"; B1 sees the offer in "Angebote von Partnerorganisationen" with day, "PLZ-Gebiet 38 -> PLZ-Gebiet 30" and host A, nothing else
+| 3 | On B: "Fahrten teilen" for A. Wait one pull tick (up to about 30 minutes) | B shows the pull state READY and "accepted 1"; B1 sees the offer in "Fahrtangebote anderer Server" with day, "PLZ-Gebiet 38 -> PLZ-Gebiet 30" and "Partnerserver: <host A>" (plus A's country if set), nothing else
 | 4 | On B read the row: `SELECT teaser_id, origin_host, hops, source_partner_id FROM carpool_received_hint` | exactly one row, hops 1, origin host A; no member id, no place, no text anywhere in the row
 | 5 | A1 unticks the consent | at B's next pull the hint is gone; `carpool_received_hint` empty; B holds a local block (`carpool_received_tombstone`); on A a tombstone row exists with `relay_origin_host` NULL
 | 6 | A1 ticks the consent again | the hint comes back at B after the next pull

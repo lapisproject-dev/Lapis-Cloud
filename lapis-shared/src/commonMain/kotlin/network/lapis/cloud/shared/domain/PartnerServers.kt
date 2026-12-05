@@ -48,6 +48,18 @@ enum class PartnerAddressRejectionCode {
     TOO_LONG,
 }
 
+/** V1.9.357 -- `PARTNER` = a directly connected server, `FOREIGN` = one reached only through a partner. */
+@Serializable
+enum class PartnerServerKind { PARTNER, FOREIGN }
+
+/** V1.9.357 -- what is known about the origin of a received hint. [countryCode] is the origin's own, unverified declaration. */
+@Serializable
+data class PartnerOriginInfoDto(
+    val host: String,
+    val kind: PartnerServerKind,
+    val countryCode: String? = null,
+)
+
 /** One partner row of the admin list. [host] and the names are foreign-influenced text. */
 @Serializable
 data class PartnerServerDto(
@@ -117,6 +129,8 @@ data class PartnerServerDto(
     val translationConsentCount: Int = 0,
     /** V1.9.345: today's limit of translation jobs for this partner (per origin, per partner or the partner share of the daily budget) is used up. */
     val translationLimitReachedToday: Boolean = false,
+    /** V1.9.357: the country the partner declares about itself (unverified), or `null`. */
+    val countryCode: String? = null,
 )
 
 @Serializable
@@ -240,4 +254,8 @@ data class DiscoveredPartnerServerDto(
     val lastFetchAt: LocalDateTime?,
     /** V1.9.319 (wave 7): the announced signing key of this host changed and is held back until an ADMIN releases the hold. */
     val signingKeyHeld: Boolean = false,
+    /** V1.9.357: by invariant `FOREIGN` (a direct partner wins over a discovered row). */
+    val kind: PartnerServerKind = PartnerServerKind.FOREIGN,
+    /** V1.9.357: the country the server declares about itself (unverified), or `null`. */
+    val countryCode: String? = null,
 )

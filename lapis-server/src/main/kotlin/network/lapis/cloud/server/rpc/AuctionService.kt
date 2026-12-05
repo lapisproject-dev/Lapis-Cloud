@@ -41,6 +41,7 @@ import network.lapis.cloud.server.gallery.AttachedImageStore
 import network.lapis.cloud.server.gallery.GalleryCoverRef
 import network.lapis.cloud.server.gallery.GalleryUrls
 import network.lapis.cloud.server.partner.ForeignText
+import network.lapis.cloud.server.partner.PartnerOriginDirectory
 import network.lapis.cloud.server.partner.PartnerServerStore
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.requireRole
@@ -95,6 +96,7 @@ import network.lapis.cloud.shared.domain.PartnerAuctionHintLimits
 import network.lapis.cloud.shared.domain.PartnerAuctionHintPageDto
 import network.lapis.cloud.shared.domain.PartnerAuditKind
 import network.lapis.cloud.shared.domain.PartnerAuditSnapshot
+import network.lapis.cloud.shared.domain.PartnerOriginInfoDto
 import network.lapis.cloud.shared.domain.UpdateAuctionTermsInput
 import network.lapis.cloud.shared.domain.isCanonicalFederationHost
 import network.lapis.cloud.shared.domain.mayConsentToAuctionFederation
@@ -2732,8 +2734,8 @@ class AuctionService internal constructor(
 
     override suspend fun listPartnerAuctionHints(page: Int): PartnerAuctionHintPageDto {
         val current = resolveCurrentMember(call)
-        val (items, hasMore) = transaction { loadPartnerAuctionHints(current = current, page = page) }
-        return PartnerAuctionHintPageDto(items = items.map { it.toDto() }, hasMore = hasMore)
+        val (items, hasMore, origins) = transaction { loadPartnerAuctionHints(current = current, page = page) }
+        return PartnerAuctionHintPageDto(items = items.map { it.toDto() }, hasMore = hasMore, origins = origins)
     }
 
     override suspend fun listPartnerAuctionHintsInLanguage(
@@ -2742,21 +2744,28 @@ class AuctionService internal constructor(
     ): PartnerAuctionHintPageDto {
         val current = resolveCurrentMember(call)
         // The same gate and page check as listPartnerAuctionHints; the model call happens after this transaction is closed.
-        val (items, hasMore) = transaction { loadPartnerAuctionHints(current = current, page = page) }
-        return PartnerAuctionHintPageDto(items = translatedHints(items = items, current = current, language = language), hasMore = hasMore)
+        val (items, hasMore, origins) = transaction { loadPartnerAuctionHints(current = current, page = page) }
+        return PartnerAuctionHintPageDto(
+            items = translatedHints(items = items, current = current, language = language),
+            hasMore = hasMore,
+            origins = origins,
+        )
     }
 
     private fun loadPartnerAuctionHints(
         current: CurrentMember,
         page: Int,
-    ): Pair<List<MemberAuctionHint>, Boolean> {
+    ): Triple<List<MemberAuctionHint>, Boolean, List<PartnerOriginInfoDto>> {
         requireActiveMembership(memberId = current.memberId)
         // The page is checked AFTER the gate: a non-member always gets the refusal and learns nothing else.
         if (page !in 0..PartnerAuctionHintLimits.MAX_PAGE) throw BadRequestException("Ungültige Seite.")
         val settings = AuctionFederationStore.settings()
-        if (!settings.enabled || !AuctionFederationStore.auctionModuleOn()) return emptyList<MemberAuctionHint>() to false
+        if (!settings.enabled || !AuctionFederationStore.auctionModuleOn()) {
+            return Triple(emptyList(), false, emptyList())
+        }
         val result = AuctionReceivedStore.listForMembers(now = nowLocalDateTime(), hopLimit = settings.hopLimit, page = page)
-        return result.items to result.hasMore
+        // V1.9.357: resolved in the same read transaction; nothing new travels in the teaser feed.
+        return Triple(result.items, result.hasMore, PartnerOriginDirectory.infosFor(result.items.map { it.originHost }))
     }
 
     private fun MemberAuctionHint.toDto() =

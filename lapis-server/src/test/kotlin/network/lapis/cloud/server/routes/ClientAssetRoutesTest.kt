@@ -256,4 +256,20 @@ class ClientAssetRoutesTest :
             routeSource shouldContain "FLAG_ICONS_CONTENT_SECURITY_POLICY"
             routeSource shouldContain "wasm-unsafe-eval"
         }
+
+        test("V1.9.357: a flag is embeddable cross-origin and keeps nosniff and its CSP") {
+            val root = Files.createTempDirectory("lapis-flag-assets").toFile()
+            try {
+                File(root, "assets/$FLAG_ICONS_ASSET_DIR/4x3").apply { mkdirs() }.resolve("de.svg").writeText("<svg/>")
+                testApplication {
+                    application { routing { registerClientAssetRoutes(clientDistRoot = root) } }
+                    val response = client.get("/assets/$FLAG_ICONS_ASSET_DIR/4x3/de.svg")
+                    response.headers["Cross-Origin-Resource-Policy"] shouldBe "cross-origin"
+                    response.headers["X-Content-Type-Options"] shouldBe "nosniff"
+                    response.headers["Content-Security-Policy"] shouldBe FLAG_ICONS_CONTENT_SECURITY_POLICY
+                }
+            } finally {
+                root.deleteRecursively()
+            }
+        }
     })

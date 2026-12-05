@@ -58,6 +58,32 @@ clears the pin. The pin is used only to verify the signed requests of the carpoo
 
 `event` entries gained two optional fields, appended at the end: `translationConsent` (boolean, default `false`; the author's consent to machine translation of `title` and `summary`) and `sourceLang` (string, one of `de`, `en`, `es`, `fr`, `it`, `nl`, `pl`, `ru`, exact spelling; the language of `title` and `summary`). An older parser ignores them (unknown fields are ignored); a feed without them means "never translate". `schemaVersion` stays 1: these are new optional fields, not a new meaning of an existing one. The field is always present on the wire because the encoder writes defaults. A feed is **never forwarded**: the entries of a server behind a partner are fetched from their origin, so the two fields always come from the origin itself.
 
+=== Country field (V1.9.357)
+
+An optional top-level field `country` (string): the server's self-declared country code. It is omitted when the organization has none. `schemaVersion` stays 1.
+
+* *Type and validation.* The DTO field is a `JsonElement`, so a wrong JSON type does not reject the whole feed (`isLenient = false`). The value is read only if it is a JSON string, matches `^[A-Z]{2}$` and is in `CountryCodes`. Everything else is silently `null`; the raw value is never logged. The same check runs again when the cached column is read.
+* *Storage.* `organization_settings.country_code` (own value), `partner_server.remote_country_code` (direct partners), `partner_discovered_server.remote_country_code` (reached through recursion). The two cache columns are written only by the two stores. A later feed without the field clears the value; a `304` keeps it. Migration V184 also resets the stored ETags once, so the next fetch is a full `200` and the field is picked up.
+* *Compatibility.* New server reads old feed: country unknown. Old server reads new feed: unknown fields are ignored. Without a country the feed bytes are unchanged.
+* *Not changed.* The auction and carpool teaser feeds and their signatures carry no country. The member hint pages resolve the origin host against the two partner tables; a host without a match is a "Fremdserver" without a country.
+
+[kuml, partner-country-flow, svg]
+----
+sequenceDiagram(name = "Partner feed: country of a server") {
+    val admin = participant(name = "ADMIN of server A")
+    val a = participant(name = "Server A")
+    val b = participant(name = "Server B")
+    val reader = participant(name = "Visitor of server B")
+
+    message(from = admin, to = a, text = "updateOrganizationCountryCode(code)")
+    message(from = b, to = a, text = "GET partner feed")
+    message(from = a, to = b, text = "feed with optional country")
+    message(from = b, to = b, text = "validate, store in remote_country_code")
+    message(from = reader, to = b, text = "public page")
+    message(from = b, to = reader, text = "origin line with country name and own flag file")
+}
+----
+
 == Fetch sequence
 
 [kuml, partner-feed-fetch, svg]

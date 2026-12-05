@@ -73,6 +73,25 @@ The home-server form of the guest sign-in (`/federation/oidc/rp/login`) lists th
 * *Freshness.* The list is memoised for 30 seconds per display epoch; block, deactivate, remove, hide/show and a new partner bump the epoch. Newly discovered servers show up after at most 30 seconds.
 * *Privacy.* `q` and the preselected `partner` are in the URL: browser history and the access log of the reverse proxy see them; the application log does not.
 
+[[partner-and-foreign-servers]]
+== Partnerserver and Fremdserver (V1.9.357)
+
+Foreign content is named after one rule: **if the origin host stands in this server's partner table, it is a "Partnerserver", whatever path the content took; otherwise it is a "Fremdserver".** An inactive or blocked direct partner still counts as a direct partner. A server that is only reached through a partner (level 2 or 3), and any host this server does not know, is a "Fremdserver". The rule is implemented once (`PartnerOriginDirectory`) and used by the public event pages, the calendar feed, the guest sign-in choice, the embed widget, the member hint pages for auctions and rides, and the admin page.
+
+* Public event pages: "Partnerserver: Name", "Fremdserver: Name (host) · über Partner".
+* Calendar feed: the `CATEGORIES` value is `Partnerserver` or `Fremdserver`.
+* Guest sign-in choice: partner servers come first (also ahead of the 200 limit); when both kinds are listed they are two option groups.
+* Admin page: each reached server shows its kind and, when known, its declared country.
+
+== Country (self-declared, unverified; V1.9.357)
+
+An ADMIN can set the country of the organization under *Organisation*, section *Allgemein*. It is empty by default and is **never derived** from the postal address or from any other field. When set, the own partner feed carries it and other servers show the country name and flag next to this server.
+
+* The country of a foreign server is its own statement. Nobody checks it.
+* Only an exact upper case code of the selectable list (ISO 3166-1 alpha-2 plus `XK`) is stored or shown; anything else counts as "no country".
+* For auction and ride hints a country is shown only if the origin is also known to this server as a direct partner or through the event recursion; the hint feeds carry no country.
+* The mark lines on the public pages are German text, like before; only the country name follows the page language.
+
 == Honest limits
 
 * **A partner cannot make this server fetch from just any host -- but it can make it ask a few.** Within the bounds above a partner can list hosts that are not Lapis servers; each is asked once per hour for the feed path (see the

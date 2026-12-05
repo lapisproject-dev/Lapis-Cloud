@@ -1,6 +1,7 @@
 package network.lapis.cloud.server.partner
 
 import network.lapis.cloud.server.federation.FederationConfig
+import network.lapis.cloud.shared.domain.PartnerServerKind
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.text.Collator
 import java.util.Locale
@@ -14,7 +15,14 @@ import kotlin.time.Instant
 internal data class PartnerLoginChoice(
     val host: String,
     val name: String?,
+    /** V1.9.357: 1 = direct partner. */
+    val hops: Int = 1,
+    /** V1.9.357: the server's own, validated country. */
+    val countryCode: String? = null,
 ) {
+    val kind: PartnerServerKind
+        get() = if (hops <= 1) PartnerServerKind.PARTNER else PartnerServerKind.FOREIGN
+
     /** "Name (host)" with the name ellipsized to 60 code points; the host is NEVER shortened. Host alone when there is no name. */
     val label: String
         get() =
@@ -74,7 +82,10 @@ internal object PartnerLoginChoices {
             if (!partner.active || PartnerBlocklistPattern.isBlocked(host = partner.host, patterns = patterns)) continue
             if (!validHost(host = partner.host, ownHost = ownHost)) continue
             val name = ForeignText.clean(raw = partner.displayName ?: partner.remoteName, maxChars = MAX_NAME_CODEPOINTS)
-            byHost.putIfAbsent(partner.host, PartnerLoginChoice(host = partner.host, name = name))
+            byHost.putIfAbsent(
+                partner.host,
+                PartnerLoginChoice(host = partner.host, name = name, hops = 1, countryCode = partner.countryCode),
+            )
         }
         val rootsById = direct.associateBy { it.id }
         val bestHops = HashMap<String, Int>()
@@ -97,11 +108,20 @@ internal object PartnerLoginChoices {
             if (known != null && known <= row.hops) continue
             bestHops[row.host] = row.hops
             byHost[row.host] =
-                PartnerLoginChoice(host = row.host, name = ForeignText.clean(raw = row.remoteName, maxChars = MAX_NAME_CODEPOINTS))
+                PartnerLoginChoice(
+                    host = row.host,
+                    name = ForeignText.clean(raw = row.remoteName, maxChars = MAX_NAME_CODEPOINTS),
+                    // A discovered server is never a direct partner, whatever the stored hop count says.
+                    hops = maxOf(row.hops, 2),
+                    countryCode = row.countryCode,
+                )
         }
         // Collator is not thread-safe: one per call, never shared.
         val collator = Collator.getInstance(Locale.GERMAN).apply { strength = Collator.SECONDARY }
+        // V1.9.357: partner servers first, also ahead of the cap.
         return byHost.values.sortedWith { a, b ->
+            val byKind = (a.hops > 1).compareTo(b.hops > 1)
+            if (byKind != 0) return@sortedWith byKind
             val byName = collator.compare(a.name ?: a.host, b.name ?: b.host)
             if (byName != 0) byName else a.host.compareTo(b.host)
         }

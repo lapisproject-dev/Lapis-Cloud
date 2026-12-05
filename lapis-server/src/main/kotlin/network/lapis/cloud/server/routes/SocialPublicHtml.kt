@@ -148,6 +148,7 @@ internal object SocialPublicHtml {
            technology. No animation. */
         .public-event--partner { border-left: 3px solid var(--lapis-accent); padding-left: 0.5rem; }
         .public-event-partner { margin: 0; font-size: 0.875em; color: var(--lapis-muted); overflow-wrap: anywhere; }
+        .country-flag { display: inline-block; vertical-align: -0.1em; margin-right: .25em; outline: 1px solid var(--lapis-border); outline-offset: -1px; }
         .visually-hidden {
             position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
             clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;

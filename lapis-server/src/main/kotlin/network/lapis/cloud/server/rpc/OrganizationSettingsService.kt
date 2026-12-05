@@ -30,6 +30,7 @@ import network.lapis.cloud.shared.domain.AgreementTextKind
 import network.lapis.cloud.shared.domain.AuditAction
 import network.lapis.cloud.shared.domain.AuditEntityType
 import network.lapis.cloud.shared.domain.ConferenceBroadcastView
+import network.lapis.cloud.shared.domain.CountryCodes
 import network.lapis.cloud.shared.domain.EVENT_CAPTURE_NOTICE_VERSION
 import network.lapis.cloud.shared.domain.LedgerAccountType
 import network.lapis.cloud.shared.domain.MEMBER_FINDER_NOTICE_VERSION
@@ -179,6 +180,40 @@ class OrganizationSettingsService(
             }
         if (result.second) logger.info { "mail language set to $language by ${current.memberId}" }
         return result.first
+    }
+
+    /**
+     * V1.9.357 -- the ONLY way to change [OrganizationSettingsDto.countryCode] (ADMIN). `null` clears it. The generic
+     * [updateOrganizationSettings] never touches the column. A change writes one audit entry, an unchanged value writes nothing.
+     */
+    override suspend fun updateOrganizationCountryCode(code: String?): OrganizationSettingsDto {
+        val current = resolveCurrentMember(call)
+        current.requireRole(AccountRole.ADMIN)
+        // The rejected value is never repeated in the message.
+        if (code != null && CountryCodes.strictCodeOrNull(code) == null) throw ConflictException("Unbekanntes Land.")
+        return transaction {
+            val before =
+                OrganizationSettingsTable
+                    .select(OrganizationSettingsTable.countryCode)
+                    .where { OrganizationSettingsTable.id eq ORGANIZATION_SETTINGS_ID }
+                    .forUpdate()
+                    .single()[OrganizationSettingsTable.countryCode]
+            if (before != code) {
+                OrganizationSettingsTable.update({ OrganizationSettingsTable.id eq ORGANIZATION_SETTINGS_ID }) {
+                    it[OrganizationSettingsTable.countryCode] = code
+                }
+                AuditLogRecorder.record(
+                    actorMemberId = current.memberId,
+                    actorRole = current.role,
+                    entityType = AuditEntityType.ORGANIZATION_SETTINGS,
+                    entityId = ORGANIZATION_SETTINGS_ID,
+                    action = AuditAction.UPDATE,
+                    before = "{\"countryCode\":${CountryCodes.strictCodeOrNull(before)?.let { "\"$it\"" } ?: "null"}}",
+                    after = "{\"countryCode\":${code?.let { "\"$it\"" } ?: "null"}}",
+                )
+            }
+            loadOrganizationSettings().withInfrastructure()
+        }
     }
 
     /**
@@ -940,6 +975,7 @@ class OrganizationSettingsService(
                 // V1.9.156: eventCaptureEnabled / eventCaptureNoticeVersion likewise -- only updateEventCaptureEnabled may set them.
                 // V1.9.201: tenderDefaultVisibility likewise -- only updateTenderDefaultVisibility may set it.
                 // V1.9.332: mailLanguage likewise -- only updateMailLanguage may set it.
+                // V1.9.357: countryCode likewise -- only updateOrganizationCountryCode may set it.
                 // V1.9.262: conferenceBroadcastViewDefault likewise -- only setConferenceBroadcastViewDefault may set it.
             }
 
@@ -1173,6 +1209,8 @@ fun ResultRow.toOrganizationSettingsDto(): OrganizationSettingsDto =
         carpoolTranslationEnabled = this[OrganizationSettingsTable.carpoolTranslationEnabled],
         // V1.9.348 -- read-only here, set only through updateAuctionTranslationEnabled.
         auctionTranslationEnabled = this[OrganizationSettingsTable.auctionTranslationEnabled],
+        // V1.9.357 -- read-only here, set only through updateOrganizationCountryCode.
+        countryCode = CountryCodes.strictCodeOrNull(this[OrganizationSettingsTable.countryCode]),
     )
 
 /**

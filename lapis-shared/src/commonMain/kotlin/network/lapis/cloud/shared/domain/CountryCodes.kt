@@ -287,6 +287,12 @@ object CountryCodes {
     /** `true` for one of the 250 selectable country codes (exact, upper case). `XS`/`ZZ` are NOT countries. */
     fun isCountry(code: String?): Boolean = code != null && code in selectableSet
 
+    /**
+     * V1.9.357 -- [raw] only if it is EXACTLY two upper-case ASCII letters of the selectable list, else `null`. No trim, no case folding:
+     * used for values that come from a foreign server or a stored cache.
+     */
+    fun strictCodeOrNull(raw: String?): String? = raw?.takeIf { it.length == 2 && it.all { c -> c in 'A'..'Z' } && isCountry(it) }
+
     /** `true` for a code valid in the nationality field: a country or one of [NATIONALITY_SPECIAL]. */
     fun isNationalityValue(code: String?): Boolean = isCountry(code) || (code != null && code in NATIONALITY_SPECIAL)
 

@@ -20,6 +20,7 @@ import network.lapis.cloud.server.rpc.ORGANIZATION_SETTINGS_ID
 import network.lapis.cloud.server.translation.PartnerAuctionTranslationCleanup
 import network.lapis.cloud.server.translation.PartnerTranslationCleanup
 import network.lapis.cloud.server.translation.PartnerTranslationKey
+import network.lapis.cloud.shared.domain.CountryCodes
 import network.lapis.cloud.shared.domain.PartnerFetchErrorCode
 import network.lapis.cloud.shared.domain.PartnerFetchStatus
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -101,6 +102,8 @@ internal data class PartnerRow(
     val auctionPullLastRejected: Int? = null,
     /** V1.9.345 (T4): the operator allows the translation of this partner's events (and of everything reached through it). Default true. */
     val translationAllowed: Boolean = true,
+    /** V1.9.357: the partner's announced country, re-validated on read. */
+    val countryCode: String? = null,
 )
 
 internal data class BlockRow(
@@ -166,6 +169,15 @@ internal object PartnerServerStore {
             .where { OrganizationSettingsTable.id eq ORGANIZATION_SETTINGS_ID }
             .single()[OrganizationSettingsTable.name]
 
+    /** V1.9.357: our own country, only if it is a valid code. */
+    fun organizationCountryCode(): String? =
+        CountryCodes.strictCodeOrNull(
+            OrganizationSettingsTable
+                .selectAll()
+                .where { OrganizationSettingsTable.id eq ORGANIZATION_SETTINGS_ID }
+                .single()[OrganizationSettingsTable.countryCode],
+        )
+
     // ── reads ───────────────────────────────────────────────────────────────────
 
     private fun ResultRow.toPartnerRow() =
@@ -215,6 +227,7 @@ internal object PartnerServerStore {
             auctionPullLastAccepted = this[PartnerServerTable.auctionPullLastAccepted],
             auctionPullLastRejected = this[PartnerServerTable.auctionPullLastRejected],
             translationAllowed = this[PartnerServerTable.translationAllowed],
+            countryCode = CountryCodes.strictCodeOrNull(this[PartnerServerTable.remoteCountryCode]),
         )
 
     /** Ordered by host IN KOTLIN: the database collation decides how `-` and `.` sort (PostgreSQL ignores punctuation at first level, H2 does not). */
@@ -346,6 +359,7 @@ internal object PartnerServerStore {
                     it[PartnerServerTable.displayName] = displayName
                     it[remoteServerId] = parsed.remoteServerId
                     it[remoteName] = parsed.remoteName
+                    it[remoteCountryCode] = parsed.remoteCountryCode
                     it[active] = true
                     it[createdAt] = now
                     it[lastFetchAt] = now
@@ -459,6 +473,8 @@ internal object PartnerServerStore {
         PartnerServerTable.update({ PartnerServerTable.id eq id }) {
             it[remoteServerId] = parsed.remoteServerId
             it[remoteName] = parsed.remoteName
+            // V1.9.357: a feed without the field clears the cached country, so a withdrawn declaration disappears.
+            it[remoteCountryCode] = parsed.remoteCountryCode
             it[lastFetchAt] = now
             it[lastStatus] = PartnerFetchStatus.OK
             it[lastError] = null

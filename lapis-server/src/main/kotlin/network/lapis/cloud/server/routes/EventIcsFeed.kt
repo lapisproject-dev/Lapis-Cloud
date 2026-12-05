@@ -8,11 +8,13 @@ import network.lapis.cloud.server.db.generated.EventSeriesTable
 import network.lapis.cloud.server.db.generated.EventTable
 import network.lapis.cloud.server.events.EventStore
 import network.lapis.cloud.server.events.series.RecurrenceExpander
+import network.lapis.cloud.server.geo.CountryDisplayNames
 import network.lapis.cloud.server.partner.PartnerEventView
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.server.time.ServerClock
 import network.lapis.cloud.shared.domain.EventStatus
 import network.lapis.cloud.shared.domain.EventVisibility
+import network.lapis.cloud.shared.domain.PartnerServerKind
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
@@ -229,11 +231,14 @@ internal object EventIcsFeed {
         sb.append(foldLine("DTSTART:${icsUtcFromSystem(view.startsAtUtc)}"))
         sb.append(foldLine("DTEND:${icsUtcFromSystem(view.endsAtUtc)}"))
         sb.append(foldLine("SUMMARY:${icsEscape(icsPlain(view.title))}"))
-        val description = icsPlain(partnerMarkLine(view)) + (view.summary?.let { "\n" + icsPlain(it) } ?: "")
+        val countryName = view.countryCode?.let { CountryDisplayNames.germanName(it) }
+        val description =
+            icsPlain(partnerMarkLine(view = view, countryName = countryName)) + (view.summary?.let { "\n" + icsPlain(it) } ?: "")
         sb.append(foldLine("DESCRIPTION:${icsEscape(description)}"))
         view.place?.takeIf { it.isNotBlank() }?.let { sb.append(foldLine("LOCATION:${icsEscape(icsPlain(it))}")) }
         sb.append(foldLine("URL:${icsPlain(view.url)}"))
-        sb.append("CATEGORIES:Partnerserver\r\n")
+        val category = if (view.kind == PartnerServerKind.PARTNER) "Partnerserver" else "Fremdserver"
+        sb.append("CATEGORIES:$category\r\n")
         sb.append("STATUS:CONFIRMED\r\n")
         sb.append("END:VEVENT\r\n")
     }

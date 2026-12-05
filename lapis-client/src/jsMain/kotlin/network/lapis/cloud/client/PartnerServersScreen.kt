@@ -12,6 +12,7 @@ import io.kvision.html.div
 import io.kvision.html.h2
 import io.kvision.html.p
 import io.kvision.html.span
+import io.kvision.i18n.I18n
 import io.kvision.i18n.gettext
 import io.kvision.i18n.tr
 import io.kvision.panel.SimplePanel
@@ -20,10 +21,12 @@ import kotlinx.browser.document
 import kotlinx.browser.window
 import network.lapis.cloud.shared.domain.AuctionFederationSettingsDto
 import network.lapis.cloud.shared.domain.CarpoolFederationSettingsDto
+import network.lapis.cloud.shared.domain.CountryCodes
 import network.lapis.cloud.shared.domain.DiscoveredPartnerServerDto
 import network.lapis.cloud.shared.domain.PartnerBlockDto
 import network.lapis.cloud.shared.domain.PartnerRecursionSettingsDto
 import network.lapis.cloud.shared.domain.PartnerServerDto
+import network.lapis.cloud.shared.domain.PartnerServerKind
 import network.lapis.cloud.shared.domain.PartnerServerOverviewDto
 import network.lapis.cloud.shared.rpc.IPartnerServerService
 import org.w3c.dom.HTMLElement
@@ -289,6 +292,19 @@ private fun renderAddForm(
     }
 }
 
+/** V1.9.357: "Land (eigene Angabe): [flag] name"; nothing at all without a valid code. */
+private fun renderDeclaredCountry(
+    into: Container,
+    code: String?,
+) {
+    val valid = CountryCodes.strictCodeOrNull(code) ?: return
+    into.div(className = "d-flex flex-wrap align-items-center gap-1 small text-muted partner-country") {
+        span(tr("Land (eigene Angabe):"))
+        countryFlag(valid)
+        span(countryDisplayName(valid, I18n.language))
+    }
+}
+
 private fun renderPartnerRow(
     list: Container,
     partner: PartnerServerDto,
@@ -308,6 +324,7 @@ private fun renderPartnerRow(
     val info = head.div { addCssClass("flex-grow-1") }
     info.untrustedDiv(PartnerServersLogic.title(partner), className = "fw-bold")
     if (PartnerServersLogic.showsHostLine(partner)) info.untrustedSpan(partner.host, className = "font-monospace small text-muted")
+    renderDeclaredCountry(info, partner.countryCode)
     val kind = PartnerServersLogic.statusKind(partner)
     val symbol = kind.symbol
     info.div(className = "partner-status small") {
@@ -583,6 +600,13 @@ private fun renderDiscoveredRow(
     val info = head.div { addCssClass("flex-grow-1") }
     info.untrustedDiv(server.name ?: server.host, className = "fw-bold")
     if (server.name != null) info.untrustedSpan(server.host, className = "font-monospace small text-muted")
+    val kindText =
+        when (server.kind) {
+            PartnerServerKind.PARTNER -> tr("Art: Partnerserver")
+            PartnerServerKind.FOREIGN -> tr("Art: Fremdserver")
+        }
+    info.div(kindText, className = "small text-muted partner-kind")
+    renderDeclaredCountry(info, server.countryCode)
     info.div(className = "small text-muted") {
         span(PartnerServersLogic.levelText(server.hops))
         span(" · ")

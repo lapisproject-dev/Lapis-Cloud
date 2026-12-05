@@ -5,8 +5,11 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toKotlinLocalDateTime
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import network.lapis.cloud.server.translation.PartnerTranslationGuard
 import network.lapis.cloud.server.translation.TranslationLanguages
+import network.lapis.cloud.shared.domain.CountryCodes
 import network.lapis.cloud.shared.domain.PartnerFetchErrorCode
 import java.net.URI
 import java.nio.ByteBuffer
@@ -63,6 +66,8 @@ internal sealed interface PartnerParseResult {
         val partnersHidden: Boolean = false,
         /** V1.9.312: the partner's announced signing key if it passed every check, else `null` (an invalid key never invalidates the feed). */
         val signingKey: PinnedSigningKey? = null,
+        /** V1.9.357: the announced country if it passed [PartnerFeedParser.parseCountry], else `null`. */
+        val remoteCountryCode: String? = null,
     ) : PartnerParseResult
 
     data class Invalid(
@@ -140,8 +145,13 @@ internal object PartnerFeedParser {
             droppedEvents = dropped,
             partnersHidden = feed.partnersHidden,
             signingKey = parseSigningKey(raw = feed.signingKey, partnerHost = partnerHost),
+            remoteCountryCode = parseCountry(feed.country),
         )
     }
+
+    /** V1.9.357 -- only a JSON string that is exactly a selectable code; everything else is `null`, silently (the value is never logged). */
+    internal fun parseCountry(raw: JsonElement?): String? =
+        CountryCodes.strictCodeOrNull((raw as? JsonPrimitive)?.takeIf { it.isString }?.content)
 
     /**
      * V1.9.312 -- the key a partner announces for the (authenticated) carpool teaser feed. NEVER fails the feed: anything wrong yields `null`

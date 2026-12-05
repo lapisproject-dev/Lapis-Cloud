@@ -34,7 +34,7 @@ Public events of an instance can be shown in the visitor's language by a machine
 
 == Partner auction hints (T5c, V1.9.351)
 
-* **What:** only the *title* of an auction hint from a partner server, for active members, in the section "Auktionen von Partnerservern". Price, currency, end time and host are unchanged and never sent.
+* **What:** only the *title* of an auction hint from a partner server, for active members, in the section "Auktionen anderer Server". Price, currency, end time and host are unchanged and never sent.
 * **Conditions:** the hint comes directly from its origin server (never over a relay), the seller agreed with the consent text of version 2, the origin has both translation switches on, the receiving server has both switches on and "Übersetzung erlaubt" for that partner.
 * **Old consents:** a consent given before this release covers the own server only. The seller can extend it with "Auch für Partnerserver freigeben" on the auction card.
 * **Display:** the card shows the translated title with the line "Maschinell übersetzt · Original maßgeblich" and a switch to the original. Without a translation there is no line. A page with pending titles is asked once more after about three seconds; a card in use is not changed.

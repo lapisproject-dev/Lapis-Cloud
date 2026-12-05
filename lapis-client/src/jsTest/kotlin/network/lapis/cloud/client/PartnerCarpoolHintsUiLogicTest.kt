@@ -38,8 +38,8 @@ class PartnerCarpoolHintsUiLogicTest {
 
     @Test
     fun theThreeEmptyTexts() {
-        assertEquals("Zurzeit liegen keine Hinweise von Partnerorganisationen vor.", logic.emptyText(0, 0, "", false))
-        assertEquals("Zurzeit liegen keine Hinweise von Partnerorganisationen vor.", logic.emptyText(0, 0, "38", true))
+        assertEquals("Zurzeit liegen keine Hinweise anderer Server vor.", logic.emptyText(0, 0, "", false))
+        assertEquals("Zurzeit liegen keine Hinweise anderer Server vor.", logic.emptyText(0, 0, "38", true))
         assertEquals("Keine Treffer für PLZ-Gebiet 38 in den geladenen Hinweisen.", logic.emptyText(5, 0, "38", true))
         assertEquals("Keine Angebote für PLZ-Gebiet 38.", logic.emptyText(5, 0, "38", false))
         assertNull(logic.emptyText(5, 2, "38", true))
@@ -48,7 +48,7 @@ class PartnerCarpoolHintsUiLogicTest {
     @Test
     fun theRowTexts() {
         assertEquals("PLZ-Gebiet 38 → PLZ-Gebiet 30", logic.routeText(hint()))
-        assertEquals("von o.beispiel.de – Details und Kontakt nur bei dieser Organisation", logic.originText("o.beispiel.de"))
+        assertEquals("Details und Kontakt nur beim anbietenden Server", logic.originSuffix())
     }
 
     @Test

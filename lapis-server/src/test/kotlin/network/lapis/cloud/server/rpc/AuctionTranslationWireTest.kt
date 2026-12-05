@@ -38,8 +38,9 @@ class AuctionTranslationWireTest :
         }
 
         test("updateAuctionTranslationEnabled is appended at the END of IOrganizationSettingsService") {
-            methods("IOrganizationSettingsService.kt").takeLast(2) shouldBe
-                listOf("updateCarpoolTranslationEnabled", "updateAuctionTranslationEnabled")
+            // V1.9.357 appended updateOrganizationCountryCode after it.
+            methods("IOrganizationSettingsService.kt").takeLast(3) shouldBe
+                listOf("updateCarpoolTranslationEnabled", "updateAuctionTranslationEnabled", "updateOrganizationCountryCode")
         }
 
         test("a JSON written before V1.9.348 decodes with the defaults") {

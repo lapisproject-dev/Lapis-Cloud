@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.357 Partner servers and foreign servers, country of the organization
+
+**Migration V184** (`organization_settings.country_code`, `remote_country_code` on `partner_server` and `partner_discovered_server`; resets the stored partner ETags once). New RPC method `updateOrganizationCountryCode` at the end of `IOrganizationSettingsService`; additive DTO fields.
+
+- Foreign content is named "Partnerserver" when the origin host is a direct partner (whatever path it took), else "Fremdserver": public event pages, calendar feed, guest sign-in, embed widget, member hints for auctions and rides, admin page.
+- An ADMIN can declare the organization's country (Organisation, "Allgemein"; empty by default, never derived from the address). The partner feed carries it (`country`); other servers show name and flag.
+- Behaviour changes: public mark lines get new prefixes; the ICS `CATEGORIES` value is `Partnerserver` or `Fremdserver`; the guest sign-in lists partner servers first and groups both kinds; new headings and texts on the member hint pages; the flag files are served with `Cross-Origin-Resource-Policy: cross-origin`; the embed script budget is now 30720 bytes.
+- Limits: the country is unverified. Auction and ride hints show a country only if the origin is also known through a direct partner or the event recursion (their feeds are unchanged). Public mark lines stay German. Non-German translations are model-made and not reviewed by native speakers.
+- Embedding pages: `img-src` must allow the Lapis origin, otherwise the flag is removed and the name stays.
+- Verified: unit and integration tests on H2, the PostgreSQL lane and the production webpack build. Not verified: a real second server, a real third-party page with the widget, a browser walk-through.
+
 ### V1.9.356 Event series: cover image, recording release, extension and field audit
 
 **Migration V183** (`event_series_extra_date`, index on `event.cover_image_id`). New RPC methods at the end of `IEventService`; the cover routes take an optional `scope` query.

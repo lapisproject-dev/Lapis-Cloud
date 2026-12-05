@@ -60,6 +60,7 @@ import network.lapis.cloud.shared.domain.PartnerProbeResultDto
 import network.lapis.cloud.shared.domain.PartnerRecursionSettingsDto
 import network.lapis.cloud.shared.domain.PartnerRecursionSummaryDto
 import network.lapis.cloud.shared.domain.PartnerServerDto
+import network.lapis.cloud.shared.domain.PartnerServerKind
 import network.lapis.cloud.shared.domain.PartnerServerOverviewDto
 import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.IPartnerServerService
@@ -404,6 +405,8 @@ internal class PartnerServerService(
                     lastError = row.lastError?.let { code -> PartnerFetchErrorCode.entries.firstOrNull { it.name == code } },
                     lastFetchAt = row.lastFetchAt,
                     signingKeyHeld = row.host in held,
+                    kind = PartnerServerKind.FOREIGN,
+                    countryCode = row.countryCode,
                 )
             }
         }
@@ -814,6 +817,7 @@ private fun BlockRow.toDto() = PartnerBlockDto(id = id.toString(), pattern = pat
 
 private fun PartnerRow.toDto(blocked: Boolean) =
     PartnerServerDto(
+        countryCode = countryCode,
         id = id.toString(),
         host = host,
         displayName = displayName,

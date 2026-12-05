@@ -2,6 +2,7 @@ package network.lapis.cloud.server.partner
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 /*
  * V1.9.244 -- the wire format of the public partner feed, version 1. Used for the output (PartnerFeedBuilder) AND for the input (PartnerFeedParser).
@@ -26,6 +27,11 @@ internal data class PartnerFeedV1(
     val partnersHidden: Boolean = false,
     /** V1.9.312: this server's own public signing key (the one `/federation/actor` publishes). Additive; an older parser ignores it. Null when none exists yet. */
     val signingKey: PartnerFeedSigningKey? = null,
+    /**
+     * V1.9.357: this server's country code. A [JsonElement] on purpose: with `isLenient = false` a `String?` of a wrong type would reject the
+     * WHOLE feed. Omitted when unknown (`explicitNulls = false`).
+     */
+    val country: JsonElement? = null,
 )
 
 /** [keyId] is `<actor URI>#main-key` (an https URI on the announcing host); [publicKeyPem] an X.509 RSA public key (2048..4096 bits). */

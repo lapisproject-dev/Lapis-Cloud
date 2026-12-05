@@ -21,5 +21,7 @@ They are checked in as own assets (no npm dependency, no `yarn.lock` change) and
 Content rules (checked by `FlagAssetsTest`): no `<script`, no event handler attribute, no `<foreignObject`, no external reference, no entity declaration, no source-map comment, no embedded raster `<image`.
 The flags are only ever used as `<img>` (never inline), always with an empty `alt` and `aria-hidden="true"`: the country name next to the flag is the accessible name.
 
+Since V1.9.357 the public event pages and the embed widget on other websites show these files too; the flag route sends `Cross-Origin-Resource-Policy: cross-origin`.
+
 These files are served immutable for a year. If the bytes ever change, rename the directory to `flag-icons-v8`
 (`CountryFlag.DIR` in the client, `FLAG_ICONS_ASSET_DIR` in `ClientAssetRoutes.kt`, `lapis-client/build.gradle.kts`) and update `FlagAssetsTest`.

@@ -6,6 +6,7 @@ import io.kvision.html.Tag
 import io.kvision.html.h3
 import io.kvision.html.link
 import io.kvision.html.p
+import io.kvision.i18n.I18n
 import io.kvision.i18n.gettext
 import io.kvision.i18n.tr
 import io.kvision.panel.SimplePanel
@@ -82,17 +83,26 @@ private fun organizationSections(): List<OrganizationSection> =
                 if (settings == null && state.zoneId == null) {
                     ""
                 } else {
-                    gettext(
-                        "Zeitzone: %1 · Mitgliederzahl öffentlich: %2 · Online-Mitgliedsantrag: %3 · Mailsprache: %4",
-                        state.zoneId ?: "–",
-                        settings?.let { onOff(it.showPublicMemberCount) } ?: "–",
-                        settings?.let { onOff(it.membershipApplicationEnabled) } ?: "–",
-                        settings?.let { mailLanguageEndonym(it.mailLanguage) } ?: "–",
-                    )
+                    val line =
+                        gettext(
+                            "Zeitzone: %1 · Mitgliederzahl öffentlich: %2 · Online-Mitgliedsantrag: %3 · Mailsprache: %4",
+                            state.zoneId ?: "–",
+                            settings?.let { onOff(it.showPublicMemberCount) } ?: "–",
+                            settings?.let { onOff(it.membershipApplicationEnabled) } ?: "–",
+                            settings?.let { mailLanguageEndonym(it.mailLanguage) } ?: "–",
+                        )
+                    val country = settings?.let { organizationCountryValue(it) }.orEmpty()
+                    if (country.isEmpty()) {
+                        line
+                    } else {
+                        line + " · " + gettext("Land der Organisation: %1", countryDisplayName(country, I18n.language))
+                    }
                 }
             },
             build = { panel, refresh ->
                 renderOrganizationTimeZoneSettings(panel) { refresh() }
+                panel.h3(tr("Land der Organisation")) { addCssClasses("h6 mt-3") }
+                renderOrganizationCountrySettings(panel) { refresh() }
                 panel.h3(tr("E-Mails")) { addCssClasses("h6 mt-3") }
                 renderOrganizationMailLanguageSettings(panel) { refresh() }
                 panel.h3(tr("Öffentliche Sichtbarkeit")) { addCssClasses("h6 mt-3") }
