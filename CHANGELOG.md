@@ -8,7 +8,7 @@ All notable changes to this project are documented here. Format follows
 
 ## [0.58.0] — 2026-12-05
 
-Feature release on `[0.57.0]` (waves V1.9.341 to V1.9.358; the database schema goes from `V176` to `V184`, eight migrations). **For operators:** backups made before `V184` cannot be restored (schema checksum), so a rollback needs a backup taken before the upgrade; `V179`, `V180`, `V182` and `V184` clear stored partner ETags; no new required environment variable. Off by default: the machine translation of public events, auction texts, partner events, partner auction titles and carpool notes. Changed at once without a switch: the labels "Partnerserver" and "Fremdserver" and the optional country of an organisation, record detail pages, cover image, recording release and extension of event series with fixes to series edits, screen sharing offering the conference tab, the position of the board appointment form, and dependency updates (Gradle, nimbus-jose-jwt, client build tooling).
+Feature release on `[0.57.0]` (waves V1.9.341 to V1.9.358; the database schema goes from `V176` to `V184`, eight migrations). **For operators:** backups made before `V184` cannot be restored (schema checksum), so a rollback needs a backup taken before the upgrade; `V179`, `V180`, `V182` and `V184` clear stored partner ETags; no new required environment variable. Off by default: the machine translation of public events, auction texts, partner events, partner auction titles and carpool notes. Changed at once without a switch: the labels "Partnerserver" and "Fremdserver" and the optional country of an organisation, record detail pages, cover image, recording release and extension of event series with fixes to series edits, screen sharing offering the conference tab, the position of the board appointment form, and dependency updates (Gradle, nimbus-jose-jwt, the map library, client build tooling). `V179` permits translation for existing partner servers; without effect while translation is off.
 
 **Not verified:** the translation never ran against a real provider or on a real instance, and its legal questions are open (processing agreement, Art. 26 GDPR, labelling duty, copyright); partner features never ran against a real second server; the country is an unverified self-declaration; the new screens were not tried by hand in a browser against a server; the new translations of interface texts are model-written and not checked by a native speaker. Details per wave follow.
 
@@ -102,6 +102,14 @@ Feature release on `[0.57.0]` (waves V1.9.341 to V1.9.358; the database schema g
 - **UI:** marked translated title with a switch to the original; the line "Auch für Partnerserver freigeben"; changed help texts of the consent box, the partner checkbox and the auction switch (old msgids replaced in all catalogs; new translations **not checked by a native speaker**).
 
 **Not verified:** never tested against a real provider or between two real instances; legal questions remain open.
+
+### V1.9.350 Client dependency fixes
+
+**No migration.** maplibre-gl 5.24.0 to 5.24.1 (shipped in the browser bundle, member map), http-proxy-middleware 4.2.0 to 4.2.2, minimatch 11.0.6 to 11.0.10. The map was not tried in a browser.
+
+### V1.9.349 Logback on the ktlint classpath
+
+**No migration.** ktlint classpath logback raised to 1.5.34. Build time only, not shipped.
 
 ### V1.9.348 Translation of auction texts (T5b, off by default)
 

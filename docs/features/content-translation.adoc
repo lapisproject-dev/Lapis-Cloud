@@ -6,9 +6,9 @@ Public events of an instance can be shown in the visitor's language by a machine
 == Status, honestly
 
 * **Off by default** (`LAPIS_TRANSLATE_ENABLED` not `true`). Nothing is sent to a provider unless an operator switches it on and configures a provider.
-* **Wave T2** added one read path, the embed events feed (`GET /api/embed/v1/events`). **Wave T3 (V1.9.344)** adds the screens and the marking: the author's consent in the event form, the organisation's switch on the page "Organisation", the language choice (`?lang=`) on the public pages `/veranstaltung/{slug}` and `/veranstaltungen`, and the marking of machine translations on both pages and in the events widget. There is still no archive, no article and no partner translation, and a series is not translatable.
+* **Wave T2** added one read path, the embed events feed (`GET /api/embed/v1/events`). **Wave T3 (V1.9.344)** adds the screens and the marking: the author's consent in the event form, the organisation's switch on the page "Organisation", the language choice (`?lang=`) on the public pages `/veranstaltung/{slug}` and `/veranstaltungen`, and the marking of machine translations on both pages and in the events widget. There is still no archive and no article translation. Partner events (T4), carpool notes (T6), auctions (T5b) and partner auction titles (T5c) followed; series are translatable by scope since V1.9.356.
 * **Three switches, all of which must be on:** the operator (`LAPIS_TRANSLATE_*`), the organisation (page "Organisation", section "Allgemein", **off by default**) and the author of each event (box "Automatische Übersetzung anbieten", **off for every event**). Switching the organisation off stops every transfer at once, also for a job that is already waiting; stored translations stay in the database but are not delivered (cached pages and feeds may still show them for up to about 90 seconds).
-* **Consent of the author:** only BOARD and ADMIN can give it (a meeting officer cannot). It can be given while the instance can translate; withdrawing is always possible and deletes the stored translations of the event. It applies to public events only. A copy, an import and every occurrence of a series start without it, and the series forms do not offer the box.
+* **Consent of the author:** only BOARD and ADMIN can give it (a meeting officer cannot). It can be given while the instance can translate; withdrawing is always possible and deletes the stored translations of the event. It applies to public events only. A copy and an import start without it; for a series it applies by scope (since V1.9.356).
 * **Never tested against a real provider**, also not against xAI/Grok. The tests use a scripted model.
 * **Legal questions are open:** processing agreement with the provider (Art. 28 GDPR), roles toward the provider (Art. 26), the labelling duty for machine-generated text (AI Regulation Art. 50) and copyright. Settle them before switching it on.
 * A translation is always marked as machine translated (see below). The eight language versions of the new marking texts were translated by the model and **not checked by a native speaker**; only the German text is reviewed.
@@ -43,7 +43,7 @@ Public events of an instance can be shown in the visitor's language by a machine
 
 == What is translated
 
-Events only: title, summary, description and the alternative text of the picture. Place, price, capacity, dates and links are not sent; later waves format them on the server. Articles are not translated. The languages are the eight of the public site (`de`, `en`, `fr`, `es`, `it`, `nl`, `pl`, `ru`); an unsupported request falls back to English; a request in the content language gets the original.
+For events: title, summary, description and the alternative text of the picture. Place, price, capacity, dates and links are not sent; later waves format them on the server. Articles are not translated. The languages are the eight of the public site (`de`, `en`, `fr`, `es`, `it`, `nl`, `pl`, `ru`); an unsupported request falls back to English; a request in the content language gets the original.
 
 == Public pages (T3)
 
@@ -51,7 +51,7 @@ Events only: title, summary, description and the alternative text of the picture
 * A translated detail page shows the line "Machine-translated (AI)" in the visitor's language directly above the heading, with a link to the original. The heading, the description and the picture carry the language of the text; the title (`<title>`), `og:title`, the share text and the structured data use the delivered text.
 * `?lang=fr&original=1` shows the original (no model call, `noindex`; the canonical URL stays the translated page). Any other `original` value is ignored.
 * While a translation is being prepared the page shows the original and the line "The translation is being prepared"; reload later. Such a page is never cached.
-* The overview shows translated titles for own events with the tag "AI-translated" and a note above the list with a link to the originals. It waits at most 1.5 seconds for a job. Foreign (partner) events are never translated.
+* The overview shows translated titles for own events with the tag "AI-translated" and a note above the list with a link to the originals. It waits at most 1.5 seconds for a job. Partner events are translated only under the conditions of the partner events section (T4).
 * The `?embed=1` variant of the detail page is not translated.
 * After a withdrawal the overview can still show a translated title for up to about 90 seconds (30 seconds in the server's page cache plus 60 seconds in an HTTP cache). The detail page is correct at once.
 
