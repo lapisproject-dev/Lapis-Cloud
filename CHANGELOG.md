@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.58.0] — 2026-12-05
+
+Feature release on `[0.57.0]` (waves V1.9.341 to V1.9.358; the database schema goes from `V176` to `V184`, eight migrations). **For operators:** backups made before `V184` cannot be restored (schema checksum), so a rollback needs a backup taken before the upgrade; `V179`, `V180`, `V182` and `V184` clear stored partner ETags; no new required environment variable. Off by default: the machine translation of public events, auction texts, partner events, partner auction titles and carpool notes. Changed at once without a switch: the labels "Partnerserver" and "Fremdserver" and the optional country of an organisation, record detail pages, cover image, recording release and extension of event series with fixes to series edits, screen sharing offering the conference tab, the position of the board appointment form, and dependency updates (Gradle, nimbus-jose-jwt, client build tooling).
+
+**Not verified:** the translation never ran against a real provider or on a real instance, and its legal questions are open (processing agreement, Art. 26 GDPR, labelling duty, copyright); partner features never ran against a real second server; the country is an unverified self-declaration; the new screens were not tried by hand in a browser against a server; the new translations of interface texts are model-written and not checked by a native speaker. Details per wave follow.
+
 ### V1.9.358 Board membership: "Neue Bestellung" opens above the roster
 
 **No migration.** Client only; no server code, RPC, DTO or permission change (only a tripwire test under `lapis-server/src/test`).
