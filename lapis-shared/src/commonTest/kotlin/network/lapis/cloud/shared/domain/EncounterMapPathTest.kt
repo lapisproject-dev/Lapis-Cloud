@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 
 /** V1.9.166 -- the breadth-first searches of the grid map. */
 class EncounterMapPathTest {
-    private val hall = EncounterMapTemplates.of(EncounterRoomLayout.HALL)!!
+    private val hall = EncounterMapTemplates.of(layout = EncounterRoomLayout.HALL, tablesEnabled = false)!!
     private val entrance = hall.anchors.getValue(EncounterMapAnchor.ENTRANCE)
 
     private fun apply(

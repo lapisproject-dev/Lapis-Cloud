@@ -62,6 +62,8 @@ private val GLOSSARY_EXEMPT_MSGIDS: Map<String, String> =
             "Einbettungs-Widget auf fremden Webseiten), und der Server nimmt keine Online-Anträge mehr an. " +
             "Die Registrierung als Freund oder Gast bleibt möglich. Bereits eingegangene Anträge bleiben unverändert." to
             "V1.9.315: switch 'Mitglied werden', 'Anträge' are membership APPLICATIONS, not motions",
+        "Eine Tafel und lange Tische." to
+            "V1.9.359: the description of the small-group seat layout; 'Tafel' there is the board (blackboard) of a classroom, not the long table of the map",
         "Eine Befreiung von der Voranmeldungspflicht ist nur auf Antrag und im Ermessen des Finanzamts möglich." to
             "tax law: an exemption 'on application' (auf Antrag), not a motion or a request",
     )

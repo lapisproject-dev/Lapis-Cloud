@@ -1287,6 +1287,48 @@ stateDiagram(name = "Map layer (independent of being on the map)") {
 * *Scrolling.* The layer's panel scrolls itself (ledger class E1 of `ScrollSurfaceTripwireTest`); the page behind does not.
 * *Known limitations.* Not looked at in a real browser or on a phone, as in wave 1: the geometry is checked in ChromeHeadless only, and the narrow-screen rules of the hall (media queries) are pinned by a stylesheet scan because a test cannot resize the window. The layer ends above the dock by a CSS formula; where the page scrolled so far that the dock rests above the window's bottom edge (page padding under the room), the last pixels of the dock can lie under the layer. The layer sits on layer 5, below the sticky dock and the sheet, but whether the app's own header and sidebar lie under the scrim (layer order) was not checked in a real browser.
 
+[[stage-3-jump-minimap]]
+== Stage 3 (V1.9.359): theatre map, jump targets, overview, phone
+
+Wave 2 of the 2026-10-17 plan. One new RPC method, no migration, no new table; everything stays in memory.
+
+[source,kuml,name="encounter-map-table-jump"]
+----
+stateDiagram(name = "Jump list of the map ('Gehe zu ...')") {
+    val start = initialState()
+    val closed = state(name = "CLOSED")
+    val open = state(name = "OPEN (list of targets)")
+    val cooling = state(name = "COOLING (aria-disabled, 1 s)")
+
+    transition(source = start, target = closed) { trigger = "the viewer is on the map" }
+    transition(source = closed, target = open) { trigger = "opener, or the key G" }
+    transition(source = open, target = closed) { trigger = "Escape (only the list), outside click, Tab" }
+    transition(source = open, target = cooling) { trigger = "entry chosen: mapTeleport or mapTeleportToTable" }
+    transition(source = cooling, target = closed) { trigger = "cooldown over" }
+}
+----
+
+=== Data and rules
+
+* *Theatre hall.* The `HALL` template gets standing tables A to D (when the room's tables are on); `FOYER` has four standing tables, the small-group layout two long tables. A table has an anchor tile and a label tile next to it (an object, never a person).
+* *`mapTeleportToTable(spaceId, table)`* is the last method of `IEncounterSpaceService` (index 33 in `scripts/loadtest/lib/routes.json`). The only integer is the number of a table of the template, never a coordinate. The throttle (`mapMoveRateLimiter`) comes first; a caller who is not on the map gets the same bare `ForbiddenException` as everywhere (also for a bad index, so there is no template oracle); an index the template does not have is one fixed `BadRequestException("Invalid table")` that echoes nothing. The jump shares the one lock with `mapTeleport` and lands on the nearest free tile; when none is free the answer is `BLOCKED`.
+* *No trace.* No audit entry, no log line, no database access; the position stays in `EncounterMapState`.
+* *Client.* The three anchor buttons became one list "Gehe zu ..." (`EncounterMapJumpMenu`), the key G opens it. The result is one sentence in a polite status line, spoken once per phase of the cooldown.
+* *Overview.* `EncounterMiniMap` is a small copy of the map in the control bar, shown only when the person asked for it (a plain field of the tab: lost on reload by design, never stored), not on a narrow screen and not while the map layer is open. It shows no name and no initials.
+* *Phone.* Direction pad buttons of 48 px with press-and-hold repeat (stops on release, cancel, blur, hidden tab); the panel is clamped to the viewport width.
+
+=== Threat model
+
+* A forged table index cannot reveal the layout: a non-walker is refused first, a walker gets one fixed message.
+* Flooding is cut by the same limiter as steps, before any other work.
+* The overview and the list add no channel: no title, no data attribute but the tile index, no name in any attribute (`ClientEncounterPrivacyTripwireTest`).
+
+=== Known limitations of stage 3 (V1.9.359)
+
+* Not looked at on a real phone or with VoiceOver or TalkBack; the geometry and the keys are checked in ChromeHeadless DOM tests and by stylesheet scans.
+* The overview setting is lost on reload.
+* The map is off by default per room and is not switched on anywhere.
+
 == Open questions (for the product owner and legal)
 
 . The wording of the Art. 9 consent (placeholders `2026-10-17.v2` / `2026-10-17.assembly.v2`, administered per instance since V1.9.148) -- a draft, legal review required.

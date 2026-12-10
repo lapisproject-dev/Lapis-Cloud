@@ -57,7 +57,7 @@ class EncounterMapGuestTest :
                 }.getOrThrow()
         }
 
-        test("all five map methods answer a guest and a friend with the same bare Forbidden") {
+        test("all six map methods answer a guest and a friend with the same bare Forbidden") {
             val w = fx.tableWorld(mapEnabled = true, guestPolicy = EncounterGuestPolicy.MEMBERS_AND_GUESTS)
             val membersOnly = fx.tableWorld(rig = w.rig, mapEnabled = true)
             val guest = fx.createMember(status = MemberStatus.GUEST, name = "Gast")
@@ -83,6 +83,12 @@ class EncounterMapGuestTest :
                                 client = client,
                                 member = outsider,
                             ) { it.mapTeleport(spaceId = space, anchor = EncounterMapAnchor.CENTER) }
+                            .bareForbidden()
+                        w.rig
+                            .asMember(
+                                client = client,
+                                member = outsider,
+                            ) { it.mapTeleportToTable(spaceId = space, table = 0) }
                             .bareForbidden()
                         w.rig.asMember(client = client, member = outsider) { it.mapLeave(space) }.bareForbidden()
                         w.rig.asMember(client = client, member = outsider) { it.mapSnapshot(space) }.bareForbidden()

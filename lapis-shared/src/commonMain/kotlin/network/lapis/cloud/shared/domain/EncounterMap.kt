@@ -23,6 +23,9 @@ const val ENCOUNTER_MAP_MAX_WALKERS = 25
 /** Every room template offers at least this many walkable tiles. */
 const val ENCOUNTER_MAP_MIN_FREE_TILES = 40
 
+/** V1.9.359: at most this many jump-target tables (letters A..H) on one template. */
+const val ENCOUNTER_MAP_TABLES_MAX = 8
+
 /** Data-channel topic of the position packets. Sent ONLY by the server through `sendDataTo`, only to members. */
 const val ENCOUNTER_MAP_TOPIC = "lapis-encounter-map"
 
@@ -59,6 +62,13 @@ enum class EncounterMapFacing { NORTH, EAST, SOUTH, WEST }
 /** The three teleport anchors. Append only. */
 @Serializable
 enum class EncounterMapAnchor { ENTRANCE, PULPIT, CENTER }
+
+/**
+ * V1.9.359: what the jump-target tables of a template are. A standing table or a long table on the map is NOT a seating-order table and
+ * NOT an audio group: it only carries a letter and is a place to jump to. Append only.
+ */
+@Serializable
+enum class EncounterMapTableKind { NONE, STANDING, LONG }
 
 /** The result of a step. Append only. */
 @Serializable
@@ -99,11 +109,25 @@ fun encounterMapIndex(
     y: Int,
 ): Int = y * ENCOUNTER_MAP_COLUMNS + x
 
-/** A room template of the map: 12 x 8 cells, `#` wall, `o` object, `.` floor, plus the three teleport anchors (tile indices). */
+/** The letter of table [i] (A = 0). Pure, a fixed literal -- never a name. */
+fun tableLetter(i: Int): String = ('A' + i).toString()
+
+/**
+ * A room template of the map: 12 x 8 cells, `#` wall, `o` object, `.` floor, plus the three teleport anchors (tile indices).
+ * V1.9.359: [theatre] marks the hall with tables; the jump-target tables ([tableAnchors], letters A, B, ...) carry a letter drawn on the
+ * object tile [tableLabelTiles].
+ */
 class EncounterMapTemplate internal constructor(
     val layout: EncounterRoomLayout,
+    /** HALL with tables = the theatre hall. */
+    val theatre: Boolean,
     rows: List<String>,
     val anchors: Map<EncounterMapAnchor, Int>,
+    val tableKind: EncounterMapTableKind = EncounterMapTableKind.NONE,
+    /** Jump target per table, letter A = index 0 ...; floor tiles. */
+    val tableAnchors: List<Int> = emptyList(),
+    /** Object tile that carries the letter of table i (drawing only). */
+    val tableLabelTiles: List<Int> = emptyList(),
 ) {
     private val cells: List<EncounterMapCell>
 
@@ -119,6 +143,10 @@ class EncounterMapTemplate internal constructor(
                     }
                 }
             }
+        require(tableAnchors.size == tableLabelTiles.size && tableAnchors.size <= ENCOUNTER_MAP_TABLES_MAX) { "table lists" }
+        require((tableKind == EncounterMapTableKind.NONE) == tableAnchors.isEmpty()) { "table kind" }
+        require(tableAnchors.all { it in cells.indices && cells[it] == EncounterMapCell.FLOOR }) { "table anchors must be floor" }
+        require(tableLabelTiles.all { it in cells.indices && cells[it] == EncounterMapCell.OBJECT }) { "table labels must be objects" }
     }
 
     fun cell(
@@ -183,6 +211,7 @@ object EncounterMapTemplates {
     private val hall =
         EncounterMapTemplate(
             layout = EncounterRoomLayout.HALL,
+            theatre = false,
             rows =
                 listOf(
                     "############",
@@ -197,9 +226,32 @@ object EncounterMapTemplates {
             anchors = anchors(entrance = 5 to 7, pulpit = 5 to 2, center = 5 to 4),
         )
 
+    /** The hall with a stage row and four standing tables (V1.9.359). 44 walkable tiles. */
+    private val theatre =
+        EncounterMapTemplate(
+            layout = EncounterRoomLayout.HALL,
+            theatre = true,
+            rows =
+                listOf(
+                    "############",
+                    "#oooooooooo#",
+                    "#..........#",
+                    "#.oo....oo.#",
+                    "#.o......o.#",
+                    "#.oo....oo.#",
+                    "#..........#",
+                    "####....####",
+                ),
+            anchors = anchors(entrance = 5 to 7, pulpit = 5 to 2, center = 5 to 4),
+            tableKind = EncounterMapTableKind.STANDING,
+            tableAnchors = tiles(3 to 2, 8 to 2, 3 to 6, 8 to 6),
+            tableLabelTiles = tiles(3 to 3, 8 to 3, 3 to 5, 8 to 5),
+        )
+
     private val foyer =
         EncounterMapTemplate(
             layout = EncounterRoomLayout.FOYER,
+            theatre = false,
             rows =
                 listOf(
                     "############",
@@ -212,11 +264,15 @@ object EncounterMapTemplates {
                     "####....####",
                 ),
             anchors = anchors(entrance = 5 to 7, pulpit = 5 to 1, center = 5 to 4),
+            tableKind = EncounterMapTableKind.STANDING,
+            tableAnchors = tiles(4 to 2, 7 to 2, 4 to 6, 7 to 6),
+            tableLabelTiles = tiles(3 to 2, 8 to 2, 3 to 6, 8 to 6),
         )
 
     private val smallGroup =
         EncounterMapTemplate(
             layout = EncounterRoomLayout.SMALL_GROUP,
+            theatre = false,
             rows =
                 listOf(
                     "############",
@@ -229,12 +285,24 @@ object EncounterMapTemplates {
                     "####....####",
                 ),
             anchors = anchors(entrance = 5 to 7, pulpit = 5 to 1, center = 5 to 3),
+            tableKind = EncounterMapTableKind.LONG,
+            tableAnchors = tiles(1 to 2, 1 to 4),
+            tableLabelTiles = tiles(2 to 2, 2 to 4),
         )
 
-    /** `null` for the nave (the church profile has no map). */
-    fun of(layout: EncounterRoomLayout): EncounterMapTemplate? =
+    private fun tiles(vararg xy: Pair<Int, Int>): List<Int> = xy.map { encounterMapIndex(x = it.first, y = it.second) }
+
+    /**
+     * `null` for the nave (the church profile has no map). [tablesEnabled] (the room's stored seating-order flag, fixed while the room is
+     * open) turns the hall into the theatre hall; the foyer and the small group ignore it. The standing and long tables of the map are
+     * deliberately NOT the tables of the seating order.
+     */
+    fun of(
+        layout: EncounterRoomLayout,
+        tablesEnabled: Boolean,
+    ): EncounterMapTemplate? =
         when (layout) {
-            EncounterRoomLayout.HALL -> hall
+            EncounterRoomLayout.HALL -> if (tablesEnabled) theatre else hall
             EncounterRoomLayout.FOYER -> foyer
             EncounterRoomLayout.SMALL_GROUP -> smallGroup
             EncounterRoomLayout.NAVE -> null

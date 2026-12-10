@@ -39,7 +39,6 @@ import network.lapis.cloud.client.untrustedContent
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.EncounterEntryDto
 import network.lapis.cloud.shared.domain.EncounterFloorDto
-import network.lapis.cloud.shared.domain.EncounterMapAnchor
 import network.lapis.cloud.shared.domain.EncounterMapFacing
 import network.lapis.cloud.shared.domain.EncounterPresenceRole
 import network.lapis.cloud.shared.domain.EncounterPresentDto
@@ -150,6 +149,16 @@ internal class EncounterRoom(
     /** V1.9.167: the dock button that opens the map layer (created in [ensureMap] only, after the guest guard). */
     private var mapButton: Button? = null
     private var mapButtonDot: Span? = null
+
+    /**
+     * V1.9.359: the small overview of the map in the bar. Whether it is wanted is a plain field of THIS tab (the switch in the map layer);
+     * it is never written to the browser, never sent to the server and is gone with the room.
+     */
+    private var miniMap: EncounterMiniMap? = null
+    private var miniMapWanted = false
+
+    /** Whether the screen is narrow (below 576 px); the overview is never shown in the bar then. Injectable for tests. */
+    internal var narrowQuery: () -> Boolean = { window.matchMedia("(max-width: 575.98px)").matches }
 
     /** V1.9.91: "the speaker/microphone/camera is no longer available" -- a fixed sentence naming the KIND of device, never its name; polite. */
     private val deviceLive: Div = root.div(className = "visually-hidden")
@@ -739,6 +748,7 @@ internal class EncounterRoom(
                         bell = bellLabel != null,
                         recording = recordingOfficer,
                         map = space.mapEnabled,
+                        miniMap = space.mapEnabled,
                     ),
                 exitGroup = EncounterControlGroup.EXIT.ordinal,
                 overflowedClass = OVERFLOWED_CLASS,
@@ -964,8 +974,8 @@ internal class EncounterRoom(
                     mapController?.walkTo(index)
                 }
 
-                override fun teleport(anchor: EncounterMapAnchor) {
-                    mapController?.teleport(anchor)
+                override fun jump(target: EncounterMapJumpTarget) {
+                    mapController?.jump(target)
                 }
 
                 override fun enterMap() {
@@ -985,12 +995,14 @@ internal class EncounterRoom(
             EncounterMapController(
                 spaceId = space.id,
                 roomLayout = space.roomLayout,
+                tablesEnabled = space.tables.enabled,
                 selfId = viewer.selfIdentity,
                 canWalk = canWalk,
                 rpc = rpcService<IEncounterSpaceService>(),
                 scope = AppScope,
                 onRender = { model ->
                     mapView?.render(model)
+                    miniMap?.render(model)
                     updateMapButton(onMap = model.canWalk && model.selfOnMap)
                 },
                 announce = { sentence -> mapLive.content = sentence },
@@ -1007,12 +1019,22 @@ internal class EncounterRoom(
                 notice = mapRoomNotice,
                 canWalk = canWalk,
                 focusInitial = { if (mapView?.focusEnter() != true) mapView?.focusBoard() },
-                onOpened = { mapButton?.setAttrIfChanged("aria-expanded", "true") },
+                onOpened = {
+                    mapButton?.setAttrIfChanged("aria-expanded", "true")
+                    updateMiniMapVisibility()
+                },
                 onClosed = { returnFocus ->
                     mapButton?.setAttrIfChanged("aria-expanded", "false")
+                    // a held pad button must not keep stepping behind a closed layer
+                    mapView?.stopHold()
+                    updateMiniMapVisibility()
                     if (returnFocus) returnFocusToMapOpener()
                 },
                 escapeBlocked = { sheetOpen },
+                onMiniMapToggle = { wanted ->
+                    miniMapWanted = wanted
+                    updateMiniMapVisibility()
+                },
             )
         mapOverlay = overlay
         mapView =
@@ -1025,6 +1047,7 @@ internal class EncounterRoom(
             )
         mapController = controller
         buildMapButton()
+        buildMiniMap()
         controller.start()
     }
 
@@ -1052,6 +1075,42 @@ internal class EncounterRoom(
         val twin = sheetTwin(ActionIcon.MAP_OPEN, tr("Karte öffnen")) { openMapOverlay() }
         registerBarSlot(ControlBarSlot(EncounterControlSlot.Map, button, twin))
         overflow.recompute()
+    }
+
+    /**
+     * V1.9.359: the small overview in the bar, directly after the map button. Built ONLY here (called once, from [ensureMap], after the guest
+     * guard), so a guest has neither it nor its switch. It has no twin in the sheet (the map button has one) and is hidden until the
+     * switch in the map layer is on.
+     */
+    private fun buildMiniMap() {
+        val opener = mapButton ?: return
+        val overview =
+            EncounterMiniMap(
+                template = mapController?.template ?: return,
+                describeId = MINIMAP_DESCRIBE_ID,
+                onOpen = { openMapOverlay() },
+            )
+        val panels = controlBar.group(EncounterControlGroup.PANELS)
+        val after = panels.getChildren().indexOf(opener) + 1
+        panels.add(after, overview.button)
+        panels.add(after + 1, overview.description)
+        overview.button.hide()
+        miniMap = overview
+        registerBarSlot(ControlBarSlot(EncounterControlSlot.MiniMap, overview.button, null))
+        val query = window.matchMedia("(max-width: 575.98px)")
+        val onChange: (org.w3c.dom.events.Event) -> Unit = { updateMiniMapVisibility() }
+        query.addEventListener("change", onChange)
+        cleanups += { query.removeEventListener("change", onChange) }
+        overflow.recompute()
+    }
+
+    /** Shown exactly while it is wanted, the screen is not narrow and the map layer is closed (it would show the same picture twice). */
+    private fun updateMiniMapVisibility() {
+        val overview = miniMap ?: return
+        val show = miniMapWanted && !narrowQuery() && mapOverlay?.isOpen != true
+        if (show == overview.button.visible) return
+        if (show) overview.button.show() else overview.button.hide()
+        if (::overflow.isInitialized) overflow.recompute()
     }
 
     private fun toggleMapOverlay() {
@@ -2035,6 +2094,8 @@ internal class EncounterRoom(
         mapView = null
         mapOverlay?.dispose()
         mapOverlay = null
+        miniMap?.dispose()
+        miniMap = null
         devicePicker?.dispose()
         pulpitControls?.noiseSuppression?.dispose()
         tableAudioSink.clear()
@@ -2060,6 +2121,11 @@ internal class EncounterRoom(
     internal val mapBoard: EncounterMapView? get() = mapView
     internal val mapOverlayView: EncounterMapOverlay? get() = mapOverlay
     internal val mapOpenButton: Button? get() = mapButton
+    internal val miniMapView: EncounterMiniMap? get() = miniMap
+
+    /** Re-evaluates the overview's visibility (a test changed [narrowQuery]). */
+    internal fun refreshMiniMapVisibility() = updateMiniMapVisibility()
+
     internal val tableController: EncounterTableController get() = tables
     internal val floorBannerView: EncounterFloorBanner get() = floorBanner
     internal val floorView: EncounterFloorView get() = floorModel.view
@@ -2071,6 +2137,7 @@ internal class EncounterRoom(
     internal fun floorTick() = floorModel.onTick()
 
     private companion object {
+        const val MINIMAP_DESCRIBE_ID = "lapis-encounter-minimap-description"
         const val OVERFLOWED_CLASS = "lapis-encounter-control-overflowed"
         const val BELL_LOCKED_CLASS = "lapis-encounter-bell-locked"
         const val ENCOUNTER_MORE_SHEET_ID = "lapis-encounter-more-sheet"

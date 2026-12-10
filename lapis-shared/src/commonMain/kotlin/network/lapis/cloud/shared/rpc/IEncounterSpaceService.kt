@@ -223,4 +223,14 @@ interface IEncounterSpaceService {
 
     /** The positions of everybody on the map plus the caller's own; also for office holders (read only). Registers the caller for the packets. */
     suspend fun mapSnapshot(spaceId: String): EncounterMapSnapshotDto
+
+    /**
+     * V1.9.359 -- jumps to the nearest free tile of the jump-target table number [table] (0 = letter A) of the session's map template.
+     * Shares the one-jump-per-second lock with [mapTeleport]. Appended LAST: the load-test route index (33) depends on the order.
+     * A caller who is not on the map gets the bare [ForbiddenException]; an index the template does not have a bare bad request.
+     */
+    suspend fun mapTeleportToTable(
+        spaceId: String,
+        table: Int,
+    ): EncounterMapSelfDto
 }

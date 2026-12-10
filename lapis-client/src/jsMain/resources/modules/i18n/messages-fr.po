@@ -25479,18 +25479,6 @@ msgstr "Sur la carte"
 msgid "Karte verlassen"
 msgstr "Quitter la carte"
 
-msgid "Zum Eingang"
-msgstr "Vers l'entrée"
-
-msgid "Zur Mitte"
-msgstr "Vers le centre"
-
-msgid "Zum Podium"
-msgstr "Vers le podium"
-
-msgid "Zur Kanzel"
-msgstr "Vers la chaire"
-
 msgid "Reihe %1, Spalte %2"
 msgstr "Rangée %1, colonne %2"
 
@@ -35062,3 +35050,47 @@ msgstr "Pays de l’organisation : %1"
 #: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationCountrySettings.kt:1
 msgid "Land der Organisation gespeichert."
 msgstr "Pays de l’organisation enregistré."
+
+# V1.9.359 -- encounter map: jump targets, tables, overview
+
+msgid "Gehe zu …"
+msgstr "Aller à …"
+
+msgid "Eingang"
+msgstr "Entrée"
+
+msgid "Mitte"
+msgstr "Centre"
+
+msgid "Stehtisch %1"
+msgstr "Table haute %1"
+
+msgid "Tafel %1"
+msgstr "Grande table %1"
+
+msgid "Sie stehen jetzt am Eingang."
+msgstr "Vous êtes maintenant à l’entrée."
+
+msgid "Sie stehen jetzt am Podium."
+msgstr "Vous êtes maintenant au podium."
+
+msgid "Sie stehen jetzt in der Mitte."
+msgstr "Vous êtes maintenant au centre."
+
+msgid "Sie stehen jetzt an Stehtisch %1."
+msgstr "Vous êtes maintenant à la table haute %1."
+
+msgid "Sie stehen jetzt an Tafel %1."
+msgstr "Vous êtes maintenant à la grande table %1."
+
+msgid "Dort ist gerade kein Platz frei. Wählen Sie einen anderen Ort."
+msgstr "Il n’y a pas de place libre là pour le moment. Choisissez un autre endroit."
+
+msgid "Auf der offenen Fläche der Karte ist nichts vertraulich."
+msgstr "Rien n’est confidentiel dans la zone ouverte de la carte."
+
+msgid "Übersicht in der Leiste zeigen"
+msgstr "Afficher l’aperçu dans la barre"
+
+msgid "Auf schmalen Bildschirmen wird die Übersicht nicht in der Leiste gezeigt."
+msgstr "Sur les écrans étroits, l’aperçu n’est pas affiché dans la barre."

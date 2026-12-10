@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.359 Encounter map: "Gehe zu", tables, theatre map, overview, phone
+
+**No migration** (V185 is not created). Wave 2 of the 2026-10-17 plan. One new RPC method `mapTeleportToTable` (index 33).
+
+- The three anchor buttons became one list "Gehe zu ..." (key G); the result is shown in a status line.
+- Standing tables A to D in the theatre hall and the foyer, long tables in the small-group layout, with a letter on the map; a jump lands on the nearest free tile.
+- An optional overview of the map in the control bar (not stored, lost on reload, hidden on narrow screens).
+- Phone: 48 px pad with press-and-hold, panel clamped to the viewport.
+- **Not verified:** on a real phone or with VoiceOver/TalkBack. The map is off by default per room and not switched on anywhere.
+
 ## [0.58.0] — 2026-12-05
 
 Feature release on `[0.57.0]` (waves V1.9.341 to V1.9.358; the database schema goes from `V176` to `V184`, eight migrations). **For operators:** backups made before `V184` cannot be restored (schema checksum), so a rollback needs a backup taken before the upgrade; `V179`, `V180`, `V182` and `V184` clear stored partner ETags; no new required environment variable. Off by default: the machine translation of public events, auction texts, partner events, partner auction titles and carpool notes. Changed at once without a switch: the labels "Partnerserver" and "Fremdserver" and the optional country of an organisation, record detail pages, cover image, recording release and extension of event series with fixes to series edits, screen sharing offering the conference tab, the position of the board appointment form, and dependency updates (Gradle, nimbus-jose-jwt, the map library, client build tooling). `V179` permits translation for existing partner servers; without effect while translation is off.

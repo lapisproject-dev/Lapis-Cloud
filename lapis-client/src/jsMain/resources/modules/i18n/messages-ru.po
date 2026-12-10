@@ -25423,18 +25423,6 @@ msgstr "На карту"
 msgid "Karte verlassen"
 msgstr "Покинуть карту"
 
-msgid "Zum Eingang"
-msgstr "К входу"
-
-msgid "Zur Mitte"
-msgstr "К центру"
-
-msgid "Zum Podium"
-msgstr "К подиуму"
-
-msgid "Zur Kanzel"
-msgstr "К кафедре"
-
 msgid "Reihe %1, Spalte %2"
 msgstr "Ряд %1, столбец %2"
 
@@ -35020,3 +35008,47 @@ msgstr "Страна организации: %1"
 #: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationCountrySettings.kt:1
 msgid "Land der Organisation gespeichert."
 msgstr "Страна организации сохранена."
+
+# V1.9.359 -- encounter map: jump targets, tables, overview
+
+msgid "Gehe zu …"
+msgstr "Перейти к …"
+
+msgid "Eingang"
+msgstr "Вход"
+
+msgid "Mitte"
+msgstr "Центр"
+
+msgid "Stehtisch %1"
+msgstr "Фуршетный стол %1"
+
+msgid "Tafel %1"
+msgstr "Длинный стол %1"
+
+msgid "Sie stehen jetzt am Eingang."
+msgstr "Теперь вы у входа."
+
+msgid "Sie stehen jetzt am Podium."
+msgstr "Теперь вы на подиуме."
+
+msgid "Sie stehen jetzt in der Mitte."
+msgstr "Теперь вы в центре."
+
+msgid "Sie stehen jetzt an Stehtisch %1."
+msgstr "Теперь вы у фуршетного стола %1."
+
+msgid "Sie stehen jetzt an Tafel %1."
+msgstr "Теперь вы у длинного стола %1."
+
+msgid "Dort ist gerade kein Platz frei. Wählen Sie einen anderen Ort."
+msgstr "Сейчас там нет свободного места. Выберите другое место."
+
+msgid "Auf der offenen Fläche der Karte ist nichts vertraulich."
+msgstr "На открытой части карты ничего не является конфиденциальным."
+
+msgid "Übersicht in der Leiste zeigen"
+msgstr "Показывать обзор на панели"
+
+msgid "Auf schmalen Bildschirmen wird die Übersicht nicht in der Leiste gezeigt."
+msgstr "На узких экранах обзор на панели не показывается."

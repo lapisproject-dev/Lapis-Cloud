@@ -255,8 +255,8 @@ class EncounterMapRoomDomTest {
                 awaitUntil("the figure of the viewer") { element.allOf(".lapis-encounter-map__figure.is-self").size == 1 }
                 awaitUntil("the seat nudge") { rig.session.seatNudges > nudgesBefore }
                 assertTrue(rig.requests.count { it.isRpc && it.rpcRoute == r.enter } == 1)
-                assertTrue(element.allOf(".lapis-encounter-map button").any { it.textContent.orEmpty().contains("Zum Podium") })
-                assertFalse(element.allOf(".lapis-encounter-map button").any { it.textContent.orEmpty().contains("Zur Kanzel") })
+                assertTrue(element.allOf(".lapis-encounter-map__jump-item").any { it.textContent.orEmpty().trim() == "Podium" })
+                assertFalse(element.allOf(".lapis-encounter-map__jump-item").any { it.textContent.orEmpty().contains("Kanzel") })
                 // the announcement is a fixed sentence without a name
                 val live = element.allOf("[role=status]").map { it.textContent.orEmpty() }
                 assertTrue(live.none { it.contains("Berta") })

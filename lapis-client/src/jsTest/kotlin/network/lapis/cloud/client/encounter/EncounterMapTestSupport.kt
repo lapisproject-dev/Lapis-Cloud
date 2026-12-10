@@ -123,6 +123,7 @@ internal class FakeMapService : MapOnlyEncounterService() {
     var onEnter: () -> EncounterMapSelfDto = { EncounterMapSelfDto(onMap = true, x = 5, y = 7) }
     var onStep: (EncounterMapFacing) -> EncounterMapSelfDto = { EncounterMapSelfDto(onMap = true, x = 5, y = 6, facing = it) }
     var onTeleport: (EncounterMapAnchor) -> EncounterMapSelfDto = { EncounterMapSelfDto(onMap = true, x = 5, y = 4) }
+    var onTable: (Int) -> EncounterMapSelfDto = { EncounterMapSelfDto(onMap = true, x = 3, y = 2) }
 
     override suspend fun mapEnter(spaceId: String): EncounterMapSelfDto {
         calls += "enter"
@@ -143,6 +144,14 @@ internal class FakeMapService : MapOnlyEncounterService() {
     ): EncounterMapSelfDto {
         calls += "teleport:${anchor.name}"
         return onTeleport(anchor)
+    }
+
+    override suspend fun mapTeleportToTable(
+        spaceId: String,
+        table: Int,
+    ): EncounterMapSelfDto {
+        calls += "table:$table"
+        return onTable(table)
     }
 
     override suspend fun mapLeave(spaceId: String) {

@@ -1765,6 +1765,7 @@ class EncounterSpaceService(
                 sessionRoomId = gate.roomId,
                 livekitRoom = gate.livekitRoomName,
                 layout = gate.layout,
+                tablesEnabled = gate.tablesEnabled,
                 memberId = current.memberId,
                 initials = encounterMapWireInitials(gate.displayName),
             )
@@ -1809,6 +1810,23 @@ class EncounterSpaceService(
         }
     }
 
+    override suspend fun mapTeleportToTable(
+        spaceId: String,
+        table: Int,
+    ): EncounterMapSelfDto {
+        val current = resolveCurrentMember(call)
+        // Throttle FIRST, the same limiter as step and teleport. Memory only, no database access per jump.
+        requireSeatRate(limiter = mapMoveRateLimiter, memberId = current.memberId)
+        val id = spaceId.toSpaceUuid()
+        return when (val jumped = mapState.teleportToSpot(spaceId = id, memberId = current.memberId, spot = table)) {
+            is EncounterMapState.SpotJumpOutcome.Done -> jumped.self
+            // Guest, map off, church profile, foreign space: all end here, nobody learns anything about the template.
+            EncounterMapState.SpotJumpOutcome.NotOnMap -> throw ForbiddenException()
+            // A fixed message: no index is ever echoed.
+            EncounterMapState.SpotJumpOutcome.NoSuchSpot -> throw BadRequestException("Invalid table")
+        }
+    }
+
     override suspend fun mapLeave(spaceId: String) {
         val current = resolveCurrentMember(call)
         requireSeatRate(limiter = leaveRateLimiter, memberId = current.memberId)
@@ -1836,6 +1854,7 @@ class EncounterSpaceService(
                 sessionRoomId = gate.roomId,
                 livekitRoom = gate.livekitRoomName,
                 layout = gate.layout,
+                tablesEnabled = gate.tablesEnabled,
                 memberId = current.memberId,
             )
         if (!registered) throw ServiceBusyException("Map viewers full")
@@ -1847,6 +1866,7 @@ class EncounterSpaceService(
         val roomId: Uuid,
         val livekitRoomName: String,
         val layout: EncounterRoomLayout,
+        val tablesEnabled: Boolean,
         val displayName: String,
     )
 
@@ -1893,6 +1913,7 @@ class EncounterSpaceService(
             roomId = roomId,
             livekitRoomName = session[ConferenceRoomTable.livekitRoomName],
             layout = roomLayoutOf(space),
+            tablesEnabled = storedTablesOf(space).enabled,
             displayName = view.displayNameOf(current.memberId),
         )
     }

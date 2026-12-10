@@ -34,6 +34,7 @@
     "mapStep": 29,
     "mapTeleport": 30,
     "mapLeave": 31,
-    "mapSnapshot": 32
+    "mapSnapshot": 32,
+    "mapTeleportToTable": 33
   }
 }

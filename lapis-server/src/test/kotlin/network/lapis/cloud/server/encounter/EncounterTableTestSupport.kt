@@ -4,7 +4,9 @@ import io.ktor.server.testing.ApplicationTestBuilder
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.EncounterGuestPolicy
 import network.lapis.cloud.shared.domain.EncounterProfile
+import network.lapis.cloud.shared.domain.EncounterRoomLayout
 import network.lapis.cloud.shared.domain.EncounterSpaceRole
+import network.lapis.cloud.shared.domain.defaultRoomLayout
 import kotlin.uuid.Uuid
 
 /** An ASSEMBLY room with 3 tables of 2 seats, a steward, a pulpit person, a board member and three congregation members. */
@@ -27,6 +29,7 @@ internal fun EncounterFixtures.tableWorld(
     profile: EncounterProfile = EncounterProfile.ASSEMBLY,
     mapEnabled: Boolean = false,
     guestPolicy: EncounterGuestPolicy = EncounterGuestPolicy.MEMBERS_ONLY,
+    roomLayout: EncounterRoomLayout? = null,
 ): TableWorld {
     val board = createMember(role = AccountRole.BOARD, name = "Vorstand")
     val steward = createMember(name = "Steward")
@@ -40,6 +43,7 @@ internal fun EncounterFixtures.tableWorld(
             tableSeats = 2,
             mapEnabled = mapEnabled,
             guestPolicy = guestPolicy,
+            roomLayout = roomLayout ?: defaultRoomLayout(profile),
         )
     setRole(spaceId = space, memberId = steward, role = EncounterSpaceRole.STEWARD)
     setRole(spaceId = space, memberId = pulpit, role = EncounterSpaceRole.PULPIT)

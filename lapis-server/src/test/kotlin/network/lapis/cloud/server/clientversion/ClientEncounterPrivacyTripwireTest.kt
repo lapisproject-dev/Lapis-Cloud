@@ -858,12 +858,18 @@ class ClientEncounterPrivacyTripwireTest :
 
         val mapFiles = {
             encounterFiles().filter {
-                it.name == "EncounterMap.kt" || it.name == "EncounterMapView.kt" || it.name == "EncounterMapOverlay.kt"
+                it.name == "EncounterMap.kt" ||
+                    it.name == "EncounterMapView.kt" ||
+                    it.name == "EncounterMapOverlay.kt" ||
+                    // V1.9.359: "Gehe zu ..." and the overview in the bar are map files too: the same bans apply to them
+                    it.name == "EncounterMapJumpMenu.kt" ||
+                    it.name == "EncounterMiniMap.kt"
             }
         }
 
         test("V1.9.166: the map files exist, and they use no canvas, no storage, no console, no title and no innerHTML") {
-            mapFiles().map { it.name }.toSet() shouldBe setOf("EncounterMap.kt", "EncounterMapView.kt", "EncounterMapOverlay.kt")
+            mapFiles().map { it.name }.toSet() shouldBe
+                setOf("EncounterMap.kt", "EncounterMapView.kt", "EncounterMapOverlay.kt", "EncounterMapJumpMenu.kt", "EncounterMiniMap.kt")
             val forbidden =
                 Regex(
                     """\bcanvas\b|\bgetContext\b|\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b|\bcookie\b|\bconsole\s*\.|\.message\b|\binnerHTML\b|\btitle\s*=|\bsendBeacon\b|\bfetch\b""",
@@ -997,5 +1003,97 @@ class ClientEncounterPrivacyTripwireTest :
                 }.shouldBeEmpty()
             // the notice of the room stays untrusted text
             code.count { it.contains("untrustedDiv(") } shouldBe 1
+        }
+
+        // ── Welle V1.9.359: "Gehe zu ...", the overview in the bar ─────────
+
+        test(
+            "V1.9.359: the overview is built once, from ensureMap, after the guest guard; its slot is named in the bar file and buildMiniMap only",
+        ) {
+            val text = roomText()
+            val build = bodyOf(text, "private fun buildMiniMap()")
+            val ensure = bodyOf(text, "private fun ensureMap()")
+            Regex("""\bbuildMiniMap\(\)""").findAll(text).count() shouldBe 2 // the declaration and one call
+            val guard = ensure.indexOf("if (me.isGuest) return")
+            val call = ensure.indexOf("buildMiniMap()")
+            (guard in 0 until call) shouldBe true
+            (call < ensure.indexOf("controller.start()")) shouldBe true
+            Regex("""EncounterControlSlot\.MiniMap""").findAll(text).count() shouldBe
+                Regex("""EncounterControlSlot\.MiniMap""").findAll(build).count()
+            build.contains("EncounterControlSlot.MiniMap") shouldBe true
+            Regex("""\bEncounterMiniMap\(""").findAll(text).count() shouldBe 1
+            // it is built exactly where the guard stands: never in the dock builders
+            text shouldContain "miniMap = space.mapEnabled"
+        }
+
+        test(
+            "V1.9.359: whether the overview is wanted is a plain field of the tab -- it never meets a storage, a cookie, the address or the history",
+        ) {
+            val text = roomText()
+            val lines = text.lines().filter { it.contains("miniMapWanted") }
+            lines.isEmpty() shouldBe false
+            lines
+                .filter {
+                    Regex(
+                        """STORAGE|localStorage|sessionStorage|cookie|\blocation\b|\bhistory\b""",
+                    ).containsMatchIn(it)
+                }.shouldBeEmpty()
+            text.contains("private var miniMapWanted = false") shouldBe true
+            // and the same for the other files that know the switch
+            mapFiles().forEach { file ->
+                codeLines(file).filter { it.contains("miniMap", ignoreCase = true) && STORAGE.containsMatchIn(it) }.shouldBeEmpty()
+            }
+        }
+
+        test(
+            "V1.9.359: the overview and the jump list set no title, no data attribute but the tile index, and no label that names a person",
+        ) {
+            listOf("EncounterMiniMap.kt", "EncounterMapJumpMenu.kt").forEach { name ->
+                val code = codeLines(mapFiles().first { it.name == name })
+                withClue(name) {
+                    code.filter { Regex("""\btitle\b""").containsMatchIn(it) }.shouldBeEmpty()
+                    code.filter { Regex("""["']data-[a-z-]+["']""").containsMatchIn(it) }.shouldBeEmpty()
+                    code.filter { it.contains("setAttribute(\"aria-label\"") }.forEach { line ->
+                        Regex("""gettext\(|\blabel\b|"[A-Za-z -]+"\)""").containsMatchIn(line) shouldBe true
+                        line.contains("name") shouldBe false
+                        line.contains("initials") shouldBe false
+                    }
+                    // no name and no initial reaches the page: no untrusted text, no person
+                    code.filter { it.contains("untrustedContent(") || it.contains("untrustedDiv(") }.shouldBeEmpty()
+                    code
+                        .filter {
+                            Regex("""\b(?:memberId|identity|displayName|initials|EncounterPresentDto|isGuest)\b""").containsMatchIn(it) &&
+                                !it.contains("person.memberId") &&
+                                !it.contains("memberId")
+                        }.shouldBeEmpty()
+                }
+            }
+            // the overview is no icon button: it does not use the icon-only factory
+            codeLines(
+                mapFiles().first { it.name == "EncounterMiniMap.kt" },
+            ).filter { it.contains("encounterControlButton(") }.shouldBeEmpty()
+        }
+
+        test("V1.9.359: the sentences of a jump come only from EncounterVocabulary (the profile word lives there and nowhere else)") {
+            listOf("EncounterMap.kt", "EncounterMapView.kt", "EncounterMapJumpMenu.kt", "EncounterMiniMap.kt").forEach { name ->
+                val code = codeLines(mapFiles().first { it.name == name })
+                withClue(name) {
+                    code
+                        .filter {
+                            Regex(
+                                """gettext\("(?:Sie stehen jetzt|Dort ist gerade|Eingang|Podium|Kanzel|Mitte|Stehtisch|Tafel)""",
+                            ).containsMatchIn(it)
+                        }.shouldBeEmpty()
+                }
+            }
+            val vocabulary = codeLines(encounterFiles().first { it.name == "EncounterVocabulary.kt" }).joinToString("\n")
+            listOf(
+                "Sie stehen jetzt am Eingang.",
+                "Sie stehen jetzt an Stehtisch %1.",
+                "Sie stehen jetzt an Tafel %1.",
+                "Dort ist gerade kein Platz frei.",
+            ).forEach {
+                vocabulary shouldContain it
+            }
         }
     })

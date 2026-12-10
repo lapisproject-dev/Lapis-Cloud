@@ -330,4 +330,9 @@ private class RecordingEncounterStub : IEncounterSpaceService {
     override suspend fun mapLeave(spaceId: String): Unit = unused()
 
     override suspend fun mapSnapshot(spaceId: String): EncounterMapSnapshotDto = unused()
+
+    override suspend fun mapTeleportToTable(
+        spaceId: String,
+        table: Int,
+    ): EncounterMapSelfDto = unused()
 }

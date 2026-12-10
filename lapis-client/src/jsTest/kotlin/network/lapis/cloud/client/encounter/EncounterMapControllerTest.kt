@@ -43,12 +43,24 @@ class EncounterMapControllerTest {
         lateinit var controller: EncounterMapController
 
         val last: EncounterMapModel get() = models.last()
+
+        /** How often the busy sentence was SPOKEN: since V1.9.359 it lives in the status line of the model, one speak per notice number. */
+        val busySpoken: Int
+            get() =
+                models
+                    .filter { it.jumpNotice == EncounterMapJumpNotice.Busy && it.jumpNoticeSpeak }
+                    .map { it.jumpNoticeSeq }
+                    .distinct()
+                    .size
+
+        val busyShown: Boolean get() = models.any { it.jumpNotice == EncounterMapJumpNotice.Busy }
     }
 
     private suspend fun rig(
         canWalk: Boolean = true,
         names: Map<String, String> = emptyMap(),
         busyRetryMs: Long = ENCOUNTER_MAP_BUSY_RETRY_MS,
+        tablesEnabled: Boolean = false,
         block: suspend (Rig) -> Unit,
     ) {
         val service = FakeMapService()
@@ -58,6 +70,7 @@ class EncounterMapControllerTest {
             EncounterMapController(
                 spaceId = "space-1",
                 roomLayout = EncounterRoomLayout.HALL,
+                tablesEnabled = tablesEnabled,
                 selfId = me,
                 canWalk = canWalk,
                 rpc = service,
@@ -283,8 +296,6 @@ class EncounterMapControllerTest {
             }
         }
 
-    private val busyNotice = "Einen Moment bitte, gleich können Sie wieder springen."
-
     @Test
     fun threeAnchorClicksInsideTheCooldown_sendOneRequest_andSayWhyExactlyOnce(): Promise<Unit> =
         formTest {
@@ -292,15 +303,77 @@ class EncounterMapControllerTest {
                 rig.service.snapshot = { snapshot(1, "aa", pos(me, 5, 7)) }
                 rig.controller.start()
                 awaitUntil("snapshot") { rig.models.isNotEmpty() && rig.last.selfOnMap }
-                rig.controller.teleport(EncounterMapAnchor.ENTRANCE)
-                rig.controller.teleport(EncounterMapAnchor.PULPIT)
-                rig.controller.teleport(EncounterMapAnchor.CENTER)
+                rig.controller.jump(EncounterMapJumpTarget.Anchor(EncounterMapAnchor.ENTRANCE))
+                rig.controller.jump(EncounterMapJumpTarget.Anchor(EncounterMapAnchor.PULPIT))
+                rig.controller.jump(EncounterMapJumpTarget.Anchor(EncounterMapAnchor.CENTER))
                 awaitUntil("the jump") { rig.service.calls.contains("teleport:ENTRANCE") }
                 delay(50)
                 assertEquals(1, rig.service.calls.count { it.startsWith("teleport:") }, rig.service.calls.toString())
-                assertEquals(1, rig.announcements.count { it == busyNotice }, rig.announcements.toString())
+                assertEquals(1, rig.busySpoken)
                 assertTrue(rig.controller.anchorsBusy)
                 assertTrue(rig.last.anchorsBusy)
+            }
+        }
+
+    @Test
+    fun aTableJump_callsTheTableMethodWithTheIndex_andEndsInAnArrivedNotice(): Promise<Unit> =
+        formTest {
+            rig(tablesEnabled = true) { rig ->
+                rig.service.snapshot = { snapshot(1, "aa", pos(me, 5, 7)) }
+                rig.controller.start()
+                awaitUntil("snapshot") { rig.models.isNotEmpty() && rig.last.selfOnMap }
+                assertEquals(4, rig.controller.template.tableAnchors.size)
+                rig.controller.jump(EncounterMapJumpTarget.Table(2))
+                awaitUntil("the table jump") { rig.service.calls.contains("table:2") }
+                awaitUntil("the notice") { rig.last.jumpNotice == EncounterMapJumpNotice.Arrived(EncounterMapJumpTarget.Table(2)) }
+                assertTrue(rig.last.jumpNoticeSpeak)
+                // a table jump never goes through the anchor method
+                assertFalse(rig.service.calls.any { it.startsWith("teleport:") }, rig.service.calls.toString())
+                assertEquals(
+                    3,
+                    rig.last.people
+                        .first { it.memberId == me }
+                        .x,
+                )
+                assertEquals(
+                    2,
+                    rig.last.people
+                        .first { it.memberId == me }
+                        .y,
+                )
+            }
+        }
+
+    @Test
+    fun aTableJump_withNoRoom_saysSo_andAnAnchorJumpStillUsesTheAnchorMethod(): Promise<Unit> =
+        formTest {
+            rig(tablesEnabled = true) { rig ->
+                rig.service.snapshot = { snapshot(1, "aa", pos(me, 5, 7)) }
+                rig.service.onTable = { EncounterMapSelfDto(onMap = true, x = 5, y = 7, move = EncounterMapMove.BLOCKED) }
+                rig.controller.start()
+                awaitUntil("snapshot") { rig.models.isNotEmpty() && rig.last.selfOnMap }
+                rig.controller.jump(EncounterMapJumpTarget.Table(0))
+                awaitUntil("the notice") { rig.last.jumpNotice == EncounterMapJumpNotice.NoRoom }
+                assertEquals(listOf("snapshot", "table:0"), rig.service.calls.take(2))
+                rig.clock += 1_100
+                rig.controller.jump(EncounterMapJumpTarget.Anchor(EncounterMapAnchor.CENTER))
+                awaitUntil("the anchor jump") { rig.service.calls.contains("teleport:CENTER") }
+            }
+        }
+
+    @Test
+    fun aTableJumpInsideTheCooldown_sendsNothing_andSaysBusy(): Promise<Unit> =
+        formTest {
+            rig(tablesEnabled = true) { rig ->
+                rig.service.snapshot = { snapshot(1, "aa", pos(me, 5, 7)) }
+                rig.controller.start()
+                awaitUntil("snapshot") { rig.models.isNotEmpty() && rig.last.selfOnMap }
+                rig.controller.jump(EncounterMapJumpTarget.Table(1))
+                awaitUntil("the jump") { rig.service.calls.contains("table:1") }
+                rig.controller.jump(EncounterMapJumpTarget.Table(3))
+                delay(50)
+                assertEquals(1, rig.service.calls.count { it.startsWith("table:") }, rig.service.calls.toString())
+                assertTrue(rig.busyShown)
             }
         }
 
@@ -311,18 +384,18 @@ class EncounterMapControllerTest {
                 rig.service.snapshot = { snapshot(1, "aa", pos(me, 5, 7)) }
                 rig.controller.start()
                 awaitUntil("snapshot") { rig.models.isNotEmpty() && rig.last.selfOnMap }
-                rig.controller.teleport(EncounterMapAnchor.ENTRANCE)
+                rig.controller.jump(EncounterMapJumpTarget.Anchor(EncounterMapAnchor.ENTRANCE))
                 awaitUntil("first jump") { rig.service.calls.contains("teleport:ENTRANCE") }
                 delay(20)
-                rig.controller.teleport(EncounterMapAnchor.PULPIT)
-                assertEquals(1, rig.announcements.count { it == busyNotice })
+                rig.controller.jump(EncounterMapJumpTarget.Anchor(EncounterMapAnchor.PULPIT))
+                assertEquals(1, rig.busySpoken)
                 rig.clock += 1_100
                 assertFalse(rig.controller.anchorsBusy)
-                rig.controller.teleport(EncounterMapAnchor.PULPIT)
+                rig.controller.jump(EncounterMapJumpTarget.Anchor(EncounterMapAnchor.PULPIT))
                 awaitUntil("second jump") { rig.service.calls.contains("teleport:PULPIT") }
                 delay(20)
-                rig.controller.teleport(EncounterMapAnchor.CENTER)
-                assertEquals(2, rig.announcements.count { it == busyNotice }, rig.announcements.toString())
+                rig.controller.jump(EncounterMapJumpTarget.Anchor(EncounterMapAnchor.CENTER))
+                assertEquals(2, rig.busySpoken)
             }
         }
 
@@ -336,7 +409,7 @@ class EncounterMapControllerTest {
                 rig.service.onStep = { EncounterMapSelfDto(onMap = true, x = 5, y = 6, facing = it) }
                 rig.controller.step(EncounterMapFacing.NORTH)
                 awaitUntil("the step is running") { rig.service.calls.contains("step:NORTH") }
-                rig.controller.teleport(EncounterMapAnchor.CENTER)
+                rig.controller.jump(EncounterMapJumpTarget.Anchor(EncounterMapAnchor.CENTER))
                 awaitUntil("the jump was sent") { rig.service.calls.contains("teleport:CENTER") }
             }
         }
@@ -349,8 +422,8 @@ class EncounterMapControllerTest {
                 rig.service.onTeleport = { EncounterMapSelfDto(onMap = true, x = 5, y = 7, move = EncounterMapMove.THROTTLED) }
                 rig.controller.start()
                 awaitUntil("snapshot") { rig.models.isNotEmpty() && rig.last.selfOnMap }
-                rig.controller.teleport(EncounterMapAnchor.CENTER)
-                awaitUntil("the notice") { rig.announcements.contains(busyNotice) }
+                rig.controller.jump(EncounterMapJumpTarget.Anchor(EncounterMapAnchor.CENTER))
+                awaitUntil("the notice") { rig.busyShown }
                 assertTrue(rig.controller.anchorsBusy)
             }
         }
@@ -363,11 +436,11 @@ class EncounterMapControllerTest {
                 rig.service.onTeleport = { throw ServiceBusyException() }
                 rig.controller.start()
                 awaitUntil("snapshot") { rig.models.isNotEmpty() && rig.last.selfOnMap }
-                rig.controller.teleport(EncounterMapAnchor.CENTER)
-                awaitUntil("the notice") { rig.announcements.contains(busyNotice) }
+                rig.controller.jump(EncounterMapJumpTarget.Anchor(EncounterMapAnchor.CENTER))
+                awaitUntil("the notice") { rig.busyShown }
                 rig.clock += 1_100
                 rig.service.onTeleport = { EncounterMapSelfDto(onMap = true, x = 5, y = 4) }
-                rig.controller.teleport(EncounterMapAnchor.CENTER)
+                rig.controller.jump(EncounterMapJumpTarget.Anchor(EncounterMapAnchor.CENTER))
                 awaitUntil("the next jump arrives") { rig.service.calls.count { it.startsWith("teleport:") } == 2 }
             }
         }
@@ -382,7 +455,7 @@ class EncounterMapControllerTest {
                 rig.controller.enterMap()
                 rig.controller.step(EncounterMapFacing.NORTH)
                 rig.controller.walkTo(5 + 12 * 6)
-                rig.controller.teleport(network.lapis.cloud.shared.domain.EncounterMapAnchor.CENTER)
+                rig.controller.jump(EncounterMapJumpTarget.Anchor(network.lapis.cloud.shared.domain.EncounterMapAnchor.CENTER))
                 delay(50)
                 assertEquals(listOf("snapshot"), rig.service.calls)
                 assertFalse(rig.last.canWalk)

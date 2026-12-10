@@ -24688,18 +24688,6 @@ msgstr ""
 msgid "Karte verlassen"
 msgstr ""
 
-msgid "Zum Eingang"
-msgstr ""
-
-msgid "Zur Mitte"
-msgstr ""
-
-msgid "Zum Podium"
-msgstr ""
-
-msgid "Zur Kanzel"
-msgstr ""
-
 msgid "Reihe %1, Spalte %2"
 msgstr ""
 
@@ -34523,4 +34511,48 @@ msgstr ""
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationCountrySettings.kt:1
 msgid "Land der Organisation gespeichert."
+msgstr ""
+
+# V1.9.359 -- encounter map: jump targets, tables, overview
+
+msgid "Gehe zu …"
+msgstr ""
+
+msgid "Eingang"
+msgstr ""
+
+msgid "Mitte"
+msgstr ""
+
+msgid "Stehtisch %1"
+msgstr ""
+
+msgid "Tafel %1"
+msgstr ""
+
+msgid "Sie stehen jetzt am Eingang."
+msgstr ""
+
+msgid "Sie stehen jetzt am Podium."
+msgstr ""
+
+msgid "Sie stehen jetzt in der Mitte."
+msgstr ""
+
+msgid "Sie stehen jetzt an Stehtisch %1."
+msgstr ""
+
+msgid "Sie stehen jetzt an Tafel %1."
+msgstr ""
+
+msgid "Dort ist gerade kein Platz frei. Wählen Sie einen anderen Ort."
+msgstr ""
+
+msgid "Auf der offenen Fläche der Karte ist nichts vertraulich."
+msgstr ""
+
+msgid "Übersicht in der Leiste zeigen"
+msgstr ""
+
+msgid "Auf schmalen Bildschirmen wird die Übersicht nicht in der Leiste gezeigt."
 msgstr ""

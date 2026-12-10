@@ -7,7 +7,6 @@ import network.lapis.cloud.client.allOf
 import network.lapis.cloud.client.awaitUntil
 import network.lapis.cloud.client.formTest
 import network.lapis.cloud.client.mountedForm
-import network.lapis.cloud.shared.domain.EncounterMapAnchor
 import network.lapis.cloud.shared.domain.EncounterMapFacing
 import network.lapis.cloud.shared.domain.EncounterMapPositionDto
 import network.lapis.cloud.shared.domain.EncounterMapTemplates
@@ -49,8 +48,12 @@ class EncounterMapDomTest {
             calls += "walk:$index"
         }
 
-        override fun teleport(anchor: EncounterMapAnchor) {
-            calls += "teleport:${anchor.name}"
+        override fun jump(target: EncounterMapJumpTarget) {
+            calls +=
+                when (target) {
+                    is EncounterMapJumpTarget.Anchor -> "teleport:${target.anchor.name}"
+                    is EncounterMapJumpTarget.Table -> "table:${target.index}"
+                }
         }
 
         override fun enterMap() {
@@ -66,7 +69,7 @@ class EncounterMapDomTest {
         }
     }
 
-    private val template = EncounterMapTemplates.of(EncounterRoomLayout.HALL)!!
+    private val template = EncounterMapTemplates.of(EncounterRoomLayout.HALL, false)!!
 
     private fun model(
         vararg people: EncounterMapPositionDto,
@@ -377,13 +380,9 @@ class EncounterMapDomTest {
                             isShown(it)
                     }
                 }
-                val anchors =
-                    element.allOf("button").map { it.textContent.orEmpty().trim() }.filter {
-                        it.startsWith("Zum ") ||
-                            it.startsWith("Zur ")
-                    }
-                assertEquals(listOf("Zum Eingang", "Zum Podium", "Zur Mitte"), anchors)
-                element.allOf("button").first { it.textContent.orEmpty().trim() == "Zum Podium" }.click()
+                val anchors = element.allOf(".lapis-encounter-map__jump-item").map { it.textContent.orEmpty().trim() }
+                assertEquals(listOf("Eingang", "Podium", "Mitte"), anchors)
+                element.allOf(".lapis-encounter-map__jump-item").first { it.textContent.orEmpty().trim() == "Podium" }.click()
                 assertEquals("teleport:PULPIT", handler.calls.last())
             }
             withMap(canWalk = false, notice = "darf nicht erscheinen") { view, _, element ->
@@ -398,15 +397,12 @@ class EncounterMapDomTest {
         formTest {
             withMap { view, _, element ->
                 view.render(model(person("me", 5, 7)))
-                val buttons =
-                    element.allOf("button").filter {
-                        it.textContent.orEmpty().trim().let { t ->
-                            t.startsWith("Zum ") ||
-                                t.startsWith("Zur ")
-                        }
-                    }
+                val buttons = element.allOf(".lapis-encounter-map__jump-item")
                 assertEquals(3, buttons.size)
                 val clicked = buttons[1]
+                // the entries live in the list behind "Gehe zu ...": open it, then give the focus to an entry
+                (element.querySelector(".lapis-encounter-map__jump-open") as HTMLElement).click()
+                awaitUntil("the list is open") { clicked.getClientRects().length > 0 }
                 clicked.focus()
                 view.render(model(person("me", 5, 7), anchorsBusy = true))
                 buttons.forEach {
@@ -458,7 +454,46 @@ class EncounterMapDomTest {
                     }
                 }
                 assertTrue(rule.contains("display: grid"), "the pad appears in the one mobile breakpoint: $rule")
-                assertTrue(rule.contains("44px"), "buttons of at least 44 px")
+                assertTrue(rule.contains("48px"), "buttons of at least 44 px (48 px since V1.9.359)")
+            }
+        }
+
+    @Test
+    fun theJumpList_opensAndClosesWithTheOpener_andEscapeClosesOnlyTheList(): Promise<Unit> =
+        formTest {
+            withMap { view, handler, element ->
+                view.render(model(person("me", 5, 7)))
+                awaitUntil("opener") { element.querySelector(".lapis-encounter-map__jump-open") != null }
+                val opener = element.querySelector(".lapis-encounter-map__jump-open") as HTMLElement
+                assertEquals("false", opener.getAttribute("aria-expanded"))
+                assertEquals("G", opener.getAttribute("aria-keyshortcuts"))
+                opener.click()
+                awaitUntil("expanded") { opener.getAttribute("aria-expanded") == "true" }
+                val items = element.allOf(".lapis-encounter-map__jump-item")
+                assertEquals(3, items.size)
+                val closedBefore = closedByLayer
+                val event = key(items[0], "Escape")
+                assertTrue(event.defaultPrevented)
+                awaitUntil("collapsed") { opener.getAttribute("aria-expanded") == "false" }
+                assertEquals(closedBefore, closedByLayer, "the layer stays open")
+                opener.click()
+                awaitUntil("expanded again") { opener.getAttribute("aria-expanded") == "true" }
+                items[1].click()
+                assertEquals(1, handler.calls.count { it.startsWith("jump") || it.startsWith("teleport") })
+            }
+        }
+
+    @Test
+    fun theKeyG_opensTheJumpList_butNotWithAModifier(): Promise<Unit> =
+        formTest {
+            withMap { view, _, element ->
+                view.render(model(person("me", 5, 7)))
+                awaitUntil("board") { element.querySelector(".lapis-encounter-map__grid") != null }
+                val opener = element.querySelector(".lapis-encounter-map__jump-open") as HTMLElement
+                key(element.board(), "g", ctrl = true)
+                assertEquals("false", opener.getAttribute("aria-expanded"))
+                key(element.board(), "g")
+                awaitUntil("opened by G") { opener.getAttribute("aria-expanded") == "true" }
             }
         }
 }

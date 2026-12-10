@@ -68,6 +68,12 @@ internal sealed interface EncounterControlSlot {
     /** V1.9.167: opens the map overlay (members only; the slot is created inside `ensureMap`, after the guest guard). Stands in the panels group, before "Mehr". */
     data object Map : EncounterControlSlot
 
+    /**
+     * V1.9.359: the small overview of the map in the bar (opt-in per tab, never stored; hidden on a narrow screen). Panels group, directly after
+     * the map button. Deliberately NOT named "Map...": the room tripwire counts that slot by substring.
+     */
+    data object MiniMap : EncounterControlSlot
+
     data object More : EncounterControlSlot
 
     data object Scene : EncounterControlSlot
@@ -90,7 +96,7 @@ internal fun encounterControlGroup(slot: EncounterControlSlot): EncounterControl
         EncounterControlSlot.AudioDevices -> EncounterControlGroup.SETTINGS
         EncounterControlSlot.Bell, EncounterControlSlot.Blessing -> EncounterControlGroup.LITURGY
         EncounterControlSlot.Recording -> EncounterControlGroup.RECORDING
-        EncounterControlSlot.Chat, EncounterControlSlot.Map -> EncounterControlGroup.PANELS
+        EncounterControlSlot.Chat, EncounterControlSlot.Map, EncounterControlSlot.MiniMap -> EncounterControlGroup.PANELS
         EncounterControlSlot.More -> EncounterControlGroup.MORE
         EncounterControlSlot.Scene, EncounterControlSlot.Fullscreen -> EncounterControlGroup.VIEW
         EncounterControlSlot.Broadcast -> EncounterControlGroup.MODERATION
@@ -113,7 +119,8 @@ internal fun encounterControlZone(slot: EncounterControlSlot): RoomBarZone = enc
  * in the bar as long as possible), the recording (V1.9.143), the map button (V1.9.167, [map] only) and the chat. V1.9.184 appends
  * "Türen schließen" (which used to move in the middle of the list), the gear, the camera and the microphone: the way out and the devices
  * are the last thing a narrow bar gives up. Never moved: hand (the only reaction with a state; a hand-raise must never need a second tap),
- * "Mehr" and "Verlassen". Built at run time because the event reactions differ per room profile.
+ * "Mehr" and "Verlassen". V1.9.359: the map overview ([miniMap] only) goes before everything else; it has no twin in the sheet (the
+ * map button has one). Built at run time because the event reactions differ per room profile.
  */
 internal fun encounterOverflowOrder(
     allowed: Collection<EncounterReactionOption>,
@@ -122,8 +129,11 @@ internal fun encounterOverflowOrder(
     recording: Boolean = false,
     /** V1.9.167: `true` for a room with a map; the map button then moves into the sheet directly BEFORE the chat. */
     map: Boolean = false,
+    /** V1.9.359: `true` for a room with a map; the overview then leaves the bar FIRST, before the full screen button. */
+    miniMap: Boolean = false,
 ): List<EncounterControlSlot> =
     buildList {
+        if (miniMap) add(EncounterControlSlot.MiniMap)
         add(EncounterControlSlot.Fullscreen)
         add(EncounterControlSlot.Scene)
         add(EncounterControlSlot.Broadcast)

@@ -13,17 +13,20 @@ import io.kvision.html.tag
 import io.kvision.i18n.gettext
 import io.kvision.i18n.tr
 import kotlinx.browser.document
+import kotlinx.browser.window
 import network.lapis.cloud.client.ActionIcon
 import network.lapis.cloud.client.actionButton
 import network.lapis.cloud.client.untrustedContent
+import network.lapis.cloud.shared.domain.ENCOUNTER_MAP_CLIENT_STEP_MS
 import network.lapis.cloud.shared.domain.ENCOUNTER_MAP_COLUMNS
 import network.lapis.cloud.shared.domain.ENCOUNTER_MAP_ROWS
-import network.lapis.cloud.shared.domain.EncounterMapAnchor
 import network.lapis.cloud.shared.domain.EncounterMapCell
 import network.lapis.cloud.shared.domain.EncounterMapFacing
 import network.lapis.cloud.shared.domain.EncounterMapTemplate
+import network.lapis.cloud.shared.domain.tableLetter
 import org.w3c.dom.Element
 import org.w3c.dom.HTMLElement
+import org.w3c.dom.events.Event
 import org.w3c.dom.events.KeyboardEvent
 
 /** What the view asks of the room. The room (and its controller) decides; the view never talks to the server. */
@@ -32,7 +35,8 @@ internal interface EncounterMapHandler {
 
     fun walkTo(index: Int)
 
-    fun teleport(anchor: EncounterMapAnchor)
+    /** V1.9.359: a jump to an anchor or a table (the "Gehe zu ..." list). */
+    fun jump(target: EncounterMapJumpTarget)
 
     fun enterMap()
 
@@ -86,10 +90,13 @@ internal class EncounterMapView(
     private val actions: Div = section.div(className = "lapis-encounter-map__actions")
     private val enterButton: Button
     private val leaveButton: Button
-    private val anchorButtons: List<Tag>
+    private val jumpMenu: EncounterMapJumpMenu
     private val nearHeading: Div = section.div(className = "small fw-semibold lapis-encounter-map__near-heading")
     private val nearList: Tag = section.tag(TAG.UL, className = "small lapis-encounter-map__near")
     private val pad: Div = section.div(className = "lapis-encounter-map__pad")
+    private var holdTimer: Int? = null
+    private val onHidden: (Event) -> Unit = { if (document.asDynamic().hidden == true) stopHold() }
+    private val onBlur: (Event) -> Unit = { stopHold() }
 
     init {
         status.setAttribute("id", STATUS_ID)
@@ -97,6 +104,7 @@ internal class EncounterMapView(
         grid.setAttribute("aria-label", gettext("Karte"))
         grid.setAttribute("aria-describedby", STATUS_ID)
         grid.setAttribute("tabindex", "0")
+        grid.setAttribute("aria-keyshortcuts", "G")
         buildTiles()
         grid.onEvent { keydown = { event -> onKey(event) } }
         board.onEvent { click = { event -> onBoardClick(event.target) } }
@@ -104,14 +112,10 @@ internal class EncounterMapView(
         enterButton.onClick { handler.enterMap() }
         leaveButton = actions.actionButton(ActionIcon.MAP_LEAVE, tr("Karte verlassen"), ButtonStyle.OUTLINESECONDARY, small = true)
         leaveButton.onClick { handler.leaveMap() }
-        anchorButtons =
-            EncounterMapAnchor.entries.map { anchor ->
-                val button = actions.tag(TAG.BUTTON, content = terms.mapAnchorLabel(anchor), className = "btn btn-outline-secondary btn-sm")
-                button.setAttribute("type", "button")
-                button.onClick { handler.teleport(anchor) }
-                button
-            }
+        jumpMenu = EncounterMapJumpMenu(host = actions, terms = terms, template = template, onJump = { target -> handler.jump(target) })
         buildPad()
+        document.addEventListener("visibilitychange", onHidden)
+        window.addEventListener("blur", onBlur)
         if (!canWalk) {
             // An office holder looks only: no entering, no walking, no pad.
             actions.hide()
@@ -120,7 +124,7 @@ internal class EncounterMapView(
         nearHeading.hide()
         nearList.hide()
         leaveButton.hide()
-        anchorButtons.forEach { it.hide() }
+        jumpMenu.hide()
     }
 
     /** Fills the board with [model]. Idempotent; builds nothing but figures. */
@@ -153,35 +157,32 @@ internal class EncounterMapView(
         // The button that has the focus is about to leave the picture ("Karte verlassen" is hidden once the person is off the map): hand the focus to the board.
         val focusWasInActions = actions.getElement()?.contains(document.activeElement) == true
         if (walking) {
-            applyAnchorState(model.anchorsBusy)
+            jumpMenu.setBusy(model.anchorsBusy)
             if (model.selfOnMap) {
                 enterButton.hide()
                 leaveButton.show()
-                anchorButtons.forEach { it.show() }
+                jumpMenu.show()
             } else {
                 enterButton.show()
                 leaveButton.hide()
-                anchorButtons.forEach { it.hide() }
+                jumpMenu.hide()
             }
+            renderJumpNotice(model)
         }
         renderNear(model)
         if (focusWasInActions && !selfOnMap) focusBoard()
     }
 
-    /**
-     * The anchor buttons during a jump or its cooldown: `aria-disabled` + a dimmed look, NEVER the native `disabled` (it would drop the
-     * keyboard focus). The click still reaches the controller, which answers it with a spoken notice.
-     */
-    private fun applyAnchorState(busy: Boolean) {
-        anchorButtons.forEach {
-            if (busy) {
-                it.setAttribute("aria-disabled", "true")
-                it.addCssClass("is-cooling")
-            } else {
-                it.removeAttribute("aria-disabled")
-                it.removeCssClass("is-cooling")
+    /** The status line under "Gehe zu ...": the one fixed sentence of the last jump (no name, no coordinate). */
+    private fun renderJumpNotice(model: EncounterMapModel) {
+        val text =
+            when (val notice = model.jumpNotice) {
+                null -> ""
+                is EncounterMapJumpNotice.Arrived -> terms.mapArrived(template = template, target = notice.target)
+                EncounterMapJumpNotice.Busy -> terms.mapJumpBusy()
+                EncounterMapJumpNotice.NoRoom -> terms.mapJumpNoRoom()
             }
-        }
+        jumpMenu.showNotice(text = text, seq = model.jumpNoticeSeq, speak = model.jumpNoticeSpeak)
     }
 
     /** Moves the keyboard focus to the board (used after entering the map). */
@@ -198,6 +199,10 @@ internal class EncounterMapView(
     }
 
     fun dispose() {
+        stopHold()
+        document.removeEventListener("visibilitychange", onHidden)
+        window.removeEventListener("blur", onBlur)
+        jumpMenu.dispose()
         figures.clear()
         section.hide()
     }
@@ -216,6 +221,13 @@ internal class EncounterMapView(
                 val tile = grid.div(className = "lapis-encounter-map__tile lapis-encounter-map__tile--$kind")
                 tile.setAttribute("aria-hidden", "true")
                 tile.setAttribute("data-cell", (y * ENCOUNTER_MAP_COLUMNS + x).toString())
+                // V1.9.359: the letter of a table is a fixed literal (never a name), drawn on its object tile.
+                val tableIndex = template.tableLabelTiles.indexOf(y * ENCOUNTER_MAP_COLUMNS + x)
+                if (tableIndex >= 0) {
+                    val letter = Span(content = tableLetter(tableIndex), className = "lapis-encounter-map__table-letter")
+                    letter.setAttribute("aria-hidden", "true")
+                    tile.add(letter)
+                }
             }
         }
     }
@@ -264,8 +276,34 @@ internal class EncounterMapView(
             button.setAttribute("type", "button")
             button.setAttribute("aria-label", label)
             button.add(Span(content = glyph).also { it.setAttribute("aria-hidden", "true") })
-            button.onClick { handler.step(dir) }
+            // A pointer press steps at once and keeps stepping while it is held; the `click` that follows a pointer press is ignored (detail > 0),
+            // a keyboard activation (detail = 0) steps exactly once.
+            button.onClick { event -> if (event.detail == 0) handler.step(dir) }
+            button.onEvent {
+                asDynamic().pointerdown = { event: dynamic -> startHold(dir = dir, event = event) }
+                asDynamic().pointerup = { _: dynamic -> stopHold() }
+                asDynamic().pointercancel = { _: dynamic -> stopHold() }
+                asDynamic().lostpointercapture = { _: dynamic -> stopHold() }
+            }
         }
+    }
+
+    /** A press on a pad button: one step now, then one every pace gap (plus a little, the controller drops presses inside the gap) until released. */
+    private fun startHold(
+        dir: EncounterMapFacing,
+        event: dynamic,
+    ) {
+        if (!canWalk || event.isPrimary == false || (event.button as? Int ?: 0) != 0) return
+        stopHold()
+        runCatching { event.target.setPointerCapture(event.pointerId) }
+        handler.step(dir)
+        holdTimer = window.setInterval({ handler.step(dir) }, ENCOUNTER_MAP_CLIENT_STEP_MS + HOLD_PACE_MARGIN_MS)
+    }
+
+    /** Ends a held step (release, cancel, lost capture, hidden tab, lost window focus, the layer closing, dispose). */
+    fun stopHold() {
+        holdTimer?.let { window.clearInterval(it) }
+        holdTimer = null
     }
 
     private fun onKey(event: KeyboardEvent) {
@@ -276,6 +314,12 @@ internal class EncounterMapView(
                 "ArrowDown", "s", "S" -> EncounterMapFacing.SOUTH
                 "ArrowLeft", "a", "A" -> EncounterMapFacing.WEST
                 "ArrowRight", "d", "D" -> EncounterMapFacing.EAST
+                "g", "G" -> {
+                    if (!canWalk || !selfOnMap) return
+                    event.preventDefault()
+                    jumpMenu.open(focusFirst = true)
+                    return
+                }
                 "l", "L" -> {
                     event.preventDefault()
                     handler.describeAloud()
@@ -314,5 +358,8 @@ internal class EncounterMapView(
 
     private companion object {
         const val STATUS_ID = "lapis-encounter-map-status"
+
+        /** The controller drops a step that comes within its pace gap; the timer stays a little behind it so that jitter never swallows one. */
+        const val HOLD_PACE_MARGIN_MS = 10
     }
 }

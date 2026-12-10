@@ -244,6 +244,26 @@ for every German msgid that contains a core term as a whole word (or one of its 
 | подиум
 | V1.9.67: where the speakers of an ASSEMBLY room speak (the counterpart of the "Kanzel" of a church service). Not "stage" (a theatre), not "Rednerpult" (a lectern in a meeting).
 
+| Stehtisch
+| standing table
+| mesa alta
+| table haute
+| tavolo alto
+| statafel
+| koktajlow
+| фуршетн
+| V1.9.359: a standing table on the grid map of an assembly room (a place to jump to, with a letter; no audio group, no seating order). Deliberately NOT "Tisch" (the seating-order table with its own audio) and not "bar table".
+
+| Tafel
+| long table
+| mesa larga
+| grande table
+| tavolata
+| lange tafel
+| długi stół, długim stole
+| длинн
+| V1.9.359: a long table on the grid map of the small-group room (a place to jump to, with a letter; no audio group). Not "board", not "blackboard" and not "Tisch" (the seating-order table).
+
 | Applaus
 | applause
 | aplauso

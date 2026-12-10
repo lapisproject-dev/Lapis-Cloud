@@ -604,7 +604,8 @@ class EncounterPrivacyTripwireTest :
 
         val mapStateFile = EncounterSourceScan.mainFile("encounter/EncounterMapState.kt")
         val mapBroadcasterFile = EncounterSourceScan.mainFile("encounter/EncounterMapBroadcaster.kt")
-        val mapMethods = listOf("mapEnter", "mapStep", "mapTeleport", "mapLeave", "mapSnapshot", "mapGateInTx", "mapMemberStatus")
+        val mapMethods =
+            listOf("mapEnter", "mapStep", "mapTeleport", "mapTeleportToTable", "mapLeave", "mapSnapshot", "mapGateInTx", "mapMemberStatus")
 
         test("V1.9.166: the map state is memory only -- no transaction, no table, no logger, no audit, no write, no suspend") {
             val code = SourceScan.blank(mapStateFile.readText())
@@ -642,14 +643,20 @@ class EncounterPrivacyTripwireTest :
             "V1.9.166: the steps and teleports touch the database NEVER (memory only), the throttle comes first with its own exception type",
         ) {
             val fns = EncounterSourceScan.functions(serviceFile).associateBy { it.name }
-            listOf("mapStep", "mapTeleport").forEach { name ->
+            listOf("mapStep", "mapTeleport", "mapTeleportToTable").forEach { name ->
                 val body = fns.getValue(name).body
                 body.contains("transaction") shouldBe false
                 body.contains("requireSeatRate") shouldBe true
                 body.contains("requireWithinRate") shouldBe false
                 // there is no coordinate and no member id parameter: nothing to forge
                 fns.getValue(name).params.contains("memberId") shouldBe false
-                fns.getValue(name).params.contains("Int") shouldBe false
+                if (name == "mapTeleportToTable") {
+                    // V1.9.359: the ONE integer is the number of a table of the template (checked against its size), never a coordinate
+                    fns.getValue(name).params.contains("x") shouldBe false
+                    fns.getValue(name).params.contains("table: Int") shouldBe true
+                } else {
+                    fns.getValue(name).params.contains("Int") shouldBe false
+                }
             }
             listOf("mapEnter", "mapSnapshot").forEach { name ->
                 val body = fns.getValue(name).body

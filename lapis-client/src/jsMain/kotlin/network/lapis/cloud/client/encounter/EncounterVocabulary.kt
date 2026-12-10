@@ -4,12 +4,15 @@ import io.kvision.i18n.gettext
 import io.kvision.i18n.tr
 import network.lapis.cloud.client.ActionIcon
 import network.lapis.cloud.shared.domain.EncounterMapAnchor
+import network.lapis.cloud.shared.domain.EncounterMapTableKind
+import network.lapis.cloud.shared.domain.EncounterMapTemplate
 import network.lapis.cloud.shared.domain.EncounterPresenceRole
 import network.lapis.cloud.shared.domain.EncounterProfile
 import network.lapis.cloud.shared.domain.EncounterReactionOption
 import network.lapis.cloud.shared.domain.EncounterRoomLayout
 import network.lapis.cloud.shared.domain.EncounterSpaceRole
 import network.lapis.cloud.shared.domain.allowedFor
+import network.lapis.cloud.shared.domain.tableLetter
 
 /**
  * V1.9.67 Begegnungsraum Stufe 1 -- the ONE place that knows which words and which picture belong to which [EncounterProfile]. Everything
@@ -241,13 +244,59 @@ internal class EncounterTerms(
     /** Accessible name of the whole seat plan (a group of buttons). */
     fun seatPlanLabel(): String = gettext("Sitzplan")
 
-    /** V1.9.166 -- the teleport buttons of the grid map. The pulpit anchor is the ONLY profile word of the map; it lives here and nowhere else. */
-    fun mapAnchorLabel(anchor: EncounterMapAnchor): String =
+    /** V1.9.359 -- the entry of an anchor in the "Gehe zu ..." list. The pulpit anchor is the ONLY profile word of the map; it lives here and nowhere else. */
+    fun mapJumpLabel(anchor: EncounterMapAnchor): String =
         when (anchor) {
-            EncounterMapAnchor.ENTRANCE -> gettext("Zum Eingang")
-            EncounterMapAnchor.PULPIT -> if (church) gettext("Zur Kanzel") else gettext("Zum Podium")
-            EncounterMapAnchor.CENTER -> gettext("Zur Mitte")
+            EncounterMapAnchor.ENTRANCE -> gettext("Eingang")
+            EncounterMapAnchor.PULPIT -> if (church) gettext("Kanzel") else gettext("Podium")
+            EncounterMapAnchor.CENTER -> gettext("Mitte")
         }
+
+    /** V1.9.359 -- the name of a table of the map ("Stehtisch A" / "Tafel A"): a fixed word plus a letter, never a person's name. */
+    fun mapTableName(
+        kind: EncounterMapTableKind,
+        index: Int,
+    ): String =
+        when (kind) {
+            EncounterMapTableKind.LONG -> gettext("Tafel %1", tableLetter(index))
+            else -> gettext("Stehtisch %1", tableLetter(index))
+        }
+
+    /** V1.9.359 -- the entry of a jump target in the "Gehe zu ..." list. */
+    fun mapJumpTargetLabel(
+        template: EncounterMapTemplate,
+        target: EncounterMapJumpTarget,
+    ): String =
+        when (target) {
+            is EncounterMapJumpTarget.Anchor -> mapJumpLabel(target.anchor)
+            is EncounterMapJumpTarget.Table -> mapTableName(template.tableKind, target.index)
+        }
+
+    /** V1.9.359 -- the status line after a jump (the only announcement of a jump). */
+    fun mapArrived(
+        template: EncounterMapTemplate,
+        target: EncounterMapJumpTarget,
+    ): String =
+        when (target) {
+            is EncounterMapJumpTarget.Anchor ->
+                when (target.anchor) {
+                    EncounterMapAnchor.ENTRANCE -> gettext("Sie stehen jetzt am Eingang.")
+                    EncounterMapAnchor.PULPIT -> gettext("Sie stehen jetzt am Podium.")
+                    EncounterMapAnchor.CENTER -> gettext("Sie stehen jetzt in der Mitte.")
+                }
+            is EncounterMapJumpTarget.Table ->
+                if (template.tableKind == EncounterMapTableKind.LONG) {
+                    gettext("Sie stehen jetzt an Tafel %1.", tableLetter(target.index))
+                } else {
+                    gettext("Sie stehen jetzt an Stehtisch %1.", tableLetter(target.index))
+                }
+        }
+
+    fun mapJumpNoRoom(): String = gettext("Dort ist gerade kein Platz frei. Wählen Sie einen anderen Ort.")
+
+    fun mapJumpBusy(): String = gettext("Einen Moment bitte, gleich können Sie wieder springen.")
+
+    fun mapJumpButton(): String = gettext("Gehe zu …")
 
     /** Described-by sentence of the seat plan: the audience never has a microphone (listen-only). */
     fun audienceMutedNote(): String =

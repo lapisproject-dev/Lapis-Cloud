@@ -32,7 +32,7 @@ class EncounterMapStateTest :
             val read: () -> Long = { ms }
         }
 
-        val hall = EncounterMapTemplates.of(EncounterRoomLayout.HALL)!!
+        val hall = EncounterMapTemplates.of(layout = EncounterRoomLayout.HALL, tablesEnabled = false)!!
         val entrance = hall.anchors.getValue(EncounterMapAnchor.ENTRANCE)
 
         class Rig(
@@ -319,7 +319,7 @@ class EncounterMapStateTest :
 
         test("every anchor of every layout with a map is reachable, and an occupied anchor falls back to a free neighbour") {
             listOf(EncounterRoomLayout.HALL, EncounterRoomLayout.FOYER, EncounterRoomLayout.SMALL_GROUP).forEach { layout ->
-                val template = EncounterMapTemplates.of(layout) ?: return@forEach
+                val template = EncounterMapTemplates.of(layout = layout, tablesEnabled = false) ?: return@forEach
                 EncounterMapAnchor.entries.forEach { anchor ->
                     val rig = Rig()
                     val a = member()

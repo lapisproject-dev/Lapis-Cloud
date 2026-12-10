@@ -14,6 +14,7 @@ import kotlinx.browser.document
 import kotlinx.browser.window
 import network.lapis.cloud.client.untrustedDiv
 import org.w3c.dom.HTMLElement
+import org.w3c.dom.HTMLInputElement
 import org.w3c.dom.events.Event
 import org.w3c.dom.events.KeyboardEvent
 
@@ -43,6 +44,8 @@ internal class EncounterMapOverlay(
     private val onClosed: (returnFocus: Boolean) -> Unit,
     /** `true` while the "Mehr" sheet is open: Escape then belongs to the sheet. */
     private val escapeBlocked: () -> Boolean = { false },
+    /** V1.9.359: the "Übersicht in der Leiste zeigen" switch changed (a tab-local choice, never stored). */
+    private val onMiniMapToggle: (Boolean) -> Unit = {},
 ) {
     val root: Div = parent.div(className = "lapis-encounter-map-overlay")
     private val scrim: Div = root.div(className = "lapis-encounter-map-overlay__scrim")
@@ -57,6 +60,28 @@ internal class EncounterMapOverlay(
             TAG.P,
             content = tr("Ihre Position sehen nur anwesende Mitglieder. Nichts wird gespeichert."),
             className = "small lapis-encounter-map__privacy-line",
+        )
+
+    /** V1.9.359: said for EVERY member, also one who cannot walk: the open area of the map is not a confidential place. */
+    private val openAreaLine: Tag =
+        panel.tag(
+            TAG.P,
+            content = tr("Auf der offenen Fläche der Karte ist nichts vertraulich."),
+            className = "small lapis-encounter-map__open-line",
+        )
+
+    /** V1.9.359: the switch of the small overview in the bar (a native checkbox, off by default, one line of at least 44 px). */
+    private val miniMapRow: Div = panel.div(className = "lapis-encounter-map__minimap-toggle")
+    private val miniMapSwitch: Tag = miniMapRow.tag(TAG.INPUT, className = "form-check-input")
+    private val miniMapLabel: Tag =
+        miniMapRow.tag(TAG.LABEL, content = tr("Übersicht in der Leiste zeigen"), className = "form-check-label")
+
+    /** Visible by CSS only on a narrow screen (below 576 px), where the overview is never shown in the bar. */
+    private val miniMapNarrowNote: Tag =
+        panel.tag(
+            TAG.P,
+            content = tr("Auf schmalen Bildschirmen wird die Übersicht nicht in der Leiste gezeigt."),
+            className = "small lapis-encounter-map__minimap-narrow",
         )
 
     /** The longer notice of the room behind a native disclosure; `null` unless there is a notice and the viewer can walk. */
@@ -86,11 +111,15 @@ internal class EncounterMapOverlay(
         panel.setAttribute("aria-modal", "true")
         heading.setAttribute("id", TITLE_ID)
         panel.setAttribute("aria-labelledby", TITLE_ID)
+        miniMapSwitch.setAttribute("type", "checkbox")
+        miniMapSwitch.setAttribute("id", MINIMAP_SWITCH_ID)
+        miniMapLabel.setAttribute("for", MINIMAP_SWITCH_ID)
         closeButton.setAttribute("type", "button")
         closeButton.setAttribute("aria-label", gettext("Karte schließen"))
         closeButton.onClick { close() }
         scrim.onClick { close() }
         panel.onEvent { keydown = { event -> onPanelKey(event) } }
+        miniMapSwitch.onClick { onMiniMapToggle((miniMapSwitch.getElement() as? HTMLInputElement)?.checked == true) }
     }
 
     fun toggle() {
@@ -133,10 +162,11 @@ internal class EncounterMapOverlay(
     /** The visible, enabled controls of the panel in tab order (for the focus trap and for tests). */
     fun focusables(): List<HTMLElement> {
         val element = panel.getElement() ?: return emptyList()
-        val nodes = element.querySelectorAll("button, summary, [tabindex=\"0\"]")
+        // An `aria-disabled` control (the jump entries during their cooldown) stays focusable on purpose: it still answers a click.
+        val nodes = element.querySelectorAll("button, summary, input, [tabindex=\"0\"]")
         return (0 until nodes.length)
             .mapNotNull { nodes.item(it) as? HTMLElement }
-            .filter { it.getClientRects().length > 0 && !it.hasAttribute("disabled") && it.getAttribute("aria-disabled") != "true" }
+            .filter { it.getClientRects().length > 0 && !it.hasAttribute("disabled") }
     }
 
     fun dispose() {
@@ -189,6 +219,7 @@ internal class EncounterMapOverlay(
 
     companion object {
         const val OVERLAY_ID = "lapis-encounter-map-overlay"
+        const val MINIMAP_SWITCH_ID = "lapis-encounter-map-minimap-switch"
         private const val TITLE_ID = "lapis-encounter-map-overlay-title"
         private const val FOCUS_RETRIES = 30
         private const val FOCUS_RETRY_MS = 16

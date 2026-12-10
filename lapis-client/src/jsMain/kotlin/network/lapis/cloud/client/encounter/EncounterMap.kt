@@ -42,6 +42,30 @@ private const val BLOCKED_ANNOUNCE_GAP_MS = 2_000.0
 /** The own position is spoken at most this often. */
 private const val POSITION_ANNOUNCE_GAP_MS = 1_000.0
 
+/** V1.9.359 -- where a jump goes: one of the three anchors or table number [Table.index] (0 = letter A) of the template. */
+internal sealed interface EncounterMapJumpTarget {
+    data class Anchor(
+        val anchor: EncounterMapAnchor,
+    ) : EncounterMapJumpTarget
+
+    data class Table(
+        val index: Int,
+    ) : EncounterMapJumpTarget
+}
+
+/** V1.9.359 -- the answer to a jump, shown in the status line under "Gehe zu ..." (the ONLY announcement of a jump). */
+internal sealed interface EncounterMapJumpNotice {
+    data class Arrived(
+        val target: EncounterMapJumpTarget,
+    ) : EncounterMapJumpNotice
+
+    /** Inside the cooldown, throttled, or the request failed. */
+    data object Busy : EncounterMapJumpNotice
+
+    /** The nearest free tile search found nothing (defensive: no template can fill up). */
+    data object NoRoom : EncounterMapJumpNotice
+}
+
 /** Everything the map view needs for one picture. Ids and coordinates only -- the NAMES come from the presence list the room already holds. */
 internal class EncounterMapModel(
     val template: EncounterMapTemplate,
@@ -57,6 +81,12 @@ internal class EncounterMapModel(
     val nearMore: Int,
     /** An anchor jump is on its way or in its cooldown: the anchor buttons show `aria-disabled` (never the native `disabled`). */
     val anchorsBusy: Boolean = false,
+    /** V1.9.359: the last answer to a jump; `null` = none yet (or the person left the map). Stays until the next one replaces it. */
+    val jumpNotice: EncounterMapJumpNotice? = null,
+    /** Counts every new notice, so that the view can tell "again" from "unchanged". */
+    val jumpNoticeSeq: Int = 0,
+    /** `true` = the view should (re)announce the line; `false` = only repaint it (a repeated busy answer is announced once per phase). */
+    val jumpNoticeSpeak: Boolean = false,
 )
 
 /**
@@ -75,6 +105,8 @@ internal class EncounterMapModel(
 internal class EncounterMapController(
     private val spaceId: String,
     roomLayout: EncounterRoomLayout,
+    /** V1.9.359: the room's seating-order flag; the HALL layout with tables is the theatre map (the server uses the same rule). */
+    tablesEnabled: Boolean = false,
     private val selfId: String,
     private val canWalk: Boolean,
     private val rpc: IEncounterSpaceService,
@@ -91,7 +123,8 @@ internal class EncounterMapController(
 ) {
     /** The room template the board is drawn from (the layout of the room cannot change while it is open). */
     val template: EncounterMapTemplate =
-        EncounterMapTemplates.of(roomLayout) ?: EncounterMapTemplates.of(EncounterRoomLayout.HALL)!!
+        EncounterMapTemplates.of(layout = roomLayout, tablesEnabled = tablesEnabled)
+            ?: EncounterMapTemplates.of(layout = EncounterRoomLayout.HALL, tablesEnabled = false)!!
     private val people = LinkedHashMap<String, EncounterMapPositionDto>()
     private var epoch: String? = null
     private var lastSeq: Long = -1
@@ -110,6 +143,9 @@ internal class EncounterMapController(
     private var anchorNoticeGiven = false
     private var teleportPending = false
     private var cooldownTimer: Job? = null
+    private var jumpNotice: EncounterMapJumpNotice? = null
+    private var jumpNoticeSeq = 0
+    private var jumpNoticeSpeak = false
 
     /** `true` while an anchor jump is on its way or its cooldown runs (a walking step does not count). */
     val anchorsBusy: Boolean get() = teleportPending || now() < anchorCooldownUntil
@@ -258,15 +294,16 @@ internal class EncounterMapController(
     }
 
     /**
-     * Jump to an anchor. EVERY click is answered: inside the cooldown (the server allows one jump per second) no request is sent, but one
-     * spoken notice per cooldown phase says why; a request that is refused (throttled, rate limit) gets the same notice. A step that is still
-     * running is waited out (like [walkTo] does) instead of swallowing the click.
+     * Jump to an anchor or a table. EVERY click is answered through the status line ([EncounterMapJumpNotice]): inside the cooldown (the
+     * server allows one jump per second, anchors and tables share it) no request is sent, but the line says why -- spoken once per cooldown
+     * phase, shown every time. A step that is still running is waited out (like [walkTo] does) instead of swallowing the click. The answer
+     * of a jump is NEVER announced through the live region of the room as well (that would say everything twice).
      */
-    fun teleport(anchor: EncounterMapAnchor) {
+    fun jump(target: EncounterMapJumpTarget) {
         if (disposed || !canWalk || !selfOnMap) return
         if (now() >= anchorCooldownUntil && !teleportPending) anchorNoticeGiven = false
         if (teleportPending || now() < anchorCooldownUntil) {
-            announceAnchorBusy()
+            noteBusy()
             return
         }
         // Set synchronously so that a second click (even while the step below is waited out) sees the cooldown and sends nothing.
@@ -280,11 +317,19 @@ internal class EncounterMapController(
                 if (disposed || !selfOnMap) return@launch
                 requestRunning = true
                 try {
-                    val self = rpc.mapTeleport(spaceId, anchor)
+                    val self =
+                        when (target) {
+                            is EncounterMapJumpTarget.Anchor -> rpc.mapTeleport(spaceId, target.anchor)
+                            is EncounterMapJumpTarget.Table -> rpc.mapTeleportToTable(spaceId, target.index)
+                        }
                     // the server stamps the jump on arrival: count the cooldown from the answer
                     armCooldown()
-                    if (self.move == EncounterMapMove.THROTTLED) announceAnchorBusy()
-                    applySelf(self)
+                    when (self.move) {
+                        EncounterMapMove.MOVED -> setJumpNotice(EncounterMapJumpNotice.Arrived(target), speak = true)
+                        EncounterMapMove.BLOCKED -> setJumpNotice(EncounterMapJumpNotice.NoRoom, speak = true)
+                        EncounterMapMove.THROTTLED -> setJumpNotice(EncounterMapJumpNotice.Busy, speak = takeBusySpeak())
+                    }
+                    applySelf(self, announceMove = false, announceBlockedMove = false)
                 } finally {
                     requestRunning = false
                 }
@@ -295,11 +340,11 @@ internal class EncounterMapController(
                 walkRefused()
             } catch (e: ServiceBusyException) {
                 armCooldown()
-                announceAnchorBusy()
+                noteBusy()
             } catch (e: Throwable) {
                 // a failed request is not silent either: say so, and let the person try again at once
                 anchorCooldownUntil = Double.NEGATIVE_INFINITY
-                announceAnchorBusy()
+                noteBusy()
             } finally {
                 teleportPending = false
                 scheduleCooldownEnd()
@@ -332,10 +377,25 @@ internal class EncounterMapController(
             }
     }
 
-    private fun announceAnchorBusy() {
-        if (anchorNoticeGiven) return
+    /** `true` the first time per cooldown phase (the line is announced then, later only repainted). */
+    private fun takeBusySpeak(): Boolean {
+        val speak = !anchorNoticeGiven
         anchorNoticeGiven = true
-        announce(gettext("Einen Moment bitte, gleich können Sie wieder springen."))
+        return speak
+    }
+
+    private fun noteBusy() {
+        setJumpNotice(EncounterMapJumpNotice.Busy, speak = takeBusySpeak())
+        render()
+    }
+
+    private fun setJumpNotice(
+        notice: EncounterMapJumpNotice?,
+        speak: Boolean,
+    ) {
+        jumpNotice = notice
+        jumpNoticeSeq++
+        jumpNoticeSpeak = speak
     }
 
     /** The status sentence: the own tile and, if anybody is near, how many. */
@@ -439,6 +499,7 @@ internal class EncounterMapController(
     /** Forbidden on the snapshot: forget every figure, draw an empty board and ignore packets until a snapshot succeeds again. */
     private fun dropAll() {
         walkJob?.cancel()
+        setJumpNotice(null, speak = false)
         val hadSelf = people.containsKey(selfId)
         people.clear()
         epoch = null
@@ -459,6 +520,7 @@ internal class EncounterMapController(
     private fun applySelf(
         self: EncounterMapSelfDto,
         announceMove: Boolean = true,
+        announceBlockedMove: Boolean = true,
     ) {
         if (!self.onMap) {
             dropSelf()
@@ -475,13 +537,14 @@ internal class EncounterMapController(
             )
         render()
         when (self.move) {
-            EncounterMapMove.BLOCKED -> announceBlocked()
+            EncounterMapMove.BLOCKED -> if (announceBlockedMove) announceBlocked()
             EncounterMapMove.MOVED -> if (announceMove) announceOwnPosition(force = false)
             EncounterMapMove.THROTTLED -> Unit
         }
     }
 
     private fun dropSelf() {
+        setJumpNotice(null, speak = false)
         if (people.remove(selfId) != null) {
             cooldownTimer?.cancel()
             lastNearCount = -1
@@ -536,6 +599,9 @@ internal class EncounterMapController(
                 near = names,
                 nearMore = (nearIds().size - names.size).coerceAtLeast(0),
                 anchorsBusy = anchorsBusy,
+                jumpNotice = jumpNotice,
+                jumpNoticeSeq = jumpNoticeSeq,
+                jumpNoticeSpeak = jumpNoticeSpeak,
             ),
         )
     }

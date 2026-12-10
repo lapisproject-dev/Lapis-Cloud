@@ -25431,18 +25431,6 @@ msgstr "Na mapę"
 msgid "Karte verlassen"
 msgstr "Opuść mapę"
 
-msgid "Zum Eingang"
-msgstr "Do wejścia"
-
-msgid "Zur Mitte"
-msgstr "Do środka"
-
-msgid "Zum Podium"
-msgstr "Do podium"
-
-msgid "Zur Kanzel"
-msgstr "Do ambony"
-
 msgid "Reihe %1, Spalte %2"
 msgstr "Rząd %1, kolumna %2"
 
@@ -35028,3 +35016,47 @@ msgstr "Kraj organizacji: %1"
 #: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationCountrySettings.kt:1
 msgid "Land der Organisation gespeichert."
 msgstr "Kraj organizacji zapisany."
+
+# V1.9.359 -- encounter map: jump targets, tables, overview
+
+msgid "Gehe zu …"
+msgstr "Przejdź do …"
+
+msgid "Eingang"
+msgstr "Wejście"
+
+msgid "Mitte"
+msgstr "Środek"
+
+msgid "Stehtisch %1"
+msgstr "Stolik koktajlowy %1"
+
+msgid "Tafel %1"
+msgstr "Długi stół %1"
+
+msgid "Sie stehen jetzt am Eingang."
+msgstr "Znajduje się Pan/Pani teraz przy wejściu."
+
+msgid "Sie stehen jetzt am Podium."
+msgstr "Znajduje się Pan/Pani teraz na podium."
+
+msgid "Sie stehen jetzt in der Mitte."
+msgstr "Znajduje się Pan/Pani teraz pośrodku."
+
+msgid "Sie stehen jetzt an Stehtisch %1."
+msgstr "Znajduje się Pan/Pani teraz przy stoliku koktajlowym %1."
+
+msgid "Sie stehen jetzt an Tafel %1."
+msgstr "Znajduje się Pan/Pani teraz przy długim stole %1."
+
+msgid "Dort ist gerade kein Platz frei. Wählen Sie einen anderen Ort."
+msgstr "W tym miejscu nie ma teraz wolnego miejsca. Proszę wybrać inne miejsce."
+
+msgid "Auf der offenen Fläche der Karte ist nichts vertraulich."
+msgstr "Na otwartej przestrzeni mapy nic nie jest poufne."
+
+msgid "Übersicht in der Leiste zeigen"
+msgstr "Pokaż przegląd na pasku"
+
+msgid "Auf schmalen Bildschirmen wird die Übersicht nicht in der Leiste gezeigt."
+msgstr "Na wąskich ekranach przegląd nie jest pokazywany na pasku."

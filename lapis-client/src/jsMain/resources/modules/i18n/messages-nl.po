@@ -25580,18 +25580,6 @@ msgstr "Naar de kaart"
 msgid "Karte verlassen"
 msgstr "Kaart verlaten"
 
-msgid "Zum Eingang"
-msgstr "Naar de ingang"
-
-msgid "Zur Mitte"
-msgstr "Naar het midden"
-
-msgid "Zum Podium"
-msgstr "Naar het podium"
-
-msgid "Zur Kanzel"
-msgstr "Naar de kansel"
-
 msgid "Reihe %1, Spalte %2"
 msgstr "Rij %1, kolom %2"
 
@@ -35163,3 +35151,47 @@ msgstr "Land van de organisatie: %1"
 #: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationCountrySettings.kt:1
 msgid "Land der Organisation gespeichert."
 msgstr "Land van de organisatie opgeslagen."
+
+# V1.9.359 -- encounter map: jump targets, tables, overview
+
+msgid "Gehe zu …"
+msgstr "Ga naar …"
+
+msgid "Eingang"
+msgstr "Ingang"
+
+msgid "Mitte"
+msgstr "Midden"
+
+msgid "Stehtisch %1"
+msgstr "Statafel %1"
+
+msgid "Tafel %1"
+msgstr "Lange tafel %1"
+
+msgid "Sie stehen jetzt am Eingang."
+msgstr "U staat nu bij de ingang."
+
+msgid "Sie stehen jetzt am Podium."
+msgstr "U staat nu op het podium."
+
+msgid "Sie stehen jetzt in der Mitte."
+msgstr "U staat nu in het midden."
+
+msgid "Sie stehen jetzt an Stehtisch %1."
+msgstr "U staat nu bij statafel %1."
+
+msgid "Sie stehen jetzt an Tafel %1."
+msgstr "U staat nu aan lange tafel %1."
+
+msgid "Dort ist gerade kein Platz frei. Wählen Sie einen anderen Ort."
+msgstr "Daar is op dit moment geen plek vrij. Kies een andere plek."
+
+msgid "Auf der offenen Fläche der Karte ist nichts vertraulich."
+msgstr "Op het open vlak van de kaart is niets vertrouwelijk."
+
+msgid "Übersicht in der Leiste zeigen"
+msgstr "Overzicht in de balk tonen"
+
+msgid "Auf schmalen Bildschirmen wird die Übersicht nicht in der Leiste gezeigt."
+msgstr "Op smalle schermen wordt het overzicht niet in de balk getoond."

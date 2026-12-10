@@ -25465,18 +25465,6 @@ msgstr "Sulla mappa"
 msgid "Karte verlassen"
 msgstr "Lascia la mappa"
 
-msgid "Zum Eingang"
-msgstr "All'ingresso"
-
-msgid "Zur Mitte"
-msgstr "Al centro"
-
-msgid "Zum Podium"
-msgstr "Al podio"
-
-msgid "Zur Kanzel"
-msgstr "Al pulpito"
-
 msgid "Reihe %1, Spalte %2"
 msgstr "Fila %1, colonna %2"
 
@@ -35048,3 +35036,47 @@ msgstr "Paese dell’organizzazione: %1"
 #: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationCountrySettings.kt:1
 msgid "Land der Organisation gespeichert."
 msgstr "Paese dell’organizzazione salvato."
+
+# V1.9.359 -- encounter map: jump targets, tables, overview
+
+msgid "Gehe zu …"
+msgstr "Vai a …"
+
+msgid "Eingang"
+msgstr "Ingresso"
+
+msgid "Mitte"
+msgstr "Centro"
+
+msgid "Stehtisch %1"
+msgstr "Tavolo alto %1"
+
+msgid "Tafel %1"
+msgstr "Tavolata %1"
+
+msgid "Sie stehen jetzt am Eingang."
+msgstr "Ora si trova all’ingresso."
+
+msgid "Sie stehen jetzt am Podium."
+msgstr "Ora si trova al podio."
+
+msgid "Sie stehen jetzt in der Mitte."
+msgstr "Ora si trova al centro."
+
+msgid "Sie stehen jetzt an Stehtisch %1."
+msgstr "Ora si trova al tavolo alto %1."
+
+msgid "Sie stehen jetzt an Tafel %1."
+msgstr "Ora si trova alla tavolata %1."
+
+msgid "Dort ist gerade kein Platz frei. Wählen Sie einen anderen Ort."
+msgstr "Al momento lì non c’è posto libero. Scelga un altro luogo."
+
+msgid "Auf der offenen Fläche der Karte ist nichts vertraulich."
+msgstr "Nell’area aperta della mappa nulla è riservato."
+
+msgid "Übersicht in der Leiste zeigen"
+msgstr "Mostra la panoramica nella barra"
+
+msgid "Auf schmalen Bildschirmen wird die Übersicht nicht in der Leiste gezeigt."
+msgstr "Sugli schermi stretti la panoramica non viene mostrata nella barra."

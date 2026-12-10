@@ -347,7 +347,7 @@ class EncounterMapOverlayDomTest {
                 awaitUntil("focus on the board") { document.activeElement === grid }
                 key(grid, "ArrowUp")
                 awaitUntil("a step was asked of the server") { rig.requests.any { it.isRpc && it.rpcRoute == step } }
-                element.allOf(".lapis-encounter-map button").first { it.textContent.orEmpty().trim() == "Zum Podium" }.click()
+                element.allOf(".lapis-encounter-map__jump-item").first { it.textContent.orEmpty().trim() == "Podium" }.click()
                 awaitUntil("a teleport was asked of the server") { rig.requests.any { it.isRpc && it.rpcRoute == teleport } }
             }
         }
@@ -359,15 +359,13 @@ class EncounterMapOverlayDomTest {
             withMapRoom(onMap = true) { rig, element ->
                 awaitUntil("on the map") { element.allOf(".lapis-encounter-map__figure.is-self").size == 1 }
                 element.openLayer()
-                val anchors =
-                    element.allOf(".lapis-encounter-map button").filter {
-                        it.textContent.orEmpty().trim().let { t ->
-                            t.startsWith("Zum ") ||
-                                t.startsWith("Zur ")
-                        }
-                    }
+                val anchors = element.allOf(".lapis-encounter-map__jump-item")
                 assertEquals(3, anchors.size)
-                anchors.forEach { it.click() }
+                val opener = element.q(".lapis-encounter-map__jump-open")
+                anchors.forEach {
+                    opener.click()
+                    it.click()
+                }
                 awaitUntil("a teleport was asked of the server") { rig.requests.any { it.isRpc && it.rpcRoute == teleport } }
                 delay(100)
                 assertEquals(1, rig.requests.count { it.isRpc && it.rpcRoute == teleport })

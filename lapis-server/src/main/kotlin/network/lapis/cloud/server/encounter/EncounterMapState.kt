@@ -102,12 +102,20 @@ class EncounterMapState(
         sessionRoomId: Uuid,
         livekitRoom: String,
         layout: EncounterRoomLayout,
+        tablesEnabled: Boolean = false,
         memberId: Uuid,
         initials: String,
     ): EnterOutcome =
         synchronized(lock) {
             val session =
-                sessionLocked(spaceId = spaceId, sessionRoomId = sessionRoomId, livekitRoom = livekitRoom, layout = layout, create = true)
+                sessionLocked(
+                    spaceId = spaceId,
+                    sessionRoomId = sessionRoomId,
+                    livekitRoom = livekitRoom,
+                    layout = layout,
+                    tablesEnabled = tablesEnabled,
+                    create = true,
+                )
                     ?: return@synchronized EnterOutcome.Full
             val existing = session.walkers[memberId]
             if (existing != null) {
@@ -179,24 +187,77 @@ class EncounterMapState(
         synchronized(lock) {
             val session = sessionOfSpaceLocked(spaceId) ?: return@synchronized MoveOutcome.NotOnMap
             val walker = session.walkers[memberId] ?: return@synchronized MoveOutcome.NotOnMap
-            val now = monoMs()
-            val last = walker.lastTeleportMs
-            if (last != null && now - last < TELEPORT_MS) {
-                return@synchronized MoveOutcome.Done(selfOf(session = session, memberId = memberId, move = EncounterMapMove.THROTTLED))
-            }
-            val others = session.occupied.filterValues { it != memberId }.keys
-            val target =
-                encounterMapNearestFree(t = session.template, occupied = others, from = session.template.anchors.getValue(anchor))
-                    ?: return@synchronized MoveOutcome.Done(selfOf(session = session, memberId = memberId, move = EncounterMapMove.BLOCKED))
-            if (target != walker.tile) {
-                walker.lastTeleportMs = now
-                session.occupied.remove(walker.tile)
-                walker.tile = target
-                session.occupied[target] = memberId
-                session.dirtyChanged.add(memberId)
-            }
-            MoveOutcome.Done(selfOf(session = session, memberId = memberId))
+            MoveOutcome.Done(
+                jumpLocked(session = session, memberId = memberId, walker = walker, fromTile = session.template.anchors.getValue(anchor)),
+            )
         }
+
+    /**
+     * The result of a jump to a table of the map (V1.9.359). Named "spot", never "table": the tripwire of this file forbids the word that
+     * stands for a database table, and a spot here is a jump-target place, not a table of a database.
+     */
+    sealed interface SpotJumpOutcome {
+        data class Done(
+            val self: EncounterMapSelfDto,
+        ) : SpotJumpOutcome
+
+        data object NotOnMap : SpotJumpOutcome
+
+        data object NoSuchSpot : SpotJumpOutcome
+    }
+
+    /**
+     * Jumps to the nearest free tile of the jump-target spot number [spot] of the session's template. Order matters: a caller who is not on the map
+     * learns nothing about the template ([SpotJumpOutcome.NotOnMap] first), then the index is checked, then the shared one-jump-per-second
+     * lock applies.
+     */
+    fun teleportToSpot(
+        spaceId: Uuid,
+        memberId: Uuid,
+        spot: Int,
+    ): SpotJumpOutcome =
+        synchronized(lock) {
+            val session = sessionOfSpaceLocked(spaceId) ?: return@synchronized SpotJumpOutcome.NotOnMap
+            val walker = session.walkers[memberId] ?: return@synchronized SpotJumpOutcome.NotOnMap
+            if (spot !in session.template.tableAnchors.indices) return@synchronized SpotJumpOutcome.NoSuchSpot
+            SpotJumpOutcome.Done(
+                jumpLocked(
+                    session = session,
+                    memberId = memberId,
+                    walker = walker,
+                    fromTile = session.template.tableAnchors[spot],
+                ),
+            )
+        }
+
+    /**
+     * The one jump: shared lock ([TELEPORT_MS] over [Walker.lastTeleportMs] for anchors AND tables), nearest free tile around [fromTile].
+     * BLOCKED is defensive (no template can fill up: at most 25 people stand on at least 40 free tiles).
+     */
+    private fun jumpLocked(
+        session: Session,
+        memberId: Uuid,
+        walker: Walker,
+        fromTile: Int,
+    ): EncounterMapSelfDto {
+        val now = monoMs()
+        val last = walker.lastTeleportMs
+        if (last != null && now - last < TELEPORT_MS) {
+            return selfOf(session = session, memberId = memberId, move = EncounterMapMove.THROTTLED)
+        }
+        val others = session.occupied.filterValues { it != memberId }.keys
+        val target =
+            encounterMapNearestFree(t = session.template, occupied = others, from = fromTile)
+                ?: return selfOf(session = session, memberId = memberId, move = EncounterMapMove.BLOCKED)
+        if (target != walker.tile) {
+            walker.lastTeleportMs = now
+            session.occupied.remove(walker.tile)
+            walker.tile = target
+            session.occupied[target] = memberId
+            session.dirtyChanged.add(memberId)
+        }
+        return selfOf(session = session, memberId = memberId)
+    }
 
     /**
      * Takes [memberId] off the map of [sessionRoomId] (idempotent). With [dropViewer] the person also stops receiving packets (the person left
@@ -232,11 +293,19 @@ class EncounterMapState(
         sessionRoomId: Uuid,
         livekitRoom: String,
         layout: EncounterRoomLayout,
+        tablesEnabled: Boolean = false,
         memberId: Uuid,
     ): Boolean =
         synchronized(lock) {
             val session =
-                sessionLocked(spaceId = spaceId, sessionRoomId = sessionRoomId, livekitRoom = livekitRoom, layout = layout, create = true)
+                sessionLocked(
+                    spaceId = spaceId,
+                    sessionRoomId = sessionRoomId,
+                    livekitRoom = livekitRoom,
+                    layout = layout,
+                    tablesEnabled = tablesEnabled,
+                    create = true,
+                )
                     ?: return@synchronized false
             addViewerLocked(session = session, memberId = memberId)
         }
@@ -385,6 +454,7 @@ class EncounterMapState(
         sessionRoomId: Uuid,
         livekitRoom: String,
         layout: EncounterRoomLayout,
+        tablesEnabled: Boolean,
         create: Boolean,
     ): Session? {
         val existing = sessions[sessionRoomId]
@@ -393,7 +463,7 @@ class EncounterMapState(
             return existing
         }
         if (!create || sessions.size >= MAX_SESSIONS) return null
-        val template = EncounterMapTemplates.of(layout) ?: return null
+        val template = EncounterMapTemplates.of(layout = layout, tablesEnabled = tablesEnabled) ?: return null
         // A stale session of the same space (an ended one that was not cleaned up yet) is replaced, never kept next to the new one.
         sessionBySpace[spaceId]?.let { stale -> sessions.remove(stale) }
         val created =

@@ -25535,18 +25535,6 @@ msgstr "Onto the map"
 msgid "Karte verlassen"
 msgstr "Leave the map"
 
-msgid "Zum Eingang"
-msgstr "To the entrance"
-
-msgid "Zur Mitte"
-msgstr "To the centre"
-
-msgid "Zum Podium"
-msgstr "To the podium"
-
-msgid "Zur Kanzel"
-msgstr "To the pulpit"
-
 msgid "Reihe %1, Spalte %2"
 msgstr "Row %1, column %2"
 
@@ -35118,3 +35106,47 @@ msgstr "Country of the organisation: %1"
 #: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationCountrySettings.kt:1
 msgid "Land der Organisation gespeichert."
 msgstr "Country of the organisation saved."
+
+# V1.9.359 -- encounter map: jump targets, tables, overview
+
+msgid "Gehe zu …"
+msgstr "Go to …"
+
+msgid "Eingang"
+msgstr "Entrance"
+
+msgid "Mitte"
+msgstr "Centre"
+
+msgid "Stehtisch %1"
+msgstr "Standing table %1"
+
+msgid "Tafel %1"
+msgstr "Long table %1"
+
+msgid "Sie stehen jetzt am Eingang."
+msgstr "You are now at the entrance."
+
+msgid "Sie stehen jetzt am Podium."
+msgstr "You are now at the podium."
+
+msgid "Sie stehen jetzt in der Mitte."
+msgstr "You are now in the centre."
+
+msgid "Sie stehen jetzt an Stehtisch %1."
+msgstr "You are now at standing table %1."
+
+msgid "Sie stehen jetzt an Tafel %1."
+msgstr "You are now at long table %1."
+
+msgid "Dort ist gerade kein Platz frei. Wählen Sie einen anderen Ort."
+msgstr "There is no room free there at the moment. Choose another place."
+
+msgid "Auf der offenen Fläche der Karte ist nichts vertraulich."
+msgstr "Nothing on the open area of the map is confidential."
+
+msgid "Übersicht in der Leiste zeigen"
+msgstr "Show the overview in the bar"
+
+msgid "Auf schmalen Bildschirmen wird die Übersicht nicht in der Leiste gezeigt."
+msgstr "On narrow screens the overview is not shown in the bar."
