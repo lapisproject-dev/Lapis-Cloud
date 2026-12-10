@@ -51,6 +51,7 @@ grep -q -- '--user 0:0' "$work/log" || { echo "FAIL: docker run lacks --user 0:0
 new_fixture; : > "$fx/app/.env"; run_case "planted .env" 1
 new_fixture; : > "$fx/etc/server.pem"; run_case "planted .pem" 1
 new_fixture; : > "$fx/app/client/main.bundle.js.map"; run_case "source map" 1
+new_fixture; : > "$fx/app/client/123.chunk.js.map"; run_case "source map of a lazy chunk" 1
 new_fixture; rm "$fx/app/client/index.html"; run_case "missing application file" 1
 for icon in favicon.ico favicon.svg favicon-dark.svg favicon-32.png apple-touch-icon.png; do
   new_fixture; rm "$fx/app/client/$icon"; run_case "missing $icon" 1

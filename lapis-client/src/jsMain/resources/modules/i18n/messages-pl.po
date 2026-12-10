@@ -35060,3 +35060,15 @@ msgstr "Pokaż przegląd na pasku"
 
 msgid "Auf schmalen Bildschirmen wird die Übersicht nicht in der Leiste gezeigt."
 msgstr "Na wąskich ekranach przegląd nie jest pokazywany na pasku."
+
+msgid "Kartendarstellung: Grafisch"
+msgstr "Wyświetlanie mapy: graficzne"
+
+msgid "Kartendarstellung: Einfach"
+msgstr "Wyświetlanie mapy: proste"
+
+msgid "Grafische Karte auf diesem Gerät nicht verfügbar"
+msgstr "Mapa graficzna nie jest dostępna na tym urządzeniu"
+
+msgid "Grafische Karte ist wegen reduzierter Bewegung aus"
+msgstr "Mapa graficzna jest wyłączona z powodu ograniczonego ruchu"

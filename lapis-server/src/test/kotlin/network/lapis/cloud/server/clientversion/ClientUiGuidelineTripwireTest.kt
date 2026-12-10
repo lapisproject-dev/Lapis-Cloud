@@ -83,6 +83,14 @@ private val BASELINE: Map<String, Map<String, List<String>>> =
                     listOf(
                         "private const val WHITEBOARD_PAPER = \"#ffffff\"",
                     ),
+                // V1.9.360 canvas map: the light-theme values of the `--lapis-encounter-*` tokens, a net for a page without theme.css only
+                "EncounterCanvasRenderer.kt" to
+                    listOf(
+                        "private const val FALLBACK_SCENE_INK = 0xB9AB8E",
+                        "private const val FALLBACK_SCENE_TINT = 0xF1EBDD",
+                        "private const val FALLBACK_SEAT = 0xE3D9C6",
+                        "private const val FALLBACK_SEAT_TEXT = 0x3B3121",
+                    ),
                 // Welle V1.4.36 "Nachrichten-/Artikel-Modul, Folgewelle" -- ArticleLabels.colorHex's four
                 // status colours are the exact hex values the implementation plan specifies (a fixed status-
                 // color legend, not a Bootstrap semantic badge shade) -- see that function's own KDoc.

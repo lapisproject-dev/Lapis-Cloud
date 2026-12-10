@@ -44,7 +44,27 @@ internal interface EncounterMapHandler {
 
     /** The "L" key: speak the own place and the names nearby. */
     fun describeAloud()
+
+    /** V1.9.360: the person chose the graphic or the simple display of the map (a tab-local choice, never stored). */
+    fun setRendering(choice: EncounterMapRenderingChoice) {}
 }
+
+/** Why the graphic display cannot be chosen right now (the switch then says so in words, never by colour alone). */
+internal enum class EncounterMapUnavailableReason {
+    /** WebGL is not available, the canvas failed once in this room, or the system asks for forced colours. */
+    DEVICE,
+
+    /** The person asked for reduced motion: the picture would glide. */
+    MOTION,
+}
+
+/** The state of the "Kartendarstellung" switch. */
+internal data class EncounterMapToggleState(
+    val visible: Boolean,
+    /** `true` = the graphic display is on (the button is pressed). */
+    val graphic: Boolean,
+    val unavailable: EncounterMapUnavailableReason? = null,
+)
 
 /** One figure on the board: the element lives as long as the person stays on the map; only its custom properties and classes change. */
 private class Figure(
@@ -70,6 +90,10 @@ private class Figure(
  *   are only in the list "In Ihrer Nähe", which belongs to the viewer.
  * - **Touch**: below 600 px a small direction pad appears (CSS), buttons of at least 44 px.
  * - Nothing here is stored in the browser.
+ *
+ * V1.9.360: the view is also the DOM half of the canvas picture ([EncounterCanvasRenderer]): the canvas sits as the first child of the board
+ * BEHIND the tiles; while it is on ([setCanvasActive]) the tiles and DOM figures are only made transparent by a CSS class -- they stay, so
+ * the keyboard, the click, the screen reader and the status line work exactly as before. A switch "Kartendarstellung" chooses between the two.
  */
 internal class EncounterMapView(
     host: Div,
@@ -77,9 +101,17 @@ internal class EncounterMapView(
     private val template: EncounterMapTemplate,
     private val handler: EncounterMapHandler,
     private val canWalk: Boolean,
-) {
+) : EncounterMapRenderer {
     private val section: Div = host.div(className = "lapis-encounter-map")
     private val status: Div = section.div(className = "lapis-encounter-map__status")
+    private val display: Div = section.div(className = "lapis-encounter-map__display")
+    private val displayButton: Tag =
+        display.tag(
+            TAG.BUTTON,
+            className = "btn btn-outline-secondary btn-sm lapis-encounter-map__display-button",
+        )
+    private val displayHint: Tag = display.tag(TAG.SPAN, className = "small lapis-encounter-map__display-hint")
+    private var toggle = EncounterMapToggleState(visible = false, graphic = true)
     private val board: Div = section.div(className = "lapis-encounter-map__board")
     private val grid: Div = board.div(className = "lapis-encounter-map__grid")
     private val figuresLayer: Div = board.div(className = "lapis-encounter-map__figures")
@@ -105,6 +137,11 @@ internal class EncounterMapView(
         grid.setAttribute("aria-describedby", STATUS_ID)
         grid.setAttribute("tabindex", "0")
         grid.setAttribute("aria-keyshortcuts", "G")
+        displayButton.setAttribute("type", "button")
+        displayButton.setAttribute("aria-pressed", "true")
+        displayHint.setAttribute("id", DISPLAY_HINT_ID)
+        displayButton.onClick { onDisplayClick() }
+        display.hide()
         buildTiles()
         grid.onEvent { keydown = { event -> onKey(event) } }
         board.onEvent { click = { event -> onBoardClick(event.target) } }
@@ -127,8 +164,51 @@ internal class EncounterMapView(
         jumpMenu.hide()
     }
 
+    /** The board the canvas is inserted into (as its first child, behind the grid). */
+    internal val boardElement: HTMLElement? get() = board.getElement() as? HTMLElement
+
+    /** The canvas picture is on or off: the tiles and DOM figures are made transparent by a CSS class (they stay in the tree and in the tab order). */
+    fun setCanvasActive(active: Boolean) {
+        if (active) section.addCssClass("lapis-encounter-map--graphic") else section.removeCssClass("lapis-encounter-map--graphic")
+    }
+
+    /** Shows, hides or disables the "Kartendarstellung" switch. A disabled switch is `aria-disabled` (never the native `disabled`) and says why. */
+    fun setRenderingToggle(state: EncounterMapToggleState) {
+        toggle = state
+        if (!state.visible) {
+            display.hide()
+            return
+        }
+        display.show()
+        val graphicOn = state.graphic && state.unavailable == null
+        displayButton.setAttribute("aria-pressed", graphicOn.toString())
+        displayButton.content = if (graphicOn) gettext("Kartendarstellung: Grafisch") else gettext("Kartendarstellung: Einfach")
+        val hint =
+            when (state.unavailable) {
+                null -> null
+                EncounterMapUnavailableReason.DEVICE -> gettext("Grafische Karte auf diesem Gerät nicht verfügbar")
+                EncounterMapUnavailableReason.MOTION -> gettext("Grafische Karte ist wegen reduzierter Bewegung aus")
+            }
+        if (hint == null) {
+            displayButton.setAttribute("aria-disabled", "false")
+            displayButton.removeAttribute("aria-describedby")
+            displayHint.content = ""
+            displayHint.hide()
+        } else {
+            displayButton.setAttribute("aria-disabled", "true")
+            displayButton.setAttribute("aria-describedby", DISPLAY_HINT_ID)
+            displayHint.content = hint
+            displayHint.show()
+        }
+    }
+
+    private fun onDisplayClick() {
+        if (!toggle.visible || toggle.unavailable != null) return
+        handler.setRendering(if (toggle.graphic) EncounterMapRenderingChoice.SIMPLE else EncounterMapRenderingChoice.GRAPHIC)
+    }
+
     /** Fills the board with [model]. Idempotent; builds nothing but figures. */
-    fun render(model: EncounterMapModel) {
+    override fun render(model: EncounterMapModel) {
         untrustedContent(status, model.status)
         val seen = HashSet<String>()
         model.people.forEach { person ->
@@ -198,7 +278,7 @@ internal class EncounterMapView(
         return true
     }
 
-    fun dispose() {
+    override fun dispose() {
         stopHold()
         document.removeEventListener("visibilitychange", onHidden)
         window.removeEventListener("blur", onBlur)
@@ -358,6 +438,7 @@ internal class EncounterMapView(
 
     private companion object {
         const val STATUS_ID = "lapis-encounter-map-status"
+        const val DISPLAY_HINT_ID = "lapis-encounter-map-display-hint"
 
         /** The controller drops a step that comes within its pace gap; the timer stays a little behind it so that jitter never swallows one. */
         const val HOLD_PACE_MARGIN_MS = 10

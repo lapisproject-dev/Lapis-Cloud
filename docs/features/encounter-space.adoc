@@ -33,6 +33,10 @@ Positions live only in the memory of the server; nobody is recorded, there is no
 
 The *hall* room template, when the room has tables, looks like a theatre: the tables stand in the middle (the *parterre*, always centred), and every row of seats is split into a *left* and a *right loge* beside it. Seat numbers, names and the keyboard operation are the same as before (the right arrow key from the third seat goes to the fourth, across the parterre). On a phone the loges stand below the tables, side by side or, on the narrowest screens, one below the other. The tables of every room template are now centred.
 
+== Graphic map (V1.9.360)
+
+In an assembly room with the map on, the map is drawn as a smooth picture (WebGL) when the browser can do it. The button "Kartendarstellung: Grafisch" / "Einfach" in the map layer switches between that picture and the plain board; the choice is not stored. Walking, keys, clicking a tile and the screen reader work exactly as before, because they always go through the plain board. The picture is off, with a sentence saying why, when the browser asks for reduced motion or forced colours, when WebGL is missing or when it failed once in this room. Nothing new is stored or sent. Not tested on real devices. See the licence table in the architecture document.
+
 == Room template (V1.9.152)
 
 When a room is created or edited (BOARD/ADMIN) the form offers a *room template*: nave (church service), foyer and cafe, hall, or small-group room. It decides how the room looks: an altar with pews, a counter with round tables and stools, a podium with rows of chairs, or a board with long tables. A template that does not fit the chosen room kind is greyed out with the reason; choosing the foyer or the small-group room switches the tables on and pre-fills them. The template can only be changed while the room is closed.

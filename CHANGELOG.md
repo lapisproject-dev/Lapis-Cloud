@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.360 Encounter map: canvas renderer
+
+**No migration** (V185 is not created). No protocol, RPC or DTO change.
+
+- The map picture can be drawn with Pixi.js 8.23.0 (MIT, WebGL only) behind the DOM board; the DOM board stays the input path, the accessible control and the fallback. Pixi lives in lazy chunks (about 1.0 MB, loaded only when the map layer is opened); the main bundle grew by 32 KB (31,016,716 to 31,049,051 bytes, Kotlin code only; the budget of +10 KB was missed).
+- New switch "Kartendarstellung: Grafisch/Einfach" (not stored). Canvas only for assembly rooms with the map on, no reduced motion, no forced colours, WebGL present; any failure ends at the DOM board once, with no retry in that room.
+- Build: `verifyPixiLazyChunk` checks the production bundle; the Dockerfile removes source maps and licence files of every chunk (the licence table is in the architecture document).
+- **Not verified:** not on real devices or browsers, only headless (fake scenes plus one smoke test of the real Pixi under SwiftShader); not tried by hand against a server; the translations of four new sentences are model-written.
+
 ### V1.9.359 Encounter map: "Gehe zu", tables, theatre map, overview, phone
 
 **No migration** (V185 is not created). Wave 2 of the 2026-10-17 plan. One new RPC method `mapTeleportToTable` (index 33).

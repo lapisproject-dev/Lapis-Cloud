@@ -34556,3 +34556,15 @@ msgstr ""
 
 msgid "Auf schmalen Bildschirmen wird die Übersicht nicht in der Leiste gezeigt."
 msgstr ""
+
+msgid "Kartendarstellung: Grafisch"
+msgstr ""
+
+msgid "Kartendarstellung: Einfach"
+msgstr ""
+
+msgid "Grafische Karte auf diesem Gerät nicht verfügbar"
+msgstr ""
+
+msgid "Grafische Karte ist wegen reduzierter Bewegung aus"
+msgstr ""

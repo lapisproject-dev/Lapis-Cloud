@@ -445,6 +445,8 @@ internal suspend fun withEncounterRoom(
     monotonicNow: () -> Double = { 0.0 },
     /** V1.9.166: the notice to the room that it has a map (`null` = none). */
     mapRoomNotice: String? = null,
+    /** V1.9.360: the loader of Pixi, the preferences and the WebGL probe of the canvas map (a fake by default: no real chunk, no real WebGL). */
+    mapRenderingEnv: EncounterMapRenderingEnv = FakeRenderingEnv().env,
     block: suspend (EncounterRoomRig, HTMLElement) -> Unit,
 ) {
     val presentRoute = routeOf { rpcService<IEncounterSpaceService>().listPresent("space-1") }
@@ -487,6 +489,7 @@ internal suspend fun withEncounterRoom(
                     bellReducedMotion = bellReducedMotion,
                     monotonicNow = monotonicNow,
                     mapRoomNotice = mapRoomNotice,
+                    mapRenderingEnv = mapRenderingEnv,
                 )
             room.bind(session)
             room.afterConnected()

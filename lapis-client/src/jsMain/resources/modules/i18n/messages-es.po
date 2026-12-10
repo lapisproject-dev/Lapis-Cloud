@@ -34707,3 +34707,15 @@ msgstr "Mostrar la vista general en la barra"
 
 msgid "Auf schmalen Bildschirmen wird die Übersicht nicht in der Leiste gezeigt."
 msgstr "En pantallas estrechas la vista general no se muestra en la barra."
+
+msgid "Kartendarstellung: Grafisch"
+msgstr "Visualización del mapa: gráfica"
+
+msgid "Kartendarstellung: Einfach"
+msgstr "Visualización del mapa: sencilla"
+
+msgid "Grafische Karte auf diesem Gerät nicht verfügbar"
+msgstr "El mapa gráfico no está disponible en este dispositivo"
+
+msgid "Grafische Karte ist wegen reduzierter Bewegung aus"
+msgstr "El mapa gráfico está desactivado por el movimiento reducido"

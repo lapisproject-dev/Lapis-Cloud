@@ -35150,3 +35150,15 @@ msgstr "Show the overview in the bar"
 
 msgid "Auf schmalen Bildschirmen wird die Übersicht nicht in der Leiste gezeigt."
 msgstr "On narrow screens the overview is not shown in the bar."
+
+msgid "Kartendarstellung: Grafisch"
+msgstr "Map display: graphic"
+
+msgid "Kartendarstellung: Einfach"
+msgstr "Map display: simple"
+
+msgid "Grafische Karte auf diesem Gerät nicht verfügbar"
+msgstr "Graphic map is not available on this device"
+
+msgid "Grafische Karte ist wegen reduzierter Bewegung aus"
+msgstr "Graphic map is off because reduced motion is on"

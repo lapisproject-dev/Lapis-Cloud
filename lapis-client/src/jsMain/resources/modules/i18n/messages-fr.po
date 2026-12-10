@@ -35094,3 +35094,15 @@ msgstr "Afficher l’aperçu dans la barre"
 
 msgid "Auf schmalen Bildschirmen wird die Übersicht nicht in der Leiste gezeigt."
 msgstr "Sur les écrans étroits, l’aperçu n’est pas affiché dans la barre."
+
+msgid "Kartendarstellung: Grafisch"
+msgstr "Affichage de la carte : graphique"
+
+msgid "Kartendarstellung: Einfach"
+msgstr "Affichage de la carte : simple"
+
+msgid "Grafische Karte auf diesem Gerät nicht verfügbar"
+msgstr "La carte graphique n’est pas disponible sur cet appareil"
+
+msgid "Grafische Karte ist wegen reduzierter Bewegung aus"
+msgstr "La carte graphique est désactivée en raison du mouvement réduit"

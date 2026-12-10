@@ -122,6 +122,8 @@ internal class EncounterRoom(
     recordingRoomNotice: String? = null,
     /** V1.9.166: the notice to the room that it has a map (`EncounterEntryInfoDto.mapRoomNotice`); `null` = none. Untrusted text. */
     private val mapRoomNotice: String? = null,
+    /** V1.9.360: the loader of Pixi, the system preferences and the WebGL probe of the canvas map -- a seam for tests. */
+    private val mapRenderingEnv: EncounterMapRenderingEnv = EncounterMapRenderingEnv(),
 ) {
     private val terms: EncounterTerms = termsFor(space.profile)
     private val allowedReactions: Set<EncounterReactionOption> = EncounterReactionOption.normalize(space.reactions).toSet()
@@ -145,6 +147,17 @@ internal class EncounterRoom(
 
     /** V1.9.167: the layer that carries the map (a child of the room, like the dock); built together with the controller, never for a guest. */
     private var mapOverlay: EncounterMapOverlay? = null
+
+    /**
+     * V1.9.360: the canvas picture of the map (Pixi.js), or `null` while the DOM board draws alone. The choice, the failure and the WebGL probe
+     * live in these fields of the room object ONLY: nothing is written to the browser, nothing is sent, and a new room starts fresh.
+     */
+    private var canvasRenderer: EncounterCanvasRenderer? = null
+    private var mapRenderingChoice = EncounterMapRenderingChoice.GRAPHIC
+    private var canvasFailed = false
+    private var webGlProbed: Boolean? = null
+    private var lastMapModel: EncounterMapModel? = null
+    private var stopPreferenceWatch: (() -> Unit)? = null
 
     /** V1.9.167: the dock button that opens the map layer (created in [ensureMap] only, after the guest guard). */
     private var mapButton: Button? = null
@@ -990,6 +1003,11 @@ internal class EncounterRoom(
                 override fun describeAloud() {
                     mapController?.describeWithNames()?.let { mapLive.content = it }
                 }
+
+                override fun setRendering(choice: EncounterMapRenderingChoice) {
+                    mapRenderingChoice = choice
+                    applyMapRendering()
+                }
             }
         val controller =
             EncounterMapController(
@@ -1002,6 +1020,8 @@ internal class EncounterRoom(
                 scope = AppScope,
                 onRender = { model ->
                     mapView?.render(model)
+                    lastMapModel = model
+                    canvasRenderer?.render(model)
                     miniMap?.render(model)
                     updateMapButton(onMap = model.canWalk && model.selfOnMap)
                 },
@@ -1022,6 +1042,8 @@ internal class EncounterRoom(
                 onOpened = {
                     mapButton?.setAttrIfChanged("aria-expanded", "true")
                     updateMiniMapVisibility()
+                    // Pixi is loaded here, when somebody opens the map, never when the room is entered
+                    applyMapRendering()
                 },
                 onClosed = { returnFocus ->
                     mapButton?.setAttrIfChanged("aria-expanded", "false")
@@ -1048,7 +1070,92 @@ internal class EncounterRoom(
         mapController = controller
         buildMapButton()
         buildMiniMap()
+        stopPreferenceWatch = mapRenderingEnv.onPreferenceChange { applyMapRendering() }
+        applyMapRendering()
         controller.start()
+    }
+
+    /**
+     * V1.9.360: decides between the canvas and the DOM board and keeps the "Kartendarstellung" switch right. Runs when the map layer opens, when
+     * the person flips the switch and when a system preference (reduced motion, forced colours) changes. The canvas is only ever STARTED while
+     * the layer is open (that is when Pixi is loaded); once it failed, there is no second attempt in this room.
+     */
+    private fun applyMapRendering() {
+        val view = mapView ?: return
+        if (disposed) return
+        val offered = encounterMapGraphicOffered(profile = space.profile, mapEnabled = space.mapEnabled)
+        if (!offered) {
+            view.setRenderingToggle(EncounterMapToggleState(visible = false, graphic = false))
+            return
+        }
+        val reduced = mapRenderingEnv.reducedMotion()
+        val forced = mapRenderingEnv.forcedColors()
+        val inputs =
+            EncounterMapRendererInputs(
+                profile = space.profile,
+                mapEnabled = space.mapEnabled,
+                prefersReducedMotion = reduced,
+                forcedColors = forced,
+                choice = mapRenderingChoice,
+                canvasFailedInRoom = canvasFailed,
+            )
+        val running = canvasRenderer != null
+        val rendering =
+            if (!running && mapOverlay?.isOpen != true) {
+                EncounterMapRendering.DOM
+            } else {
+                EncounterMapRendererSelector.select(inputs) {
+                    running || (webGlProbed ?: mapRenderingEnv.webGl().also { webGlProbed = it })
+                }
+            }
+        when (rendering) {
+            EncounterMapRendering.CANVAS -> if (!running) startCanvasRenderer(view)
+            EncounterMapRendering.DOM ->
+                if (running) {
+                    canvasRenderer?.dispose()
+                    canvasRenderer = null
+                    view.setCanvasActive(false)
+                }
+        }
+        val unavailable =
+            when {
+                reduced -> EncounterMapUnavailableReason.MOTION
+                forced || canvasFailed || webGlProbed == false -> EncounterMapUnavailableReason.DEVICE
+                else -> null
+            }
+        view.setRenderingToggle(
+            EncounterMapToggleState(
+                visible = true,
+                graphic = mapRenderingChoice == EncounterMapRenderingChoice.GRAPHIC,
+                unavailable = unavailable,
+            ),
+        )
+    }
+
+    private fun startCanvasRenderer(view: EncounterMapView) {
+        val host = view.boardElement ?: return
+        val template = mapController?.template ?: return
+        var created: EncounterCanvasRenderer? = null
+        val renderer =
+            EncounterCanvasRenderer(
+                host = host,
+                template = template,
+                loader = mapRenderingEnv.loader,
+                platform = mapRenderingEnv.canvas,
+                onReady = { if (canvasRenderer === created) view.setCanvasActive(true) },
+                onFailed = {
+                    if (canvasRenderer === created) {
+                        canvasFailed = true
+                        canvasRenderer = null
+                        view.setCanvasActive(false)
+                        applyMapRendering()
+                    }
+                },
+            )
+        created = renderer
+        canvasRenderer = renderer
+        lastMapModel?.let { renderer.render(it) }
+        renderer.start()
     }
 
     /**
@@ -2088,6 +2195,10 @@ internal class EncounterRoom(
         tiles.values.forEach { it.dispose() }
         tiles.clear()
         tables.dispose()
+        stopPreferenceWatch?.invoke()
+        stopPreferenceWatch = null
+        canvasRenderer?.dispose()
+        canvasRenderer = null
         mapController?.dispose()
         mapController = null
         mapView?.dispose()
@@ -2119,6 +2230,7 @@ internal class EncounterRoom(
     internal val tablesView: EncounterTablesView? get() = tableView
     internal val mapControllerView: EncounterMapController? get() = mapController
     internal val mapBoard: EncounterMapView? get() = mapView
+    internal val canvasRendererView: EncounterCanvasRenderer? get() = canvasRenderer
     internal val mapOverlayView: EncounterMapOverlay? get() = mapOverlay
     internal val mapOpenButton: Button? get() = mapButton
     internal val miniMapView: EncounterMiniMap? get() = miniMap

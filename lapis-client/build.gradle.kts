@@ -155,6 +155,16 @@ kotlin {
                 // Requires re-running `./gradlew :lapis-client:kotlinUpgradeYarnLock` after adding and committing
                 // `.kotlin-js-store/yarn.lock`, siehe die `livekit-client`-Zeile oben für die Begründung.
                 implementation(npm("@js-joda/timezone", "2.23.0"))
+                // V1.9.360 Begegnungsraum Stufe 3 Welle 3: weitere hand-deklarierte npm()-Abhängigkeit (nach livekit-client,
+                // inter, chart.js, track-processors, maplibre-gl, pmtiles und js-joda): pixi.js 8.23.0 (MIT), der
+                // Canvas-/WebGL-Renderer der Begegnungs-Karte. Wird NIE statisch gebündelt (kein `@JsModule("pixi.js")` in
+                // jsMain), sondern nur per dynamischem `import()` aus `EncounterPixiLoader.kt` geladen -- das ergibt einen
+                // eigenen Webpack-Chunk, den nur ein Nutzer lädt, der die grafische Karte öffnet (`verifyPixiLazyChunk`
+                // prüft das auf dem Produktions-Bundle). Transitiv: colord, earcut, tiny-lru, gifuct-js, ismobilejs,
+                // eventemitter3, @xmldom/xmldom, parse-svg-path (alle MIT/ISC/BSD, siehe docs/architecture/encounter-space.adoc).
+                // Requires re-running `./gradlew :lapis-client:kotlinUpgradeYarnLock` after adding, siehe die
+                // `livekit-client`-Zeile oben für die Begründung.
+                implementation(npm("pixi.js", "8.23.0"))
             }
         }
         // V0.7.3 Basis-Mehrseiten-UI: this module had no jsTest source set at all before this wave
@@ -446,6 +456,78 @@ val faviconDistRoot: File =
         .dir("dist/js/productionExecutable")
         .get()
         .asFile
+
+/**
+ * V1.9.360: Config-Cache-safe guard that the Pixi.js library (the canvas map) is NOT in the main bundle but in lazy chunks. A single
+ * `@JsModule("pixi.js")` in `jsMain` would pull ~0.9 MB into the bundle EVERY visitor downloads; the privacy tripwire test catches the spelling,
+ * this catches the result. The markers are strings that occur in the Pixi library code and nowhere else (calibrated against the real chunks:
+ * each one is found in at least one lazy chunk, none in the main bundle). Pixi is split by Webpack into several numbered chunks, so the markers
+ * are searched over all chunks together. Sizes are printed so a release report can quote them.
+ *
+ * Heap: the production Webpack task needs a large Node heap (it fails with ERR_WORKER_OUT_OF_MEMORY at the default). The Dockerfile sets
+ * `NODE_OPTIONS=--max-old-space-size=${NODE_MAX_OLD_SPACE_MB}`; run it locally the same way, e.g.
+ * `NODE_OPTIONS=--max-old-space-size=8192 ./gradlew :lapis-client:jsBrowserProductionWebpack`.
+ */
+private class VerifyPixiLazyChunk(
+    private val taskName: String,
+    private val bundleDir: File,
+    private val mainBundleName: String,
+    private val markers: List<String>,
+) : Action<Task> {
+    override fun execute(task: Task) {
+        val main = bundleDir.resolve(mainBundleName)
+        if (!main.isFile || main.length() == 0L) {
+            // finalizedBy runs this task even when Webpack itself failed (e.g. ERR_WORKER_OUT_OF_MEMORY): then there is nothing to check and
+            // the Webpack failure is the real error, so do not bury it under a second one.
+            println("$taskName: skipped -- ${main.path} is missing or empty (the Webpack task failed or did not run; see its error above)")
+            return
+        }
+        val mainText = main.readText()
+        val lazyChunks =
+            bundleDir
+                .listFiles { f ->
+                    f.isFile && f.name.endsWith(".js") && f.name != mainBundleName
+                }.orEmpty()
+                .sortedBy { it.name }
+        check(lazyChunks.isNotEmpty()) {
+            "$taskName: no lazy chunk next to $mainBundleName -- the dynamic import of pixi.js was bundled statically or dropped"
+        }
+        val chunkTexts = lazyChunks.associateWith { it.readText() }
+        markers.forEach { marker ->
+            check(!mainText.contains(marker)) {
+                "$taskName: the Pixi marker '$marker' is IN the main bundle -- pixi.js is bundled statically (a @JsModule import?)"
+            }
+            check(chunkTexts.values.any { it.contains(marker) }) {
+                "$taskName: the Pixi marker '$marker' is in NO lazy chunk -- the check would prove nothing; recalibrate the markers against the real chunks"
+            }
+        }
+        val pixiChunks = chunkTexts.filterValues { text -> markers.any { text.contains(it) } }.keys
+        println(
+            "$taskName: main bundle ${main.length()} bytes; Pixi lazy chunks " +
+                pixiChunks.joinToString { "${it.name} ${it.length()} bytes" },
+        )
+    }
+}
+
+val verifyPixiLazyChunk by tasks.registering {
+    group = "verification"
+    description = "Checks that the production bundle holds Pixi.js only in lazy chunks (run after jsBrowserProductionWebpack)."
+    val bundleDir =
+        layout.buildDirectory
+            .dir("kotlin-webpack/js/productionExecutable")
+            .get()
+            .asFile
+    doLast(
+        VerifyPixiLazyChunk(
+            taskName = "verifyPixiLazyChunk",
+            bundleDir = bundleDir,
+            mainBundleName = "main.bundle.js",
+            markers = listOf("WebGLRenderer", "autoDetectRenderer", "AccessibilitySystem", "GlShaderSystem"),
+        ),
+    )
+}
+tasks.named("jsBrowserProductionWebpack") { finalizedBy(verifyPixiLazyChunk) }
+
 tasks.named("jsBrowserDistribution") {
     dependsOn(copyFaviconsToWebpack)
     doLast(

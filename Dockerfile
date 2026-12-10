@@ -98,7 +98,8 @@ COPY --from=build /workspace/lapis-client/build/processedResources/js/main/index
 # (~9.5MB) and main.bundle.js.LICENSE.txt. The Ktor server's staticFiles("/", clientDistRoot) would
 # happily serve both to anyone -- unnecessary attack surface (reveals internal Kotlin/JS module/file
 # structure via the source map) and image bloat, not a secrets leak but no reason to ship it either.
-RUN rm -f ./client/main.bundle.js.map ./client/main.bundle.js.LICENSE.txt
+# V1.9.360: the lazy Pixi chunk (and any other chunk) has the same two files, so the glob covers every .js file of the client root.
+RUN rm -f ./client/*.js.map ./client/*.js.LICENSE.txt
 
 # LAPIS_DOCUMENT_STORAGE_ROOT / LAPIS_EGRESS_OUTPUT_HOST_DIR targets -- named volumes are mounted
 # here in production compose so uploaded documents / raw Egress recordings survive container

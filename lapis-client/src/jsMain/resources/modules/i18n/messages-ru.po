@@ -35052,3 +35052,15 @@ msgstr "Показывать обзор на панели"
 
 msgid "Auf schmalen Bildschirmen wird die Übersicht nicht in der Leiste gezeigt."
 msgstr "На узких экранах обзор на панели не показывается."
+
+msgid "Kartendarstellung: Grafisch"
+msgstr "Отображение карты: графическое"
+
+msgid "Kartendarstellung: Einfach"
+msgstr "Отображение карты: простое"
+
+msgid "Grafische Karte auf diesem Gerät nicht verfügbar"
+msgstr "Графическая карта недоступна на этом устройстве"
+
+msgid "Grafische Karte ist wegen reduzierter Bewegung aus"
+msgstr "Графическая карта отключена из-за уменьшенной анимации"

@@ -1329,6 +1329,73 @@ stateDiagram(name = "Jump list of the map ('Gehe zu ...')") {
 * The overview setting is lost on reload.
 * The map is off by default per room and is not switched on anywhere.
 
+[[stage-3-canvas-map]]
+== Stage 3 wave 3 (V1.9.360): canvas renderer
+
+Wave 3 of the 2026-10-17 plan. No migration (V185 is not created), no protocol, RPC or DTO change; `EncounterSpace.kt` (shared) is untouched. A second renderer draws the picture of the map with Pixi.js (WebGL); the DOM board stays.
+
+[source,kuml,name="encounter-canvas-renderer"]
+----
+stateDiagram(name = "Canvas renderer of the map") {
+    val start = initialState()
+    val idle = state(name = "NOT STARTED (DOM board only)")
+    val loading = state(name = "LOADING (lazy chunk, 8 s limit)")
+    val ready = state(name = "DRAWING (frames only on change)")
+    val failed = state(name = "FAILED (DOM board, no retry in this room)")
+
+    transition(source = start, target = idle) { trigger = "room entered: nothing is loaded" }
+    transition(source = idle, target = loading) { trigger = "map layer opened, assembly room, graphic choice, WebGL, motion and colours allowed" }
+    transition(source = loading, target = ready) { trigger = "chunk loaded and renderer initialised" }
+    transition(source = loading, target = failed) { trigger = "load or init error, timeout" }
+    transition(source = ready, target = failed) { trigger = "context lost, exception while drawing" }
+    transition(source = ready, target = idle) { trigger = "switch set to Einfach, reduced motion on, room left" }
+}
+----
+
+=== Rules
+
+* *One input path.* The canvas (`EncounterCanvasRenderer`) is a picture behind the DOM board: `aria-hidden`, `pointer-events: none`, no `role`, `title`, `aria-label` or `data-*`; Pixi's event and accessibility systems are switched off (an accessibility layer would add focusable elements to the page). Keys, click, focus, status line and screen reader stay with `EncounterMapView`; a CSS class (`lapis-encounter-map--graphic`) only makes its tiles and figures transparent.
+* *Selection* (`EncounterMapRendererSelector`, a pure function): canvas only for an assembly room with the map on, motion allowed, no forced colours (a canvas ignores system colours), the graphic choice, no earlier failure and a WebGL context. The WebGL probe runs last and only when everything else already says canvas; its context is released at once.
+* *Lazy.* Pixi is loaded by one dynamic `import()` in `EncounterPixiLoader.kt`, only when the map layer is opened. `pixi.js/unsafe-eval` is imported first in the same chain, so Pixi runs without `'unsafe-eval'`. No `@JsModule("pixi.js")` may exist in `jsMain`; `verifyPixiLazyChunk` checks the production bundle (the main bundle holds no Pixi marker, lazy chunks do) and the privacy tripwire pins the spelling.
+* *Fails quietly, once.* Load error, 8 s timeout, init error, lost context or an exception while drawing: the renderer frees itself, the room returns to the DOM board, the switch becomes `aria-disabled` with a sentence, and nothing is retried in this room. Nothing is logged or stored. The choice and the failure are fields of the room object only.
+* *Frames only on change.* No ticker. A step glides 160 ms (ease-out), a jump of more than two tiles fades in over 120 ms; a hidden tab or a closed layer draws nothing; reduced motion switches the canvas off.
+* *Colours* come from the `--lapis-encounter-*` tokens (same as the DOM board, light and dark); the figure of the own person is told apart by a ring, never by colour alone.
+* *Bundle.* Pixi ends up in lazy chunks (about 1 MB minified in total); the Dockerfile removes `*.js.map` and `*.js.LICENSE.txt` for every chunk. The chunk names are numeric and unhashed like `main.bundle.js`; after a deploy a stale page that asks for a chunk that is gone fails the import and keeps the DOM board.
+* *CSP.* The server sets no global SPA policy. An operator who adds one needs `script-src 'self'` for the chunk and does *not* need `'unsafe-eval'`; without `'self'` the import fails and the DOM board stays.
+
+=== Licences of the new dependency
+
+[cols="2,1,1", options="header"]
+|===
+| Package | Version | Licence
+| pixi.js | 8.23.0 | MIT
+| colord | 2.14.1 | MIT
+| earcut | 3.2.3 | ISC
+| tiny-lru | 11.4.7 | BSD-3-Clause
+| gifuct-js | 2.1.2 | MIT
+| js-binary-schema-parser | 2.0.3 | MIT
+| ismobilejs | 1.1.1 | MIT
+| eventemitter3 | 5.0.4 | MIT
+| @xmldom/xmldom | 0.8.15 | MIT
+| parse-svg-path | 0.2.0 | MIT
+| @types/earcut | 3.2.4 | MIT
+| @webgpu/types | 0.1.74 | BSD-3-Clause
+|===
+
+No package has an install script. All versions were checked against osv.dev on 2026-12-10 (no advisory). The licence files of the chunks are not shipped (see the Dockerfile); this table is the notice.
+
+=== Threat model
+
+* No new data: the canvas draws the same two initials the DOM figure shows, nothing else. No storage, cookie, console, network call or name attribute (`ClientEncounterPrivacyTripwireTest` and `EncounterCanvasPrivacyTest`).
+* Supply chain: exact pin, integrity hashes in `yarn.lock`, no install scripts, lazy chunk from the own origin.
+* DoS: at most 25 figures are drawn; one WebGL context at most per room; the context is released by `destroy` on every way out.
+
+=== Known limitations of stage 3 wave 3
+
+* Not looked at on a real device or in a real browser: only ChromeHeadless with fake scenes and one smoke test of the real Pixi under SwiftShader.
+* WebGL only (no WebGPU). The choice is not stored and resets when the room is left. The overview in the bar stays DOM.
+* The translations of the four new sentences are model-written.
+
 == Open questions (for the product owner and legal)
 
 . The wording of the Art. 9 consent (placeholders `2026-10-17.v2` / `2026-10-17.assembly.v2`, administered per instance since V1.9.148) -- a draft, legal review required.

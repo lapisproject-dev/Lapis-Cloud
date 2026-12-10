@@ -35195,3 +35195,15 @@ msgstr "Overzicht in de balk tonen"
 
 msgid "Auf schmalen Bildschirmen wird die Übersicht nicht in der Leiste gezeigt."
 msgstr "Op smalle schermen wordt het overzicht niet in de balk getoond."
+
+msgid "Kartendarstellung: Grafisch"
+msgstr "Kaartweergave: grafisch"
+
+msgid "Kartendarstellung: Einfach"
+msgstr "Kaartweergave: eenvoudig"
+
+msgid "Grafische Karte auf diesem Gerät nicht verfügbar"
+msgstr "De grafische kaart is op dit apparaat niet beschikbaar"
+
+msgid "Grafische Karte ist wegen reduzierter Bewegung aus"
+msgstr "De grafische kaart is uit vanwege beperkte beweging"

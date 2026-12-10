@@ -35080,3 +35080,15 @@ msgstr "Mostra la panoramica nella barra"
 
 msgid "Auf schmalen Bildschirmen wird die Übersicht nicht in der Leiste gezeigt."
 msgstr "Sugli schermi stretti la panoramica non viene mostrata nella barra."
+
+msgid "Kartendarstellung: Grafisch"
+msgstr "Visualizzazione della mappa: grafica"
+
+msgid "Kartendarstellung: Einfach"
+msgstr "Visualizzazione della mappa: semplice"
+
+msgid "Grafische Karte auf diesem Gerät nicht verfügbar"
+msgstr "La mappa grafica non è disponibile su questo dispositivo"
+
+msgid "Grafische Karte ist wegen reduzierter Bewegung aus"
+msgstr "La mappa grafica è disattivata a causa del movimento ridotto"

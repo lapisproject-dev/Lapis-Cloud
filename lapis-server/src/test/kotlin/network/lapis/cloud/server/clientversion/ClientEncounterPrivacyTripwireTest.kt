@@ -9,6 +9,8 @@ import io.kotest.matchers.string.shouldContain
 import java.io.File
 
 /**
+ * V1.9.360: the canvas path (Pixi.js) is scanned like the rest of the package and has its own pins (storage, console, telemetry, names, the one lazy import).
+ *
  * Welle V1.9.62 "Begegnungsraum" (B2) -- the privacy and listen-only rules of the encounter client as a source scan (the DOM tests prove the
  * behaviour; this keeps the next change from quietly undoing it). Scope: every file `encounter/Encounter*.kt` of the client. A static scan
  * is a floor, not a proof -- it only sees spellings; the rules it pins:
@@ -192,6 +194,8 @@ class ClientEncounterPrivacyTripwireTest :
             val callers =
                 encounterFiles()
                     .filter { it.name != "EncounterSoundFetch.kt" }
+                    // the Pixi loader (EncounterCanvasRenderer.kt) is another interface with its own pins, not the sound loader
+                    .filter { it.name != "EncounterCanvasRenderer.kt" }
                     .flatMap { f -> codeLines(f).filter { it.contains("loader.load(") }.map { "${f.name}: ${it.trim()}" } }
             callers.size shouldBe 1
             callers.single().contains("loader.load(ctx, slot.url)") shouldBe true
@@ -921,6 +925,15 @@ class ClientEncounterPrivacyTripwireTest :
             }
         }
 
+        test("V1.9.360: the ONE profile exception: EncounterMapRenderer.kt compares the profile (canvas for ASSEMBLY), exactly twice") {
+            val renderer = codeLines(encounterFiles().first { it.name == "EncounterMapRenderer.kt" }).map { it.trim() }
+            renderer.filter { it.contains("EncounterProfile.ASSEMBLY") } shouldBe
+                listOf(
+                    "inputs.profile == EncounterProfile.ASSEMBLY &&",
+                    "): Boolean = profile == EncounterProfile.ASSEMBLY && mapEnabled",
+                )
+        }
+
         test("V1.9.166: the map packet branch of the live session accepts only a server packet and the topic is its own") {
             val code = LIVEKIT_SESSION.readText()
             val branch =
@@ -1095,5 +1108,89 @@ class ClientEncounterPrivacyTripwireTest :
             ).forEach {
                 vocabulary shouldContain it
             }
+        }
+        // ── V1.9.360 canvas path (Pixi.js) ────────────────────────────────────────────────────────────────────────
+        val canvasPathFiles =
+            listOf(
+                "EncounterCanvasRenderer.kt",
+                "EncounterPixiJs.kt",
+                "EncounterPixiLoader.kt",
+                "EncounterMapRenderer.kt",
+                "EncounterMotion.kt",
+            )
+
+        fun canvasCode(name: String): List<String> = codeLines(encounterFiles().first { it.name == name })
+
+        test("V1.9.360: the scan sees every file of the canvas path (not vacuous)") {
+            val names = encounterFiles().map { it.name }.toSet()
+            canvasPathFiles.forEach { (it in names) shouldBe true }
+        }
+
+        test("V1.9.360: the canvas path stores nothing, logs nothing, reports nothing and names nothing") {
+            canvasPathFiles.forEach { name ->
+                val code = canvasCode(name)
+                withClue(name) {
+                    code
+                        .filter {
+                            STORAGE.containsMatchIn(
+                                it,
+                            ) ||
+                                Regex("""\bdocument\.cookie\b|\bcookie\b""").containsMatchIn(it)
+                        }.shouldBeEmpty()
+                    code
+                        .filter {
+                            CONSOLE.containsMatchIn(
+                                it,
+                            ) ||
+                                Regex("""\bKotlinLogging\b|\blogger\b|\bprintln\b""").containsMatchIn(it)
+                        }.shouldBeEmpty()
+                    code
+                        .filter {
+                            TELEMETRY.containsMatchIn(
+                                it,
+                            ) ||
+                                Regex("""\bXMLHttpRequest\b|\bsendBeacon\b""").containsMatchIn(it)
+                        }.shouldBeEmpty()
+                    code.filter { EXCEPTION_MESSAGE.containsMatchIn(it) }.shouldBeEmpty()
+                    // no name channel on the canvas element: no title, no aria-label, no data attribute
+                    code
+                        .filter {
+                            Regex("""\btitle\b|"aria-label"|\bdataset\b|setAttribute\("data-""").containsMatchIn(it)
+                        }.shouldBeEmpty()
+                    code.filter { it.contains("untrustedContent(") || it.contains("untrustedDiv(") }.shouldBeEmpty()
+                }
+            }
+        }
+
+        test("V1.9.360: Pixi is imported in exactly one place (the lazy loader) and never as a static @JsModule of jsMain") {
+            val clientRoot = ENCOUNTER_DIR.parentFile.parentFile.parentFile.parentFile.parentFile.parentFile
+            val allMainFiles = clientRoot.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+            (allMainFiles.size > 100) shouldBe true
+            val staticModule =
+                allMainFiles.filter { file ->
+                    file.readLines().filterNot { isCommentLine(it) }.any { it.contains("JsModule") && it.contains("pixi") }
+                }
+            staticModule.map { it.name }.shouldBeEmpty()
+            val importers =
+                allMainFiles.filter { file ->
+                    file.readLines().filterNot { isCommentLine(it) }.any { Regex("""import\(\s*['"]pixi\.js""").containsMatchIn(it) }
+                }
+            importers.map { it.name } shouldBe listOf("EncounterPixiLoader.kt")
+            // the unsafe-eval polyfill comes first in the very same chain
+            val loader = canvasCode("EncounterPixiLoader.kt").joinToString("\n")
+            (loader.indexOf("pixi.js/unsafe-eval") in 0 until loader.indexOf("import('pixi.js')")) shouldBe true
+        }
+
+        test("V1.9.360: the canvas is a picture only -- aria-hidden, no pointer events, Pixi events and accessibility switched off") {
+            val renderer = canvasCode("EncounterCanvasRenderer.kt").joinToString("\n")
+            renderer shouldContain "setAttribute(\"aria-hidden\", \"true\")"
+            renderer shouldContain "pointer-events"
+            val pixi = canvasCode("EncounterPixiJs.kt").joinToString("\n")
+            pixi shouldContain "accessibilityOptions"
+            pixi shouldContain "enabledByDefault = false"
+            pixi shouldContain "activateOnTab = false"
+            pixi shouldContain "eventMode = \"none\""
+            pixi shouldContain "autoStart = false"
+            pixi shouldContain "hello = false"
         }
     })
