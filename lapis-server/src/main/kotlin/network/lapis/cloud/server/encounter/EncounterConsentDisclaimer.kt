@@ -71,12 +71,15 @@ internal fun encounterConsentFor(
     profile: EncounterProfile,
     pulpitRecordingAllowed: Boolean = false,
     mapEnabled: Boolean = false,
+    videoBubblesEnabled: Boolean = false,
 ): EncounterConsentText {
     val kind = EncounterConsentLabels.kindOf(profile)
     // V1.9.166: the map exists in the assembly profile only. Fail closed (the CHECK constraint makes this unreachable).
     if (mapEnabled && profile != EncounterProfile.ASSEMBLY) throw ServiceBusyException()
+    // V1.9.365: video bubbles at tables exist in the assembly profile only. Fail closed (the CHECK constraint makes this unreachable).
+    if (videoBubblesEnabled && profile != EncounterProfile.ASSEMBLY) throw ServiceBusyException()
     val current = AgreementTextResolver.current(kind = kind, profile = profile)
-    if (!pulpitRecordingAllowed && !mapEnabled) {
+    if (!pulpitRecordingAllowed && !mapEnabled && !videoBubblesEnabled) {
         // A published body that breaks the paragraph rule (an old row, a manual edit) is never served half-way.
         val split = EncounterConsentLayout.splitOrNull(body = current.body) ?: throw ServiceBusyException()
         return ResolvedEncounterConsent(
@@ -92,11 +95,12 @@ internal fun encounterConsentFor(
         )
     }
     // The code, never the admin, appends its paragraphs (recording first, then map) as the last key points and as the end of the full text, adds
-    // the system suffixes "+rec" and "+map" to the label (in that order) and hashes the result.
+    // the system suffixes "+rec", "+map" and "+vid" to the label (in that order) and hashes the result.
     val paragraphs =
         listOfNotNull(
             if (pulpitRecordingAllowed) EncounterConsentLayout.recordingParagraph(kind) else null,
             if (mapEnabled) EncounterConsentLayout.mapParagraph(kind) else null,
+            if (videoBubblesEnabled) EncounterConsentLayout.videoParagraph(kind) else null,
         )
     // Only the placeholder carries the sentence "Es wird nichts aufgezeichnet."; the leading space belongs to the pattern. It is false only
     // where the pulpit may be recorded.
@@ -110,7 +114,8 @@ internal fun encounterConsentFor(
     val label =
         current.versionLabel +
             (if (pulpitRecordingAllowed) EncounterConsentLayout.RECORDING_SUFFIX else "") +
-            (if (mapEnabled) EncounterConsentLayout.MAP_SUFFIX else "")
+            (if (mapEnabled) EncounterConsentLayout.MAP_SUFFIX else "") +
+            (if (videoBubblesEnabled) EncounterConsentLayout.VIDEO_SUFFIX else "")
     val text = base + "\n\n" + paragraphs.joinToString("\n\n")
     return ResolvedEncounterConsent(
         version = label,

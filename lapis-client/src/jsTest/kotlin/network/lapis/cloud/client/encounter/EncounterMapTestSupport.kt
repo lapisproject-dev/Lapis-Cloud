@@ -168,6 +168,8 @@ internal class FakeMapService : MapOnlyEncounterService() {
 
     override suspend fun proximityState(spaceId: String): EncounterProximityStateDto = EncounterProximityStateDto(false, "e0")
 
+    override suspend fun lockVideoBubbles(spaceId: String): EncounterSpaceDto = error("not used in the map tests")
+
     override suspend fun mapLeave(spaceId: String) {
         calls += "leave"
     }

@@ -84,6 +84,7 @@ fun renderEncounterSpaceScreen(container: SimplePanel) {
 
     // The instance switch for proximity audio is the same for every room: the create form (no room yet to read it from) takes it from the list.
     var instanceOffersProximity = false
+    var instanceOffersVideo = false
     lateinit var section: DataSection
     section =
         root.dataSection<List<EncounterSpaceDto>>(
@@ -92,6 +93,7 @@ fun renderEncounterSpaceScreen(container: SimplePanel) {
             load = { guarded { rpcService<IEncounterSpaceService>().listSpaces() } },
         ) { panel, spaces ->
             instanceOffersProximity = spaces.any { it.proximityAudioOffered }
+            instanceOffersVideo = spaces.any { it.videoBubblesOffered }
             spaces.forEach { space -> renderEncounterSpaceRow(panel, space, canManage) { section.reload() } }
         }
     section.reload()
@@ -111,6 +113,7 @@ fun renderEncounterSpaceScreen(container: SimplePanel) {
                 onSaved = { section.reload() },
                 collapse = close,
                 proximityOffered = instanceOffersProximity,
+                videoOffered = instanceOffersVideo,
             )
         }
     }
@@ -248,6 +251,8 @@ internal fun renderEncounterSpaceForm(
     collapse: ((saved: Boolean) -> Unit)? = null,
     /** The instance offers "Hören in der Nähe"; a room carries it itself, a new room (no DTO yet) is told by the caller. */
     proximityOffered: Boolean = existing?.proximityAudioOffered == true,
+    /** V1.9.365: the instance offers the video bubble at tables; a room carries it itself, a new room (no DTO yet) is told by the caller. */
+    videoOffered: Boolean = existing?.videoBubblesOffered == true,
 ): FormSnapshot {
     val form = root.vPanel(spacing = 6).lapisForm()
     val titleField =
@@ -371,6 +376,40 @@ internal fun renderEncounterSpaceForm(
         } else {
             null
         }
+    // V1.9.365 (stage 3, wave 6): the voluntary video bubble at tables -- only where the instance offers it, only in the assembly profile with tables,
+    // OFF by default, switched ON only while the room is closed (the entry notice depends on it). The server also needs an explicit limit of at most 25.
+    val videoNow = existing?.videoBubblesEnabled == true
+    val videoHost = form.panel.div()
+    val videoCheck =
+        if (videoOffered) {
+            videoHost.hide()
+            form.checkField(
+                label = tr("Videoblasen an Tischen erlauben"),
+                value = videoNow,
+                hint =
+                    gettext(
+                        "Nur für Räume mit höchstens %1 Teilnehmenden. Die Kamera bleibt aus, bis jemand am Tisch sie selbst einschaltet.",
+                        25,
+                    ),
+                host = videoHost,
+                init = { box -> box.disabled = locked && !videoNow },
+            )
+        } else {
+            null
+        }
+    if (videoCheck != null) {
+        if (locked && !videoNow) {
+            videoHost.div(tr("Kann nur bei geschlossenem Raum eingeschaltet werden."), className = "text-muted small")
+        }
+
+        fun refreshVideoVisible() {
+            val fits = profileField.value == EncounterProfile.ASSEMBLY.name && tablesCheck.value == "true"
+            if (fits) videoHost.show() else videoHost.hide()
+        }
+        refreshVideoVisible()
+        profileRadio.subscribe { refreshVideoVisible() }
+        (tablesCheck.control as? CheckBox)?.subscribe { refreshVideoVisible() }
+    }
     (mapCheck.control as? CheckBox)?.subscribe { mapOn ->
         val box = proximityCheck?.control as? CheckBox ?: return@subscribe
         if (locked && !proximityNow) return@subscribe
@@ -541,6 +580,15 @@ internal fun renderEncounterSpaceForm(
                     // `null` = unchanged: not offered, a locked box or a room without the map never overwrites the stored option.
                     proximityAudioEnabled =
                         proximityCheck?.let { if ((it.control as? CheckBox)?.disabled == true) null else it.value == "true" },
+                    // `null` = unchanged: not offered or a locked box never overwrites the stored option; a hidden box (no tables / no assembly) sends OFF.
+                    videoBubblesEnabled =
+                        videoCheck?.let {
+                            if ((it.control as? CheckBox)?.disabled == true) {
+                                null
+                            } else {
+                                it.value == "true" && videoHost.visible
+                            }
+                        },
                     tables =
                         EncounterTablesConfig(
                             enabled = tablesCheck.value == "true" && profileField.value == EncounterProfile.ASSEMBLY.name,

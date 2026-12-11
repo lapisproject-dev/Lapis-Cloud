@@ -192,6 +192,17 @@ interface LiveKitAdminClient {
         identity: String,
         trackSid: String,
     ): Unit = throw UnsupportedOperationException("muteScreenShareTrack is not implemented by this LiveKitAdminClient")
+
+    /**
+     * `POST .../MutePublishedTrack` (V1.9.365) -- mutes one CAMERA track of an encounter table participant whose reported size exceeds the
+     * video bubble limit. Always `muted = true`. NOT a hard boundary (a modified client can unmute); the hard boundary is the camera bar
+     * plus the table rotation of [network.lapis.cloud.server.encounter.EncounterTableReconciler]. The DEFAULT throws on purpose.
+     */
+    suspend fun muteCameraTrack(
+        room: String,
+        identity: String,
+        trackSid: String,
+    ): Unit = throw UnsupportedOperationException("muteCameraTrack is not implemented by this LiveKitAdminClient")
 }
 
 /** Most destination identities of one targeted `SendData` call. */
@@ -258,6 +269,22 @@ fun encounterFloorPermission(
         canPublish = granted,
         canPublishData = canPublishData,
         canPublishSources = listOf("MICROPHONE"),
+    )
+
+/**
+ * V1.9.365 -- the permission of a participant of an encounter TABLE room: subscribe, never data, the microphone (when [canPublish]) and the
+ * camera only when [cameraAllowed] too. Never screen share. Every value is explicit -- `UpdateParticipant` replaces the whole permission.
+ * The list is never empty (an empty list means "all sources" in LiveKit).
+ */
+fun tableParticipantPermission(
+    canPublish: Boolean,
+    cameraAllowed: Boolean,
+): LiveKitParticipantPermissionUpdate =
+    LiveKitParticipantPermissionUpdate(
+        canSubscribe = true,
+        canPublish = canPublish,
+        canPublishData = false,
+        canPublishSources = if (cameraAllowed && canPublish) listOf("MICROPHONE", "CAMERA") else listOf("MICROPHONE"),
     )
 
 /**
@@ -374,6 +401,19 @@ class HttpLiveKitAdminClient(
     }
 
     override suspend fun muteScreenShareTrack(
+        room: String,
+        identity: String,
+        trackSid: String,
+    ) {
+        require(TRACK_SID_PATTERN.matches(trackSid)) { "MutePublishedTrack: not a LiveKit track sid" }
+        call<LiveKitMutePublishedTrackRequest, LiveKitEmptyResponse>(
+            method = "MutePublishedTrack",
+            room = room,
+            request = LiveKitMutePublishedTrackRequest(room = room, identity = identity, trackSid = trackSid),
+        )
+    }
+
+    override suspend fun muteCameraTrack(
         room: String,
         identity: String,
         trackSid: String,
@@ -613,6 +653,13 @@ data class LiveKitTrackInfo(
     val type: String = "",
     val source: String = "",
     val muted: Boolean = false,
+    /**
+     * V1.9.365: the reported video size and simulcast flag (`width`/`height`/`simulcast` of `livekit.TrackInfo`; 0 / false when absent). The table
+     * reconciler judges a video bubble by them. NOT verified against a real LiveKit: the field names are transcribed from `livekit.proto`.
+     */
+    val width: Int = 0,
+    val height: Int = 0,
+    val simulcast: Boolean = false,
 )
 
 @Serializable

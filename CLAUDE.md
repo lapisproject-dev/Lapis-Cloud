@@ -753,6 +753,15 @@ Kern der Just-in-Time-Übersetzung, nur Veranstaltungen, standardmäßig aus (`L
 - `V183` ist mit 0.58.0 released; Änderungen nur noch per neuer Migration.
 - Details: `docs/architecture/event-series.adoc`.
 
+## Begegnungsraum: Videoblase am Tisch (V1.9.365)
+
+Details: Abschnitt "Stage 3 wave 6" in `docs/architecture/encounter-space.adoc`. Kurzregeln:
+
+- **Aus auf zwei Ebenen**: `LAPIS_ENCOUNTER_VIDEO_BUBBLES_ENABLED` (nur `true`) und Raumoption `video_bubbles_enabled` (V186). Der Schalter wird in keinem Test-Compose, keiner `.env.example` auf `true` gesetzt.
+- **Nichts über die Kamera speichern, loggen oder auditieren** (Art. 9 DSGVO): Grants, Strikes und Sperre nur im Arbeitsspeicher (`EncounterTableState`).
+- **Egress-Wächter**: `lc-et-*` und `enc-prox-*` dürfen nie aufgezeichnet oder gestreamt werden (`EncounterEgressGuard`); jede neue Egress-Methode ruft ihn als erste Anweisung.
+- `lockVideoBubbles` steht am Ende von `IEncounterSpaceService` (Index 37).
+
 ## Mail-Provider (V1.9.361)
 
 SMTP oder SendGrid, gewählt mit `LAPIS_MAIL_PROVIDER` (`docs/architecture/mail-provider-sendgrid.adoc`). Kurzregeln:

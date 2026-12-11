@@ -35133,3 +35133,48 @@ msgstr "Разрешить слышимость поблизости"
 
 msgid "Nur mit Karte. Mitglieder hören einander in der Nähe, wenn sie ihr Mikrofon dafür öffnen. Wer in der Nähe steht, hört mit."
 msgstr "Только с картой. Участники слышат друг друга поблизости, когда открывают для этого микрофон. Любой, кто стоит рядом, тоже слышит."
+
+msgid "Ihre Kamera ist jetzt an – sichtbar nur für die Personen an diesem Tisch."
+msgstr "Ваша камера включена – её видят только люди за этим столом."
+
+msgid "Die Kamera konnte nicht gestartet werden. Bitte erlauben Sie den Kamerazugriff in Ihrem Browser."
+msgstr "Не удалось запустить камеру. Разрешите доступ к камере в браузере."
+
+msgid "Die Kamera wird gerade von einem anderen Programm benutzt. Bitte schließen Sie es und versuchen Sie es erneut."
+msgstr "Камеру использует другая программа. Закройте её и повторите попытку."
+
+msgid "Es wurde keine Kamera gefunden."
+msgstr "Камера не найдена."
+
+msgid "Ihre Kamera liefert kein ausreichend kleines Bild. Die Videoblase ist mit diesem Gerät nicht möglich."
+msgstr "Ваша камера не даёт достаточно маленького изображения. Видеопузырь на этом устройстве невозможен."
+
+msgid "Die Kamera konnte nicht gestartet werden."
+msgstr "Не удалось запустить камеру."
+
+msgid "Tisch %1, Platz %2, Ihr Platz, Ihre Kamera ist an"
+msgstr "Стол %1, место %2, ваше место, ваша камера включена"
+
+msgid "Tisch %1, Platz %2, besetzt, %3, Videobild an"
+msgstr "Стол %1, место %2, занято, %3, видео включено"
+
+msgid "Videoblasen sperren"
+msgstr "Заблокировать видеопузыри"
+
+msgid "Videoblasen sind in diesem Raum jetzt gesperrt."
+msgstr "Видеопузыри в этой комнате теперь заблокированы."
+
+msgid "Videoblasen an Tischen erlauben"
+msgstr "Разрешить видеопузыри за столами"
+
+msgid "Nur für Räume mit höchstens %1 Teilnehmenden. Die Kamera bleibt aus, bis jemand am Tisch sie selbst einschaltet."
+msgstr "Только для комнат не более чем на %1 участников. Камера остаётся выключенной, пока кто-то за столом сам её не включит."
+
+msgid "Kann nur bei geschlossenem Raum eingeschaltet werden."
+msgstr "Включить можно только при закрытой комнате."
+
+msgid "Kamera an"
+msgstr "Камера включена"
+
+msgid "Kamera aus"
+msgstr "Камера выключена"

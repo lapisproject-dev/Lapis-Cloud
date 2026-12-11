@@ -366,4 +366,7 @@ private class RecordingEncounterStub : IEncounterSpaceService {
 
     override suspend fun proximityState(spaceId: String): EncounterProximityStateDto =
         answer(name = "proximityState", args = listOf(spaceId)) { EncounterProximityStateDto(active = true, epoch = "epoch-1") }
+
+    // V1.9.365: the moderation lock of the video bubbles is NOT part of the load-test contract (the tool never calls it).
+    override suspend fun lockVideoBubbles(spaceId: String): EncounterSpaceDto = unused()
 }

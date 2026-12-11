@@ -84,6 +84,12 @@ object MemberStatusSets {
     val ACTIVISM_PARTICIPANT: Set<MemberStatus> = ORGANIZATION_MEMBER
 
     /**
+     * V1.9.365 -- may publish a voluntary video bubble at an encounter table. Today exactly [ORGANIZATION_MEMBER] (ACTIVE only); guests, friends and
+     * donors only watch. THE extension point should guests or friends be admitted later (change this line plus its test).
+     */
+    val ENCOUNTER_TABLE_CAMERA_PUBLISHER: Set<MemberStatus> = ORGANIZATION_MEMBER
+
+    /**
      * V1.9.297 "Schwarzes Brett" -- may read, write, answer and boost on the bulletin board. Exactly [ORGANIZATION_MEMBER] (ACTIVE only). **Narrower
      * than [CARPOOL_PASSENGER]**, which also lets GUEST and FRIEND read the carpool offers: the board has no public or guest reading at all. Used
      * ONLY by the bulletin-board files (`NoticeBoardAccessTripwireTest`).

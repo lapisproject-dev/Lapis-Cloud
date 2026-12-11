@@ -48,6 +48,9 @@ internal sealed interface EncounterControlSlot {
     /** V1.9.80: the microphone of the viewer's own table (a congregation person; shown only while seated). */
     data object TableMic : EncounterControlSlot
 
+    /** V1.9.365: the video bubble of the viewer's own table (a congregation person whose token carries `camera`; shown only then). */
+    data object TableCamera : EncounterControlSlot
+
     /** V1.9.80: "Kanzel lauter" (profile word: "Podium lauter" in an assembly) -- turns the pulpit up again while the viewer sits at a table. */
     data object PulpitLouder : EncounterControlSlot
 
@@ -90,7 +93,8 @@ internal sealed interface EncounterControlSlot {
 internal fun encounterControlGroup(slot: EncounterControlSlot): EncounterControlGroup =
     when (slot) {
         EncounterControlSlot.Hand, is EncounterControlSlot.Reaction -> EncounterControlGroup.REACTIONS
-        EncounterControlSlot.Mic, EncounterControlSlot.Camera, EncounterControlSlot.TableMic, EncounterControlSlot.PulpitLouder,
+        EncounterControlSlot.Mic, EncounterControlSlot.Camera, EncounterControlSlot.TableMic, EncounterControlSlot.TableCamera,
+        EncounterControlSlot.PulpitLouder,
         ->
             EncounterControlGroup.DEVICES
         EncounterControlSlot.AudioDevices -> EncounterControlGroup.SETTINGS

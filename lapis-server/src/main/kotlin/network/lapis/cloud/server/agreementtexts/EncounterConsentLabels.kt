@@ -29,14 +29,13 @@ internal object EncounterConsentLabels {
         base.flatMap { withSystemSuffixes(it) }.toSet()
     }
 
-    /** [label] plus every variant the code can append the system suffixes to: "", "+rec", "+map", "+rec+map" (V1.9.166). */
+    /** [label] plus every variant the code can append the system suffixes to, in the fixed order "+rec", "+map", "+vid" (all eight combinations). */
     fun withSystemSuffixes(label: String): List<String> =
-        listOf(
-            label,
-            label + EncounterConsentLayout.RECORDING_SUFFIX,
-            label + EncounterConsentLayout.MAP_SUFFIX,
-            label + EncounterConsentLayout.RECORDING_SUFFIX + EncounterConsentLayout.MAP_SUFFIX,
-        )
+        listOf("", EncounterConsentLayout.RECORDING_SUFFIX).flatMap { rec ->
+            listOf("", EncounterConsentLayout.MAP_SUFFIX).flatMap { map ->
+                listOf("", EncounterConsentLayout.VIDEO_SUFFIX).map { vid -> label + rec + map + vid }
+            }
+        }
 
     fun isReserved(label: String): Boolean = label in reserved
 

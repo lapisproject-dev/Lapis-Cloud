@@ -74,6 +74,8 @@ open class EncounterTableState {
         val sessionRoomId: Uuid,
         val identities: Set<String>,
         val publishAllowed: Boolean,
+        /** V1.9.365: identities whose CURRENT token (of the current room generation) carries the `camera` source. Memory only. */
+        val cameraIdentities: Set<String> = emptySet(),
     )
 
     /** Seats per table (table -> occupied seat numbers), the position of every present sitter and the quieted tables. */
@@ -89,6 +91,15 @@ open class EncounterTableState {
         var room: String? = null
         var generation = 0L
         var quietUntil: Instant? = null
+
+        /** V1.9.365: people whose current token of the current generation carries `camera`. Emptied on every rotation. Memory only. */
+        val cameraGrants = HashSet<Uuid>()
+
+        /** V1.9.365: strikes for an oversized camera track. Emptied on every rotation. */
+        val cameraStrikes = HashMap<Uuid, Int>()
+
+        /** V1.9.365: people barred from the camera until they leave the table (survives a rotation). */
+        val cameraBarred = HashSet<Uuid>()
     }
 
     private class SessionTables(
@@ -96,6 +107,9 @@ open class EncounterTableState {
     ) {
         val tables = HashMap<Int, TableData>()
         val byMember = HashMap<Uuid, Pair<Int, Int>>()
+
+        /** V1.9.365: bumped by [revokeCameras]; a camera grant is only committed with the epoch read BEFORE the room option was read. */
+        var cameraEpoch: Long = 0
 
         /** When a person last rotated a table that other people still sat at by leaving it by their own choice. */
         val lastDisturb = HashMap<Uuid, Instant>()
@@ -145,7 +159,10 @@ open class EncounterTableState {
             var staleRemoved = false
             if (occupant != null && occupant != memberId) {
                 sess.byMember.remove(occupant)
-                sess.tables[table]?.seats?.remove(seat)
+                sess.tables[table]?.let { d ->
+                    d.seats.remove(seat)
+                    forgetCameraLocked(data = d, memberId = occupant)
+                }
                 staleRemoved = true
             }
             val data = sess.tables.getOrPut(table) { TableData() }
@@ -314,6 +331,7 @@ open class EncounterTableState {
                                         .map { it.toString() }
                                         .toSet(),
                                 publishAllowed = !quiet,
+                                cameraIdentities = data.cameraGrants.map { it.toString() }.toSet(),
                             ),
                         )
                     }
@@ -367,6 +385,117 @@ open class EncounterTableState {
             }
         }
 
+    /** V1.9.365: the camera epoch of the session (0 when unknown). Read it BEFORE reading the room option, then pass it to [commitCameraGrant]. */
+    open fun cameraEpoch(sessionRoomId: Uuid): Long = synchronized(lock) { sessions[sessionRoomId]?.cameraEpoch ?: 0L }
+
+    /**
+     * V1.9.365: records that the token just minted for [memberId] for [room] carries `camera`. Atomic: `true` only if the room and generation
+     * are still the current ones, the epoch is unchanged and the person is not barred. On `false` the caller discards the token.
+     */
+    @Suppress("LongParameterList")
+    open fun commitCameraGrant(
+        sessionRoomId: Uuid,
+        memberId: Uuid,
+        room: String,
+        generation: Long,
+        epoch: Long,
+    ): Boolean =
+        synchronized(lock) {
+            val sess = sessions[sessionRoomId] ?: return@synchronized false
+            if (sess.cameraEpoch != epoch) return@synchronized false
+            val (table, _) = sess.byMember[memberId] ?: return@synchronized false
+            val data = sess.tables[table] ?: return@synchronized false
+            if (data.room != room || data.generation != generation) return@synchronized false
+            if (memberId in data.cameraBarred) return@synchronized false
+            data.cameraGrants += memberId
+            true
+        }
+
+    /** V1.9.365: whether the person is barred from the camera at their current table. */
+    open fun isCameraBarred(
+        sessionRoomId: Uuid,
+        memberId: Uuid,
+    ): Boolean =
+        synchronized(lock) {
+            val sess = sessions[sessionRoomId] ?: return@synchronized false
+            val (table, _) = sess.byMember[memberId] ?: return@synchronized false
+            memberId in (sess.tables[table]?.cameraBarred ?: emptySet())
+        }
+
+    /**
+     * V1.9.365: revokes every camera of the session: bumps the epoch (so an in-flight token cannot commit) and rotates ONLY the tables that
+     * hold a camera grant. The caller carries the rotations out at LiveKit after its transaction. Tables without a camera are left alone.
+     */
+    fun revokeCameras(sessionRoomId: Uuid): List<Rotation> =
+        synchronized(lock) {
+            val sess = sessions[sessionRoomId] ?: return@synchronized emptyList()
+            sess.cameraEpoch++
+            val withCamera =
+                sess.tables
+                    .filterValues { it.cameraGrants.isNotEmpty() }
+                    .keys
+                    .toList()
+            withCamera.mapNotNull { index ->
+                val data = sess.tables[index] ?: return@mapNotNull null
+                rotateLocked(sess = sess, index = index, data = data)
+            }
+        }
+
+    /** V1.9.365: counts one oversized-track strike for [identity] at the table that owns [roomName]; returns the new count (0 = unknown). */
+    fun cameraStrike(
+        roomName: String,
+        identity: String,
+    ): Int =
+        synchronized(lock) {
+            val who = runCatching { Uuid.parse(identity) }.getOrNull() ?: return@synchronized 0
+            val data = tableByRoomLocked(roomName) ?: return@synchronized 0
+            if (who !in data.seats.values) return@synchronized 0
+            val n = (data.cameraStrikes[who] ?: 0) + 1
+            data.cameraStrikes[who] = n
+            n
+        }
+
+    /** V1.9.365: withdraws one strike again (the mute that justified it failed). */
+    fun cameraStrikeRevert(
+        roomName: String,
+        identity: String,
+    ) {
+        synchronized(lock) {
+            val who = runCatching { Uuid.parse(identity) }.getOrNull() ?: return@synchronized
+            val data = tableByRoomLocked(roomName) ?: return@synchronized
+            val n = data.cameraStrikes[who] ?: return@synchronized
+            if (n <= 1) data.cameraStrikes.remove(who) else data.cameraStrikes[who] = n - 1
+        }
+    }
+
+    /** V1.9.365: bars [identity] from the camera at this table (removes the grant) until they leave it. */
+    fun barCamera(
+        roomName: String,
+        identity: String,
+    ) {
+        synchronized(lock) {
+            val who = runCatching { Uuid.parse(identity) }.getOrNull() ?: return@synchronized
+            val data = tableByRoomLocked(roomName) ?: return@synchronized
+            if (who !in data.seats.values) return@synchronized
+            data.cameraGrants.remove(who)
+            data.cameraBarred += who
+        }
+    }
+
+    private fun tableByRoomLocked(roomName: String): TableData? {
+        sessions.values.forEach { sess -> sess.tables.values.forEach { if (it.room == roomName) return it } }
+        return null
+    }
+
+    private fun forgetCameraLocked(
+        data: TableData,
+        memberId: Uuid,
+    ) {
+        data.cameraGrants.remove(memberId)
+        data.cameraBarred.remove(memberId)
+        data.cameraStrikes.remove(memberId)
+    }
+
     /** Number of sessions with any state (test/diagnostic aid). */
     fun trackedSessions(): Int = synchronized(lock) { sessions.size }
 
@@ -403,6 +532,7 @@ open class EncounterTableState {
             val (table, seat) = sess.byMember.remove(id) ?: return@forEach
             sess.tables[table]?.let { data ->
                 if (data.seats[seat] == id) data.seats.remove(seat)
+                forgetCameraLocked(data = data, memberId = id)
                 touched += table
             }
         }
@@ -420,6 +550,8 @@ open class EncounterTableState {
     ): Rotation {
         val old = data.room
         data.generation++
+        data.cameraGrants.clear()
+        data.cameraStrikes.clear()
         if (data.seats.isEmpty()) {
             sess.tables.remove(index)
             return Rotation(

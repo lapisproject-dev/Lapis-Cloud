@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.365 Encounter stage 3 wave 6: voluntary video bubble at tables
+
+**Migration V186** (`video_bubbles_enabled`, CHECK: ASSEMBLY, tables on, limit at most 25). One RPC appended: `lockVideoBubbles` (index 37 in `routes.json`). The instance switch `LAPIS_ENCOUNTER_VIDEO_BUBBLES_ENABLED` stays off by default and is set to `true` nowhere in tests, compose files or example environment files.
+
+- **Function:** a person at a table may switch on a small camera picture (320x240, 15 fps) that only the people at the same table see. Room option "Videoblasen an Tischen erlauben" (admin, closed room only, limit at most 25), moderation button "Videoblasen sperren" for office holders (rotates only tables that hold a camera). Only `ACTIVE` members may send; guests, friends and donors never.
+- **Privacy:** no camera state is persisted, logged or audited; grants live in server memory with an epoch against token races. Consent text gets a draft paragraph (marked for legal review) and the layout suffix `+vid` (label limit 58).
+- **Egress guard:** table and proximity rooms can never be recorded or streamed (egress client, egress token and pulpit coordinator refuse them).
+- **Reconciler:** camera tracks are judged by grants; oversized or simulcast pictures are muted, then the person is barred, then the table rotates.
+- **Honest limits:** nothing verified on real devices, with a real LiveKit server or under load. `TrackInfo` width/height/simulcast and `muteCameraTrack` are not verified against a real LiveKit. The bitrate is not enforced server-side. Translations (en, es, fr, it, nl, pl, ru) are model-written, not checked by native speakers. The function stays off.
+
 ### V1.9.364 Event cover picker on series events fixed
 
 **No migration.** No RPC, DTO or schema change (client only).

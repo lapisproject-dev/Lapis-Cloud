@@ -200,7 +200,31 @@ data class EncounterSpaceInput(
      * Needs the instance switch, the map and the assembly profile, and a CLOSED room. Describes the ROOM, never a person.
      */
     val proximityAudioEnabled: Boolean? = null,
+    /**
+     * V1.9.365: whether participants may switch on a voluntary video bubble at their table. Create: `null` = off. Update: `null` = unchanged.
+     * Needs the instance switch, the assembly profile, tables and an explicit [maxParticipants] of at most
+     * [ENCOUNTER_VIDEO_BUBBLE_ROOM_MAX_PARTICIPANTS]; switching it ON needs a CLOSED room, switching it OFF is always allowed.
+     */
+    val videoBubblesEnabled: Boolean? = null,
 )
+
+/** V1.9.365: a room with video bubbles holds at most this many participants (also a CHECK constraint, V186). */
+const val ENCOUNTER_VIDEO_BUBBLE_ROOM_MAX_PARTICIPANTS = 25
+
+/** V1.9.365: longest side of a video bubble in pixels (capture is 320x240); the server reconciler flags anything larger. */
+const val ENCOUNTER_VIDEO_BUBBLE_MAX_DIMENSION_PX = 320
+
+/** V1.9.365: capture width of a video bubble. */
+const val ENCOUNTER_VIDEO_BUBBLE_WIDTH_PX = 320
+
+/** V1.9.365: capture height of a video bubble. */
+const val ENCOUNTER_VIDEO_BUBBLE_HEIGHT_PX = 240
+
+/** V1.9.365: frame rate of a video bubble. */
+const val ENCOUNTER_VIDEO_BUBBLE_FPS = 15
+
+/** V1.9.365: maximum bitrate (bit/s) of a video bubble; single layer, no simulcast. NOT enforced server side, only the reported size is. */
+const val ENCOUNTER_VIDEO_BUBBLE_MAX_BITRATE = 150_000
 
 /**
  * V1.9.80 (stage 2b): table configuration of a room. Describes the ROOM, never a person. Tables exist only in the
@@ -264,6 +288,10 @@ data class EncounterSpaceDto(
     val proximityAudioEnabled: Boolean = false,
     /** V1.9.362: the instance switch is on (`false` = the client hides the room option). */
     val proximityAudioOffered: Boolean = false,
+    /** V1.9.365: the room option "video bubbles at tables". Last + default = wire compatible. Describes the ROOM, never a person. */
+    val videoBubblesEnabled: Boolean = false,
+    /** V1.9.365: the instance switch is on (`false` = the client hides the room option). */
+    val videoBubblesOffered: Boolean = false,
 )
 
 /** One office assignment of [network.lapis.cloud.shared.rpc.IEncounterSpaceService.setSpaceRoles] (replace-all, at most 20). */
@@ -370,6 +398,8 @@ data class EncounterTableTokenDto(
     val canPublish: Boolean,
     val table: Int,
     val tableSeat: Int,
+    /** V1.9.365: server-authoritative: this token carries the `camera` source. The client shows the camera button only when `true`. Last + default = wire compatible. */
+    val canPublishCamera: Boolean = false,
 )
 
 /** V1.9.79: seats per row -- two blocks of three with the aisle between position 3 and 4. */

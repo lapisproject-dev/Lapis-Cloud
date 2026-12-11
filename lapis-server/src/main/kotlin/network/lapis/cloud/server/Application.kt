@@ -170,6 +170,7 @@ import network.lapis.cloud.server.encounter.EncounterSeatState
 import network.lapis.cloud.server.encounter.EncounterSpacePoller
 import network.lapis.cloud.server.encounter.EncounterTableReconciler
 import network.lapis.cloud.server.encounter.EncounterTableState
+import network.lapis.cloud.server.encounter.EncounterVideoBubbleConfig
 import network.lapis.cloud.server.encounter.PulpitRecordingCoordinator
 import network.lapis.cloud.server.encounter.PulpitRecordingDocuments
 import network.lapis.cloud.server.encounter.PulpitRecordingState
@@ -1393,6 +1394,8 @@ internal fun Application.module(
     // V1.9.362: proximity audio ("Hoeren in der Naehe") -- instance switch (default OFF), memory-only state, planner, coordinator. Nothing is persisted.
     val encounterProximityConfig = EncounterProximityConfig.load()
     val encounterProximityState = EncounterProximityState()
+    // V1.9.365: instance switch of the voluntary video bubble at tables (default OFF, only the exact value true switches it on).
+    val encounterVideoBubbleConfig = EncounterVideoBubbleConfig.load()
     // V1.9.363: aggregated counters (numbers only, memory only) and the announcer that tells the clients about the state.
     val encounterProximityStats = EncounterProximityStats()
     val encounterProximityCoordinator =
@@ -3105,6 +3108,7 @@ internal fun Application.module(
                 proximityRuntime = encounterProximityState,
                 proximityCoordinator = encounterProximityCoordinator,
                 proximityTokenRateLimiter = encounterProximityTokenRateLimiter,
+                videoConfig = encounterVideoBubbleConfig,
                 config = conferenceConfig,
             )
         }

@@ -6,6 +6,7 @@ import com.nimbusds.jose.crypto.MACSigner
 import com.nimbusds.jose.crypto.MACVerifier
 import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.SignedJWT
+import network.lapis.cloud.server.encounter.EncounterEgressGuard
 import java.util.Date
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -144,8 +145,10 @@ object LiveKitAccessToken {
 
     /**
      * V1.9.80 -- the token of a table audio room of an encounter space. Same room-pinned shape as [mintParticipantToken] but with the
-     * narrowest possible publish grant: `canPublishSources = ["microphone"]` (no camera, no screen), `canPublishData = false` (no chat,
+     * narrowest possible publish grant: `canPublishSources = ["microphone"]` (no screen), `canPublishData = false` (no chat,
      * no reactions at a table), `canUpdateOwnMetadata = false`, never `hidden`/`recorder`. [canPublish] is `false` while the table is quieted.
+     * V1.9.365: `["microphone", "camera"]` ONLY when [cameraAllowed] (instance switch, room option, an ACTIVE member, not quieted/silenced/barred --
+     * decided by the caller) AND [canPublish]. [cameraAllowed] is mandatory and has no default on purpose: every caller must decide.
      * The TTL is meant to be short (30 s, only for connecting) -- but LiveKit refreshes the token of a connected client by itself, so
      * the TTL is NOT a revocation: the table room is rotated instead (see `EncounterTableState`).
      */
@@ -157,6 +160,7 @@ object LiveKitAccessToken {
         displayName: String,
         ttl: Duration,
         canPublish: Boolean,
+        cameraAllowed: Boolean,
         now: Instant = Clock.System.now(),
     ): ParticipantToken {
         val expiresAt = now + ttl
@@ -167,7 +171,7 @@ object LiveKitAccessToken {
                 "canPublish" to canPublish,
                 "canSubscribe" to true,
                 "canPublishData" to false,
-                "canPublishSources" to listOf("microphone"),
+                "canPublishSources" to (if (cameraAllowed && canPublish) listOf("microphone", "camera") else listOf("microphone")),
                 "canUpdateOwnMetadata" to false,
             )
         val claims =
@@ -279,6 +283,7 @@ object LiveKitAccessToken {
         ttlSeconds: Long = ADMIN_TOKEN_TTL_SECONDS,
         now: Instant = Clock.System.now(),
     ): String {
+        EncounterEgressGuard.requireRecordableRoom(room)
         val expiresAt = now + ttlSeconds.seconds
         val videoGrant =
             linkedMapOf<String, Any>(

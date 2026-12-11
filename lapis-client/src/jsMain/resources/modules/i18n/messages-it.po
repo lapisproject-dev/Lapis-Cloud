@@ -35161,3 +35161,48 @@ msgstr "Consenti l’ascolto vicino"
 
 msgid "Nur mit Karte. Mitglieder hören einander in der Nähe, wenn sie ihr Mikrofon dafür öffnen. Wer in der Nähe steht, hört mit."
 msgstr "Solo con la mappa. I membri si ascoltano da vicino quando aprono il microfono per questa funzione. Chi si trova vicino ascolta anche."
+
+msgid "Ihre Kamera ist jetzt an – sichtbar nur für die Personen an diesem Tisch."
+msgstr "La sua fotocamera è attiva: la vedono solo le persone di questo tavolo."
+
+msgid "Die Kamera konnte nicht gestartet werden. Bitte erlauben Sie den Kamerazugriff in Ihrem Browser."
+msgstr "Impossibile avviare la fotocamera. Consenta l’accesso alla fotocamera nel browser."
+
+msgid "Die Kamera wird gerade von einem anderen Programm benutzt. Bitte schließen Sie es und versuchen Sie es erneut."
+msgstr "La fotocamera è in uso da un altro programma. Lo chiuda e riprovi."
+
+msgid "Es wurde keine Kamera gefunden."
+msgstr "Nessuna fotocamera trovata."
+
+msgid "Ihre Kamera liefert kein ausreichend kleines Bild. Die Videoblase ist mit diesem Gerät nicht möglich."
+msgstr "La sua fotocamera non fornisce un’immagine abbastanza piccola. La bolla video non è possibile con questo dispositivo."
+
+msgid "Die Kamera konnte nicht gestartet werden."
+msgstr "Impossibile avviare la fotocamera."
+
+msgid "Tisch %1, Platz %2, Ihr Platz, Ihre Kamera ist an"
+msgstr "Tavolo %1, posto %2, il suo posto, la sua fotocamera è attiva"
+
+msgid "Tisch %1, Platz %2, besetzt, %3, Videobild an"
+msgstr "Tavolo %1, posto %2, occupato, %3, video attivo"
+
+msgid "Videoblasen sperren"
+msgstr "Blocca le bolle video"
+
+msgid "Videoblasen sind in diesem Raum jetzt gesperrt."
+msgstr "Le bolle video sono ora bloccate in questa sala."
+
+msgid "Videoblasen an Tischen erlauben"
+msgstr "Consenti le bolle video ai tavoli"
+
+msgid "Nur für Räume mit höchstens %1 Teilnehmenden. Die Kamera bleibt aus, bis jemand am Tisch sie selbst einschaltet."
+msgstr "Solo per sale con al massimo %1 partecipanti. La fotocamera resta spenta finché qualcuno al tavolo non la attiva da sé."
+
+msgid "Kann nur bei geschlossenem Raum eingeschaltet werden."
+msgstr "Può essere attivato solo a sala chiusa."
+
+msgid "Kamera an"
+msgstr "Fotocamera attiva"
+
+msgid "Kamera aus"
+msgstr "Fotocamera spenta"

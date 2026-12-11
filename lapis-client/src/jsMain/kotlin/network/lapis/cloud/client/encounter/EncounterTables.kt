@@ -23,6 +23,8 @@ import network.lapis.cloud.client.AppScope
 import network.lapis.cloud.client.actionButton
 import network.lapis.cloud.client.guarded
 import network.lapis.cloud.client.livekit.DisconnectCause
+import network.lapis.cloud.client.livekit.TableCameraFailure
+import network.lapis.cloud.client.livekit.Track
 import network.lapis.cloud.client.rpcService
 import network.lapis.cloud.client.untrustedContent
 import network.lapis.cloud.shared.domain.EncounterTableTokenDto
@@ -30,6 +32,7 @@ import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.IEncounterSpaceService
 import network.lapis.cloud.shared.rpc.ServiceBusyException
 import org.w3c.dom.HTMLElement
+import org.w3c.dom.HTMLVideoElement
 import org.w3c.dom.events.KeyboardEvent
 
 // ── The model: what one render of the tables shows (pure, DOM-free) ───────────────────────────────────────────────────
@@ -42,6 +45,13 @@ internal class TableSeatSlot(
     val speaking: Boolean = false,
     /** The viewer just chose this seat and the server has not answered yet. */
     val pending: Boolean = false,
+    /**
+     * V1.9.365: the video bubble of this seat (a CAMERA track of the SAME table, or the viewer's own), `null` = initials. Only ever set at the
+     * viewer's OWN table (the client is connected to no other table room). Never stored, never read for anything but `attach`.
+     */
+    val video: Track? = null,
+    /** V1.9.365: [video] is the viewer's own picture (mirrored, labelled "Sie"). */
+    val selfView: Boolean = false,
 )
 
 internal class TableCardModel(
@@ -61,6 +71,8 @@ internal class TablesModel(
     /** `false` for somebody who cannot sit (an office holder, or a second request in flight): free seats are shown, but offer no choice. */
     val choosable: Boolean,
     val canModerate: Boolean,
+    /** V1.9.365: show "Videoblasen sperren" (a person who moderates, the room option is on). */
+    val canLockVideo: Boolean = false,
 )
 
 /** The table list alternative's view (side panel "Anwesende"): the viewer's own place and the tables that still have a free seat. */
@@ -94,9 +106,14 @@ private class TableSeatCell(
     val initials: Span,
     val speaking: Span,
     val self: Span,
+    /** V1.9.365: the ONE `<video>` of this seat, created once with the seat and never re-created or moved (a KVision re-parent pauses a video). */
+    val video: Tag,
 ) {
     var slot: TableSeatSlot = TableSeatSlot(initials = null)
     var choosable: Boolean = true
+
+    /** The track currently attached to [video]; `null` = none. */
+    var attached: Track? = null
 }
 
 private class TableCardCell(
@@ -135,6 +152,11 @@ internal class EncounterTablesView(
             className = "lapis-encounter-tables-hint small text-muted",
         )
     private val grid: Div = root.div(className = "lapis-encounter-tables-grid")
+    private val lockVideo: io.kvision.html.Button =
+        root.actionButton(ActionIcon.SILENCE, tr("Videoblasen sperren"), ButtonStyle.OUTLINESECONDARY, small = true).also {
+            it.addCssClass("lapis-encounter-video-lock")
+            it.hide()
+        }
     private val cards = mutableListOf<TableCardCell>()
     private var activeSeat = HashMap<Int, Int>()
 
@@ -143,7 +165,11 @@ internal class EncounterTablesView(
     var onLeave: () -> Unit = {}
     var onQuiet: (table: Int, quiet: Boolean) -> Unit = { _, _ -> }
 
+    /** V1.9.365: the moderation lock of the video bubbles (switches the room option off for good). */
+    var onLockVideo: () -> Unit = {}
+
     init {
+        lockVideo.onClick { onLockVideo() }
         heading.setAttribute("id", HEADING_ID)
         root.hide()
     }
@@ -157,6 +183,7 @@ internal class EncounterTablesView(
             return
         }
         root.show()
+        if (model.canLockVideo) lockVideo.show() else lockVideo.hide()
         hint.visible = model.choosable
         while (cards.size < model.cards.size) cards += buildCard(index = cards.size, seats = model.cards[cards.size].seats.size)
         cards.forEachIndexed { index, cell -> if (index < model.cards.size) cell.root.show() else cell.root.hide() }
@@ -218,6 +245,14 @@ internal class EncounterTablesView(
                 placeOnRing(cell, seat, seats)
                 val initials = Span(className = "lapis-encounter-table-seat-initials")
                 cell.add(initials)
+                // V1.9.365: the picture is decoration for the screen reader: the seat's own accessible name says "Videobild an" (a `<video>` inside a
+                // `<button>` is presentational anyway), so the element is aria-hidden. Muted and inline: it never makes a sound, it never goes full screen.
+                val video = Tag(TAG.VIDEO, className = "lapis-encounter-table-seat-video")
+                video.setAttribute("aria-hidden", "true")
+                video.setAttribute("playsinline", "true")
+                video.setAttribute("autoplay", "true")
+                video.setAttribute("tabindex", "-1")
+                cell.add(video)
                 val speaking = Span(content = tr("spricht"), className = "lapis-encounter-table-seat-speaking")
                 speaking.setAttribute("aria-hidden", "true")
                 speaking.hide()
@@ -226,7 +261,7 @@ internal class EncounterTablesView(
                 self.setAttribute("aria-hidden", "true")
                 self.hide()
                 cell.add(self)
-                val created = TableSeatCell(root = cell, initials = initials, speaking = speaking, self = self)
+                val created = TableSeatCell(root = cell, initials = initials, speaking = speaking, self = self, video = video)
                 cell.onClick {
                     if (created.slot.initials == null && !created.slot.pending && created.choosable) onChoose(index, seat)
                 }
@@ -290,12 +325,43 @@ internal class EncounterTablesView(
             if (slot.own) seatCell.self.show() else seatCell.self.hide()
             seatCell.root.setAttribute("aria-label", seatLabel(number, seat + 1, slot, model.choosable))
             seatCell.root.removeAttribute("title")
+            showVideo(seatCell, slot)
         }
         if (card.own) cell.leave.show() else cell.leave.hide()
         if (model.canModerate && !card.quieted) cell.quiet.show() else cell.quiet.hide()
         if (model.canModerate && card.quieted) cell.lift.show() else cell.lift.hide()
         activeSeat[card.table] = restingSeat(card)
         refreshTabStops(card.table)
+    }
+
+    /** V1.9.365: attaches (or detaches) the seat's picture; the same `<video>` stays in place, only the track changes. */
+    private fun showVideo(
+        seatCell: TableSeatCell,
+        slot: TableSeatSlot,
+    ) {
+        val track = slot.video
+        seatCell.root.setClass("lapis-encounter-table-seat--video", track != null)
+        seatCell.video.setClass("lapis-encounter-table-seat-video--self", track != null && slot.selfView) // a hook only: no mirroring
+        if (seatCell.attached === track) return
+        val element = seatCell.video.getElement() as? HTMLVideoElement
+        val old = seatCell.attached
+        if (old != null && element != null) old.detach(element)
+        seatCell.attached = track
+        if (track == null) return
+        var attempts = 0
+
+        fun attach() {
+            if (seatCell.attached !== track) return
+            val el = seatCell.video.getElement() as? HTMLVideoElement
+            if (el != null) {
+                el.muted = true
+                track.attach(el)
+                el.play().catch { }
+            } else if (attempts++ < FOCUS_RETRIES) {
+                window.setTimeout({ attach() }, FOCUS_RETRY_MS)
+            }
+        }
+        attach()
     }
 
     private fun seatLabel(
@@ -306,9 +372,12 @@ internal class EncounterTablesView(
     ): String {
         val base =
             when {
+                slot.own && slot.video != null -> gettext("Tisch %1, Platz %2, Ihr Platz, Ihre Kamera ist an", table, position)
                 slot.own -> gettext("Tisch %1, Platz %2, Ihr Platz", table, position)
                 slot.initials == null && choosable -> gettext("Tisch %1, Platz %2, frei, hier setzen", table, position)
                 slot.initials == null -> gettext("Tisch %1, Platz %2, frei", table, position)
+                slot.video != null ->
+                    gettext("Tisch %1, Platz %2, besetzt, %3, Videobild an", table, position, slot.initials.toList().joinToString(" "))
                 else -> gettext("Tisch %1, Platz %2, besetzt, %3", table, position, slot.initials.toList().joinToString(" "))
             }
         return network.lapis.cloud.client
@@ -435,6 +504,25 @@ internal class EncounterTableController(
     var connected: Boolean = false
         private set
 
+    /** V1.9.365: the server's token carries `camera` (instance switch, room option, an ACTIVE member, no quiet/silence/bar). `false` = no camera button. */
+    var canPublishCamera: Boolean = false
+        private set
+
+    /** V1.9.365: the own video bubble is on. Never restored by a reconnect or a rotation: after one it is off and the person switches it on again. */
+    var cameraOn: Boolean = false
+        private set
+
+    /** V1.9.365: the last sentence about a camera that did not start (shown in the table's status line until the next try); `null` = none. */
+    var cameraNote: String? = null
+        private set
+
+    /** V1.9.365: the own picture, `null` while the bubble is off. */
+    var localVideo: Track? = null
+        private set
+
+    /** V1.9.365: identity -> the CAMERA track of a person at the viewer's table. Memory only, cleared with the session. */
+    private val videos = HashMap<String, Track>()
+
     /** Counts what the viewer did (sit, leave); a roster that started under an older count must not be believed about the viewer's seat. */
     var generation: Int = 0
         private set
@@ -452,6 +540,47 @@ internal class EncounterTableController(
     val seated: Boolean get() = position != null
 
     fun isSpeaking(identity: String): Boolean = identity in speaking
+
+    /** V1.9.365: the video bubble of [identity] at the viewer's own table, `null` = none. */
+    fun videoOf(identity: String): Track? = videos[identity]
+
+    /**
+     * V1.9.365: switches the own video bubble. Only with a token that carries `camera` and a connected session; the browser asks for the
+     * permission only now. A failure is announced in words and shown in the status line; the microphone, the seat and the connection stay untouched.
+     */
+    suspend fun toggleCamera(on: Boolean): TableCameraFailure? {
+        val current = session as? EncounterTableCamera ?: return null
+        if (!canPublishCamera || !connected || on == cameraOn) return null
+        val failure = current.camera(on)
+        if (session !== current) {
+            // The table rotated while the browser was asking: the replaced session ends its own camera (disconnect); nothing more to show.
+            if (failure == null && on) runCatching { current.camera(false) }
+            return failure
+        }
+        cameraOn = failure == null && on
+        cameraNote = failure?.let { tableCameraFailureSentence(it) }
+        host.announce(
+            when {
+                failure != null -> tableCameraFailureSentence(failure)
+                cameraOn -> gettext("Ihre Kamera ist jetzt an – sichtbar nur für die Personen an diesem Tisch.")
+                else -> gettext("Ihre Kamera ist aus.")
+            },
+        )
+        host.tablesChanged()
+        return failure
+    }
+
+    /** V1.9.365: the server muted the own camera (picture too large): stop the capture and say so, instead of claiming "Kamera an". */
+    private fun cameraMutedByServer() {
+        if (!cameraOn) return
+        val current = session as? EncounterTableCamera
+        cameraOn = false
+        localVideo = null
+        cameraNote = tableCameraFailureSentence(TableCameraFailure.TOO_LARGE)
+        if (current != null) AppScope.launch { runCatching { current.camera(false) } }
+        host.announce(gettext("Ihre Kamera ist aus."))
+        host.tablesChanged()
+    }
 
     private sealed interface JoinResult {
         class Done(
@@ -575,10 +704,15 @@ internal class EncounterTableController(
     ) {
         val wasQuiet = quieted
         val hadPosition = position != null
+        val hadCamera = cameraOn
         silenceSession()
         position = token.table to token.tableSeat
         canPublish = token.canPublish
         quieted = !token.canPublish
+        // V1.9.365: a new session never starts with a camera (no `restoreCamera`, unlike the microphone): the old session's disconnect stopped it.
+        canPublishCamera = token.canPublishCamera
+        cameraOn = false
+        cameraNote = null
         val mine = ++serial
         closing = false
         val callbacks =
@@ -597,6 +731,20 @@ internal class EncounterTableController(
                         audio.remove(track)?.let { host.removeTableAudio(it) }
                     }
                 },
+                onVideoTrack = { identity, track ->
+                    if (mine == serial) {
+                        videos[identity] = track
+                        host.tablesChanged()
+                    }
+                },
+                onVideoTrackGone = { identity, track ->
+                    if (mine == serial && videos[identity] === track) {
+                        videos.remove(identity)
+                        host.tablesChanged()
+                    }
+                },
+                onLocalVideo = { track -> if (mine == serial) localVideo = track },
+                onLocalCameraMuted = { if (mine == serial) cameraMutedByServer() },
                 onActiveSpeakers = { identities ->
                     if (mine == serial) {
                         speaking = identities.toSet()
@@ -605,6 +753,7 @@ internal class EncounterTableController(
                 },
                 onDisconnected = { cause -> if (mine == serial && !closing) reconnectLater(cause) },
             )
+        if (hadCamera) host.announce(gettext("Ihre Kamera ist aus."))
         val opened = opener(token, callbacks)
         session = opened
         host.setAtTable(true)
@@ -651,8 +800,13 @@ internal class EncounterTableController(
         launchedFor: Int,
     ) {
         val wantedMic = micOn
+        val cameraWasOn = cameraOn
         connected = false
         micOn = false
+        // V1.9.365: the connection is gone: so are the pictures, and the camera is NOT restored by the reconnect (only the microphone is).
+        cameraOn = false
+        localVideo = null
+        videos.clear()
         host.tablesChanged()
         if (cause == DisconnectCause.DuplicateIdentity) {
             dropLocal()
@@ -684,6 +838,7 @@ internal class EncounterTableController(
                 return
             }
             attach(token = token, restoreMic = wantedMic)
+            if (cameraWasOn) host.announce(gettext("Ihre Kamera ist aus."))
             return
         }
         dropLocal()
@@ -718,6 +873,9 @@ internal class EncounterTableController(
         closing = true
         val old = session
         session = null
+        // V1.9.365: the old room's pictures must not survive into the new table (a late "gone" event of the old session is ignored by `mine == serial`).
+        videos.clear()
+        localVideo = null
         clearAudio()
         if (old != null) AppScope.launch { old.disconnect() }
     }
@@ -734,10 +892,28 @@ internal class EncounterTableController(
         quieted = false
         connected = false
         speaking = emptySet()
+        // V1.9.365: no picture and no camera survive the seat (the session's disconnect stops the capture, the light goes out).
+        cameraOn = false
+        canPublishCamera = false
+        cameraNote = null
+        localVideo = null
+        videos.clear()
         clearAudio()
         if (old != null) AppScope.launch { old.disconnect() }
         if (notify) host.setAtTable(false)
     }
+
+    private fun tableCameraFailureSentence(failure: TableCameraFailure): String =
+        when (failure) {
+            TableCameraFailure.PERMISSION_DENIED ->
+                gettext("Die Kamera konnte nicht gestartet werden. Bitte erlauben Sie den Kamerazugriff in Ihrem Browser.")
+            TableCameraFailure.DEVICE_IN_USE ->
+                gettext("Die Kamera wird gerade von einem anderen Programm benutzt. Bitte schließen Sie es und versuchen Sie es erneut.")
+            TableCameraFailure.NOT_FOUND -> gettext("Es wurde keine Kamera gefunden.")
+            TableCameraFailure.TOO_LARGE ->
+                gettext("Ihre Kamera liefert kein ausreichend kleines Bild. Die Videoblase ist mit diesem Gerät nicht möglich.")
+            TableCameraFailure.OTHER -> gettext("Die Kamera konnte nicht gestartet werden.")
+        }
 
     private fun clearAudio() {
         audio.values.forEach { host.removeTableAudio(it) }

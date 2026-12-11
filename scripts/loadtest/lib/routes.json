@@ -38,6 +38,7 @@
     "mapTeleportToTable": 33,
     "setProximityAudio": 34,
     "proximityToken": 35,
-    "proximityState": 36
+    "proximityState": 36,
+    "lockVideoBubbles": 37
   }
 }

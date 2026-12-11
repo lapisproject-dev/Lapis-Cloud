@@ -35277,3 +35277,48 @@ msgstr "Horen in de buurt toestaan"
 
 msgid "Nur mit Karte. Mitglieder hören einander in der Nähe, wenn sie ihr Mikrofon dafür öffnen. Wer in der Nähe steht, hört mit."
 msgstr "Alleen met de kaart. Leden horen elkaar in de buurt als zij hun microfoon daarvoor openen. Wie in de buurt staat, hoort mee."
+
+msgid "Ihre Kamera ist jetzt an – sichtbar nur für die Personen an diesem Tisch."
+msgstr "Uw camera staat nu aan – alleen zichtbaar voor de mensen aan deze tafel."
+
+msgid "Die Kamera konnte nicht gestartet werden. Bitte erlauben Sie den Kamerazugriff in Ihrem Browser."
+msgstr "De camera kon niet worden gestart. Sta cameratoegang toe in uw browser."
+
+msgid "Die Kamera wird gerade von einem anderen Programm benutzt. Bitte schließen Sie es und versuchen Sie es erneut."
+msgstr "De camera wordt door een ander programma gebruikt. Sluit dat af en probeer het opnieuw."
+
+msgid "Es wurde keine Kamera gefunden."
+msgstr "Er is geen camera gevonden."
+
+msgid "Ihre Kamera liefert kein ausreichend kleines Bild. Die Videoblase ist mit diesem Gerät nicht möglich."
+msgstr "Uw camera levert geen klein genoeg beeld. De videobubbel is met dit apparaat niet mogelijk."
+
+msgid "Die Kamera konnte nicht gestartet werden."
+msgstr "De camera kon niet worden gestart."
+
+msgid "Tisch %1, Platz %2, Ihr Platz, Ihre Kamera ist an"
+msgstr "Tafel %1, plaats %2, uw plaats, uw camera staat aan"
+
+msgid "Tisch %1, Platz %2, besetzt, %3, Videobild an"
+msgstr "Tafel %1, plaats %2, bezet, %3, video aan"
+
+msgid "Videoblasen sperren"
+msgstr "Videobubbels vergrendelen"
+
+msgid "Videoblasen sind in diesem Raum jetzt gesperrt."
+msgstr "Videobubbels zijn in deze ruimte nu vergrendeld."
+
+msgid "Videoblasen an Tischen erlauben"
+msgstr "Videobubbels aan tafels toestaan"
+
+msgid "Nur für Räume mit höchstens %1 Teilnehmenden. Die Kamera bleibt aus, bis jemand am Tisch sie selbst einschaltet."
+msgstr "Alleen voor ruimtes met ten hoogste %1 deelnemers. De camera blijft uit totdat iemand aan de tafel hem zelf inschakelt."
+
+msgid "Kann nur bei geschlossenem Raum eingeschaltet werden."
+msgstr "Kan alleen worden ingeschakeld als de ruimte gesloten is."
+
+msgid "Kamera an"
+msgstr "Camera aan"
+
+msgid "Kamera aus"
+msgstr "Camera uit"

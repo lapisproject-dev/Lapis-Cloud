@@ -35175,3 +35175,48 @@ msgstr "Autoriser l’écoute à proximité"
 
 msgid "Nur mit Karte. Mitglieder hören einander in der Nähe, wenn sie ihr Mikrofon dafür öffnen. Wer in der Nähe steht, hört mit."
 msgstr "Uniquement avec la carte. Les membres s’entendent à proximité lorsqu’ils ouvrent leur microphone pour cela. Les personnes proches entendent aussi."
+
+msgid "Ihre Kamera ist jetzt an – sichtbar nur für die Personen an diesem Tisch."
+msgstr "Votre caméra est activée : seules les personnes de cette table la voient."
+
+msgid "Die Kamera konnte nicht gestartet werden. Bitte erlauben Sie den Kamerazugriff in Ihrem Browser."
+msgstr "La caméra n’a pas pu démarrer. Veuillez autoriser l’accès à la caméra dans votre navigateur."
+
+msgid "Die Kamera wird gerade von einem anderen Programm benutzt. Bitte schließen Sie es und versuchen Sie es erneut."
+msgstr "La caméra est utilisée par un autre programme. Fermez-le et réessayez."
+
+msgid "Es wurde keine Kamera gefunden."
+msgstr "Aucune caméra n’a été trouvée."
+
+msgid "Ihre Kamera liefert kein ausreichend kleines Bild. Die Videoblase ist mit diesem Gerät nicht möglich."
+msgstr "Votre caméra ne fournit pas une image assez petite. La bulle vidéo n’est pas possible avec cet appareil."
+
+msgid "Die Kamera konnte nicht gestartet werden."
+msgstr "La caméra n’a pas pu démarrer."
+
+msgid "Tisch %1, Platz %2, Ihr Platz, Ihre Kamera ist an"
+msgstr "Table %1, place %2, votre place, votre caméra est activée"
+
+msgid "Tisch %1, Platz %2, besetzt, %3, Videobild an"
+msgstr "Table %1, place %2, occupée, %3, vidéo activée"
+
+msgid "Videoblasen sperren"
+msgstr "Verrouiller les bulles vidéo"
+
+msgid "Videoblasen sind in diesem Raum jetzt gesperrt."
+msgstr "Les bulles vidéo sont désormais verrouillées dans cette salle."
+
+msgid "Videoblasen an Tischen erlauben"
+msgstr "Autoriser les bulles vidéo aux tables"
+
+msgid "Nur für Räume mit höchstens %1 Teilnehmenden. Die Kamera bleibt aus, bis jemand am Tisch sie selbst einschaltet."
+msgstr "Uniquement pour les salles de %1 participants au maximum. La caméra reste éteinte tant que personne à la table ne l’active lui-même."
+
+msgid "Kann nur bei geschlossenem Raum eingeschaltet werden."
+msgstr "Ne peut être activé que lorsque la salle est fermée."
+
+msgid "Kamera an"
+msgstr "Caméra activée"
+
+msgid "Kamera aus"
+msgstr "Caméra désactivée"

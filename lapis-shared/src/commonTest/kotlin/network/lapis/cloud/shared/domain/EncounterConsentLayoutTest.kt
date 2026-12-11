@@ -134,12 +134,13 @@ class EncounterConsentLayoutTest {
     @Test
     fun systemSuffixes_fitTheAcknowledgmentColumn() {
         assertEquals("+map", EncounterConsentLayout.MAP_SUFFIX)
-        assertEquals(8, EncounterConsentLayout.ENC_SYSTEM_SUFFIX_MAX)
+        assertEquals("+vid", EncounterConsentLayout.VIDEO_SUFFIX)
+        assertEquals(12, EncounterConsentLayout.ENC_SYSTEM_SUFFIX_MAX)
         assertEquals(
-            (EncounterConsentLayout.RECORDING_SUFFIX + EncounterConsentLayout.MAP_SUFFIX).length,
+            (EncounterConsentLayout.RECORDING_SUFFIX + EncounterConsentLayout.MAP_SUFFIX + EncounterConsentLayout.VIDEO_SUFFIX).length,
             EncounterConsentLayout.ENC_SYSTEM_SUFFIX_MAX,
         )
-        assertEquals(54, EncounterConsentLayout.ENC_ACK_LABEL_MAX)
+        assertEquals(58, EncounterConsentLayout.ENC_ACK_LABEL_MAX)
         assertTrue(EncounterConsentLayout.ENC_ACK_LABEL_MAX <= 58, "consent_version is VARCHAR(58) since V111")
         assertEquals(46, EncounterConsentLayout.ENC_LABEL_MAX, "published labels stay valid")
         assertFalse(AgreementTextRules.isValidLabel("2026-10-17.v2+map"))

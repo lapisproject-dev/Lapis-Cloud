@@ -192,6 +192,9 @@ external class Room(
     }
 }
 
+/** V1.9.365 -- `createLocalVideoTrack(options)`: captures the camera WITHOUT publishing it (`{ resolution: { width, height, frameRate } }`). */
+external fun createLocalVideoTrack(options: dynamic = definedExternally): Promise<dynamic>
+
 external class LocalParticipant {
     val identity: String
     val name: String?
@@ -204,6 +207,31 @@ external class LocalParticipant {
     val permissions: dynamic
 
     fun setCameraEnabled(enabled: Boolean): Promise<dynamic>
+
+    /**
+     * V1.9.365 -- `setCameraEnabled(enabled, captureOptions, publishOptions)`: the video bubble at an encounter table passes a 320x240@15 capture
+     * (`{ resolution: { width, height, frameRate } }`) and single-layer publish options (`{ simulcast: false, videoEncoding: { maxBitrate, maxFramerate } }`).
+     */
+    fun setCameraEnabled(
+        enabled: Boolean,
+        captureOptions: dynamic,
+        publishOptions: dynamic,
+    ): Promise<dynamic>
+
+    /** V1.9.365 -- `unpublishTrack(track, stopOnUnpublish)`: ends the publication and (with `true`) stops the capture so that the camera light goes out. */
+    fun unpublishTrack(
+        track: dynamic,
+        stopOnUnpublish: Boolean,
+    ): Promise<dynamic>
+
+    /**
+     * V1.9.365 -- `publishTrack(track, options)`: publishes an already captured (and size-checked) [createLocalVideoTrack] track. LiveKit sends the
+     * track size to the server ONCE, at publish time, so the video bubble clamps and checks BEFORE it publishes.
+     */
+    fun publishTrack(
+        track: dynamic,
+        options: dynamic,
+    ): Promise<dynamic>
 
     fun setMicrophoneEnabled(enabled: Boolean): Promise<dynamic>
 

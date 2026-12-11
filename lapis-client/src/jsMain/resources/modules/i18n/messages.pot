@@ -34638,3 +34638,48 @@ msgstr ""
 
 msgid "Nur mit Karte. Mitglieder hören einander in der Nähe, wenn sie ihr Mikrofon dafür öffnen. Wer in der Nähe steht, hört mit."
 msgstr ""
+
+msgid "Ihre Kamera ist jetzt an – sichtbar nur für die Personen an diesem Tisch."
+msgstr ""
+
+msgid "Die Kamera konnte nicht gestartet werden. Bitte erlauben Sie den Kamerazugriff in Ihrem Browser."
+msgstr ""
+
+msgid "Die Kamera wird gerade von einem anderen Programm benutzt. Bitte schließen Sie es und versuchen Sie es erneut."
+msgstr ""
+
+msgid "Es wurde keine Kamera gefunden."
+msgstr ""
+
+msgid "Ihre Kamera liefert kein ausreichend kleines Bild. Die Videoblase ist mit diesem Gerät nicht möglich."
+msgstr ""
+
+msgid "Die Kamera konnte nicht gestartet werden."
+msgstr ""
+
+msgid "Tisch %1, Platz %2, Ihr Platz, Ihre Kamera ist an"
+msgstr ""
+
+msgid "Tisch %1, Platz %2, besetzt, %3, Videobild an"
+msgstr ""
+
+msgid "Videoblasen sperren"
+msgstr ""
+
+msgid "Videoblasen sind in diesem Raum jetzt gesperrt."
+msgstr ""
+
+msgid "Videoblasen an Tischen erlauben"
+msgstr ""
+
+msgid "Nur für Räume mit höchstens %1 Teilnehmenden. Die Kamera bleibt aus, bis jemand am Tisch sie selbst einschaltet."
+msgstr ""
+
+msgid "Kann nur bei geschlossenem Raum eingeschaltet werden."
+msgstr ""
+
+msgid "Kamera an"
+msgstr ""
+
+msgid "Kamera aus"
+msgstr ""

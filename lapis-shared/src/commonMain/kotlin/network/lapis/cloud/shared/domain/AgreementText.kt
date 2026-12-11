@@ -85,11 +85,14 @@ object EncounterConsentLayout {
     /** V1.9.166: "+map" is reserved for the system as well (the label regex forbids "+"); it follows "+rec" if both options are on ("+rec+map"). */
     const val MAP_SUFFIX: String = "+map"
 
-    /** Longest system suffix: "+rec+map". */
-    const val ENC_SYSTEM_SUFFIX_MAX: Int = 8
+    /** V1.9.365: "+vid" (video bubbles at tables) is reserved for the system as well; order "+rec+map+vid". */
+    const val VIDEO_SUFFIX: String = "+vid"
+
+    /** Longest system suffix: "+rec+map+vid". */
+    const val ENC_SYSTEM_SUFFIX_MAX: Int = 12
 
     /**
-     * Longest label an acknowledgment can carry: an ENC label plus every system suffix = 54 characters. `encounter_consent_acknowledgment
+     * Longest label an acknowledgment can carry: an ENC label plus every system suffix = 58 characters. `encounter_consent_acknowledgment
      * .consent_version` is `VARCHAR(58)` since V111; [ENC_LABEL_MAX] stays 46 so that every label published earlier stays valid.
      */
     const val ENC_ACK_LABEL_MAX: Int = ENC_LABEL_MAX + ENC_SYSTEM_SUFFIX_MAX
@@ -115,6 +118,13 @@ object EncounterConsentLayout {
             "Protokollen und nicht in Exporten. Sie verschwindet, wenn Sie den Raum verlassen, wenn die " +
             "Veranstaltung endet oder wenn der Server neu startet. Es gibt keinen Verlauf Ihrer Wege und " +
             "keine Liste, wer wann wo war."
+
+    /**
+     * V1.9.365: the paragraph about the video bubble at tables, owned by the code. **MARKER ONLY -- NOT a final legal text.** The wording is
+     * still to be reviewed by Irakli and a lawyer (open point F1); it is deliberately not a formulation of the vault draft.
+     */
+    private const val ASSEMBLY_VIDEO_PARAGRAPH_DRAFT: String =
+        "[ENTWURF – Prüfung Irakli/Anwalt: Videoblase am Tisch, freiwillig, nur für Tischpersonen sichtbar, nicht aufgezeichnet]"
 
     private val PARAGRAPH_SEPARATOR = Regex("\n[ \t]*\n+")
 
@@ -147,6 +157,13 @@ object EncounterConsentLayout {
         when (kind) {
             AgreementTextKind.ENC_ASSEM -> ASSEMBLY_MAP_PARAGRAPH_DRAFT
             else -> throw IllegalArgumentException("only the assembly profile has a map")
+        }
+
+    /** The video bubble paragraph of [kind] (a DRAFT marker). Assembly profile only; every other kind is an [IllegalArgumentException] (fail closed). */
+    fun videoParagraph(kind: AgreementTextKind): String =
+        when (kind) {
+            AgreementTextKind.ENC_ASSEM -> ASSEMBLY_VIDEO_PARAGRAPH_DRAFT
+            else -> throw IllegalArgumentException("only the assembly profile has video bubbles")
         }
 
     /** Paragraphs = split of the NORMALIZED [body] at blank lines (blank paragraphs dropped, each trimmed). */

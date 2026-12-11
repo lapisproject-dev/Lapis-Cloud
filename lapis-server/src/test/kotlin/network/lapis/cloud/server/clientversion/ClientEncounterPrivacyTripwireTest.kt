@@ -405,8 +405,14 @@ class ClientEncounterPrivacyTripwireTest :
                     text.indexOf("private fun tableLiveKitSession"),
                     text.indexOf("internal fun openEncounterTableSession"),
                 )
-            factory.contains("if (track.kind == \"audio\") callbacks.onAudioTrack") shouldBe true
-            factory.contains("onLocalVideoTrack = { _ -> }") shouldBe true
+            // V1.9.365: audio as before; video ONLY from the source "camera" (a screen share is dropped unread)
+            factory.contains("if (track.kind == \"audio\")") shouldBe true
+            factory.contains("track.kind == \"video\" && publication.source == \"camera\"") shouldBe true
+            factory.contains("screen") shouldBe false
+            // the camera lives in its own one-member interface, never in the three-member session type
+            val cam = text.substring(text.indexOf("internal interface EncounterTableCamera"))
+            Regex("""suspend fun (\w+)""").findAll(cam.substring(0, cam.indexOf("\n}\n"))).map { it.groupValues[1] }.toList() shouldBe
+                listOf("camera")
         }
 
         test("V1.9.80: nothing about tables is stored in the browser, and a table is never part of a URL") {

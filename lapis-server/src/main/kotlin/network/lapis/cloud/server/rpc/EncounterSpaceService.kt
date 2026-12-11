@@ -44,6 +44,7 @@ import network.lapis.cloud.server.encounter.EncounterSessions
 import network.lapis.cloud.server.encounter.EncounterSpaceViews
 import network.lapis.cloud.server.encounter.EncounterTableRooms
 import network.lapis.cloud.server.encounter.EncounterTableState
+import network.lapis.cloud.server.encounter.EncounterVideoBubbleConfig
 import network.lapis.cloud.server.encounter.PulpitRecordingControl
 import network.lapis.cloud.server.encounter.PulpitStopReason
 import network.lapis.cloud.server.encounter.ResolvedEncounterConsent
@@ -84,6 +85,7 @@ import network.lapis.cloud.shared.domain.ENCOUNTER_TABLE_MAX_COUNT
 import network.lapis.cloud.shared.domain.ENCOUNTER_TABLE_MAX_SEATS
 import network.lapis.cloud.shared.domain.ENCOUNTER_TABLE_MIN_SEATS
 import network.lapis.cloud.shared.domain.ENCOUNTER_TABLE_QUIET_MINUTES
+import network.lapis.cloud.shared.domain.ENCOUNTER_VIDEO_BUBBLE_ROOM_MAX_PARTICIPANTS
 import network.lapis.cloud.shared.domain.EncounterConsentDisclaimerDto
 import network.lapis.cloud.shared.domain.EncounterConsentInput
 import network.lapis.cloud.shared.domain.EncounterConsentLayout
@@ -242,6 +244,8 @@ class EncounterSpaceService(
     private val proximityRuntime: EncounterProximityState,
     private val proximityCoordinator: EncounterProximityCoordinator,
     private val proximityTokenRateLimiter: FederationInboxRateLimiter,
+    /** V1.9.365: the instance switch of the voluntary video bubble at tables (default OFF). */
+    private val videoConfig: EncounterVideoBubbleConfig = EncounterVideoBubbleConfig(enabled = false),
     private val config: ConferenceConfig = ConferenceConfig.load(),
 ) : IEncounterSpaceService {
     // ── Reads ─────────────────────────────────────────────────────────────
@@ -274,6 +278,7 @@ class EncounterSpaceService(
                     current = current,
                     config = config,
                     proximityOffered = proximityConfig.enabled,
+                    videoBubblesOffered = videoConfig.enabled,
                 ).single()
         }
     }
@@ -287,7 +292,13 @@ class EncounterSpaceService(
             val row = loadVisibleSpace(spaceId = id, current = current, status = status)
             val recordingAllowed = row[EncounterSpaceTable.pulpitRecordingAllowed]
             val mapOn = row[EncounterSpaceTable.mapEnabled]
-            val consentText = encounterConsentFor(profile = profileOf(row), pulpitRecordingAllowed = recordingAllowed, mapEnabled = mapOn)
+            val consentText =
+                encounterConsentFor(
+                    profile = profileOf(row),
+                    pulpitRecordingAllowed = recordingAllowed,
+                    mapEnabled = mapOn,
+                    videoBubblesEnabled = row[EncounterSpaceTable.videoBubblesEnabled],
+                )
             val consentRequired =
                 status in MemberStatusSets.CONSENT_REQUIRED && !hasCurrentConsent(memberId = current.memberId, text = consentText)
             EncounterEntryInfoDto(
@@ -298,6 +309,7 @@ class EncounterSpaceService(
                             current = current,
                             config = config,
                             proximityOffered = proximityConfig.enabled,
+                            videoBubblesOffered = videoConfig.enabled,
                         ).single(),
                 consentRequired = consentRequired,
                 disclaimer = if (consentRequired) disclaimerDto(consentText) else null,
@@ -362,6 +374,14 @@ class EncounterSpaceService(
             requireMapFitsProfile(mapEnabled = newMapEnabled, profile = newProfile)
             val newProximity = input.proximityAudioEnabled == true
             requireProximityFits(enabled = newProximity, mapEnabled = newMapEnabled, profile = newProfile)
+            val newVideo = input.videoBubblesEnabled == true
+            requireVideoBubblesFit(
+                enabled = newVideo,
+                profile = newProfile,
+                tablesEnabled = newTables.enabled,
+                maxParticipants = input.maxParticipants,
+                checkInstance = true,
+            )
             EncounterSpaceTable.insert {
                 it[EncounterSpaceTable.id] = newId
                 it[EncounterSpaceTable.title] = valid.title
@@ -380,6 +400,7 @@ class EncounterSpaceService(
                 it[EncounterSpaceTable.pulpitRecordingAllowed] = newRecordingAllowed
                 it[EncounterSpaceTable.mapEnabled] = newMapEnabled
                 it[EncounterSpaceTable.proximityAudioEnabled] = newProximity
+                it[EncounterSpaceTable.videoBubblesEnabled] = newVideo
                 it[EncounterSpaceTable.maxParticipants] = input.maxParticipants
                 it[EncounterSpaceTable.closedNotice] = valid.closedNotice
                 it[EncounterSpaceTable.createdAt] = now
@@ -402,6 +423,7 @@ class EncounterSpaceService(
                     current = current,
                     config = config,
                     proximityOffered = proximityConfig.enabled,
+                    videoBubblesOffered = videoConfig.enabled,
                 ).single()
         }
     }
@@ -419,6 +441,7 @@ class EncounterSpaceService(
         var recordingSwitchedOff = false
         var mapSwitchedOffRoomId: Uuid? = null
         var proximitySwitchedOffRoomId: Uuid? = null
+        var videoSwitchedOffRoomId: Uuid? = null
         val updated =
             transaction {
                 requireConfigAuthority(current)
@@ -503,6 +526,36 @@ class EncounterSpaceService(
                 if (oldProximity && !newProximity) {
                     proximitySwitchedOffRoomId = EncounterSessions.openSession(spaceId = id)?.get(ConferenceRoomTable.id)
                 }
+                // V1.9.365: video bubbles at tables, same pattern: ON only while the room is closed, with the instance switch, the assembly profile,
+                // tables and an explicit participant limit of at most 25; OFF is always allowed. A stored ON that no longer fits because the profile or
+                // the tables changed is reset (unless ON was SENT: BadRequest); raising the limit above 25 while ON is a BadRequest (never silent).
+                val oldVideo = before[EncounterSpaceTable.videoBubblesEnabled]
+                var newVideo = input.videoBubblesEnabled ?: oldVideo
+                if (newVideo && (newProfile != EncounterProfile.ASSEMBLY || !newTables.enabled)) {
+                    requireVideoBubblesFit(
+                        enabled = input.videoBubblesEnabled == true,
+                        profile = newProfile,
+                        tablesEnabled = newTables.enabled,
+                        maxParticipants = input.maxParticipants,
+                        checkInstance = true,
+                    )
+                    newVideo = false
+                }
+                if (newVideo) {
+                    requireVideoBubblesFit(
+                        enabled = true,
+                        profile = newProfile,
+                        tablesEnabled = newTables.enabled,
+                        maxParticipants = input.maxParticipants,
+                        checkInstance = !oldVideo,
+                    )
+                    if (!oldVideo && EncounterSessions.openSession(spaceId = id) != null) {
+                        throw ConflictException("The video bubble option can only be switched on while the encounter space is closed")
+                    }
+                }
+                if (oldVideo && !newVideo) {
+                    videoSwitchedOffRoomId = EncounterSessions.openSession(spaceId = id)?.get(ConferenceRoomTable.id)
+                }
                 // The notify mode may change while the room is open (it only affects who is told about FUTURE entries).
                 val oldNotifyMode = notifyModeOf(before)
                 val newNotifyMode = valid.notifyMode ?: oldNotifyMode
@@ -521,6 +574,7 @@ class EncounterSpaceService(
                     it[EncounterSpaceTable.pulpitRecordingAllowed] = newRecordingAllowed
                     it[EncounterSpaceTable.mapEnabled] = newMapEnabled
                     it[EncounterSpaceTable.proximityAudioEnabled] = newProximity
+                    it[EncounterSpaceTable.videoBubblesEnabled] = newVideo
                     it[EncounterSpaceTable.maxParticipants] = input.maxParticipants
                     it[EncounterSpaceTable.closedNotice] = valid.closedNotice
                     it[EncounterSpaceTable.updatedAt] = now
@@ -541,6 +595,7 @@ class EncounterSpaceService(
                         current = current,
                         config = config,
                         proximityOffered = proximityConfig.enabled,
+                        videoBubblesOffered = videoConfig.enabled,
                     ).single()
             }
         // After the commit: on a rolled-back update the notice state stays untouched.
@@ -551,6 +606,8 @@ class EncounterSpaceService(
         mapSwitchedOffRoomId?.let { mapState.clear(it) }
         // V1.9.362: ... and the proximity room goes with the map or with the option (the map going off also ends proximity audio).
         (proximitySwitchedOffRoomId ?: mapSwitchedOffRoomId)?.let { proximityCoordinator.deactivateAndDelete(sessionRoomId = it) }
+        // V1.9.365: ... and every camera ends with the option (only the tables that hold a camera grant are rotated; LiveKit is called outside the transaction).
+        videoSwitchedOffRoomId?.let { EncounterTableRooms.apply(liveKit = liveKitAdminClient, rotations = tableState.revokeCameras(it)) }
         return updated
     }
 
@@ -586,6 +643,7 @@ class EncounterSpaceService(
                     current = current,
                     config = config,
                     proximityOffered = proximityConfig.enabled,
+                    videoBubblesOffered = videoConfig.enabled,
                 ).single()
         }
     }
@@ -720,6 +778,7 @@ class EncounterSpaceService(
                             current = current,
                             config = config,
                             proximityOffered = proximityConfig.enabled,
+                            videoBubblesOffered = videoConfig.enabled,
                         ).single()
                 } else {
                     null
@@ -785,6 +844,7 @@ class EncounterSpaceService(
                                         current = current,
                                         config = config,
                                         proximityOffered = proximityConfig.enabled,
+                                        videoBubblesOffered = videoConfig.enabled,
                                     ).single(),
                             lostRace = false,
                         )
@@ -1496,12 +1556,16 @@ class EncounterSpaceService(
                         // One place per person: a table seat frees the bench seat.
                         seatState.release(sessionRoomId = roomId, memberId = current.memberId)
                         mapState.leave(sessionRoomId = roomId, memberId = current.memberId)
+                        // V1.9.365: the epoch FIRST, the room option afterwards (a fresh read), so that a lock cannot be overtaken.
+                        val epoch = tableState.cameraEpoch(roomId)
                         TableJoin(
                             roomId = roomId,
                             status = status,
                             displayName = view.displayNameOf(current.memberId),
                             assignment = outcome.assignment,
                             rotations = outcome.rotations,
+                            cameraEpoch = epoch,
+                            videoBubblesRoomOption = readVideoBubblesOption(spaceId = id),
                         )
                     }
                 }
@@ -1518,6 +1582,8 @@ class EncounterSpaceService(
             status = joined.status,
             displayName = joined.displayName,
             assignment = joined.assignment,
+            cameraEpoch = joined.cameraEpoch,
+            videoBubblesRoomOption = joined.videoBubblesRoomOption,
         )
     }
 
@@ -1574,12 +1640,15 @@ class EncounterSpaceService(
                     } else {
                         null
                     }
+                val epoch = tableState.cameraEpoch(roomId)
                 TableLookup(
                     roomId = roomId,
                     status = status,
                     displayName = view?.displayNameOf(current.memberId),
                     assignment = assignment,
                     rotations = listOfNotNull(dropped),
+                    cameraEpoch = epoch,
+                    videoBubblesRoomOption = readVideoBubblesOption(spaceId = id),
                 )
             } ?: return EncounterTableTokenAnswer()
         applyRotations(found.rotations)
@@ -1592,6 +1661,8 @@ class EncounterSpaceService(
                     status = found.status,
                     displayName = found.displayName ?: return EncounterTableTokenAnswer(),
                     assignment = assignment,
+                    cameraEpoch = found.cameraEpoch,
+                    videoBubblesRoomOption = found.videoBubblesRoomOption,
                 ),
         )
     }
@@ -1698,6 +1769,9 @@ class EncounterSpaceService(
         val displayName: String,
         val assignment: EncounterTableState.Assignment,
         val rotations: List<EncounterTableState.Rotation>,
+        /** V1.9.365: the camera epoch read BEFORE [videoBubblesRoomOption] was read (see [mintTableToken]). */
+        val cameraEpoch: Long,
+        val videoBubblesRoomOption: Boolean,
     )
 
     private class TableLookup(
@@ -1706,6 +1780,8 @@ class EncounterSpaceService(
         val displayName: String?,
         val assignment: EncounterTableState.Assignment?,
         val rotations: List<EncounterTableState.Rotation>,
+        val cameraEpoch: Long,
+        val videoBubblesRoomOption: Boolean,
     )
 
     private class TableListing(
@@ -1726,21 +1802,59 @@ class EncounterSpaceService(
         status: MemberStatus,
         displayName: String,
         assignment: EncounterTableState.Assignment,
+        cameraEpoch: Long,
+        videoBubblesRoomOption: Boolean,
     ): EncounterTableTokenDto {
         var current = assignment
         // The caller already sits at the table (joinTable) -- a rotation in between (another person left, a quiet) must not turn into an
         // error that leaves a seat without a client: mint again for the current assignment. Bounded; "not seated any more" is a real conflict.
         repeat(TABLE_TOKEN_MINT_ATTEMPTS) {
-            val minted = mintTableTokenFor(memberId = memberId, status = status, displayName = displayName, assignment = current)
+            // V1.9.365: the camera is wanted only with the instance switch, the room option, an ACTIVE member, no quiet, no silence and no bar.
+            val cameraWanted =
+                videoConfig.enabled &&
+                    videoBubblesRoomOption &&
+                    status in MemberStatusSets.ENCOUNTER_TABLE_CAMERA_PUBLISHER &&
+                    !current.quieted &&
+                    !moderationState.isSilenced(sessionRoomId = sessionRoomId, memberId = memberId) &&
+                    !tableState.isCameraBarred(sessionRoomId = sessionRoomId, memberId = memberId)
+            var minted =
+                mintTableTokenFor(
+                    memberId = memberId,
+                    status = status,
+                    displayName = displayName,
+                    assignment = current,
+                    cameraAllowed = cameraWanted,
+                )
             val still = tableState.assignmentOf(sessionRoomId = sessionRoomId, memberId = memberId, now = Clock.System.now())
             if (still == null) throw ConflictException("The table changed -- please try again")
             if (still.room == current.room && still.generation == current.generation) {
+                // The grant is recorded atomically against room, generation and epoch; if that fails the token (with camera) is discarded.
+                val granted =
+                    cameraWanted &&
+                        tableState.commitCameraGrant(
+                            sessionRoomId = sessionRoomId,
+                            memberId = memberId,
+                            room = current.room,
+                            generation = current.generation,
+                            epoch = cameraEpoch,
+                        )
+                if (cameraWanted && !granted) {
+                    minted =
+                        mintTableTokenFor(
+                            memberId = memberId,
+                            status = status,
+                            displayName = displayName,
+                            assignment = current,
+                            cameraAllowed = false,
+                        )
+                }
                 return tableTokenDto(
                     sessionRoomId = sessionRoomId,
                     memberId = memberId,
                     displayName = displayName,
                     minted = minted,
                     assignment = current,
+                    canPublishCamera = granted,
                 )
             }
             current = still
@@ -1759,6 +1873,7 @@ class EncounterSpaceService(
         status: MemberStatus,
         displayName: String,
         assignment: EncounterTableState.Assignment,
+        cameraAllowed: Boolean,
     ): MintedTableToken {
         val canPublish = !assignment.quieted
         val minted =
@@ -1770,6 +1885,7 @@ class EncounterSpaceService(
                 displayName = encounterMapInitials(displayName),
                 ttl = TABLE_TOKEN_TTL_SECONDS.seconds,
                 canPublish = canPublish,
+                cameraAllowed = cameraAllowed,
             )
         val plenumTtl = if (status in MemberStatusSets.CONFERENCE_GUEST) config.guestTokenTtlMinutes else config.tokenTtlMinutes
         return MintedTableToken(
@@ -1785,6 +1901,7 @@ class EncounterSpaceService(
         displayName: String,
         minted: MintedTableToken,
         assignment: EncounterTableState.Assignment,
+        canPublishCamera: Boolean,
     ): EncounterTableTokenDto =
         EncounterTableTokenDto(
             join =
@@ -1802,7 +1919,16 @@ class EncounterSpaceService(
             canPublish = !assignment.quieted,
             table = assignment.table,
             tableSeat = assignment.seat,
+            canPublishCamera = canPublishCamera,
         )
+
+    /** V1.9.365: a FRESH read of the room option (called right after the camera epoch was read). Never cached. */
+    private fun readVideoBubblesOption(spaceId: Uuid): Boolean =
+        EncounterSpaceTable
+            .select(EncounterSpaceTable.videoBubblesEnabled)
+            .where { EncounterSpaceTable.id eq spaceId }
+            .singleOrNull()
+            ?.get(EncounterSpaceTable.videoBubblesEnabled) ?: false
 
     /** Carries out the LiveKit side of table rotations. Never inside a transaction. */
     private suspend fun applyRotations(rotations: Collection<EncounterTableState.Rotation>) {
@@ -1845,6 +1971,30 @@ class EncounterSpaceService(
         if (!proximityConfig.enabled) throw BadRequestException("Proximity audio is not available on this instance")
         if (!mapEnabled || profile != EncounterProfile.ASSEMBLY) {
             throw BadRequestException("Proximity audio needs the map in the assembly profile")
+        }
+    }
+
+    /**
+     * V1.9.365: the structural fit of the video bubble option (BadRequest). [checkInstance] = the instance switch must be on (only when the
+     * option is newly switched on -- a stored ON never blocks editing the room). The participant limit must be explicit and at most
+     * [ENCOUNTER_VIDEO_BUBBLE_ROOM_MAX_PARTICIPANTS] (also the CHECK constraint of V186; `null` would clamp to the conference default).
+     */
+    private fun requireVideoBubblesFit(
+        enabled: Boolean,
+        profile: EncounterProfile,
+        tablesEnabled: Boolean,
+        maxParticipants: Int?,
+        checkInstance: Boolean,
+    ) {
+        if (!enabled) return
+        if (checkInstance && !videoConfig.enabled) throw BadRequestException("Video bubbles are not available on this instance")
+        if (profile != EncounterProfile.ASSEMBLY ||
+            !tablesEnabled
+        ) {
+            throw BadRequestException("Video bubbles need tables in the assembly profile")
+        }
+        if (maxParticipants == null || maxParticipants > ENCOUNTER_VIDEO_BUBBLE_ROOM_MAX_PARTICIPANTS) {
+            throw BadRequestException("Video bubbles need a participant limit of at most $ENCOUNTER_VIDEO_BUBBLE_ROOM_MAX_PARTICIPANTS")
         }
     }
 
@@ -1976,6 +2126,55 @@ class EncounterSpaceService(
         } catch (e: ForbiddenException) {
             throw ForbiddenException()
         }
+
+    override suspend fun lockVideoBubbles(spaceId: String): EncounterSpaceDto {
+        val current = resolveCurrentMember(call)
+        requireConferenceEnabled()
+        requireWithinRate(limiter = moderationRateLimiter, memberId = current.memberId)
+        val id = spaceId.toSpaceUuid()
+        val now = nowLocalDateTime()
+        var openRoomId: Uuid? = null
+        val dto =
+            transaction {
+                // A guest or a friend is refused BEFORE the space is looked up (no existence oracle), like the map.
+                if (mapMemberStatus(current) != MemberStatus.ACTIVE) throw ForbiddenException()
+                try {
+                    lockSpace(spaceId = id)
+                } catch (e: NotFoundException) {
+                    throw ForbiddenException()
+                }
+                requireSpaceModerator(spaceId = id, current = current)
+                val before = loadSpace(spaceId = id)
+                openRoomId = EncounterSessions.openSession(spaceId = id)?.get(ConferenceRoomTable.id)
+                if (before[EncounterSpaceTable.videoBubblesEnabled]) {
+                    EncounterSpaceTable.update({ EncounterSpaceTable.id eq id }) {
+                        it[EncounterSpaceTable.videoBubblesEnabled] = false
+                        it[EncounterSpaceTable.updatedAt] = now
+                    }
+                    // Only the room configuration is audited -- never a person, a camera state or a grant.
+                    AuditLogRecorder.record(
+                        actorMemberId = current.memberId,
+                        actorRole = current.role,
+                        entityType = AuditEntityType.ENCOUNTER_SPACE,
+                        entityId = id,
+                        action = AuditAction.UPDATE,
+                        before = EncounterSpaceViews.configSnapshot(before),
+                        after = EncounterSpaceViews.configSnapshot(loadSpace(spaceId = id)),
+                    )
+                }
+                EncounterSpaceViews
+                    .toDtos(
+                        rows = listOf(loadSpace(spaceId = id)),
+                        current = current,
+                        config = config,
+                        proximityOffered = proximityConfig.enabled,
+                        videoBubblesOffered = videoConfig.enabled,
+                    ).single()
+            }
+        // After the commit, outside any transaction. Also when the option was already off (fail closed): every camera of the session ends.
+        openRoomId?.let { applyRotations(tableState.revokeCameras(it)) }
+        return dto
+    }
 
     /**
      * The gate of the map RPCs that need the database ([mapEnter], [mapSnapshot]). **Every** refusal is the same bare [ForbiddenException]; the
@@ -2237,6 +2436,7 @@ class EncounterSpaceService(
                 profile = profileOf(space),
                 pulpitRecordingAllowed = space[EncounterSpaceTable.pulpitRecordingAllowed],
                 mapEnabled = space[EncounterSpaceTable.mapEnabled],
+                videoBubblesEnabled = space[EncounterSpaceTable.videoBubblesEnabled],
             )
         if (status in MemberStatusSets.CONSENT_REQUIRED && !hasCurrentConsent(memberId = current.memberId, text = consentText)) {
             val submitted =
@@ -2524,6 +2724,7 @@ class EncounterSpaceService(
                 current = current,
                 config = config,
                 proximityOffered = proximityConfig.enabled,
+                videoBubblesOffered = videoConfig.enabled,
             ).single()
 
     private fun currentRoleRows(spaceId: Uuid): List<Pair<Uuid, String>> =

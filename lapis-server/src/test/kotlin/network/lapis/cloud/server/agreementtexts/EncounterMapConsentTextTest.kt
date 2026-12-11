@@ -95,7 +95,10 @@ class EncounterMapConsentTextTest :
             reserved shouldContain base + "+rec"
             reserved shouldContain base + "+map"
             reserved shouldContain base + "+rec+map"
-            EncounterConsentLabels.withSystemSuffixes("x") shouldBe listOf("x", "x+rec", "x+map", "x+rec+map")
-            (("a".repeat(EncounterConsentLayout.ENC_LABEL_MAX)) + "+rec+map").length shouldBe EncounterConsentLayout.ENC_ACK_LABEL_MAX
+            reserved shouldContain base + "+vid"
+            reserved shouldContain base + "+rec+map+vid"
+            EncounterConsentLabels.withSystemSuffixes("x").toSet() shouldBe
+                setOf("x", "x+rec", "x+map", "x+vid", "x+rec+map", "x+rec+vid", "x+map+vid", "x+rec+map+vid")
+            (("a".repeat(EncounterConsentLayout.ENC_LABEL_MAX)) + "+rec+map+vid").length shouldBe EncounterConsentLayout.ENC_ACK_LABEL_MAX
         }
     })

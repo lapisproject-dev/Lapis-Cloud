@@ -35141,3 +35141,48 @@ msgstr "Zezwól na słuchanie w pobliżu"
 
 msgid "Nur mit Karte. Mitglieder hören einander in der Nähe, wenn sie ihr Mikrofon dafür öffnen. Wer in der Nähe steht, hört mit."
 msgstr "Tylko z mapą. Członkowie słyszą się nawzajem w pobliżu, gdy otworzą do tego mikrofon. Kto stoi w pobliżu, słyszy też."
+
+msgid "Ihre Kamera ist jetzt an – sichtbar nur für die Personen an diesem Tisch."
+msgstr "Państwa kamera jest włączona – widzą ją tylko osoby przy tym stole."
+
+msgid "Die Kamera konnte nicht gestartet werden. Bitte erlauben Sie den Kamerazugriff in Ihrem Browser."
+msgstr "Nie udało się uruchomić kamery. Proszę zezwolić na dostęp do kamery w przeglądarce."
+
+msgid "Die Kamera wird gerade von einem anderen Programm benutzt. Bitte schließen Sie es und versuchen Sie es erneut."
+msgstr "Kamera jest używana przez inny program. Proszę go zamknąć i spróbować ponownie."
+
+msgid "Es wurde keine Kamera gefunden."
+msgstr "Nie znaleziono kamery."
+
+msgid "Ihre Kamera liefert kein ausreichend kleines Bild. Die Videoblase ist mit diesem Gerät nicht möglich."
+msgstr "Państwa kamera nie daje dostatecznie małego obrazu. Bąbel wideo nie jest możliwy na tym urządzeniu."
+
+msgid "Die Kamera konnte nicht gestartet werden."
+msgstr "Nie udało się uruchomić kamery."
+
+msgid "Tisch %1, Platz %2, Ihr Platz, Ihre Kamera ist an"
+msgstr "Stół %1, miejsce %2, Państwa miejsce, kamera jest włączona"
+
+msgid "Tisch %1, Platz %2, besetzt, %3, Videobild an"
+msgstr "Stół %1, miejsce %2, zajęte, %3, wideo włączone"
+
+msgid "Videoblasen sperren"
+msgstr "Zablokuj bąble wideo"
+
+msgid "Videoblasen sind in diesem Raum jetzt gesperrt."
+msgstr "Bąble wideo są teraz zablokowane w tym pokoju."
+
+msgid "Videoblasen an Tischen erlauben"
+msgstr "Zezwalaj na bąble wideo przy stołach"
+
+msgid "Nur für Räume mit höchstens %1 Teilnehmenden. Die Kamera bleibt aus, bis jemand am Tisch sie selbst einschaltet."
+msgstr "Tylko dla pokoi z co najwyżej %1 uczestnikami. Kamera pozostaje wyłączona, dopóki ktoś przy stole sam jej nie włączy."
+
+msgid "Kann nur bei geschlossenem Raum eingeschaltet werden."
+msgstr "Można włączyć tylko przy zamkniętym pokoju."
+
+msgid "Kamera an"
+msgstr "Kamera włączona"
+
+msgid "Kamera aus"
+msgstr "Kamera wyłączona"

@@ -147,6 +147,7 @@ class EncounterTablePermissionTest :
                     displayName = "AB",
                     ttl = 30.seconds,
                     canPublish = false,
+                    cameraAllowed = false,
                 )
             val grant = SignedJWT.parse(minted.jwt).jwtClaimsSet.getJSONObjectClaim("video")
             grant["canPublish"] shouldBe false

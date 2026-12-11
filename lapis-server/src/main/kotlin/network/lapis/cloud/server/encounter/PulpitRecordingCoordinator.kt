@@ -294,6 +294,7 @@ class PulpitRecordingCoordinator(
                 spaceId = target.spaceId,
                 fileId = fileId,
             )
+        EncounterEgressGuard.requireRecordableRoom(target.livekitRoomName)
         val info =
             liveKitEgressClient.startParticipantFileEgress(
                 roomName = target.livekitRoomName,

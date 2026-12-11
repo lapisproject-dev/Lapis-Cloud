@@ -4448,6 +4448,49 @@ html .form-select.is-invalid:focus {
   bottom: -8px;
 }
 
+/* V1.9.365: the voluntary video bubble sits INSIDE the seat's circle (same seat, same DOM node; the initials stay in the DOM as the fallback).
+   The seat grows a little while a picture shows. No transition and no animation, so nothing needs switching off under prefers-reduced-motion (R54).
+   No picture is ever mirrored (the client's one rule for video; the own picture is shown as the others see it). */
+.lapis-encounter-table-seat-video {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  pointer-events: none;
+}
+
+.lapis-encounter-table-seat--video {
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  min-height: 56px;
+  overflow: visible;
+}
+
+.lapis-encounter-table-seat--video .lapis-encounter-table-seat-video {
+  display: block;
+}
+
+.lapis-encounter-table-seat--video .lapis-encounter-table-seat-initials {
+  visibility: hidden;
+}
+
+.lapis-encounter-table-seat--video-loading {
+  border: 2px dotted var(--lapis-encounter-seat-text);
+}
+
+.lapis-encounter-table-camera-note {
+  margin: 0.25rem 0 0;
+}
+
+.lapis-encounter-video-lock {
+  margin-top: 0.5rem;
+}
+
 .lapis-encounter-table-seat-speaking {
   top: -8px;
 }

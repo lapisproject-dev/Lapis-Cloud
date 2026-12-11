@@ -366,6 +366,8 @@ internal class EncounterRoom(
     private var quietedTables: Set<Int> = emptySet()
     private var pulpitLouder = false
     private lateinit var tableMicButton: Button
+    private lateinit var tableCamButton: Button
+    private var videoLocked = false
     private lateinit var louderButton: Button
     private val tables: EncounterTableController =
         EncounterTableController(
@@ -573,6 +575,7 @@ internal class EncounterRoom(
             view.onChoose = { table, seat -> chooseTableSeat(table, seat) }
             view.onLeave = { leaveTable() }
             view.onQuiet = { table, quiet -> quietTable(table, quiet) }
+            view.onLockVideo = { lockVideoBubbles() }
         }
         layout.releaseSeatButton.onClick { chooseSeat(null) }
         handLive?.setAttribute("role", "status")
@@ -794,6 +797,12 @@ internal class EncounterRoom(
         tableMicButton.setAttribute("aria-pressed", "false")
         tableMicButton.onClick { AppScope.launch { tables.toggleMicrophone(!tables.micOn) } }
         tableMicButton.hide()
+        // V1.9.365: the video bubble. Exists in the bar only while the person sits at a table AND the server's token carries `camera` (a guest or a
+        // friend never gets the button, it is not even greyed out). The label names the ACTION; the browser asks for the camera only after the click.
+        tableCamButton = devices.encounterControlButton(ActionIcon.CAMERA, tr("Kamera einschalten"))
+        tableCamButton.setAttribute("aria-pressed", "false")
+        tableCamButton.onClick { AppScope.launch { tables.toggleCamera(!tables.cameraOn) } }
+        tableCamButton.hide()
         louderButton = devices.encounterControlButton(ActionIcon.PULPIT_LOUDER, terms.pulpitLouderLabel())
         louderButton.setAttribute("aria-pressed", "false")
         louderButton.onClick {
@@ -803,6 +812,7 @@ internal class EncounterRoom(
         }
         louderButton.hide()
         barSlots += ControlBarSlot(EncounterControlSlot.TableMic, tableMicButton, null)
+        barSlots += ControlBarSlot(EncounterControlSlot.TableCamera, tableCamButton, null)
         barSlots += ControlBarSlot(EncounterControlSlot.PulpitLouder, louderButton, null)
     }
 
@@ -1702,12 +1712,16 @@ internal class EncounterRoom(
                                     initials = encounterInitials(entry.join.displayName),
                                     own = true,
                                     speaking = tables.isSpeaking(self),
+                                    video = tables.localVideo.takeIf { tables.cameraOn },
+                                    selfView = true,
                                 )
                             tables.pending == table to seat -> TableSeatSlot(initials = null, pending = true)
                             person != null ->
                                 TableSeatSlot(
                                     initials = encounterInitials(person.displayName),
                                     speaking = ownHere && tables.isSpeaking(person.memberId),
+                                    // V1.9.365: only the viewer's OWN table has pictures (the client is connected to no other table room).
+                                    video = if (ownHere) tables.videoOf(person.memberId) else null,
                                 )
                             else -> TableSeatSlot(initials = null)
                         }
@@ -1720,16 +1734,34 @@ internal class EncounterRoom(
                     micStatus = if (ownHere) tableMicStatus() else null,
                 )
             }
-        view.render(TablesModel(cards = cards, choosable = canSit && tables.pending == null, canModerate = viewer.canModerate))
+        view.render(
+            TablesModel(
+                cards = cards,
+                choosable = canSit && tables.pending == null,
+                canModerate = viewer.canModerate,
+                canLockVideo = viewer.canModerate && space.videoBubblesEnabled && !videoLocked,
+            ),
+        )
         if (canSit && tablesOn) refreshTableControls()
     }
 
-    private fun tableMicStatus(): String =
-        when {
-            tables.quieted -> gettext("Der Tisch ist beruhigt. Ihr Mikrofon ist gesperrt.")
-            tables.micOn -> gettext("Mikrofon an")
-            else -> gettext("Mikrofon aus")
-        }
+    private fun tableMicStatus(): String {
+        val mic =
+            when {
+                tables.quieted -> gettext("Der Tisch ist beruhigt. Ihr Mikrofon ist gesperrt.")
+                tables.micOn -> gettext("Mikrofon an")
+                else -> gettext("Mikrofon aus")
+            }
+        // V1.9.365: the camera in words too (a failure stays visible until the next try).
+        val camera =
+            when {
+                tables.cameraNote != null -> tables.cameraNote
+                tables.canPublishCamera && tables.cameraOn -> gettext("Kamera an")
+                tables.canPublishCamera -> gettext("Kamera aus")
+                else -> null
+            }
+        return if (camera == null) mic else "$mic · $camera"
+    }
 
     /** The table microphone shows its state through `aria-pressed`; both controls exist only while the viewer sits at a table. */
     private fun refreshTableControls() {
@@ -1745,7 +1777,18 @@ internal class EncounterRoom(
         }
         tableMicButton.setAttrIfChanged("aria-pressed", tables.micOn.toString())
         tableMicButton.disabled = !tables.canPublish || !tables.connected
-        if (before != seated) overflow.recompute()
+        // V1.9.365: the camera button follows the token (`canPublishCamera`), never a guess of the client.
+        val camShown = seated && tables.canPublishCamera
+        val camBefore = tableCamButton.visible
+        if (camShown) tableCamButton.show() else tableCamButton.hide()
+        val camLabel = if (tables.cameraOn) gettext("Kamera ausschalten") else gettext("Kamera einschalten")
+        tableCamButton.setAttrIfChanged("aria-pressed", tables.cameraOn.toString())
+        tableCamButton.setAttrIfChanged("aria-label", camLabel)
+        tableCamButton.setAttrIfChanged("title", camLabel)
+        tableCamButton.setAttrIfChanged("data-label", camLabel)
+        tableCamButton.icon = if (tables.cameraOn) "fas fa-video" else "fas fa-video-slash"
+        tableCamButton.disabled = !tables.connected
+        if (before != seated || camBefore != camShown) overflow.recompute()
     }
 
     /** The viewer sat down or is back in the plenum: the pulpit becomes quieter / normal again, the seat hint follows. */
@@ -1812,6 +1855,18 @@ internal class EncounterRoom(
                 if (left > 0 && tables.position?.first != table) table to left else null
             }
         return EncounterTableListState(ownTable = tables.position?.first, tablesWithFreeSeats = free)
+    }
+
+    /** V1.9.365: the moderation lock -- the room option goes off for good; every camera of the room ends (the server rotates the tables that hold one). */
+    private fun lockVideoBubbles() {
+        if (disposed || !viewer.canModerate) return
+        AppScope.launch {
+            val done = guarded { rpcService<IEncounterSpaceService>().lockVideoBubbles(space.id) }
+            if (done == null || disposed) return@launch
+            videoLocked = true
+            announceTable(gettext("Videoblasen sind in diesem Raum jetzt gesperrt."))
+            renderTables()
+        }
     }
 
     /** A moderator quiets or releases a table. The outcome is a fixed sentence with the table number only. */

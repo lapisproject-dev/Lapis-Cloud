@@ -214,6 +214,19 @@ internal class FakeEncounterLiveKit : LiveKitAdminClient {
 
     @Volatile var failMute = false
 
+    /** V1.9.365: every `muteCameraTrack` call (room, identity, track sid), in order. */
+    val mutedCameras: MutableList<Triple<String, String, String>> = java.util.Collections.synchronizedList(mutableListOf())
+
+    override suspend fun muteCameraTrack(
+        room: String,
+        identity: String,
+        trackSid: String,
+    ) {
+        if (failAll || failMute) throw LiveKitAdminException(message = "simulated LiveKit failure")
+        mutedCameras += Triple(room, identity, trackSid)
+        tracks[room to identity] = tracks[room to identity].orEmpty().map { if (it.sid == trackSid) it.copy(muted = true) else it }
+    }
+
     override suspend fun muteMicrophone(
         room: String,
         identity: String,
@@ -423,6 +436,8 @@ internal class EncounterRig(
     floorBurstLimiterOverride: FederationInboxRateLimiter? = null,
     /** V1.9.362: the proximity audio instance switch; default OFF like production. */
     val proximityConfig: EncounterProximityConfig = EncounterProximityConfig(enabled = false),
+    /** V1.9.365: the video bubble instance switch; default OFF like production (no test, compose file or example environment ever sets it to true outside a test body). */
+    val videoConfig: EncounterVideoBubbleConfig = EncounterVideoBubbleConfig(enabled = false),
     private val limiter: () -> FederationInboxRateLimiter = { FederationInboxRateLimiter(maxRequests = 1_000, window = 1.minutes) },
 ) {
     /** V1.9.76: the entry notice -- ONE state and ONE fake mailer per test, like the moderation state. */
@@ -510,6 +525,7 @@ internal class EncounterRig(
         proximityRuntime = proximityState,
         proximityCoordinator = proximityCoordinator,
         proximityTokenRateLimiter = proximityTokenLimiter,
+        videoConfig = videoConfig,
         config = config,
     )
 
@@ -609,6 +625,7 @@ internal class EncounterFixtures {
         pulpitRecordingAllowed: Boolean = false,
         roomLayout: EncounterRoomLayout = defaultRoomLayout(profile),
         mapEnabled: Boolean = false,
+        videoBubblesEnabled: Boolean = false,
     ): Uuid {
         val id = Uuid.random()
         val now = DbClock.nowLocalDateTime()
@@ -629,6 +646,7 @@ internal class EncounterFixtures {
                 it[EncounterSpaceTable.guestPolicy] = guestPolicy.name
                 it[EncounterSpaceTable.pulpitRecordingAllowed] = pulpitRecordingAllowed
                 it[EncounterSpaceTable.mapEnabled] = mapEnabled
+                it[EncounterSpaceTable.videoBubblesEnabled] = videoBubblesEnabled
                 it[EncounterSpaceTable.maxParticipants] = maxParticipants
                 it[closedNotice] = null
                 it[createdAt] = now

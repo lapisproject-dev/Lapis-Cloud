@@ -119,6 +119,12 @@ classDiagram(name = "EncounterSpace") {
             defaultValue = "FALSE"
             stereotype("Column") { "columnName" to "proximity_audio_enabled" }
         }
+        // Welle V1.9.365 (V186). Whether voluntary video bubbles at tables are offered in this room (NOT NULL, FALSE = off). Needs the ASSEMBLY profile,
+        // tables and an explicit participant limit of at most 25 (CHECK in the SQL). Describes the ROOM; camera state and grants are never stored.
+        attribute(name = "videoBubblesEnabled", type = "Boolean") {
+            defaultValue = "FALSE"
+            stereotype("Column") { "columnName" to "video_bubbles_enabled" }
+        }
         // NULL = use the conference default; the service clamps to ConferenceConfig.maxParticipants.
         attribute(name = "maxParticipants", type = "Int") {
             multiplicity = Multiplicity(0, 1)

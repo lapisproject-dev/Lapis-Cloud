@@ -35232,3 +35232,48 @@ msgstr "Allow hearing nearby"
 
 msgid "Nur mit Karte. Mitglieder hören einander in der Nähe, wenn sie ihr Mikrofon dafür öffnen. Wer in der Nähe steht, hört mit."
 msgstr "Only with the map. Members hear each other nearby when they open their microphone for it. Anyone standing nearby hears along."
+
+msgid "Ihre Kamera ist jetzt an – sichtbar nur für die Personen an diesem Tisch."
+msgstr "Your camera is now on – visible only to the people at this table."
+
+msgid "Die Kamera konnte nicht gestartet werden. Bitte erlauben Sie den Kamerazugriff in Ihrem Browser."
+msgstr "The camera could not be started. Please allow camera access in your browser."
+
+msgid "Die Kamera wird gerade von einem anderen Programm benutzt. Bitte schließen Sie es und versuchen Sie es erneut."
+msgstr "The camera is being used by another program. Please close it and try again."
+
+msgid "Es wurde keine Kamera gefunden."
+msgstr "No camera was found."
+
+msgid "Ihre Kamera liefert kein ausreichend kleines Bild. Die Videoblase ist mit diesem Gerät nicht möglich."
+msgstr "Your camera does not deliver a small enough picture. The video bubble is not possible with this device."
+
+msgid "Die Kamera konnte nicht gestartet werden."
+msgstr "The camera could not be started."
+
+msgid "Tisch %1, Platz %2, Ihr Platz, Ihre Kamera ist an"
+msgstr "Table %1, seat %2, your seat, your camera is on"
+
+msgid "Tisch %1, Platz %2, besetzt, %3, Videobild an"
+msgstr "Table %1, seat %2, occupied, %3, video on"
+
+msgid "Videoblasen sperren"
+msgstr "Lock video bubbles"
+
+msgid "Videoblasen sind in diesem Raum jetzt gesperrt."
+msgstr "Video bubbles are now locked in this room."
+
+msgid "Videoblasen an Tischen erlauben"
+msgstr "Allow video bubbles at tables"
+
+msgid "Nur für Räume mit höchstens %1 Teilnehmenden. Die Kamera bleibt aus, bis jemand am Tisch sie selbst einschaltet."
+msgstr "Only for rooms with at most %1 participants. The camera stays off until someone at the table switches it on themselves."
+
+msgid "Kann nur bei geschlossenem Raum eingeschaltet werden."
+msgstr "Can only be switched on while the room is closed."
+
+msgid "Kamera an"
+msgstr "Camera on"
+
+msgid "Kamera aus"
+msgstr "Camera off"

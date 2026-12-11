@@ -44,6 +44,11 @@ import network.lapis.cloud.shared.domain.ENCOUNTER_RECORDING_MAX_PAYLOAD_BYTES
 import network.lapis.cloud.shared.domain.ENCOUNTER_RECORDING_TOPIC
 import network.lapis.cloud.shared.domain.ENCOUNTER_SEAT_NUDGE_MAX_PAYLOAD_BYTES
 import network.lapis.cloud.shared.domain.ENCOUNTER_SEAT_NUDGE_TOPIC
+import network.lapis.cloud.shared.domain.ENCOUNTER_VIDEO_BUBBLE_FPS
+import network.lapis.cloud.shared.domain.ENCOUNTER_VIDEO_BUBBLE_HEIGHT_PX
+import network.lapis.cloud.shared.domain.ENCOUNTER_VIDEO_BUBBLE_MAX_BITRATE
+import network.lapis.cloud.shared.domain.ENCOUNTER_VIDEO_BUBBLE_MAX_DIMENSION_PX
+import network.lapis.cloud.shared.domain.ENCOUNTER_VIDEO_BUBBLE_WIDTH_PX
 import network.lapis.cloud.shared.domain.EVENT_CAPTURE_ASK_MAX_PAYLOAD_BYTES
 import network.lapis.cloud.shared.domain.EVENT_CAPTURE_ASK_TOPIC
 import network.lapis.cloud.shared.domain.EVENT_CAPTURE_COUNT_MAX_PAYLOAD_BYTES
@@ -95,6 +100,9 @@ enum class ConferenceDeviceKind(
  * genuinely un-classifiable `getUserMedia`/`DOMException` AND [MediaDeviceFailure.getFailure]
  * returning `null` outright -- see [LiveKitRoomSession.classifyDeviceFailure]. */
 enum class ConferenceDeviceFailure { PERMISSION_DENIED, NOT_FOUND, DEVICE_IN_USE, OTHER }
+
+/** V1.9.365 -- why the video bubble at a table did not start: the three device failures, "the picture is larger than a bubble may be", or anything else. */
+enum class TableCameraFailure { PERMISSION_DENIED, NOT_FOUND, DEVICE_IN_USE, TOO_LARGE, OTHER }
 
 /** V1.3.x Geräteauswahl -- one enumerable device, as `ConferenceScreen.kt`'s device dropdowns need
  * it. [rawLabel] is the browser-reported device name (e.g. "Iraklis iPhone-Mikrofon") -- SECURITY:
@@ -1282,6 +1290,112 @@ class LiveKitRoomSession(
             null
         } catch (e: Throwable) {
             classifyDeviceFailure(e.asDynamic())
+        }
+    }
+
+    /** The raw `LocalVideoTrack` of the running video bubble (V1.9.365); `null` while the bubble is off. */
+    private var tableCameraTrack: dynamic = null
+
+    /**
+     * V1.9.365 -- the voluntary video bubble at an encounter table. `true` publishes ONE low layer (320x240, 15 fps, at most 150 kbit/s, no
+     * simulcast, [ENCOUNTER_VIDEO_BUBBLE_WIDTH_PX] etc.), after capture it clamps the track with `max` constraints and REFUSES a picture whose
+     * reported size is still above [ENCOUNTER_VIDEO_BUBBLE_MAX_DIMENSION_PX] (some browsers ignore `ideal`; the server would otherwise mute an honest
+     * person). `false` unpublishes AND stops the capture (the camera light goes out). `null` = success. The camera is never restored by a reconnect.
+     * The browser asks for the permission only now, on the click. [setCamera] (the conference) is untouched.
+     */
+    suspend fun setTableCamera(enabled: Boolean): TableCameraFailure? {
+        val currentRoom = room
+        if (!enabled) {
+            val track = tableCameraTrack
+            tableCameraTrack = null
+            if (track != null && track != undefined) {
+                try {
+                    currentRoom?.localParticipant?.unpublishTrack(track, true)?.await()
+                } catch (e: Throwable) {
+                    // the capture is stopped below regardless
+                }
+                try {
+                    track.mediaStreamTrack?.stop()
+                } catch (e: Throwable) {
+                    // already stopped
+                }
+            }
+            onLocalVideoTrack(null)
+            return null
+        }
+        if (!publishEnabled) {
+            kotlin.js.console.warn("LiveKit publish is disabled for this session")
+            return TableCameraFailure.OTHER
+        }
+        if (currentRoom == null) return TableCameraFailure.OTHER
+        var captured: dynamic = null
+        return try {
+            val resolution = js("({})")
+            resolution.width = ENCOUNTER_VIDEO_BUBBLE_WIDTH_PX
+            resolution.height = ENCOUNTER_VIDEO_BUBBLE_HEIGHT_PX
+            resolution.frameRate = ENCOUNTER_VIDEO_BUBBLE_FPS
+            val capture = js("({})")
+            capture.resolution = resolution
+            // Capture FIRST, publish afterwards: LiveKit reports the track size to the server once, at publish time (never updated later),
+            // so a picture that is too large must be refused before it is published -- otherwise the server mutes an honest person.
+            val raw = createLocalVideoTrack(capture).await()
+            captured = raw
+            if (raw == null || raw == undefined) return TableCameraFailure.OTHER
+            val mediaTrack = raw.mediaStreamTrack
+            try {
+                val maxWidth = js("({})")
+                maxWidth.max = ENCOUNTER_VIDEO_BUBBLE_MAX_DIMENSION_PX
+                val maxHeight = js("({})")
+                maxHeight.max = ENCOUNTER_VIDEO_BUBBLE_MAX_DIMENSION_PX
+                val maxRate = js("({})")
+                maxRate.max = ENCOUNTER_VIDEO_BUBBLE_FPS
+                val limits = js("({})")
+                limits.width = maxWidth
+                limits.height = maxHeight
+                limits.frameRate = maxRate
+                (mediaTrack.applyConstraints(limits) as Promise<dynamic>).await()
+            } catch (e: Throwable) {
+                // a browser that refuses the clamp is judged by its reported size below
+            }
+            val settings = mediaTrack.getSettings()
+            val width = (settings.width as? Number)?.toInt() ?: 0
+            val height = (settings.height as? Number)?.toInt() ?: 0
+            if (width > ENCOUNTER_VIDEO_BUBBLE_MAX_DIMENSION_PX || height > ENCOUNTER_VIDEO_BUBBLE_MAX_DIMENSION_PX) {
+                stopCapture(raw)
+                return TableCameraFailure.TOO_LARGE
+            }
+            val encoding = js("({})")
+            encoding.maxBitrate = ENCOUNTER_VIDEO_BUBBLE_MAX_BITRATE
+            encoding.maxFramerate = ENCOUNTER_VIDEO_BUBBLE_FPS
+            val publish = js("({})")
+            publish.simulcast = false
+            publish.videoEncoding = encoding
+            publish.source = "camera"
+            currentRoom.localParticipant.publishTrack(raw, publish).await()
+            tableCameraTrack = raw
+            onLocalVideoTrack(raw.unsafeCast<Track>())
+            null
+        } catch (e: Throwable) {
+            if (captured != null && captured != undefined) stopCapture(captured)
+            tableCameraTrack = null
+            when (MediaDeviceFailure.getFailure(e.asDynamic())) {
+                MediaDeviceFailure.PermissionDenied -> TableCameraFailure.PERMISSION_DENIED
+                MediaDeviceFailure.NotFound -> TableCameraFailure.NOT_FOUND
+                MediaDeviceFailure.DeviceInUse -> TableCameraFailure.DEVICE_IN_USE
+                else -> TableCameraFailure.OTHER
+            }
+        }
+    }
+
+    private fun stopCapture(track: dynamic) {
+        try {
+            track.stop()
+        } catch (e: Throwable) {
+            try {
+                track.mediaStreamTrack?.stop()
+            } catch (e2: Throwable) {
+                // already stopped
+            }
         }
     }
 

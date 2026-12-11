@@ -34788,3 +34788,48 @@ msgstr "Permitir escuchar cerca"
 
 msgid "Nur mit Karte. Mitglieder hören einander in der Nähe, wenn sie ihr Mikrofon dafür öffnen. Wer in der Nähe steht, hört mit."
 msgstr "Solo con mapa. Los miembros se oyen entre sí cerca cuando abren su micrófono para ello. Quien esté cerca escucha también."
+
+msgid "Ihre Kamera ist jetzt an – sichtbar nur für die Personen an diesem Tisch."
+msgstr "Su cámara está activada: solo la ven las personas de esta mesa."
+
+msgid "Die Kamera konnte nicht gestartet werden. Bitte erlauben Sie den Kamerazugriff in Ihrem Browser."
+msgstr "No se pudo iniciar la cámara. Permita el acceso a la cámara en su navegador."
+
+msgid "Die Kamera wird gerade von einem anderen Programm benutzt. Bitte schließen Sie es und versuchen Sie es erneut."
+msgstr "Otro programa está usando la cámara. Ciérrelo e inténtelo de nuevo."
+
+msgid "Es wurde keine Kamera gefunden."
+msgstr "No se encontró ninguna cámara."
+
+msgid "Ihre Kamera liefert kein ausreichend kleines Bild. Die Videoblase ist mit diesem Gerät nicht möglich."
+msgstr "Su cámara no ofrece una imagen lo bastante pequeña. La burbuja de vídeo no es posible con este dispositivo."
+
+msgid "Die Kamera konnte nicht gestartet werden."
+msgstr "No se pudo iniciar la cámara."
+
+msgid "Tisch %1, Platz %2, Ihr Platz, Ihre Kamera ist an"
+msgstr "Mesa %1, asiento %2, su asiento, su cámara está activada"
+
+msgid "Tisch %1, Platz %2, besetzt, %3, Videobild an"
+msgstr "Mesa %1, asiento %2, ocupado, %3, vídeo activado"
+
+msgid "Videoblasen sperren"
+msgstr "Bloquear las burbujas de vídeo"
+
+msgid "Videoblasen sind in diesem Raum jetzt gesperrt."
+msgstr "Las burbujas de vídeo están ahora bloqueadas en esta sala."
+
+msgid "Videoblasen an Tischen erlauben"
+msgstr "Permitir burbujas de vídeo en las mesas"
+
+msgid "Nur für Räume mit höchstens %1 Teilnehmenden. Die Kamera bleibt aus, bis jemand am Tisch sie selbst einschaltet."
+msgstr "Solo para salas con un máximo de %1 participantes. La cámara permanece apagada hasta que alguien de la mesa la active por sí mismo."
+
+msgid "Kann nur bei geschlossenem Raum eingeschaltet werden."
+msgstr "Solo se puede activar con la sala cerrada."
+
+msgid "Kamera an"
+msgstr "Cámara activada"
+
+msgid "Kamera aus"
+msgstr "Cámara desactivada"

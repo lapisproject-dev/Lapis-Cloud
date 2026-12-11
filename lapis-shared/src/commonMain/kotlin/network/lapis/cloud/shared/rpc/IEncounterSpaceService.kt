@@ -253,4 +253,10 @@ interface IEncounterSpaceService {
 
     /** V1.9.362 -- whether the function is on right now (only for present members). */
     suspend fun proximityState(spaceId: String): EncounterProximityStateDto
+
+    /**
+     * V1.9.365 -- moderation lock: switches the stored room option "video bubbles at tables" OFF (never on). Office holders / BOARD / ADMIN;
+     * a bare [ForbiddenException] otherwise. Rotates every table room of the open session that holds a camera grant.
+     */
+    suspend fun lockVideoBubbles(spaceId: String): EncounterSpaceDto
 }

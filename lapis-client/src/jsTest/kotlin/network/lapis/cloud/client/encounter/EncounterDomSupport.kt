@@ -132,6 +132,7 @@ internal fun testTableToken(
     table: Int = 0,
     seat: Int = 0,
     canPublish: Boolean = true,
+    canPublishCamera: Boolean = false,
 ) = EncounterTableTokenDto(
     join =
         ConferenceJoinTokenDto(
@@ -145,6 +146,7 @@ internal fun testTableToken(
             expiresAt = LocalDateTime(2099, 1, 1, 0, 0),
         ),
     canPublish = canPublish,
+    canPublishCamera = canPublishCamera,
     table = table,
     tableSeat = seat,
 )
@@ -154,8 +156,11 @@ internal class FakeTableSession(
     private val canPublish: Boolean = true,
     private val connectFailure: ConferenceConnectFailure? = null,
 ) : EncounterTableSession,
-    EncounterTableMicrophoneDevices {
+    EncounterTableMicrophoneDevices,
+    EncounterTableCamera {
     var connects = 0
+    val cameraCalls = mutableListOf<Boolean>()
+    var cameraFailure: network.lapis.cloud.client.livekit.TableCameraFailure? = null
     var disconnects = 0
     val microphoneCalls = mutableListOf<Boolean>()
 
@@ -185,6 +190,11 @@ internal class FakeTableSession(
         if (!canPublish) return ConferenceDeviceFailure.OTHER
         microphoneCalls += on
         return null
+    }
+
+    override suspend fun camera(on: Boolean): network.lapis.cloud.client.livekit.TableCameraFailure? {
+        cameraCalls += on
+        return if (on) cameraFailure else null
     }
 
     override suspend fun disconnect() {

@@ -30,6 +30,9 @@ internal fun EncounterFixtures.tableWorld(
     mapEnabled: Boolean = false,
     guestPolicy: EncounterGuestPolicy = EncounterGuestPolicy.MEMBERS_ONLY,
     roomLayout: EncounterRoomLayout? = null,
+    /** V1.9.365: the room option (needs the assembly profile, tables and a limit of at most 25 -- the CHECK of V186). */
+    videoBubblesEnabled: Boolean = false,
+    maxParticipants: Int? = if (videoBubblesEnabled) 20 else null,
 ): TableWorld {
     val board = createMember(role = AccountRole.BOARD, name = "Vorstand")
     val steward = createMember(name = "Steward")
@@ -44,6 +47,8 @@ internal fun EncounterFixtures.tableWorld(
             mapEnabled = mapEnabled,
             guestPolicy = guestPolicy,
             roomLayout = roomLayout ?: defaultRoomLayout(profile),
+            videoBubblesEnabled = videoBubblesEnabled,
+            maxParticipants = maxParticipants,
         )
     setRole(spaceId = space, memberId = steward, role = EncounterSpaceRole.STEWARD)
     setRole(spaceId = space, memberId = pulpit, role = EncounterSpaceRole.PULPIT)

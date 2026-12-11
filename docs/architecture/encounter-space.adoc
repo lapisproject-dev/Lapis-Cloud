@@ -1565,3 +1565,52 @@ tripwires (`EncounterProximityTripwireTest`) pin this and the default `off` of t
 * Device test D on real devices (Chrome, Safari on iPhone).
 * Tone gap and load: the load tool has a scenario P now, but it ran only against its own fake (see `encounter-load-test.adoc`). *No measurement of the real
   system exists.* The function stays off.
+
+== Stage 3 wave 6 (V1.9.365): video bubbles at tables
+
+A voluntary, small camera picture ("video bubble") for the people at the same table. The function is off twice: the instance switch
+`LAPIS_ENCOUNTER_VIDEO_BUBBLES_ENABLED` (only the value `true` counts) and the room option `video_bubbles_enabled` (migration V186; only ASSEMBLY with tables and
+a participant limit of at most 25, only switched on while the room is closed). Nobody's camera is ever on by itself: each person switches it on in the control bar.
+
+[source,kuml,name="encounter-video-bubble-states"]
+----
+stateDiagram(name = "Camera of one person at a table") {
+    val start = initialState()
+    val off = state(name = "OFF (default, after every rotation)")
+    val on = state(name = "ON (320x240, 15 fps, own choice)")
+    val muted = state(name = "MUTED (first strike: too large or simulcast)")
+    val barred = state(name = "BARRED (second strike: permission removed)")
+
+    transition(source = start, target = off) { trigger = "join table" }
+    transition(source = off, target = on) { trigger = "person switches camera on (token carries camera)" }
+    transition(source = on, target = off) { trigger = "person switches off, leaves, table rotates, moderator lock" }
+    transition(source = on, target = muted) { trigger = "reconciler: wrong size" }
+    transition(source = muted, target = barred) { trigger = "reconciler: again" }
+}
+----
+
+=== Server
+
+* The table token carries `camera` in `canPublishSources` only if the instance switch, the room option and the member status (`ACTIVE`) allow it and the table is not quiet.
+  Guests, friends and donors never get it. Screen share is never granted.
+* Camera "grants" live only in server memory (`EncounterTableState`: grants, strikes, bar, `cameraEpoch`). The epoch is read before the token is minted and checked at the commit, so a lock cannot be overtaken by an in-flight token.
+* Revocation is a room rotation (the room is deleted, everyone gets a new one without grants). `lockVideoBubbles` (office holders with the moderation right) switches the option off and rotates only the tables that hold a camera; turning the option off by an update does the same.
+* The reconciler judges camera tracks by the grants: a camera without a grant, a screen share or an unknown source rotates the table. A permitted camera that is larger than 320 px or uses simulcast is muted first, then its owner is barred and loses the permission, and a track that keeps sending rotates the table.
+* Egress guard: `EncounterEgressGuard` makes every egress call and the egress token refuse `lc-et-*` and `enc-prox-*` rooms. A table or proximity room can never be recorded or streamed.
+
+=== Privacy
+
+Art. 9 GDPR makes a face picture sensitive. Therefore nothing about the camera is persisted, logged or audited: only the room option is stored; the log lines carry counts; the
+lock audit entry names the room and the actor but no person at a table. The consent text of a room with the option gets an extra paragraph and the layout suffix `+vid`
+(label limit now 58). The paragraph is a draft marked for legal review.
+
+=== Client
+
+One lazily created `<video>` per seat (`aria-hidden`, muted on the element, no autoplay of audio), the own picture mirrored by CSS only on the element. The camera is never restored on a reconnect.
+The control bar has a camera button with `aria-pressed`; the seat label names the camera state for screen readers. Failures are explained in words (permission, no device, device in use, picture too large).
+
+=== Open gates
+
+* Nothing was tried on real devices, with a real LiveKit server or under load. Track width, height and simulcast in `TrackInfo` and `muteCameraTrack` are not verified against a real LiveKit.
+* The bitrate (150 kbit/s) is requested by the client; the server does not enforce it.
+* The translations were written by the model and not checked by native speakers. The function stays off.

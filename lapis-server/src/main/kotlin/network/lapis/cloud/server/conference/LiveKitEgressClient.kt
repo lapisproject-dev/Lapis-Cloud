@@ -11,6 +11,7 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import network.lapis.cloud.server.encounter.EncounterEgressGuard
 import network.lapis.cloud.shared.domain.ConferenceStreamLatencyMode
 import network.lapis.cloud.shared.domain.ConferenceStreamLayout
 
@@ -226,8 +227,9 @@ class HttpLiveKitEgressClient(
         roomName: String,
         trackId: String,
         outputFilepathWithoutExtension: String,
-    ): LiveKitEgressInfo =
-        call(
+    ): LiveKitEgressInfo {
+        EncounterEgressGuard.requireRecordableRoom(roomName)
+        return call(
             method = "StartTrackEgress",
             room = roomName,
             request =
@@ -237,18 +239,24 @@ class HttpLiveKitEgressClient(
                     file = LiveKitDirectFileOutput(filepath = outputFilepathWithoutExtension, disableManifest = true),
                 ),
         )
+    }
 
     override suspend fun stopEgress(
         roomName: String,
         egressId: String,
-    ): LiveKitEgressInfo = call(method = "StopEgress", room = roomName, request = LiveKitStopEgressRequest(egressId = egressId))
+    ): LiveKitEgressInfo {
+        EncounterEgressGuard.requireRecordableRoom(roomName)
+        return call(method = "StopEgress", room = roomName, request = LiveKitStopEgressRequest(egressId = egressId))
+    }
 
-    override suspend fun listEgress(roomName: String): List<LiveKitEgressInfo> =
-        call<LiveKitListEgressRequest, LiveKitListEgressResponse>(
+    override suspend fun listEgress(roomName: String): List<LiveKitEgressInfo> {
+        EncounterEgressGuard.requireRecordableRoom(roomName)
+        return call<LiveKitListEgressRequest, LiveKitListEgressResponse>(
             method = "ListEgress",
             room = roomName,
             request = LiveKitListEgressRequest(roomName = roomName),
         ).items
+    }
 
     override suspend fun startRoomCompositeEgress(
         roomName: String,
@@ -256,6 +264,7 @@ class HttpLiveKitEgressClient(
         latencyMode: ConferenceStreamLatencyMode,
         rtmpUrls: List<String>,
     ): LiveKitEgressInfo {
+        EncounterEgressGuard.requireRecordableRoom(roomName)
         require(layout != ConferenceStreamLayout.SINGLE_PARTICIPANT) {
             "startRoomCompositeEgress does not support ConferenceStreamLayout.SINGLE_PARTICIPANT -- " +
                 "use startParticipantEgress instead (see LiveKitEgressClient KDoc)"
@@ -301,6 +310,7 @@ class HttpLiveKitEgressClient(
         latencyMode: ConferenceStreamLatencyMode,
         rtmpUrls: List<String>,
     ): LiveKitEgressInfo {
+        EncounterEgressGuard.requireRecordableRoom(roomName)
         val streamOutputs = listOf(LiveKitStreamOutput(protocol = "RTMP", urls = rtmpUrls))
         return when (latencyMode) {
             ConferenceStreamLatencyMode.STANDARD ->
@@ -335,18 +345,21 @@ class HttpLiveKitEgressClient(
         egressId: String,
         addUrls: List<String>,
         removeUrls: List<String>,
-    ): LiveKitEgressInfo =
-        call(
+    ): LiveKitEgressInfo {
+        EncounterEgressGuard.requireRecordableRoom(roomName)
+        return call(
             method = "UpdateStream",
             room = roomName,
             request = LiveKitUpdateStreamRequest(egressId = egressId, addOutputUrls = addUrls, removeOutputUrls = removeUrls),
         )
+    }
 
     override suspend fun startParticipantFileEgress(
         roomName: String,
         identity: String,
         outputFilepath: String,
     ): LiveKitEgressInfo {
+        EncounterEgressGuard.requireRecordableRoom(roomName)
         require(identity.isNotEmpty() && identity.length <= MAX_PARTICIPANT_IDENTITY_LENGTH) {
             "participant identity must be 1..$MAX_PARTICIPANT_IDENTITY_LENGTH characters"
         }

@@ -9,6 +9,7 @@ import network.lapis.cloud.client.livekit.DisconnectCause
 import network.lapis.cloud.client.livekit.LiveKitRoomSession
 import network.lapis.cloud.client.livekit.Room
 import network.lapis.cloud.client.livekit.RoomOptions
+import network.lapis.cloud.client.livekit.TableCameraFailure
 import network.lapis.cloud.client.livekit.Track
 import network.lapis.cloud.client.livekit.TrackPublication
 import network.lapis.cloud.shared.domain.ConferenceChatMessage
@@ -335,10 +336,29 @@ internal interface EncounterTableMicrophoneDevices {
     fun activeMicrophoneId(): String?
 }
 
-/** What the table view wants to hear: audio tracks only (a video track is dropped unread), the speakers, and the end of the connection. */
+/**
+ * V1.9.365 -- the table session's voluntary video bubble, a SEPARATE narrow interface (the three-member [EncounterTableSession] stays as it is,
+ * pinned by `ClientEncounterPrivacyTripwireTest`): exactly one member. `true` starts the own bubble (the browser asks for the camera now), `false`
+ * stops it for good (the camera light goes out). A typed refusal (`null` = done) when the token carries no `camera`. [TableAudioSession] implements it.
+ */
+internal interface EncounterTableCamera {
+    suspend fun camera(on: Boolean): TableCameraFailure?
+}
+
+/**
+ * What the table view wants to hear: audio tracks, the CAMERA videos of the people at the same table (V1.9.365; a screen share or any other video
+ * source is dropped unread), the own bubble, the speakers, and the end of the connection.
+ */
 internal class EncounterTableCallbacks(
     val onAudioTrack: (identity: String, track: Track) -> Unit,
     val onAudioTrackGone: (identity: String, track: Track) -> Unit,
+    /** V1.9.365: a CAMERA video track of a person at this table. Never a screen share. */
+    val onVideoTrack: (identity: String, track: Track) -> Unit = { _, _ -> },
+    val onVideoTrackGone: (identity: String, track: Track) -> Unit = { _, _ -> },
+    /** V1.9.365: the own bubble (a local video track) started (non-null) or ended (`null`). */
+    val onLocalVideo: (Track?) -> Unit = {},
+    /** V1.9.365: the SERVER muted the own camera track (a picture that is too large); the others see nothing, so the view must say so. */
+    val onLocalCameraMuted: () -> Unit = {},
     val onActiveSpeakers: (identities: List<String>) -> Unit,
     val onDisconnected: (DisconnectCause) -> Unit,
     val onReconnecting: () -> Unit = {},
@@ -357,13 +377,26 @@ private fun tableLiveKitSession(
     roomFactory: (RoomOptions) -> Room,
 ): LiveKitRoomSession =
     LiveKitRoomSession(
-        // Only audio is ever handed on: a video track at a table is not wanted (the reconciler of the server rotates the table anyway).
-        onRemoteTrack = { identity, _, track, _ -> if (track.kind == "audio") callbacks.onAudioTrack(identity, track) },
-        onRemoteTrackGone = { identity, track, _ -> if (track.kind == "audio") callbacks.onAudioTrackGone(identity, track) },
+        // Audio, and VIDEO only from the camera source (V1.9.365). A screen share or any other source is dropped unread (the server reconciler
+        // rotates a table that carries one anyway).
+        onRemoteTrack = { identity, _, track, publication ->
+            if (track.kind == "audio") {
+                callbacks.onAudioTrack(identity, track)
+            } else if (track.kind == "video" && publication.source == "camera") {
+                callbacks.onVideoTrack(identity, track)
+            }
+        },
+        onRemoteTrackGone = { identity, track, publication ->
+            if (track.kind == "audio") {
+                callbacks.onAudioTrackGone(identity, track)
+            } else if (track.kind == "video" && publication.source == "camera") {
+                callbacks.onVideoTrackGone(identity, track)
+            }
+        },
         onParticipantJoined = { _, _ -> },
         onParticipantLeft = { _ -> },
-        onLocalVideoTrack = { _ -> },
-        onLocalTrackMuteChanged = { _, _ -> },
+        onLocalVideoTrack = callbacks.onLocalVideo,
+        onLocalTrackMuteChanged = { source, muted -> if (muted && source == "camera") callbacks.onLocalCameraMuted() },
         onRecordingStatusChanged = {},
         onActiveSpeakersChanged = callbacks.onActiveSpeakers,
         onActiveDeviceChanged = { _, _ -> },
@@ -398,13 +431,24 @@ private class TableAudioSession(
     private val liveKit: LiveKitRoomSession,
     private val token: EncounterTableTokenDto,
 ) : EncounterTableSession,
-    EncounterTableMicrophoneDevices {
+    EncounterTableMicrophoneDevices,
+    EncounterTableCamera {
     override suspend fun connect(): ConferenceConnectFailure? =
         liveKit.connect(token.join.serverUrl, token.join.token, token.join.turnServers)
 
     override suspend fun microphone(on: Boolean): ConferenceDeviceFailure? = liveKit.setMicrophone(on)
 
-    override suspend fun disconnect() = liveKit.disconnect()
+    override suspend fun camera(on: Boolean): TableCameraFailure? {
+        // The server grants the camera with the token (`canPublishCamera`); without it nothing is asked of the browser at all.
+        if (on && !token.canPublishCamera) return TableCameraFailure.OTHER
+        return liveKit.setTableCamera(on)
+    }
+
+    override suspend fun disconnect() {
+        // The camera always ends first (the light goes out) -- also when the table is left.
+        runCatching { liveKit.setTableCamera(false) }
+        liveKit.disconnect()
+    }
 
     override suspend fun listMicrophones(): List<ConferenceDeviceOption> =
         runCatching { liveKit.listDevices(ConferenceDeviceKind.MICROPHONE) }.getOrDefault(emptyList())
