@@ -1,4 +1,4 @@
-= Encounter room load-test tool (V1.9.161)
+= Encounter room load-test tool (V1.9.363)
 :toc:
 
 A command line tool that puts up to 40 simulated people into an encounter room (assembly profile, with tables) of a *staging* instance and measures what the server and the media
@@ -21,8 +21,12 @@ node bin/encounter-loadtest.mjs plan     --scenario F --participants 20 --move-r
 node bin/encounter-loadtest.mjs selftest --scenario C                       # whole run against the built-in fake server, no network
 node bin/encounter-loadtest.mjs run      --target https://HOST --confirm-host HOST --space-id ID --scenario A --participants 20 --media livekit
 node bin/encounter-loadtest.mjs cleanup  --target https://HOST --confirm-host HOST --space-id ID
+node bin/encounter-loadtest.mjs plan     --scenario P --participants 20 --step-rate 1 --max-rps 30   # P: proximity audio; steps per second at the peak
+node bin/encounter-loadtest.mjs selftest --scenario P --participants 25 --step-rate 1 --max-rps 30   # P against the built-in fake only
 npm test                                                                    # the unit and scenario tests (loopback only)
 ----
+
+*Scenario P (V1.9.363, proximity audio).* Options `--step-rate` (steps per second of a walking person, default 2, 0.5 to 4) and `--prox-table-share` (share that sits at a table in the middle, default 0.2). The tool *never* switches proximity audio (`setProximityAudio` is on a frozen forbidden list and refused before any request is sent) and must never run against production; an operator switches the function on by hand on staging (run sheet in `docs/architecture/encounter-load-test.adoc`). One process only (`--processes` and `--shard` are refused), `--media=livekit` (the fake only in a dry run or `selftest`), and a plan above `--max-rps` is refused. The result has `summary.proximity` (latencies, over-reach, cap, misses, direct and relay) and `summary.proximityGate` (a verdict that does not change the exit code). *Only the tool's own fake has been run; nothing is measured on a real system.*
 
 `run --dry-run` is the same as `selftest` for a chosen scenario: it runs against the in-process fake with a virtual clock, opens no socket and marks its results `"dryRun": true`.
 

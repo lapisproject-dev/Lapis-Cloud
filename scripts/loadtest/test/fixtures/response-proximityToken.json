@@ -1,0 +1,8 @@
+{
+  "id": 1,
+  "result": "{\"url\":\"wss://livekit.example.test\",\"token\":\"TOKEN-PLACEHOLDER\",\"expiresAt\":\"2026-10-17T12:00\"}",
+  "error": null,
+  "exceptionType": null,
+  "exceptionJson": null,
+  "jsonrpc": "2.0"
+}

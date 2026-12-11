@@ -14,6 +14,11 @@ export const REACTION_TOPIC = 'lapis-encounter-reaction';
 export const CHAT_TOPIC = 'lapis-chat';
 /** Topic of the synthetic position packets of scenario F. NOT a topic of the product: the map of stage 3 does not exist yet. */
 export const MAP_TOPIC = 'lapis-lt-map';
+/** The two gathering spots (tile coordinates) scenario P's walkers pendulum between: thirty tiles apart, so that people pass each other and come into and leave the hearing reach. */
+export const PROX_SPOTS = Object.freeze([
+  { x: 14, y: 32 },
+  { x: 44, y: 32 },
+]);
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -71,6 +76,9 @@ export class SimParticipant {
   #chatCount = 0;
   #mapSeq = 0;
   #lock = Promise.resolve();
+  #pos = null; // scenario P: own tile, from the server's answers; RAM only
+  #proxConnected = false;
+  #proxBlocked = false; // toggles the axis after a blocked step
 
   /** deps: clock, recorder, bucket, fetchImpl, secrets, board, rng, signal, onFatal, baseUrl, media, relay, presentCount */
   #lastMoveAt = null;
@@ -94,6 +102,18 @@ export class SimParticipant {
       if (ms !== null) deps.recorder.mark('heard', idx, ms);
     });
     this.#media.onDisconnect((which, reason) => this.#onMediaDisconnect(which, reason));
+    this.#media.onProximity?.((ev) => {
+      const tracker = deps.proximity;
+      if (!tracker) return;
+      if (ev.type === 'subscribed') tracker.onSubscribed(idx, ev.identity);
+      else if (ev.type === 'audible') tracker.onAudible(idx, ev.identity);
+      else if (ev.type === 'unsubscribed') tracker.onUnsubscribed(idx, ev.identity);
+      else if (ev.type === 'disconnected') {
+        this.#proxConnected = false;
+        tracker.setConnected(idx, false);
+        deps.recorder.mark('prox_disconnected', idx);
+      }
+    });
     this.#media.onData(({ topic, bytes }) => {
       if (topic !== MAP_TOPIC) return;
       try {
@@ -130,7 +150,7 @@ export class SimParticipant {
       if (!(await this.#d.bucket.acquire(signal))) return { ok: false, kind: 'aborted' };
       this.#throttle.sent(method);
       const result = await this.#kilua.call(method, params);
-      if (!result.ok && result.kind === 'exception' && result.exceptionType === 'Forbidden' && !['enterSpace', 'leaveSpace', 'leaveTable'].includes(method)) {
+      if (!result.ok && result.kind === 'exception' && result.exceptionType === 'Forbidden' && !['enterSpace', 'leaveSpace', 'leaveTable', 'proximityState', 'proximityToken'].includes(method)) {
         // the server no longer knows us as present (EncounterSpacePoller, removal, session closed)
         this.#d.recorder.mark('presence_lost', this.idx);
         this.#needsReenter = true;
@@ -194,6 +214,22 @@ export class SimParticipant {
         return this.walk(step.ms, step.hz);
       case 'watch':
         return this.watch();
+      case 'mapEnter':
+        return this.mapEnter();
+      case 'proxJoin':
+        return this.proxJoin();
+      case 'step':
+        return this.stepWalk(step.ms, step.hz, step.side);
+      case 'proxMicOn':
+        return this.proxMic(true);
+      case 'proxMicOff':
+        return this.proxMic(false);
+      case 'proxTable':
+        return this.proxTable();
+      case 'proxBack':
+        return this.proxBack();
+      case 'mapLeave':
+        return this.mapLeave();
       case 'leave':
         return this.leave();
       default:
@@ -218,6 +254,7 @@ export class SimParticipant {
       throw e;
     }
     this.#identity = join.identity;
+    this.#d.proximity?.register(this.idx, join.identity, this.#d.relay);
     this.#needsReenter = false;
     this.state = 'present'; // the server knows us from here on, so clean-up must leave even if the media connection fails
     await this.#media.connect(join);
@@ -231,34 +268,37 @@ export class SimParticipant {
     }
   }
 
-  async joinAnyTable() {
-    if (!this.isPresent) return;
+  async joinAnyTable({ onAck = null } = {}) {
+    if (!this.isPresent) return null;
     // The server lets one person leave a shared table once per 10 s (ROTATION_COOLDOWN). A step that runs late (a busy event loop) must not fire
     // right behind the previous move: that would only measure the cooldown, not the load.
-    if (this.#lastMoveAt !== null && !(await this.#d.clock.sleepUntil(this.#lastMoveAt + TABLE_MOVE_MIN_GAP_MS, this.#d.signal))) return;
+    if (this.#lastMoveAt !== null && !(await this.#d.clock.sleepUntil(this.#lastMoveAt + TABLE_MOVE_MIN_GAP_MS, this.#d.signal))) return null;
     for (let attempt = 0; attempt < 3 && this.isPresent; attempt++) {
       const tables = await this.#rpc('listTables', [this.#cfg.spaceId]);
-      if (!tables.ok) return;
+      if (!tables.ok) return null;
       const choice = this.#pickTable(tables.value);
-      if (!choice) return; // every table is full
+      if (!choice) return null; // every table is full
       const started = this.#d.clock.now();
       const r = await this.#rpc('joinTable', [this.#cfg.spaceId, choice.table, choice.seat]);
       if (r.ok) {
         try {
           if (this.#cfg.media !== 'none') assertLiveKitAllowed(r.value.join.serverUrl, this.#cfg);
         } catch (e) {
-          if (e instanceof GuardError) return this.#abort(e);
+          if (e instanceof GuardError) return void this.#abort(e);
           throw e;
         }
+        onAck?.(); // the server has acknowledged the move: from here a scenario-P measurement of "vanished from the listeners" starts
         this.#table = { table: choice.table, seat: choice.seat };
         this.#lastMoveAt = this.#d.clock.now(); // when the answer arrived: the call itself may have waited for the client throttle after `started`
         this.state = 'atTable';
         await this.#connectTableMedia(r.value);
-        this.#d.recorder.mark('table_assigned', this.idx, this.#d.clock.now() - started);
-        return;
+        const took = this.#d.clock.now() - started;
+        this.#d.recorder.mark('table_assigned', this.idx, took);
+        return took;
       }
-      if (!(r.kind === 'exception' && r.exceptionType === 'Conflict')) return;
+      if (!(r.kind === 'exception' && r.exceptionType === 'Conflict')) return null;
     }
+    return null;
   }
 
   /** Connects the table media and puts the microphone back on if the person had it on (a reconnect silences it in the media layer). */
@@ -327,6 +367,114 @@ export class SimParticipant {
       await this.#media.publishData(MAP_TOPIC, encoder.encode(JSON.stringify(packet)), { reliable: false });
       await this.#d.clock.sleep(gap, this.#d.signal);
     }
+  }
+
+
+  // ---- scenario P: proximity audio -------------------------------------------------------------------------------------
+  // The tool never switches the function (the switch is on the forbidden list of the call layer); it only reads proximityState.
+
+  async mapEnter() {
+    if (!this.isPresent) return;
+    const r = await this.#rpc('mapEnter', [this.#cfg.spaceId]);
+    if (!r.ok || !r.value?.onMap) return;
+    this.#pos = { x: r.value.x, y: r.value.y };
+    this.#d.proximity?.setPosition(this.idx, r.value.x, r.value.y);
+  }
+
+  async proxJoin() {
+    if (!this.isPresent || !this.#pos) return;
+    const state = await this.#rpc('proximityState', [this.#cfg.spaceId]);
+    if (!state.ok) return;
+    if (!state.value.active) return void this.#d.recorder.mark('prox_state_off', this.idx); // an operator switches it on, never this tool
+    await this.#proxConnect();
+  }
+
+  async #proxConnect() {
+    const t = await this.#rpc('proximityToken', [this.#cfg.spaceId]);
+    if (!t.ok) {
+      if (t.kind === 'exception' && t.exceptionType === 'Forbidden') this.#d.recorder.mark('prox_token_refused', this.idx);
+      return;
+    }
+    try {
+      if (this.#cfg.media !== 'none') assertLiveKitAllowed(t.value.url, this.#cfg);
+    } catch (e) {
+      if (e instanceof GuardError) return this.#abort(e);
+      throw e;
+    }
+    await this.#media.connectProximity(t.value, { identity: this.#identity });
+    this.#proxConnected = true;
+    this.#d.proximity?.setConnected(this.idx, true);
+  }
+
+  async proxMic(on) {
+    if (!this.#proxConnected) return;
+    this.#d.proximity?.setMic(this.idx, on);
+    await this.#media.setProximityMic(on);
+  }
+
+  async #proxDisconnect() {
+    this.#proxConnected = false;
+    this.#d.proximity?.setMic(this.idx, false);
+    this.#d.proximity?.setConnected(this.idx, false);
+    await this.#media.disconnectProximity().catch(() => {});
+  }
+
+  /** Walks for `ms` at `hz` steps per second towards the spot of `side`; the own tile is taken from the server's answers. */
+  async stepWalk(ms, hz, side = 0) {
+    if (!this.isPresent || !this.#pos) return;
+    const spot = PROX_SPOTS[side % PROX_SPOTS.length];
+    const target = { x: spot.x + (this.idx % 5) * 2, y: spot.y + (Math.floor(this.idx / 5) % 5) * 2 };
+    const end = this.#d.clock.now() + ms;
+    const gap = 1000 / hz;
+    while (!this.isAborted && !this.#d.signal.aborted && this.isPresent && this.#pos && this.#d.clock.now() < end) {
+      const dx = target.x - this.#pos.x;
+      const dy = target.y - this.#pos.y;
+      if (dx !== 0 || dy !== 0) {
+        const horizontal = dy === 0 || (dx !== 0 && (Math.abs(dx) >= Math.abs(dy)) !== this.#proxBlocked);
+        const direction = horizontal ? (dx > 0 ? 'EAST' : 'WEST') : dy > 0 ? 'SOUTH' : 'NORTH';
+        const r = await this.#rpc('mapStep', [this.#cfg.spaceId, direction]);
+        if (r.ok) {
+          if (!r.value.onMap) {
+            this.#pos = null;
+            this.#d.proximity?.setPosition(this.idx, null, null);
+            return;
+          }
+          this.#pos = { x: r.value.x, y: r.value.y };
+          this.#d.proximity?.setPosition(this.idx, r.value.x, r.value.y);
+          this.#proxBlocked = r.value.move === 'BLOCKED' ? !this.#proxBlocked : false;
+        }
+      }
+      await this.#d.clock.sleep(gap, this.#d.signal);
+    }
+  }
+
+  /** Sits down at a table: leaves the map (the server removes the person from the listeners' subscriptions) and the proximity room. */
+  async proxTable() {
+    if (!this.isPresent) return;
+    const took = await this.joinAnyTable({
+      onAck: () => {
+        this.#pos = null;
+        this.#d.proximity?.leftMapForTable(this.idx);
+      },
+    });
+    if (took !== null) this.#d.recorder.mark(this.#d.relay ? 'prox_table_assign_relay' : 'prox_table_assign', this.idx, took);
+    if (this.state === 'atTable') await this.#proxDisconnect();
+  }
+
+  /** Back from the table: leaves it, steps onto the map again and joins the proximity room again. */
+  async proxBack() {
+    await this.leaveTable();
+    if (!this.isPresent) return;
+    await this.mapEnter();
+    if (this.#pos) await this.#proxConnect();
+  }
+
+  async mapLeave() {
+    if (!this.isPresent) return;
+    await this.#proxDisconnect();
+    await this.#rpc('mapLeave', [this.#cfg.spaceId]);
+    this.#pos = null;
+    this.#d.proximity?.setPosition(this.idx, null, null);
   }
 
   /** The foreign-presence check: only the NUMBER of names without the test prefix is looked at, nothing is kept. */

@@ -1,7 +1,8 @@
 // Orchestration of one run: guards -> plan -> participants -> abort monitor -> clean-up -> results.
-import { assertCaps, assertTargetAllowed, assertTurnOverrideAllowed, GuardError } from './guard.mjs';
+import { assertCaps, assertTargetAllowed, assertTurnOverrideAllowed, assertProximityRunnable, GuardError } from './guard.mjs';
 import { assertAccountConfig, publicConfig } from './config.mjs';
-import { buildPlan, durationMs } from './scenarios.mjs';
+import { buildPlan, durationMs, estimatePlan } from './scenarios.mjs';
+import { ProximityTracker } from './proximity.mjs';
 import { Clock, TokenBucket, createRng } from './scheduler.mjs';
 import { Recorder, entryFailureReason, evaluateAbort, writeResults } from './metrics.mjs';
 import { AudibleBoard, SimParticipant } from './participant.mjs';
@@ -13,7 +14,7 @@ import { login, logout } from './auth.mjs';
 import { emailFor } from './config.mjs';
 import { SecretSet } from './redact.mjs';
 
-export const TOOL_VERSION = '1.9.161';
+export const TOOL_VERSION = '1.9.363';
 export const CLEANUP_CONCURRENCY = 8; // shutdown.mjs sizes the grace period with this
 
 /** Most errors from outside any promise chain (the native LiveKit binding) that a run tolerates before it stops. */
@@ -45,6 +46,14 @@ export function assertRunnable(cfg) {
   assertCaps(cfg);
   assertTurnOverrideAllowed(cfg);
   assertAccountConfig(cfg);
+  assertProximityRunnable(cfg);
+  if (cfg.scenario === 'P') {
+    const estimate = estimatePlan('P', cfg);
+    if (estimate.exceedsServerLimit) throw new GuardError('proximity-server-limit', 'scenario P would exceed a server limit per member by design: lower --step-rate');
+    if (estimate.proximity?.exceedsRunRps) {
+      throw new GuardError('proximity-rps', `scenario P needs about ${estimate.proximity.totalRpsPeak} requests per second at its peak: lower --step-rate or --participants, or raise --max-rps (at most 30)`);
+    }
+  }
   if (cfg.media === 'none' && ['C', 'D', 'E', 'F'].includes(cfg.scenario) && !cfg.acceptPresenceLoss) {
     throw new GuardError(
       'presence-loss',
@@ -81,6 +90,7 @@ export function startRun(cfg, deps) {
   const hub = deps.hub ?? new FakeMediaHub();
   const mediaFactory = deps.mediaFactory ?? createMediaFactory(cfg.media, { hub, subscribe: cfg.subscribe, noTurn: cfg.noTurn, turnOverride: assertTurnOverrideAllowed(cfg), clock });
   const plan = buildPlan(cfg.scenario, cfg);
+  const proximity = cfg.scenario === 'P' ? new ProximityTracker({ clock, recorder }) : null;
   const total = durationMs(cfg.scenario, cfg);
   let abortReason = null;
   let guardAborts = 0;
@@ -124,6 +134,8 @@ export function startRun(cfg, deps) {
           onFatal,
           baseUrl: origin,
           media: mediaFactory({ relay: relaySet.has(p) }),
+          proximity,
+          relay: relaySet.has(p),
           presentCount: () => participants.filter((x) => x.isPresent).length,
         },
       }),
@@ -139,6 +151,17 @@ export function startRun(cfg, deps) {
       if (t > total + 120_000) return;
     }
   })();
+
+  // Scenario P: the tracker compares the planned world with the observed subscriptions a few times per virtual second.
+  const ticker = proximity
+    ? (async () => {
+        recorder.mark('prox_run', 0);
+        for (let t = 500; ; t += 500) {
+          if (!(await clock.sleepUntil(t, controller.signal))) return;
+          proximity.tick();
+        }
+      })()
+    : Promise.resolve();
 
   const loops = participants.map(async (participant) => {
     for (const step of plan.filter((s) => s.p === participant.idx)) {
@@ -164,6 +187,7 @@ export function startRun(cfg, deps) {
     await Promise.all(loops);
     controller.abort(); // stops the monitor; clean-up calls ignore the signal
     await monitor;
+    await ticker;
     await pool(participants, CLEANUP_CONCURRENCY, (p) => p.cleanup());
     process.off('uncaughtException', nativeGuard.handler);
     process.off('unhandledRejection', nativeGuard.handler);

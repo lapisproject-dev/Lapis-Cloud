@@ -1313,6 +1313,8 @@ internal class EncounterRoom(
         // the panels never stand open together
         devicePicker?.close(returnFocus = false)
         closeSheet(returnFocus = false)
+        // V1.9.363: opening the map is a click -- the one place where the proximity audio context may be created and resumed.
+        proximitySession?.primeAudio()
         overlay.open()
     }
 

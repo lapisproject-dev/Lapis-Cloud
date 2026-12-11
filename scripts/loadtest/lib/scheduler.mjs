@@ -111,7 +111,8 @@ export class TokenBucket {
 
 // Client side spacing per participant, a little ABOVE the server limits (EncounterSpaceService / Application.kt):
 // list 60/min, enter 30/min, leave 30/min, seat 1/s, table 1/2 s (join and leave share it), tableToken 20/min.
-export const THROTTLE_MS = Object.freeze({ list: 1100, enter: 2100, leave: 2100, seat: 1100, table: 2200, token: 3100 });
+// V1.9.363 (scenario P): mapEnter 1/2 s, steps 600/min, proximityState + mapSnapshot 1/2 s, proximityToken 6/min.
+export const THROTTLE_MS = Object.freeze({ list: 1100, enter: 2100, leave: 2100, seat: 1100, table: 2200, token: 3100, mapEnter: 2100, mapMove: 110, proxState: 2100, proxToken: 10_200 });
 
 const GROUP_OF = Object.freeze({
   listSpaces: 'list',
@@ -125,6 +126,12 @@ const GROUP_OF = Object.freeze({
   joinTable: 'table',
   leaveTable: 'table',
   tableToken: 'token',
+  mapEnter: 'mapEnter',
+  mapStep: 'mapMove',
+  mapLeave: 'leave',
+  proximityState: 'proxState',
+  mapSnapshot: 'proxState',
+  proximityToken: 'proxToken',
 });
 
 export function throttleGroup(method) {

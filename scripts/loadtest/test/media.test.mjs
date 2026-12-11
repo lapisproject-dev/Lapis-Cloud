@@ -462,3 +462,48 @@ test('--turn-override swaps the TURN URLs but keeps the credentials, only for a 
   const parsed = parseConfig(['plan', '--turn-override', 'turn:203.0.113.7:3490'], { LAPIS_LT_ALLOWED_TURN_HOSTS: '203.0.113.7' });
   assert.deepEqual([parsed.turnOverride, parsed.allowedTurnHosts], ['turn:203.0.113.7:3490', ['203.0.113.7']]);
 });
+
+test('V1.9.363 the proximity connection only observes: server-side subscription, no setSubscribed, tone as the microphone, callbacks for subscribed / audible / unsubscribed', async () => {
+  const { rtc, rooms, captured } = stubRtc();
+  rtc.RoomEvent.TrackUnsubscribed = 'trackUnsubscribed';
+  const media = createLiveKitMedia({ importer: async () => rtc, relay: true });
+  const events = [];
+  media.onProximity((e) => events.push(e));
+  await media.connectProximity({ url: 'wss://livekit.example.test', token: 'prox-token' });
+  const room = rooms[0];
+  assert.equal(room.connectedWith.opts.autoSubscribe, false, 'the server alone subscribes');
+  assert.equal(room.connectedWith.opts.rtcConfig.iceTransportType, 0, 'relay is honoured');
+  // the server subscribes a track: the adapter reports it and counts audible frames, and never asks for a subscription itself
+  let setSubscribedCalls = 0;
+  room.emit('trackPublished', { kind: 1, setSubscribed: () => (setSubscribedCalls += 1) });
+  assert.equal(setSubscribedCalls, 0);
+  room.emit('trackSubscribed', { kind: 1 }, {}, { identity: 'other-1' });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(events.map((e) => e.type), ['subscribed', 'audible']);
+  assert.equal(events[0].identity, 'other-1');
+  room.emit('trackUnsubscribed', { kind: 1 }, {}, { identity: 'other-1' });
+  assert.equal(events.at(-1).type, 'unsubscribed');
+  // the microphone is a tone on the proximity connection
+  await media.setProximityMic(true);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(room.published.length, 1);
+  assert.ok(captured() > 0);
+  await media.setProximityMic(false);
+  assert.deepEqual(room.unpublished, ['sid-1']);
+  // an unexpected disconnect is reported, a deliberate one is not
+  room.emit('disconnected', 1);
+  assert.equal(events.at(-1).type, 'disconnected');
+  await media.disconnectProximity();
+  assert.equal(room.disconnected, true);
+  await media.close();
+});
+
+test('V1.9.363 a proximity URL outside the LiveKit allowlist aborts the participant before anything connects', async () => {
+  const { result, fake } = await dryRun({
+    args: ['--scenario', 'P', '--participants', '4', '--max-rps', '30', '--step-rate', '1'],
+    fake: { proximityTokenUrl: 'wss://evil.example.test/' },
+  });
+  assert.ok(result.summary.participantsAbortedByGuard > 0);
+  assert.equal(result.exitCode, 3);
+  assert.equal(fake.proximity.members.size === 0 || [...fake.proximity.members.values()].every((m) => !m.connected), true, 'nobody joined a proximity room');
+});

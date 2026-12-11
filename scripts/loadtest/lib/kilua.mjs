@@ -5,6 +5,7 @@
 import { routePath } from './routes.mjs';
 import { shortExceptionName } from './exceptions.mjs';
 import { postJson, HttpError } from './http.mjs';
+import { FORBIDDEN_METHODS, GuardError } from './guard.mjs';
 
 export class KiluaClient {
   #baseUrl;
@@ -52,6 +53,7 @@ export class KiluaClient {
 
   /** One RPC. Never throws for a remote failure; the result says what happened. Latency is real time. */
   async call(method, params) {
+    if (FORBIDDEN_METHODS.includes(method)) throw new GuardError('forbidden-method', 'this method is never called by the load-test tool');
     const body = KiluaClient.encodeRequest(method, params, this.#nextId++);
     const started = performance.now();
     let result;

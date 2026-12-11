@@ -9,6 +9,11 @@ export const SCENARIOS = Object.freeze({
   C: { name: 'table changes', nominalMin: 10, title: 'Table changes every 10.5 to 15 s per person (the server allows one departure from a shared table per 10 s and person): rotation and tableToken storms' },
   D: { name: 'waves', nominalMin: 15, title: 'Waves: half of the room leaves and comes back every 2 minutes' },
   F: { name: 'map traffic', nominalMin: 10, title: 'Map traffic: everybody walks in 15 s segments and sends position packets on the plenum data channel; measures fan-out delay and delivery' },
+  P: {
+    name: 'proximity audio',
+    nominalMin: 12,
+    title: 'Proximity audio: the participants enter the map, join the proximity room, open the microphone (sine), walk in segments between two gathering spots, some sit at a table and come back; measures the time until subscribed / audible, unsubscriptions, the 8-source cap and over-reach',
+  },
   E: { name: 'endurance', nominalMin: 30, title: 'Endurance: mixed behaviour on the level of A, token renewal after rotations' },
 });
 
@@ -27,10 +32,32 @@ export const OP_CALLS = Object.freeze({
   ],
   watch: [['listPresent', 1]],
   walk: [],
+  // scenario P
+  mapEnter: [['mapEnter', 1]],
+  proxJoin: [
+    ['proximityState', 1],
+    ['proximityToken', 1],
+  ],
+  step: [['mapStep', 1]],
+  proxTable: [
+    ['listTables', 1],
+    ['joinTable', 1.2],
+  ],
+  proxBack: [
+    ['leaveTable', 1],
+    ['mapEnter', 1],
+    ['proximityToken', 1],
+  ],
+  mapLeave: [['mapLeave', 1]],
+  proxMicOn: [],
+  proxMicOff: [],
 });
 
 /** Length of one walking segment of scenario F and the pause between two segments (a person stops to talk). */
 export const MAP_WALK_MS = 15_000;
+
+/** Length of one walking segment of scenario P. */
+export const PROX_WALK_MS = 8000;
 
 const MIN = 60_000;
 
@@ -133,6 +160,35 @@ export function buildPlan(name, cfg) {
       add(p, table + 12_000, 'micOff');
       add(p, D - 30_000 + (p - 1) * 500, 'leave');
     }
+  } else if (name === 'P') {
+    need(N * 2000 + 4 * MIN);
+    const stepHz = cfg.stepRate ?? 2;
+    const share = cfg.proxTableShare ?? 0.2;
+    const tablePeople = new Set();
+    for (let p = 1; p <= N; p++) if (rng.next() < share) tablePeople.add(p);
+    for (let p = 1; p <= N; p++) {
+      const enter = (p - 1) * 2000;
+      add(p, enter, 'enter');
+      add(p, enter + 3000, 'mapEnter');
+      add(p, enter + 5000, 'proxJoin');
+      add(p, enter + 8000 + rng.between(0, 1500), 'proxMicOn');
+      const stop = D - 90_000;
+      let side = p % 2;
+      for (let t = enter + 15_000; t + PROX_WALK_MS <= stop; t += PROX_WALK_MS + rng.between(5000, 15_000)) {
+        // a walking segment: a direction sequence that pendulums between two gathering spots, so that people come into and leave the 4-tile reach
+        steps.push({ p, at: Math.round(t), op: 'step', ms: PROX_WALK_MS, hz: stepHz, side });
+        side = 1 - side;
+      }
+      if (tablePeople.has(p)) {
+        const out = Math.round(D / 2 + (p - 1) * 700);
+        add(p, out, 'proxTable');
+        add(p, out + 30_000, 'proxBack');
+        add(p, out + 38_000, 'proxMicOn');
+      }
+      add(p, D - 60_000 + (p - 1) * 300, 'proxMicOff');
+      add(p, D - 45_000 + (p - 1) * 300, 'mapLeave');
+      add(p, D - 30_000 + (p - 1) * 500, 'leave');
+    }
   } else {
     need(N * 2000 + 4 * MIN);
     for (let p = 1; p <= N; p++) {
@@ -164,13 +220,22 @@ export const SERVER_LIMITS_PER_MIN = Object.freeze({
   leave: { limit: 30, methods: ['leaveSpace'] },
   seat: { limit: 60, methods: ['selectSeat'] },
   table: { limit: 30, methods: ['joinTable', 'leaveTable'] },
+  // V1.9.363 (Application.kt 1458-1460, 1411): map enter 1 per 2 s, steps 600 per minute, snapshot / proximityState 1 per 2 s, proximity token 6 per minute
+  mapMove: { limit: 600, methods: ['mapStep', 'mapTeleport', 'mapTeleportToTable'] },
+  mapEnter: { limit: 30, methods: ['mapEnter'] },
+  proxToken: { limit: 6, methods: ['proximityToken'] },
+  proxState: { limit: 30, methods: ['proximityState', 'mapSnapshot'] },
 });
 
 /** The planned calls per method and per member, against the server limits. */
 export function estimatePlan(name, cfg) {
   const steps = buildPlan(name, cfg);
   const calls = [];
-  for (const s of steps) for (const [method, n] of OP_CALLS[s.op] ?? []) calls.push({ p: s.p, at: s.at, method, n });
+  for (const s of steps) {
+    // a walking segment of scenario P is hz steps per second for s.ms milliseconds
+    if (s.op === 'step') for (let k = 0; k < Math.floor((s.ms / 1000) * s.hz); k++) calls.push({ p: s.p, at: s.at + Math.round((k * 1000) / s.hz), method: 'mapStep', n: 1 });
+    else for (const [method, n] of OP_CALLS[s.op] ?? []) calls.push({ p: s.p, at: s.at, method, n });
+  }
   const perMethodTotal = {};
   for (const c of calls) perMethodTotal[c.method] = (perMethodTotal[c.method] ?? 0) + c.n;
   const D = durationMs(name, cfg);
@@ -198,6 +263,22 @@ export function estimatePlan(name, cfg) {
   const map = walks.length
     ? { peakWalkers, packetsPerSecondPeak: peakWalkers * hz, deliveriesPerSecondPeak: peakWalkers * hz * (cfg.participants - 1) }
     : undefined;
+  // Scenario P: the busiest moment of the walkers, the call rate they cause, and the range transitions a pendulum between two spots makes (an estimate on
+  // an empty grid, not a measurement).
+  const segments = steps.filter((x) => x.op === 'step');
+  let proximity;
+  if (segments.length) {
+    const hzP = cfg.stepRate ?? 2;
+    let peakWalkersP = 0;
+    for (const w of segments) peakWalkersP = Math.max(peakWalkersP, segments.filter((x) => x.at <= w.at && w.at < x.at + x.ms).length);
+    const stepsPerSecondPeak = peakWalkersP * hzP;
+    const otherPerSecond = (cfg.participants * 0.1) / 1; // joins, tokens, state polls: a small steady share
+    const totalRpsPeak = Math.round((stepsPerSecondPeak + otherPerSecond) * 10) / 10;
+    const walkMinutes = segments.reduce((sum, x) => sum + x.ms, 0) / 60_000;
+    const transitionsPerMinute = Math.round(((segments.length * 2) / (D / MIN)) * 10) / 10; // each segment: one pair enters and one leaves the reach, as a rule of thumb
+    proximity = { peakWalkers: peakWalkersP, stepsPerSecondPeak, totalRpsPeak, expectedRangeTransitionsPerMinute: transitionsPerMinute, estimate: true, walkMinutes: Math.round(walkMinutes * 10) / 10 };
+    proximity.exceedsRunRps = cfg.maxRps != null && totalRpsPeak > cfg.maxRps;
+  }
   return {
     scenario: name,
     participants: cfg.participants,
@@ -209,5 +290,6 @@ export function estimatePlan(name, cfg) {
     expectedRotationsPerMinute: Math.round(((switches * 2) / (D / MIN)) * 10) / 10,
     exceedsServerLimit: Object.values(groups).some((g) => g.exceeds),
     ...(map ? { map } : {}),
+    ...(proximity ? { proximity } : {}),
   };
 }

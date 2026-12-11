@@ -13,7 +13,6 @@ import network.lapis.cloud.server.conference.ConferenceConfig
 import network.lapis.cloud.server.conference.LiveKitAccessToken
 import network.lapis.cloud.server.conference.LiveKitAdminClient
 import network.lapis.cloud.server.conference.LiveKitAdminException
-import network.lapis.cloud.server.conference.MAX_SEND_DATA_DESTINATIONS
 import network.lapis.cloud.server.conference.TurnCredentialMinter
 import network.lapis.cloud.server.conference.encounterFloorPermission
 import network.lapis.cloud.server.db.DbClock
@@ -34,6 +33,7 @@ import network.lapis.cloud.server.encounter.EncounterFloorEnforcer
 import network.lapis.cloud.server.encounter.EncounterFloorState
 import network.lapis.cloud.server.encounter.EncounterMapState
 import network.lapis.cloud.server.encounter.EncounterModerationState
+import network.lapis.cloud.server.encounter.EncounterProximityAnnouncer
 import network.lapis.cloud.server.encounter.EncounterProximityConfig
 import network.lapis.cloud.server.encounter.EncounterProximityCoordinator
 import network.lapis.cloud.server.encounter.EncounterProximityState
@@ -78,7 +78,7 @@ import network.lapis.cloud.shared.domain.ENCOUNTER_BLESSING_PAYLOAD
 import network.lapis.cloud.shared.domain.ENCOUNTER_BLESSING_TOPIC
 import network.lapis.cloud.shared.domain.ENCOUNTER_FLOOR_EXTEND_STEPS
 import network.lapis.cloud.shared.domain.ENCOUNTER_FLOOR_MAX_TOTAL_SECONDS
-import network.lapis.cloud.shared.domain.ENCOUNTER_PROXIMITY_TOPIC
+import network.lapis.cloud.shared.domain.ENCOUNTER_PROXIMITY_FADE_GRACE_MS
 import network.lapis.cloud.shared.domain.ENCOUNTER_SEAT_MAX
 import network.lapis.cloud.shared.domain.ENCOUNTER_TABLE_MAX_COUNT
 import network.lapis.cloud.shared.domain.ENCOUNTER_TABLE_MAX_SEATS
@@ -120,7 +120,6 @@ import network.lapis.cloud.shared.domain.allowedFor
 import network.lapis.cloud.shared.domain.defaultRoomLayout
 import network.lapis.cloud.shared.domain.encounterMapInitials
 import network.lapis.cloud.shared.domain.encounterMapWireInitials
-import network.lapis.cloud.shared.domain.encounterProximityPayload
 import network.lapis.cloud.shared.domain.encounterSeatCapacity
 import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.ConflictException
@@ -551,7 +550,7 @@ class EncounterSpaceService(
         // V1.9.166: switching the map off drops every position at once (after the commit; the viewers get a reset from the broadcaster).
         mapSwitchedOffRoomId?.let { mapState.clear(it) }
         // V1.9.362: ... and the proximity room goes with the map or with the option (the map going off also ends proximity audio).
-        (proximitySwitchedOffRoomId ?: mapSwitchedOffRoomId)?.let { proximityCoordinator.deactivateAndDelete(it) }
+        (proximitySwitchedOffRoomId ?: mapSwitchedOffRoomId)?.let { proximityCoordinator.deactivateAndDelete(sessionRoomId = it) }
         return updated
     }
 
@@ -852,7 +851,7 @@ class EncounterSpaceService(
             bellState.clear(roomId)
             seatState.clear(roomId)
             mapState.clear(roomId)
-            proximityCoordinator.deactivateAndDelete(roomId)
+            proximityCoordinator.deactivateAndDelete(sessionRoomId = roomId)
             floorState.clear(roomId)
             EncounterTableRooms.deleteAll(liveKit = liveKitAdminClient, rooms = tableState.clear(roomId))
             entryNotifier.clearSession(roomId)
@@ -2073,8 +2072,16 @@ class EncounterSpaceService(
                 }
             } else {
                 val epoch = proximityRuntime.activeOf(roomId)?.epoch ?: NO_EPOCH
-                proximityCoordinator.deactivateAndDelete(roomId)
-                EncounterProximityStateDto(active = false, epoch = epoch)
+                val off = EncounterProximityStateDto(active = false, epoch = epoch)
+                // V1.9.363: the server state is cleared FIRST (a failing announcement can never leave the function on), then the clients are told
+                // so that they fade the sound out softly; the room goes after a short grace (and takes every subscription with it). The
+                // microphone of a client is closed at once on its side.
+                proximityCoordinator.deactivateAndDelete(
+                    sessionRoomId = roomId,
+                    fadeGraceMs = ENCOUNTER_PROXIMITY_FADE_GRACE_MS,
+                    announce = { announceProximity(sessionRoomId = roomId, mainRoom = mainRoom, state = off) },
+                )
+                return off
             }
         announceProximity(sessionRoomId = roomId, mainRoom = mainRoom, state = result)
         return result
@@ -2122,28 +2129,14 @@ class EncounterSpaceService(
         return EncounterProximityStateDto(active = active != null, epoch = active?.epoch ?: NO_EPOCH)
     }
 
+    private val proximityAnnouncer by lazy { EncounterProximityAnnouncer(liveKit = liveKitAdminClient, mapState = mapState) }
+
     /** Tells the registered members of the session (never a guest) whether the function is on. Best effort, outside every transaction. */
     private suspend fun announceProximity(
         sessionRoomId: Uuid,
         mainRoom: String,
         state: EncounterProximityStateDto,
-    ) {
-        val recipients = mapState.viewerIdentities(sessionRoomId)
-        if (recipients.isEmpty()) return
-        val bytes = encounterProximityPayload(state).toByteArray(Charsets.UTF_8)
-        for (chunk in recipients.chunked(MAX_SEND_DATA_DESTINATIONS)) {
-            try {
-                liveKitAdminClient.sendDataTo(
-                    room = mainRoom,
-                    topic = ENCOUNTER_PROXIMITY_TOPIC,
-                    payload = bytes,
-                    destinationIdentities = chunk,
-                )
-            } catch (e: LiveKitAdminException) {
-                logger.warn { "proximity audio: the state packet could not be delivered" }
-            }
-        }
-    }
+    ) = proximityAnnouncer.announce(sessionRoomId = sessionRoomId, mainRoom = mainRoom, state = state)
 
     // ── Internals ─────────────────────────────────────────────────────────
 

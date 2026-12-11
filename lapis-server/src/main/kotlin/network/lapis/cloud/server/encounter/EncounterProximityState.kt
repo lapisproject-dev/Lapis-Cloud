@@ -23,6 +23,8 @@ class EncounterProximityState(
         val sessionRoomId: Uuid,
         val epoch: String,
         val livekitRoom: String,
+        /** The name of the MAIN room of the session (no person in it); lets the coordinator announce an automatic switch-off. */
+        val mainRoom: String,
     )
 
     /** [current] is the new activation; [previousRoom] is the room of an activation it replaced (to be deleted), if any. `null` result = full. */
@@ -44,13 +46,28 @@ class EncounterProximityState(
                     .toString()
                     .replace("-", "")
                     .take(EPOCH_LENGTH)
-            val next = Active(sessionRoomId = sessionRoomId, epoch = epoch, livekitRoom = roomNameOf(mainRoom = mainRoom, epoch = epoch))
+            val next =
+                Active(
+                    sessionRoomId = sessionRoomId,
+                    epoch = epoch,
+                    livekitRoom = roomNameOf(mainRoom = mainRoom, epoch = epoch),
+                    mainRoom = mainRoom,
+                )
             active[sessionRoomId] = next
             Activation(current = next, previousRoom = previous?.livekitRoom)
         }
 
     /** Switches [sessionRoomId] off; returns what was active (its room is to be deleted) or `null`. */
     fun deactivate(sessionRoomId: Uuid): Active? = synchronized(lock) { active.remove(sessionRoomId) }
+
+    /** Switches [sessionRoomId] off only if it still runs in the activation with [epoch] (a newer activation is left alone). */
+    fun deactivateIfEpoch(
+        sessionRoomId: Uuid,
+        epoch: String,
+    ): Active? =
+        synchronized(lock) {
+            if (active[sessionRoomId]?.epoch == epoch) active.remove(sessionRoomId) else null
+        }
 
     fun activeOf(sessionRoomId: Uuid): Active? = synchronized(lock) { active[sessionRoomId] }
 

@@ -337,7 +337,7 @@ class EncounterSpacePoller(
         bellState.clear(session.roomId)
         seatState.clear(session.roomId)
         mapState.clear(session.roomId)
-        proximityCoordinator?.deactivateAndDelete(session.roomId)
+        proximityCoordinator?.deactivateAndDelete(sessionRoomId = session.roomId)
         floorState.clear(session.roomId)
         EncounterTableRooms.deleteAll(liveKit = liveKitAdminClient, rooms = tableState.clear(session.roomId))
         entryNotifier.clearSession(session.roomId)

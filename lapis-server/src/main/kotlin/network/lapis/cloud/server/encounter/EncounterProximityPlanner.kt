@@ -8,7 +8,9 @@ import network.lapis.cloud.shared.domain.ENCOUNTER_PROXIMITY_KEEP_TILES
 import network.lapis.cloud.shared.domain.ENCOUNTER_PROXIMITY_LINGER_MS
 import network.lapis.cloud.shared.domain.ENCOUNTER_PROXIMITY_LISTENER_MIN_INTERVAL_MS
 import network.lapis.cloud.shared.domain.ENCOUNTER_PROXIMITY_MAX_LISTENERS
+import network.lapis.cloud.shared.domain.ENCOUNTER_PROXIMITY_MAX_SESSION_SUBSCRIPTIONS
 import network.lapis.cloud.shared.domain.ENCOUNTER_PROXIMITY_MAX_SOURCES
+import network.lapis.cloud.shared.domain.ENCOUNTER_PROXIMITY_SESSION_CALLS_PER_SECOND
 import network.lapis.cloud.shared.domain.ENCOUNTER_PROXIMITY_TARGET_SOURCES
 import network.lapis.cloud.shared.domain.encounterProximityDistance
 import kotlin.uuid.Uuid
@@ -46,6 +48,8 @@ class EncounterProximityPlanner(
         val listener: String,
         val trackSids: List<String>,
         val subscribe: Boolean,
+        /** V1.9.363: the generation of [session] when the call was planned; a [forget] in between makes [confirm] ignore it. */
+        val generation: Long = 0L,
     )
 
     private class Sub(
@@ -68,6 +72,16 @@ class EncounterProximityPlanner(
     private var bucketMs: Long? = null
     private var rotation = 0
 
+    // V1.9.363: one generation per session (raised by forget) and one token bucket per session on top of the global one.
+    private val generations = HashMap<Uuid, Long>()
+
+    private class SessionBucket(
+        var tokens: Double,
+        var ms: Long,
+    )
+
+    private val sessionBuckets = HashMap<Uuid, SessionBucket>()
+
     /**
      * The calls to make now for [session]. [liveTracks] = every published microphone track still in the room (a believed subscription whose track
      * is gone is dropped silently, one whose track is still there but is no source any more is cancelled with a call). Listeners beyond the
@@ -78,14 +92,21 @@ class EncounterProximityPlanner(
         listeners: List<Listener>,
         sources: List<Source>,
         liveTracks: Set<String> = sources.mapTo(HashSet()) { it.trackSid },
+        // V1.9.363: listeners that wait in a backoff keep their believed state but get no call and use no budget.
+        hold: Set<String> = emptySet(),
+        // V1.9.363: the generation the caller saw when it took its listing; a session that was forgotten since gets no calls from stale data.
+        expectedGeneration: Long? = null,
     ): List<Call> =
         synchronized(lock) {
+            if (expectedGeneration != null && expectedGeneration != (generations[session] ?: 0L)) return@synchronized emptyList()
             val now = monoMs()
             refillLocked(now)
             val ordered = listeners.sortedBy { it.identity }.take(ENCOUNTER_PROXIMITY_MAX_LISTENERS)
             val keep = ordered.mapTo(HashSet()) { it.identity }
             states.keys.removeAll { it.first == session && it.second !in keep }
             if (ordered.isEmpty()) return@synchronized emptyList()
+            val generation = generations[session] ?: 0L
+            val sessionBucket = refillSessionLocked(session = session, now = now)
             val start = rotation++ % ordered.size
             val out = ArrayList<Call>()
             for (i in ordered.indices) {
@@ -97,6 +118,7 @@ class EncounterProximityPlanner(
                     state.lastChange.clear()
                     state.participantSid = listener.participantSid
                 }
+                if (listener.identity in hold) continue
                 val call =
                     planListener(
                         session = session,
@@ -106,11 +128,16 @@ class EncounterProximityPlanner(
                         liveTracks = liveTracks,
                         now = now,
                     )
-                if (call != null && bucket >= 1.0) {
+                if (call != null &&
+                    bucket >= 1.0 &&
+                    sessionBucket.tokens >= 1.0 &&
+                    fitsSessionBoundLocked(session = session, call = call)
+                ) {
                     bucket -= 1.0
+                    sessionBucket.tokens -= 1.0
                     state.lastCallMs = now
                     for (sid in call.trackSids) state.lastChange[sid] = now
-                    out += call
+                    out += call.copy(generation = generation)
                 }
             }
             out
@@ -119,6 +146,7 @@ class EncounterProximityPlanner(
     /** Takes over the believed state after [call] succeeded. */
     fun confirm(call: Call) {
         synchronized(lock) {
+            if (call.generation != (generations[call.session] ?: 0L)) return
             val state = states[call.session to call.listener] ?: return
             if (call.subscribe) {
                 for (sid in call.trackSids) {
@@ -133,8 +161,32 @@ class EncounterProximityPlanner(
 
     /** Drops everything known about [session]. */
     fun forget(session: Uuid) {
-        synchronized(lock) { states.keys.removeAll { it.first == session } }
+        synchronized(lock) {
+            states.keys.removeAll { it.first == session }
+            sessionBuckets.remove(session)
+            // A reply that arrives after this (a call planned before) belongs to the old generation and is ignored by confirm().
+            generations[session] = (generations[session] ?: 0L) + 1L
+        }
     }
+
+    /** Drops everything known about one [listener] (it was removed from the room; its subscriptions are gone with it). */
+    fun forgetListener(
+        session: Uuid,
+        listener: String,
+    ) {
+        synchronized(lock) { states.remove(session to listener) }
+    }
+
+    /** All believed subscriptions of [session] (test aid). */
+    fun totalBelieved(session: Uuid): Int {
+        synchronized(lock) {
+            val own = states.filterKeys { it.first == session }
+            return own.values.sumOf { it.believed.size }
+        }
+    }
+
+    /** The current generation of [session] (test aid). */
+    fun generationOf(session: Uuid): Long = synchronized(lock) { generations[session] ?: 0L }
 
     /** How many subscriptions [listener] is believed to hold (test aid). */
     fun believedCount(
@@ -147,6 +199,35 @@ class EncounterProximityPlanner(
         session: Uuid,
         listener: String,
     ): Set<String> = synchronized(lock) { states[session to listener]?.believed?.keys?.toSet() ?: emptySet() }
+
+    private fun refillSessionLocked(
+        session: Uuid,
+        now: Long,
+    ): SessionBucket {
+        val b =
+            sessionBuckets.getOrPut(
+                session,
+            ) { SessionBucket(tokens = ENCOUNTER_PROXIMITY_SESSION_CALLS_PER_SECOND.toDouble(), ms = now) }
+        if (now > b.ms) {
+            b.tokens =
+                minOf(
+                    ENCOUNTER_PROXIMITY_SESSION_CALLS_PER_SECOND.toDouble(),
+                    b.tokens + (now - b.ms) * ENCOUNTER_PROXIMITY_SESSION_CALLS_PER_SECOND / MS_PER_SECOND,
+                )
+        }
+        b.ms = now
+        return b
+    }
+
+    /** Defence in depth: believed subscriptions of the session plus a new subscribe call never exceed the hard bound of the session. */
+    private fun fitsSessionBoundLocked(
+        session: Uuid,
+        call: Call,
+    ): Boolean {
+        if (!call.subscribe) return true
+        val believed = states.filterKeys { it.first == session }.values.sumOf { it.believed.size }
+        return believed + call.trackSids.size <= ENCOUNTER_PROXIMITY_MAX_SESSION_SUBSCRIPTIONS
+    }
 
     private fun refillLocked(now: Long) {
         val last = bucketMs

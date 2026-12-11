@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// CLI of the encounter-room load-test tool (V1.9.161). Never run against a real instance when this was written.
+// CLI of the encounter-room load-test tool (V1.9.363). Never run against a real instance when this was written.
 import { parseConfig, assertAccountConfig, withOverrides, USAGE } from '../lib/config.mjs';
 import { GuardError, assertCaps, assertTargetAllowed } from '../lib/guard.mjs';
 import { basicAuthSecrets, withBasicAuth } from '../lib/basicauth.mjs';
@@ -51,6 +51,10 @@ async function main() {
     out.log(JSON.stringify(estimate, null, 2));
     if (estimate.exceedsServerLimit) {
       out.warn('the plan would exceed a server limit per member by design: refusing');
+      return 3;
+    }
+    if (estimate.proximity?.exceedsRunRps) {
+      out.warn('the plan needs more requests per second than --max-rps allows: lower --step-rate or --participants, or raise --max-rps (at most 30): refusing');
       return 3;
     }
     return 0;

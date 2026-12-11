@@ -65,7 +65,26 @@ internal val LIVEKIT_JSON = Json { ignoreUnknownKeys = true }
 class LiveKitAdminException(
     message: String,
     cause: Throwable? = null,
+    /** V1.9.363: the HTTP status of a non-2xx answer (never the body); `null` for a network failure or an unparseable body. */
+    val httpStatus: Int? = null,
+    /** V1.9.363: the `Retry-After` header of a 429 in milliseconds (whole seconds only, capped at [MAX_RETRY_AFTER_MS]); `null` if absent or not numeric. */
+    val retryAfterMs: Long? = null,
 ) : Exception(message, cause)
+
+/** `true` for HTTP 429 (LiveKit asks the caller to slow down). */
+val LiveKitAdminException.rateLimited: Boolean get() = httpStatus == HTTP_TOO_MANY_REQUESTS
+
+private const val HTTP_TOO_MANY_REQUESTS = 429
+private const val MAX_RETRY_AFTER_MS = 30_000L
+private const val MAX_RETRY_AFTER_DIGITS = 9
+
+/** Parses a `Retry-After` header: whole seconds only (an HTTP date is ignored), capped to [0, 30 s]; `null` if absent or invalid. */
+internal fun parseRetryAfterMs(header: String?): Long? {
+    val text = header?.trim().orEmpty()
+    if (text.isEmpty() || text.length > MAX_RETRY_AFTER_DIGITS || !text.all { it in '0'..'9' }) return null
+    val seconds = text.toLongOrNull() ?: return null
+    return (seconds * 1000L).coerceIn(0L, MAX_RETRY_AFTER_MS)
+}
 
 /**
  * The pluggable LiveKit Room-Service admin boundary -- this wave's analogue of
@@ -449,7 +468,13 @@ class HttpLiveKitAdminClient(
                 )
             }
         if (!response.status.isSuccess()) {
-            throw LiveKitAdminException(message = "LiveKit $method returned HTTP ${response.status.value}")
+            val status = response.status.value
+            val retryAfter = if (status == HTTP_TOO_MANY_REQUESTS) parseRetryAfterMs(response.headers[HttpHeaders.RetryAfter]) else null
+            throw LiveKitAdminException(
+                message = "LiveKit $method returned HTTP $status",
+                httpStatus = status,
+                retryAfterMs = retryAfter,
+            )
         }
         val bytes =
             response.readCappedLiveKitBodyOrNull()

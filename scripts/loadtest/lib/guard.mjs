@@ -3,6 +3,28 @@ import net from 'node:net';
 
 export const HARD_LIMITS = Object.freeze({ participants: 40, maxRps: 30, durationMin: 45 });
 
+/**
+ * RPC methods the tool must NEVER call, whatever a scenario or a future edit says: everything that switches a room, a role, the floor or
+ * proximity audio. The operator switches the function on by hand on staging; the tool only reads `proximityState`. Enforced in the Kilua call
+ * layer (before anything is sent) and pinned by a static test that no other file names `setProximityAudio`.
+ */
+export const FORBIDDEN_METHODS = Object.freeze([
+  'setProximityAudio',
+  'createSpace',
+  'updateSpace',
+  'archiveSpace',
+  'setSpaceRoles',
+  'openSpace',
+  'closeSpace',
+  'removeFromSpace',
+  'silenceInSpace',
+  'quietTable',
+  'grantFloor',
+  'extendFloor',
+  'endFloor',
+  'blessSpace',
+]);
+
 export class GuardError extends Error {
   constructor(code, message) {
     super(message);
@@ -126,4 +148,16 @@ export function assertTestIdentity(displayName, prefix) {
   if (typeof displayName !== 'string' || !displayName.startsWith(prefix)) {
     throw new GuardError('prefix', 'a logged-in account does not carry the test name prefix: refusing to act with it');
   }
+}
+
+/**
+ * Scenario P (proximity audio) measures the reach latency of every pair, so every participant must live in ONE process (the board of positions is
+ * in memory), and it needs a media layer that really subscribes (livekit; fake only for dry runs and selftests). Positions are never written.
+ */
+export function assertProximityRunnable(cfg) {
+  if (cfg.scenario !== 'P') return;
+  if ((cfg.processes ?? 1) > 1 || (cfg.shardCount ?? 1) > 1) {
+    throw new GuardError('proximity-single-process', 'scenario P cannot be sharded: the reach measurement needs every participant in one process');
+  }
+  if (cfg.media === 'none') throw new GuardError('proximity-media', 'scenario P needs --media=livekit (or --media=fake in a dry run): without media nothing is subscribed');
 }

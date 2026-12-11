@@ -21,6 +21,11 @@ test('requests are encoded exactly like the committed fixtures (which the Kotlin
     leaveTable: [S],
     tableToken: [S],
     listTables: [S],
+    mapEnter: [S],
+    mapStep: [S, 'EAST'],
+    mapLeave: [S],
+    proximityState: [S],
+    proximityToken: [S],
   };
   for (const [method, params] of Object.entries(cases)) {
     assert.deepEqual(JSON.parse(KiluaClient.encodeRequest(method, params, 1)), fixture(`request-${method}`), method);
@@ -40,6 +45,13 @@ test('answers of the real server decode: values, Unit, typed refusals', () => {
 
   assert.equal(KiluaClient.decodeResponse(JSON.stringify(fixture('response-enterSpace'))).value.join.displayName, 'LT-01');
   assert.equal(KiluaClient.decodeResponse(JSON.stringify(fixture('response-listTables'))).value[0].seats, 6);
+
+  // V1.9.363: the answers of scenario P
+  assert.deepEqual(KiluaClient.decodeResponse(JSON.stringify(fixture('response-mapStep'))).value.x, 33);
+  assert.equal(KiluaClient.decodeResponse(JSON.stringify(fixture('response-mapEnter'))).value.onMap, true);
+  assert.deepEqual(KiluaClient.decodeResponse(JSON.stringify(fixture('response-mapLeave'))), { ok: true, value: {} });
+  assert.equal(KiluaClient.decodeResponse(JSON.stringify(fixture('response-proximityState'))).value.active, true);
+  assert.equal(KiluaClient.decodeResponse(JSON.stringify(fixture('response-proximityToken'))).value.url, 'wss://livekit.example.test');
 
   for (const type of ['Conflict', 'ServiceBusy', 'Forbidden', 'BadRequest']) {
     const r = KiluaClient.decodeResponse(JSON.stringify(fixture(`response-exception-${type}`)));

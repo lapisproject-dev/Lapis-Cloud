@@ -76,7 +76,17 @@ private val SHARED_ENCOUNTER =
         .let { if (it.exists()) it else File("lapis-shared/src/commonMain/kotlin/network/lapis/cloud/shared/domain/EncounterSpace.kt") }
 
 private val DEVICE_ALLOWED =
-    setOf("EncounterMediaSession.kt", "EncounterPulpitControls.kt", "EncounterAudioOutput.kt", "EncounterDevicePicker.kt")
+    setOf(
+        "EncounterMediaSession.kt",
+        "EncounterPulpitControls.kt",
+        "EncounterAudioOutput.kt",
+        "EncounterDevicePicker.kt",
+        // V1.9.363: only listens to the browser's `devicechange` event (no enumeration, no access, no sink) so the proximity audio can re-check
+        "EncounterProximitySession.kt",
+    )
+
+/** V1.9.363: the one other file that may name `devicechange` (see [DEVICE_ALLOWED]); it must never enumerate devices or set a sink. */
+private const val PROXIMITY_SESSION_FILE = "EncounterProximitySession.kt"
 
 private fun findings(
     pattern: Regex,
@@ -421,7 +431,11 @@ class ClientEncounterPrivacyTripwireTest :
         // ── Welle V1.9.91: device selection ─────────────────────────────────────
 
         test("V1.9.91: setSinkId, enumerateDevices and devicechange exist in EncounterAudioOutput.kt only") {
-            findings(pattern = SINK_AND_LIST, allowedFiles = setOf("EncounterAudioOutput.kt")).shouldBeEmpty()
+            findings(pattern = SINK_AND_LIST, allowedFiles = setOf("EncounterAudioOutput.kt", PROXIMITY_SESSION_FILE)).shouldBeEmpty()
+            // V1.9.363: the proximity session may listen to `devicechange` and nothing else of this family
+            codeLines(encounterFiles().first { it.name == PROXIMITY_SESSION_FILE })
+                .filter { Regex("""\b(?:setSinkId|enumerateDevices)\b""").containsMatchIn(it) }
+                .shouldBeEmpty()
             val output = encounterFiles().first { it.name == "EncounterAudioOutput.kt" }
             val code = codeLines(output)
             SINK_AND_LIST.let { re ->
@@ -702,7 +716,7 @@ class ClientEncounterPrivacyTripwireTest :
                 allowedFiles = setOf("EncounterBellSound.kt"),
             ).shouldBeEmpty()
             codeLines(encounterFiles().first { it.name == "EncounterBellSound.kt" }).any { it.contains("AudioContext") } shouldBe true
-            findings(pattern = SINK_AND_LIST, allowedFiles = setOf("EncounterAudioOutput.kt")).shouldBeEmpty()
+            findings(pattern = SINK_AND_LIST, allowedFiles = setOf("EncounterAudioOutput.kt", PROXIMITY_SESSION_FILE)).shouldBeEmpty()
         }
 
         // ── Welle V1.9.138: the temporary floor ──────────────────────────────────

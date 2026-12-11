@@ -163,3 +163,12 @@ fun encounterProximityPacket(
         null
     }
 }
+
+/** V1.9.363: calls per second one session may send to LiveKit (own bucket, in addition to the global one). */
+const val ENCOUNTER_PROXIMITY_SESSION_CALLS_PER_SECOND = 20
+
+/** V1.9.363: hard bound of believed subscriptions of one session (every listener at the per-listener maximum). */
+const val ENCOUNTER_PROXIMITY_MAX_SESSION_SUBSCRIPTIONS = ENCOUNTER_PROXIMITY_MAX_LISTENERS * ENCOUNTER_PROXIMITY_MAX_SOURCES
+
+/** V1.9.363: after a moderator switches proximity audio off the sound runs on this long, so clients fade it out softly. */
+const val ENCOUNTER_PROXIMITY_FADE_GRACE_MS = 300L

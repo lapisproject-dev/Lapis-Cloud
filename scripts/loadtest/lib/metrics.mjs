@@ -52,6 +52,7 @@ export class Recorder {
   #clock;
   #expectThrottle;
   // Map packets (scenario F) are far too many for one event each (40 people, 4 per second, 39 receivers): counters and a histogram.
+  #proxBuckets = new Map();
   #map = { sent: 0, expected: 0, received: 0, max: 0, hist: new Uint32Array(MAP_HIST_MS + 1) };
   samples = [];
   events = [];
@@ -67,6 +68,35 @@ export class Recorder {
   }
   mark(event, idx, valueMs = null) {
     this.events.push({ t: this.#t(), p: idx, event, value: valueMs });
+  }
+  /** One subscription change (subscribed or unsubscribed) of scenario P happened now: counted per virtual second, nothing else is kept. */
+  proxChange() {
+    const sec = Math.floor(this.#t() / 1000);
+    this.#proxBuckets.set(sec, (this.#proxBuckets.get(sec) ?? 0) + 1);
+  }
+  #proximitySummary() {
+    const ev = this.events.filter((e) => e.event.startsWith('prox_'));
+    if (ev.length === 0) return undefined;
+    const vals = (name) => ev.filter((e) => e.event === name && typeof e.value === 'number').map((e) => e.value);
+    const count = (name) => ev.filter((e) => e.event === name).length;
+    const klass = (suffix) => ({
+      subscribeMs: stats(vals(`prox_subscribe${suffix}`)),
+      audibleMs: stats(vals(`prox_audible${suffix}`)),
+      unsubscribeMs: stats(vals(`prox_unsubscribe${suffix}`)),
+      tableAssignMs: stats(vals(`prox_table_assign${suffix}`)),
+      tableRemovalMs: stats(vals(`prox_table_removal${suffix}`)),
+    });
+    const perSecond = [...this.#proxBuckets.values()].sort((a, b) => a - b);
+    return {
+      direct: klass(''),
+      relay: klass('_relay'),
+      overreach: count('prox_overreach'),
+      capExceeded: count('prox_cap'),
+      missed: count('prox_missed'),
+      unknownSource: count('prox_unknown_source'),
+      stateOff: count('prox_state_off'),
+      subscriptionChangesPerSecond: { peak: perSecond.length ? perSecond[perSecond.length - 1] : 0, p95: percentile(perSecond, 95) },
+    };
   }
   /** A map packet left; `expectedRecipients` = how many other people were in the room at that moment. */
   mapSent(expectedRecipients) {
@@ -174,6 +204,7 @@ export class Recorder {
       tableLost: byEvent('table_lost').length,
       disconnects,
       ...(this.#mapSummary() ? { mapPackets: this.#mapSummary() } : {}),
+      ...(this.#proximitySummary() ? { proximity: this.#proximitySummary() } : {}),
     };
   }
   samplesCsv() {
@@ -186,6 +217,47 @@ export class Recorder {
     for (const e of this.events) rows.push([e.t, pLabel(e.p), e.event, e.value === null ? '' : Math.round(e.value)].map(csvCell).join(','));
     return rows.join('\n') + '\n';
   }
+}
+
+/** Thresholds of the proximity gate (docs/architecture/encounter-load-test.adoc). Milliseconds; the first number is for direct connections, the second for relay. */
+export const PROXIMITY_GATE = Object.freeze({
+  subscribeP95: { direct: 3000, relay: 4000 },
+  audibleP95: { direct: 3000, relay: 4000 },
+  tableAssignP95: { direct: 3000, relay: 4000 },
+  errorRate: 0.01,
+  minEvents: 100,
+});
+
+/**
+ * Judges the proximity block of a summary against [PROXIMITY_GATE]. Verdict: 'fail' if any measured value is outside its limit, otherwise
+ * 'insufficient' if any class has fewer than `minEvents` samples, otherwise 'pass'. Over-reach and cap violations must be exactly zero. A dry run
+ * (against the fake) never proves anything about the real system; with `relayShare` 0 (or 1) the class that cannot have samples is skipped; the verdict only says whether the TOOL works. It does not change the exit code.
+ */
+export function evaluateProximityGate(proximity, { unexpectedErrorRate = 0, dryRun = false, relayShare = null } = {}) {
+  const checks = [];
+  // A run that forces no relay (--relay-share 0) has no relay samples by design; the class is skipped, not 'insufficient'. Likewise for a share of 1 and direct.
+  const skipped = new Set([...(relayShare === 0 ? ['relay'] : []), ...(relayShare === 1 ? ['direct'] : [])]);
+  const add = (name, cls, value, limit, count) => {
+    const enough = count === undefined || count >= PROXIMITY_GATE.minEvents;
+    const ok = value === null || value === undefined ? null : value < limit;
+    checks.push({ name, class: cls, value: value ?? null, limit, samples: count ?? null, status: !enough ? 'insufficient' : ok === false ? 'fail' : 'pass' });
+  };
+  for (const cls of ['direct', 'relay']) {
+    if (skipped.has(cls)) continue;
+    const c = proximity[cls];
+    add('subscribeP95Ms', cls, c.subscribeMs.p95, PROXIMITY_GATE.subscribeP95[cls], c.subscribeMs.count);
+    add('audibleP95Ms', cls, c.audibleMs.p95, PROXIMITY_GATE.audibleP95[cls], c.audibleMs.count);
+    add('tableAssignP95Ms', cls, c.tableAssignMs.p95, PROXIMITY_GATE.tableAssignP95[cls], c.tableAssignMs.count);
+  }
+  add('errorRate', 'all', unexpectedErrorRate, PROXIMITY_GATE.errorRate);
+  checks.push({ name: 'overreach', class: 'all', value: proximity.overreach, limit: 0, samples: null, status: proximity.overreach === 0 ? 'pass' : 'fail' });
+  checks.push({ name: 'capExceeded', class: 'all', value: proximity.capExceeded, limit: 0, samples: null, status: proximity.capExceeded === 0 ? 'pass' : 'fail' });
+  const verdict = checks.some((c) => c.status === 'fail') ? 'fail' : checks.some((c) => c.status === 'insufficient') ? 'insufficient' : 'pass';
+  const notes = [];
+  for (const cls of skipped) notes.push(`${cls} class skipped: --relay-share ${relayShare} gives no ${cls} samples by design`);
+  if (dryRun) notes.push('dry run: this says nothing about the system, only that the tool works');
+  if (verdict === 'insufficient') notes.push(`at least ${PROXIMITY_GATE.minEvents} samples per class are needed for a verdict`);
+  return { verdict, checks, notes };
 }
 
 function flatten(prefix, value, out) {
@@ -203,6 +275,7 @@ export function summaryCsv(summary) {
 export function writeResults(dir, { recorder, meta }, redact = (s) => s) {
   mkdirSync(dir, { recursive: true });
   const summary = { ...meta, ...recorder.summary() };
+  if (summary.proximity) summary.proximityGate = evaluateProximityGate(summary.proximity, { unexpectedErrorRate: summary.unexpectedErrorRate, dryRun: !!meta.dryRun, relayShare: typeof summary.config?.relayShare === 'number' ? summary.config.relayShare : null });
   writeFileSync(join(dir, 'samples.csv'), redact(recorder.samplesCsv()));
   writeFileSync(join(dir, 'events.csv'), redact(recorder.eventsCsv()));
   writeFileSync(join(dir, 'summary.json'), redact(JSON.stringify(summary, null, 2)) + '\n');

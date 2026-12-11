@@ -5,7 +5,7 @@ import { parseBasicAuth } from './basicauth.mjs';
 
 export const COMMANDS = Object.freeze(['run', 'plan', 'cleanup', 'selftest']);
 export const MAX_SHARDS = 8;
-export const SCENARIO_NAMES = Object.freeze(['A', 'B', 'C', 'D', 'E', 'F']);
+export const SCENARIO_NAMES = Object.freeze(['A', 'B', 'C', 'D', 'E', 'F', 'P']);
 
 const OPTIONS = {
   target: { type: 'string' },
@@ -28,6 +28,8 @@ const OPTIONS = {
   'unsafe-ignore-client-throttle': { type: 'boolean' },
   'time-scale': { type: 'string' },
   'move-rate': { type: 'string' },
+  'step-rate': { type: 'string' },
+  'prox-table-share': { type: 'string' },
   'tolerate-foreign': { type: 'string' },
   'no-turn': { type: 'boolean' },
   'turn-override': { type: 'string' },
@@ -67,7 +69,7 @@ export function parseConfig(argv, env = {}) {
   if (positionals.length > 1) throw new GuardError('usage', 'too many arguments');
 
   const scenario = (values.scenario ?? 'A').toUpperCase();
-  if (!SCENARIO_NAMES.includes(scenario)) throw new GuardError('usage', '--scenario must be one of A, B, C, D, E, F');
+  if (!SCENARIO_NAMES.includes(scenario)) throw new GuardError('usage', '--scenario must be one of A, B, C, D, E, F, P');
   const dryRunRequested = values['dry-run'] === true || command === 'selftest';
   const media = values.media ?? (dryRunRequested ? 'fake' : 'none');
   if (!['none', 'livekit', 'fake'].includes(media)) throw new GuardError('usage', '--media must be none, livekit or fake');
@@ -84,6 +86,10 @@ export function parseConfig(argv, env = {}) {
   const unsafeIgnoreClientThrottle = values['unsafe-ignore-client-throttle'] === true;
   const moveRate = num(values['move-rate'], 'move-rate', 4);
   if (!(moveRate >= 1 && moveRate <= 10)) throw new GuardError('usage', '--move-rate must be between 1 and 10 (position packets per second of a walking participant)');
+  const stepRate = num(values['step-rate'], 'step-rate', 2);
+  if (!(stepRate >= 0.5 && stepRate <= 4)) throw new GuardError('usage', '--step-rate must be between 0.5 and 4 (steps per second of a walking participant, scenario P)');
+  const proxTableShare = num(values['prox-table-share'], 'prox-table-share', 0.2);
+  if (!(proxTableShare >= 0 && proxTableShare <= 1)) throw new GuardError('usage', '--prox-table-share must be between 0 and 1');
   const turnOverride = values['turn-override'] ?? '';
   if (turnOverride !== '') parseTurnOverride(turnOverride);
   const noTurn = values['no-turn'] === true;
@@ -150,6 +156,8 @@ export function parseConfig(argv, env = {}) {
     unsafeIgnoreClientThrottle,
     timeScale,
     moveRate,
+    stepRate,
+    proxTableShare,
     tolerateForeign,
     noTurn,
     turnOverride,
@@ -196,6 +204,7 @@ export function publicConfig(cfg) {
     unsafeIgnoreClientThrottle: cfg.unsafeIgnoreClientThrottle,
     timeScale: cfg.timeScale,
     moveRate: cfg.moveRate,
+    ...(cfg.scenario === 'P' ? { stepRate: cfg.stepRate, proxTableShare: cfg.proxTableShare } : {}),
     tolerateForeign: cfg.tolerateForeign,
     noTurn: cfg.noTurn,
     turnOverride: cfg.turnOverride !== '' ? 'set' : '',
@@ -204,12 +213,12 @@ export function publicConfig(cfg) {
   };
 }
 
-export const USAGE = `encounter-loadtest (V1.9.161) -- load test for the tables of the encounter room
+export const USAGE = `encounter-loadtest (V1.9.363) -- load test for the tables of the encounter room
 
-  encounter-loadtest plan     --scenario A..F [--participants N] [--duration-min M] [--move-rate HZ]   estimate calls per method and minute
-  encounter-loadtest run      --target https://HOST --confirm-host HOST --space-id ID --scenario A..F [options]
+  encounter-loadtest plan     --scenario A..F|P [--participants N] [--duration-min M] [--move-rate HZ]   estimate calls per method and minute
+  encounter-loadtest run      --target https://HOST --confirm-host HOST --space-id ID --scenario A..F|P [options]
   encounter-loadtest cleanup  --target https://HOST --confirm-host HOST --space-id ID [--participants N]
-  encounter-loadtest selftest [--scenario A..F]       run against the built-in fake server (loopback only)
+  encounter-loadtest selftest [--scenario A..F|P]       run against the built-in fake server (loopback only)
 
 Secrets and allowlists come from the environment ONLY:
   LAPIS_LT_ALLOWED_HOSTS, LAPIS_LT_ALLOWED_LIVEKIT_HOSTS, LAPIS_LT_EMAIL_PATTERN (with {n}), LAPIS_LT_PASSWORD, LAPIS_LT_TARGET
@@ -217,6 +226,8 @@ Secrets and allowlists come from the environment ONLY:
 Sharding (one process carries only so many LiveKit connections with constant table changes):
   --processes K   start K processes of this tool (K at most 8) that split the participants, and merge their results into --out
   --shard I/K     run only the I-th of K slices (for several machines; merge with the same K and one --out per machine)
+Scenario P (proximity audio) options: --step-rate STEPS_PER_S (default 2), --prox-table-share SHARE (default 0.2). It never switches the function:
+  an operator switches proximity audio on by hand; one process only; needs --media=livekit.
 Hard limits: 40 participants, 30 requests per second, 45 minutes. See scripts/loadtest/README.adoc.
 `;
 

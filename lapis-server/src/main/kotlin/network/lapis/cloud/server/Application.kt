@@ -160,10 +160,12 @@ import network.lapis.cloud.server.encounter.EncounterFloorState
 import network.lapis.cloud.server.encounter.EncounterMapBroadcaster
 import network.lapis.cloud.server.encounter.EncounterMapState
 import network.lapis.cloud.server.encounter.EncounterModerationState
+import network.lapis.cloud.server.encounter.EncounterProximityAnnouncer
 import network.lapis.cloud.server.encounter.EncounterProximityConfig
 import network.lapis.cloud.server.encounter.EncounterProximityCoordinator
 import network.lapis.cloud.server.encounter.EncounterProximityPlanner
 import network.lapis.cloud.server.encounter.EncounterProximityState
+import network.lapis.cloud.server.encounter.EncounterProximityStats
 import network.lapis.cloud.server.encounter.EncounterSeatState
 import network.lapis.cloud.server.encounter.EncounterSpacePoller
 import network.lapis.cloud.server.encounter.EncounterTableReconciler
@@ -1391,6 +1393,8 @@ internal fun Application.module(
     // V1.9.362: proximity audio ("Hoeren in der Naehe") -- instance switch (default OFF), memory-only state, planner, coordinator. Nothing is persisted.
     val encounterProximityConfig = EncounterProximityConfig.load()
     val encounterProximityState = EncounterProximityState()
+    // V1.9.363: aggregated counters (numbers only, memory only) and the announcer that tells the clients about the state.
+    val encounterProximityStats = EncounterProximityStats()
     val encounterProximityCoordinator =
         EncounterProximityCoordinator(
             liveKit = liveKitAdminClient,
@@ -1401,6 +1405,8 @@ internal fun Application.module(
             planner = EncounterProximityPlanner(monoMs = { System.nanoTime() / 1_000_000L }),
             liveKitEnabled = conferenceConfig.enabled,
             instanceEnabled = encounterProximityConfig.enabled,
+            stats = encounterProximityStats,
+            announcer = EncounterProximityAnnouncer(liveKit = liveKitAdminClient, mapState = encounterMapState),
         )
     val encounterProximityTokenRateLimiter = FederationInboxRateLimiter(maxRequests = 6, window = 1.minutes)
 

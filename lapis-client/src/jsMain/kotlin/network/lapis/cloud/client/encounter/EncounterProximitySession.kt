@@ -1,5 +1,6 @@
 package network.lapis.cloud.client.encounter
 
+import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -12,6 +13,7 @@ import network.lapis.cloud.client.livekit.RoomEvent
 import network.lapis.cloud.client.livekit.RoomOptions
 import network.lapis.cloud.shared.domain.EncounterMapPositionDto
 import network.lapis.cloud.shared.domain.EncounterProximityStateDto
+import network.lapis.cloud.shared.rpc.ForbiddenException
 import network.lapis.cloud.shared.rpc.IEncounterSpaceService
 
 /** What the controls and the map show; ids only, never a name. */
@@ -40,19 +42,26 @@ internal class EncounterProximityUiState(
  *   never reopened by itself (not after a reconnect, not after the function was switched off and on).
  * - **Reconnect**: 2, 5, 10 and 30 seconds, then the person decides ([reconnect]). The error text is never read.
  * - **Nothing is stored** (no browser storage, no server write of a position); the audio graph dies with [dispose].
+ *
+ * V1.9.363: the room is left at once (microphone closed, fail closed) but the sound fades out softly; a refused token is checked against
+ * `proximityState` (after a server restart the function is off: no "Erneut verbinden"); a vanished source loses its gain; a device change that
+ * ends the microphone closes it (never reopens it); a tab that becomes visible tries to resume the audio. All listeners die with [dispose].
  */
 internal class EncounterProximitySession(
     private val spaceId: String,
     private val selfId: String,
     private val rpc: IEncounterSpaceService,
     private val scope: CoroutineScope,
-    private val audio: EncounterProximityAudio = EncounterProximityAudio(),
+    /** Builds the audio graph; the callback MUST be wired to the context's `statechange` (blocked / interrupted / running), so the controls re-render. */
+    audioFactory: (onStateChange: () -> Unit) -> EncounterProximityAudio = { onState -> EncounterProximityAudio(onStateChange = onState) },
     private val roomFactory: (RoomOptions) -> Room = { options -> Room(options) },
     private val schedule: (delayMs: Long, action: () -> Unit) -> () -> Unit = ::browserSchedule,
     private val onChange: (EncounterProximityUiState) -> Unit = {},
     /** The own proximity microphone was opened: the room mutes a floor microphone of the main room (and never reopens it). */
     private val onMicOpened: () -> Unit = {},
+    private val environment: EncounterProximityEnvironment = browserProximityEnvironment,
 ) {
+    private val audio: EncounterProximityAudio = audioFactory { publish() }
     private var on = false
     private var epoch: String? = null
     private var room: Room? = null
@@ -66,6 +75,11 @@ internal class EncounterProximitySession(
     private var disposed = false
     private var people: Map<String, EncounterMapPositionDto> = emptyMap()
     private var openMics: Set<String> = emptySet()
+    private val removeListeners: List<() -> Unit> =
+        listOf(
+            environment.onDeviceChange { onDeviceChange() },
+            environment.onVisible { onVisible() },
+        )
 
     val state: EncounterProximityUiState
         get() =
@@ -85,12 +99,12 @@ internal class EncounterProximitySession(
         if (!dto.active) {
             on = false
             epoch = dto.epoch
-            teardown()
+            leaveRoomAndFade()
             publish()
             return
         }
         if (on && epoch == dto.epoch) return
-        teardown()
+        leaveRoomAndFade()
         on = true
         epoch = dto.epoch
         attempt = 0
@@ -111,8 +125,7 @@ internal class EncounterProximitySession(
         if (!onMap) {
             if (wasOnMap) {
                 // Off the map = out of the room, microphone closed (the server removes a person who is not a walker anyway).
-                audio.silenceAll()
-                teardown()
+                leaveRoomAndFade()
                 publish()
             }
             return
@@ -141,10 +154,25 @@ internal class EncounterProximitySession(
                 } catch (_: Throwable) {
                     false
                 }
-            if (room !== current) return@launch
+            if (room !== current) {
+                // The room was left while the browser asked for the microphone (permission dialog): fail closed, the leaving room must not keep
+                // a published microphone until its fade ends.
+                if (ok && open) closeMicrophoneQuietly(current)
+                return@launch
+            }
             micOpen = ok && open
             if (micOpen) onMicOpened()
             publish()
+        }
+    }
+
+    private suspend fun closeMicrophoneQuietly(current: Room) {
+        try {
+            current.localParticipant.setMicrophoneEnabled(false).await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            // the disconnect at the end of the fade closes it all the same
         }
     }
 
@@ -161,12 +189,20 @@ internal class EncounterProximitySession(
         publish()
     }
 
+    /** A click that opens the map: the audio context may be created and resumed now (a user gesture), never earlier. */
+    fun primeAudio() {
+        if (disposed) return
+        audio.primeFromGesture()
+        publish()
+    }
+
     /** "Erneut verbinden" after the automatic attempts. */
     fun reconnect() {
         if (disposed || !on) return
         attempt = 0
         gaveUp = false
-        teardown()
+        audio.primeFromGesture()
+        leaveRoomAndFade()
         connectIfPossible()
         publish()
     }
@@ -174,7 +210,8 @@ internal class EncounterProximitySession(
     fun dispose() {
         if (disposed) return
         disposed = true
-        teardown()
+        removeListeners.forEach { runCatching { it() } }
+        teardownRoom()
         audio.dispose()
     }
 
@@ -187,7 +224,14 @@ internal class EncounterProximitySession(
         thisJob =
             scope.launch {
                 try {
-                    val token = rpc.proximityToken(spaceId)
+                    val token =
+                        try {
+                            rpc.proximityToken(spaceId)
+                        } catch (e: ForbiddenException) {
+                            // Refused: the function may be off (a server restart forgets it). Ask once; off or a new epoch ends this attempt.
+                            if (resolveRefusal()) return@launch
+                            throw e
+                        }
                     if (!on || disposed) return@launch
                     val fresh = roomFactory(js("{}").unsafeCast<RoomOptions>())
                     created = fresh
@@ -200,6 +244,7 @@ internal class EncounterProximitySession(
                         return@launch
                     }
                     room = fresh
+                    attachAlreadySubscribed(fresh)
                     attempt = 0
                     micOpen = false
                     refreshMics()
@@ -225,16 +270,22 @@ internal class EncounterProximitySession(
         connecting = thisJob
     }
 
+    // Rooms that are already left but kept connected for the fade-out (disconnected when it ends, or at dispose).
+    private val leaving = HashSet<Room>()
+
     private fun wire(created: Room) {
+        // Only the current room may touch the nodes: a left room (kept for the fade, also while and after its disconnect) or an unfinished/cancelled connect must not.
         created.on(RoomEvent.TrackSubscribed) { p0, _, p2, _ ->
+            if (room !== created) return@on
             val participant = p2.unsafeCast<dynamic>()
             val identity = participant.identity as? String ?: return@on
-            audio.attach(identity, p0.asDynamic().mediaStreamTrack)
+            audio.attach(identity, p0.unsafeCast<dynamic>().mediaStreamTrack)
             applyAudio()
             publish()
         }
         created.on(RoomEvent.TrackUnsubscribed) { _, _, p2, _ ->
-            val identity = p2.asDynamic().identity as? String ?: return@on
+            if (room !== created) return@on
+            val identity = p2.unsafeCast<dynamic>().identity as? String ?: return@on
             audio.detach(identity)
             publish()
         }
@@ -246,12 +297,14 @@ internal class EncounterProximitySession(
             RoomEvent.ParticipantConnected,
         )) {
             created.on(event) { _, _, _, _ ->
+                if (room !== created) return@on
                 refreshMics()
                 publish()
             }
         }
         created.on(RoomEvent.ParticipantDisconnected) { p0, _, _, _ ->
-            (p0.asDynamic().identity as? String)?.let { audio.detach(it) }
+            if (room !== created) return@on
+            (p0.unsafeCast<dynamic>().identity as? String)?.let { audio.detach(it) }
             refreshMics()
             publish()
         }
@@ -260,9 +313,22 @@ internal class EncounterProximitySession(
                 room = null
                 micOpen = false
                 openMics = emptySet()
-                audio.silenceAll()
+                audio.fadeOutAll()
                 if (on && selfOnMap) scheduleRetry()
                 publish()
+            }
+        }
+    }
+
+    // Tracks that arrived between the connect and `room = fresh` were dropped by the `room !== created` guard: pick up what is already subscribed.
+    private fun attachAlreadySubscribed(fresh: Room) {
+        fresh.remoteParticipants.forEach { participant: dynamic, _: dynamic ->
+            val identity = participant.identity as? String ?: return@forEach
+            participant.trackPublications.forEach { publication: dynamic, _: dynamic ->
+                val track = publication.track
+                if (publication.kind == "audio" && publication.isSubscribed == true && track != null && track.mediaStreamTrack != null) {
+                    audio.attach(identity, track.mediaStreamTrack)
+                }
             }
         }
     }
@@ -289,7 +355,61 @@ internal class EncounterProximitySession(
             if (identity == selfId) continue
             audio.update(identity, encounterProximitySettingFor(self = me, other = other, mono = mono))
         }
+        // A source that is attached but left the map keeps no old loudness: silent until the server unsubscribes it.
+        for (key in audio.keys()) {
+            if (key != selfId && key !in people) audio.update(key, EncounterProximitySetting(gain = 0.0, balance = 0.0))
+        }
     }
+
+    /** `true` if `proximityState` showed that this attempt is over (the function is off, or a newer epoch took over). */
+    private suspend fun resolveRefusal(): Boolean {
+        val dto =
+            try {
+                rpc.proximityState(spaceId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                return false
+            }
+        if (!dto.active || dto.epoch != epoch) {
+            applyState(dto)
+            return true
+        }
+        return false
+    }
+
+    /** A device was plugged or removed: a proximity microphone whose track ended (or is muted by the system) is closed -- and never reopened. */
+    private fun onDeviceChange() {
+        val current = room ?: return
+        if (disposed || !micOpen || !localMicrophoneGone(current)) return
+        micOpen = false
+        publish()
+        scope.launch {
+            try {
+                current.localParticipant.setMicrophoneEnabled(false).await()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                // the track is gone anyway
+            }
+        }
+    }
+
+    /** The tab came back to the front: one attempt to resume a blocked audio context (it may need a click; then the controls say so). */
+    private fun onVisible() {
+        if (disposed) return
+        audio.resumeIfPossible()
+        publish()
+    }
+
+    private fun localMicrophoneGone(current: Room): Boolean =
+        try {
+            val publication = current.localParticipant.asDynamic().getTrackPublication("microphone")
+            val track = publication?.track?.mediaStreamTrack
+            publication == null || track == null || track.readyState == "ended" || publication.isMuted == true
+        } catch (_: Throwable) {
+            false
+        }
 
     private fun scheduleRetry() {
         cancelRetry?.invoke()
@@ -307,7 +427,35 @@ internal class EncounterProximitySession(
             }
     }
 
-    private fun teardown() {
+    /**
+     * Leaves the room: the microphone is closed at once (fail closed), the room stays connected only while the sound fades out (a disconnect ends
+     * the remote tracks immediately, so the fade needs the connection), then it is disconnected.
+     */
+    private fun leaveRoomAndFade() {
+        val wasOpen = micOpen
+        val current = detachRoomState()
+        if (current == null) {
+            audio.fadeOutAll()
+            return
+        }
+        leaving += current
+        if (wasOpen) {
+            scope.launch {
+                try {
+                    current.localParticipant.setMicrophoneEnabled(false).await()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    // the disconnect at the end of the fade closes it all the same
+                }
+            }
+        }
+        audio.fadeOutAll {
+            if (leaving.remove(current)) runCatching { current.disconnect() }
+        }
+    }
+
+    private fun detachRoomState(): Room? {
         cancelRetry?.invoke()
         cancelRetry = null
         connecting?.cancel()
@@ -316,8 +464,13 @@ internal class EncounterProximitySession(
         room = null
         micOpen = false
         openMics = emptySet()
-        current?.let { runCatching { it.disconnect() } }
-        audio.detachAll()
+        return current
+    }
+
+    private fun teardownRoom() {
+        detachRoomState()?.let { runCatching { it.disconnect() } }
+        leaving.toList().forEach { runCatching { it.disconnect() } }
+        leaving.clear()
     }
 
     private fun publish() {
@@ -332,3 +485,27 @@ private fun browserSchedule(
     val handle = window.setTimeout({ action() }, delayMs.toInt())
     return { window.clearTimeout(handle) }
 }
+
+/** The two browser events the session reacts to; a seam so a test can fire them and count the listeners. Each registration returns its remover. */
+internal interface EncounterProximityEnvironment {
+    fun onDeviceChange(handler: () -> Unit): () -> Unit
+
+    fun onVisible(handler: () -> Unit): () -> Unit
+}
+
+internal val browserProximityEnvironment =
+    object : EncounterProximityEnvironment {
+        override fun onDeviceChange(handler: () -> Unit): () -> Unit {
+            val devices = window.navigator.asDynamic().mediaDevices
+            if (devices == null || devices == undefined) return {}
+            val listener: (dynamic) -> Unit = { _ -> handler() }
+            devices.addEventListener("devicechange", listener)
+            return { devices.removeEventListener("devicechange", listener) }
+        }
+
+        override fun onVisible(handler: () -> Unit): () -> Unit {
+            val listener: (dynamic) -> Unit = { _ -> if ((document.asDynamic().visibilityState as? String) == "visible") handler() }
+            document.addEventListener("visibilitychange", listener)
+            return { document.removeEventListener("visibilitychange", listener) }
+        }
+    }

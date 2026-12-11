@@ -21,7 +21,7 @@ test('--dry-run opens no socket at all and marks the results as dry-run', async 
     const summary = JSON.parse(readFileSync(`${dir}/summary.json`, 'utf8'));
     assert.equal(summary.dryRun, true);
     assert.equal(summary.config.dryRun, true);
-    assert.equal(summary.toolVersion, '1.9.161');
+    assert.equal(summary.toolVersion, '1.9.363');
     assert.equal(JSON.stringify(summary).includes('127.0.0.1'), false, 'no host in the results');
   } finally {
     net.Socket.prototype.connect = original;
@@ -64,4 +64,23 @@ test('help and unknown options', () => {
   const r = run(['run', '--bogus']);
   assert.equal(r.status, 1);
   assert.match(r.stderr, /usage/);
+});
+
+test('selftest of scenario P with 25 participants runs end to end in a child process: exit 0, a filled proximity block, marked as a dry run', () => {
+  const out = tmp('selftest-p');
+  const r = run(['selftest', '--scenario', 'P', '--participants', '25', '--max-rps', '30', '--step-rate', '1', '--out', out]);
+  assert.equal(r.status, 0, r.stderr);
+  const summary = JSON.parse(readFileSync(`${out}/summary.json`, 'utf8'));
+  assert.equal(summary.dryRun, true);
+  assert.ok(summary.proximity.direct.subscribeMs.count > 0);
+  assert.ok(['pass', 'insufficient', 'fail'].includes(summary.proximityGate.verdict));
+  assert.match(summary.proximityGate.notes.join(' '), /says nothing about the system/);
+  assert.equal(summary.config.stepRate, 1);
+});
+
+test('plan of scenario P refuses (exit 3) a plan that needs more requests per second than --max-rps allows', () => {
+  const r = run(['plan', '--scenario', 'P', '--participants', '25']);
+  assert.equal(r.status, 3, r.stderr);
+  assert.match(r.stderr, /max-rps/);
+  assert.equal(JSON.parse(r.stdout).proximity.exceedsRunRps, true);
 });

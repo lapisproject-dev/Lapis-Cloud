@@ -712,3 +712,5 @@ how far it travelled, because `hops` and `via` are not signed per hop. A server 
 Proximity audio stores nothing: who stands near whom, who hears whom and whether the function is on exist only in memory and vanish with the session,
 the map or a restart. No proximity relation appears in a log, the audit log or the database; only the room option itself is stored with the room
 settings. Audio is not recorded. Because everyone nearby hears along, the room is not confidential; the user interface says so.
+
+V1.9.363 adds only operational state, still in memory: backoff timers per session and listener, counters (calls, failures, rate limits, timeouts, removals, tick duration) and one statistics line per minute in the log. None of it names a person, a room, a position or a pair. The load-test tool for this function (scenario P) uses test accounts only, keeps positions in memory for the run and writes the listener's index and a duration, nothing else.

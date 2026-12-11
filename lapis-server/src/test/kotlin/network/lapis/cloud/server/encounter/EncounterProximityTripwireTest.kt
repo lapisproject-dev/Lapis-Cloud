@@ -36,6 +36,34 @@ class EncounterProximityTripwireTest :
             }
         }
 
+        test("backoff and stats are memory only; stats holds numbers only (no id, no string, no map); announcer logs name nothing") {
+            listOf("EncounterProximityBackoff.kt", "EncounterProximityStats.kt").forEach { file ->
+                val text = code(main(file))
+                withClue(file) {
+                    listOf("logger", "KotlinLogging", "suspend ", "transaction", "AuditLog", "db.generated").forEach { forbidden ->
+                        text.contains(forbidden) shouldBe false
+                    }
+                }
+            }
+            val stats = code(main("EncounterProximityStats.kt"))
+            listOf("Uuid", "String", "Map<", "HashMap", "identity", "member").forEach { word ->
+                withClue(word) { stats.contains(word) shouldBe false }
+            }
+            val announcer = code(main("EncounterProximityAnnouncer.kt"))
+            announcer.lines().filter { Regex("""logger\.(info|warn|debug|error|trace)""").containsMatchIn(it) }.forEach { line ->
+                withClue(line) {
+                    listOf("identity", "memberId", "trackSid", "room", "Room", ".x", ".y").forEach { word ->
+                        line.contains(word) shouldBe
+                            false
+                    }
+                }
+            }
+        }
+
+        test("the instance switch defaults to OFF without any environment variable") {
+            EncounterProximityConfig.load(env = { null }).enabled shouldBe false
+        }
+
         test("the coordinator's log strings name no identity, member, track, room or coordinate") {
             val text = code(main("EncounterProximityCoordinator.kt"))
             val logLines = text.lines().filter { Regex("""logger\.(info|warn|debug|error|trace)""").containsMatchIn(it) }

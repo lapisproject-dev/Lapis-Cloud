@@ -1471,3 +1471,97 @@ after a database backup. The function must be switched off first (the code reads
 * Gate G0 (LiveKit server-side subscription control with `canSubscribe=false`) is only conditionally passed; it must be verified against a real LiveKit server.
 * Device test D on real devices (Chrome, Safari on iPhone); autoplay and audio context behaviour differ.
 * Tone gap measurement: target p95 below 3 s without a relay, below 4 s with a relay, errors below 1 %; also with a relay and real browsers.
+
+== Stage 3 wave 5 (V1.9.363): proximity audio hardened, load measurement prepared
+
+No migration (V185 stays the last one) and no protocol change. The instance switch `LAPIS_ENCOUNTER_PROXIMITY_AUDIO_ENABLED` still defaults to off and is
+not set in any test, compose file or example environment file. This wave makes the subscription control safe against a slow, rate-limiting or failing
+LiveKit server and the browser audio less fragile; it does *not* switch anything on and it measured nothing against a real LiveKit server.
+
+=== Server: backoff, bounds, fail closed
+
+* *Backoff with jitter* (`EncounterProximityBackoff`): per session and per listener. 400 ms doubling up to 10 s, or 1 s up to 30 s after an HTTP 429
+  (`LiveKitAdminException.rateLimited`; a `Retry-After` of whole seconds is honoured, capped at 30 s; an HTTP date or a non-number is ignored). Jitter plus
+  or minus 20 percent. A success clears the state. Nothing in the state names a person: it is keyed by session and listener inside the process only.
+* *Per-session budget:* besides the global 40 calls per second there is a token bucket of 20 per second per session, and a hard bound of 200 subscriptions
+  per session. One busy room cannot starve the others.
+* *Time budget:* every LiveKit call of the tick and of the cleanup (listing, removal, subscription change, room deletion, the orphan listing of the
+  sweep) runs under a timeout (2 s); creating the room and the announcements of the moderator switch are bounded only by the HTTP client timeout (10 s).
+  One session has ONE budget (1 s) per tick, shared by the listing, the removal of ineligible people and the subscription calls (a slow listing can use up
+  the whole budget of that tick); when it is spent the rest waits for the next tick (counted as `budgetExhausted`). Only the removal loop marks the session as
+  not successful meanwhile; an exhausted budget in the subscription loop still counts as a success for the backoff, the per-listener escalation after five failures
+  keeps working. A hanging
+  call is cancelled and counted as a failure (a timeout is a failed call, there is no separate timeout counter); the tick goes on with the next one.
+* *Races:* the planner has a generation per session; a late confirmation of a call that was planned before a reset (`forget`) is ignored. A restart or a
+  stale room (`stillRuns` guard) cannot revive an old believed state.
+* *Fail closed:* a person who is no longer eligible (left the map, sat down at a table, blocked or silenced by the moderation) is removed from every subscription at the next tick that has budget left (normally the same tick), also from
+  the cached roster. A listener whose calls fail five times in a row is removed from the proximity room instead of being left half subscribed.
+  A 404 for a participant means "already gone" and is not an error.
+* *Newcomers:* a person who steps on the map is picked up by a forced listing, at most every 400 ms per session, so the first sound does not wait for the
+  next regular listing.
+* *Auto-off:* if a session cannot reach LiveKit at all for 60 seconds the function switches itself off for that session (the same path as the moderator's
+  switch); the clients get the normal "off" packet and fade out.
+* *Moderator switch-off:* `setProximityAudio(false)` first clears the server state (the function is off on the server whatever happens next), then
+  announces "off" to the members (a failure of the announcement is swallowed and logged without any identity) and only then deletes the LiveKit room
+  after a short grace period (300 ms), so that the browsers can fade the sound out instead of cutting it.
+* *Statistics:* `EncounterProximityStats` keeps atomic counters only (calls, failed calls including timeouts, 429s, removals, exhausted budgets, automatic switch-offs, backoffs, tick duration, gauges). Every
+  300 ticks (about one minute) one log line carries the numbers: no room, person, position or identity. There is no health card and no endpoint; the numbers
+  are for the operator's log only.
+
+[source,kuml,name="encounter-proximity-backoff"]
+----
+stateDiagram(name = "Subscription backoff of one session") {
+    val start = initialState()
+    val healthy = state(name = "healthy")
+    val backoff = state(name = "backing off (jitter, 429 aware)")
+    val removed = state(name = "listener removed (fail closed)")
+    val off = state(name = "session off (auto-off after 60 s)")
+
+    transition(source = start, target = healthy) { trigger = "activated" }
+    transition(source = healthy, target = backoff) { trigger = "LiveKit call failed, timed out or 429" }
+    transition(source = backoff, target = healthy) { trigger = "next call succeeded" }
+    transition(source = backoff, target = removed) { trigger = "five failures of one listener" }
+    transition(source = backoff, target = off) { trigger = "no success for 60 s" }
+}
+----
+
+[source,kuml,name="encounter-proximity-switch-off"]
+----
+sequenceDiagram(name = "Moderator switches proximity audio off") {
+    val moderator = lifeline(name = "Moderator")
+    val server = lifeline(name = "Lapis server")
+    val members = lifeline(name = "Members (browsers)")
+    val livekit = lifeline(name = "LiveKit")
+
+    message(from = moderator, to = server, label = "setProximityAudio(false)")
+    message(from = server, to = server, label = "clear the server state first")
+    message(from = server, to = members, label = "state packet: off (data channel)")
+    message(from = members, to = members, label = "leave the proximity room, fade the sound out (about 0.4 s)")
+    message(from = server, to = livekit, label = "delete room enc-prox-... after a 300 ms grace")
+    message(from = server, to = moderator, label = "off")
+}
+----
+
+=== Client: audio graph
+
+* The `AudioContext` is created only inside a user gesture (opening the map overlay primes it); tracks that arrive earlier are remembered and attached by the
+  prime. A context that the browser suspends or that iOS marks `interrupted` is resumed on the next gesture and when the tab becomes visible again; the
+  `statechange` event of the context is wired to the session (the audio object is built by the session with a callback that republishes the UI state;
+  a session test fires it), so "Ton aktivieren" also appears when iOS interrupts a running context.
+* A switch-off or a disconnect fades every source to silence first and releases exactly the nodes that existed then; a newer connection's sources are never
+  touched by an old fade.
+* A source that left the map gets gain 0 at once. A refusal of the token (`Forbidden`) is answered by asking the state: if the function is off or the epoch is
+  new, the client follows the state and does not retry blindly.
+* If the microphone device disappears (device change) the microphone is closed and not reopened by itself; the person decides.
+
+=== Privacy of the new parts
+
+Backoff, statistics and the announcer hold no position, no pair and no identity beyond a process-local key; the announcer's log line is personless. The
+tripwires (`EncounterProximityTripwireTest`) pin this and the default `off` of the instance switch.
+
+=== Open gates (unchanged, still open)
+
+* Gate G0 against a real LiveKit server (server-side subscription with `canSubscribe=false`): only conditionally passed.
+* Device test D on real devices (Chrome, Safari on iPhone).
+* Tone gap and load: the load tool has a scenario P now, but it ran only against its own fake (see `encounter-load-test.adoc`). *No measurement of the real
+  system exists.* The function stays off.

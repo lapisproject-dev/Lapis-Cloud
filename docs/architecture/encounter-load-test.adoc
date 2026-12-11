@@ -1,4 +1,4 @@
-= Encounter tables: load-test tool and run sheet (V1.9.149)
+= Encounter tables: load-test tool and run sheet (V1.9.149, scenario P V1.9.363)
 :toc:
 
 This page described a tool that was *written, not executed*; since 2026-10-18 it has run against staging (see the run protocol at the end). It was built and tested against a fake server on loopback first. Measurements from staging exist since 2026-10-18 (run protocol at the end); none from PdV or ELB and none with real browsers. Every threshold below is a proposal that needs a decision by the people who run the
@@ -156,9 +156,32 @@ the operator's job in the administration; the tool never holds an administrator 
 | D | Waves: every 2 min half of the room leaves (`leaveSpace` and disconnect), comes back after 30 s and sits down again | 15 min
 | E | Endurance: A-level behaviour with occasional table changes and microphone bursts; token renewal after rotations | 30 min
 | F | Map traffic (V1.9.161): A-level entry, then everybody walks in segments of 15 s with pauses of 3 to 9 s and sends position packets (default 4 per second, `--move-rate`, not reliable) on the plenum data channel; at the end one short table and microphone round. Measures the fan-out of the data channel: delay and delivery | about 10 min
+| P | Proximity audio (V1.9.363): enter, map, proximity room, tone, walking between two spots, a share sits at a table and returns; measures subscribe, audible and unsubscribe latency, over-reach, cap, misses, table removal | about 12 min
 |===
 
 *Scenario F* (V1.9.161) measures the LiveKit data channel that the planned map of encounter stage 3 would use (snapshots and positions as data packets). It sends synthetic packets on the topic `lapis-lt-map` (a topic of the tool, not of the product): a sequence number, the send time of the run's clock and two numbers. Every receiver turns an incoming packet into a delay; the sender counts how many other people were in the room, so that `summary.json` can state a delivery ratio. The block `mapPackets` holds counters and exact percentiles to the millisecond, never one row per packet (40 people at 4 packets per second would be millions of rows). What F does *not* cover: the map itself does not exist in the server yet, so the path "client moves, server decides, server sends a snapshot" is not simulated; F measures only the client-to-client path through LiveKit. Like C, D and E, F needs a media layer (`--media=livekit`), because the presence poller deletes people who are not connected. `plan --scenario F` prints the packets and deliveries per second at the busiest moment.
+
+*Scenario P* (V1.9.363, proximity audio): the people enter the room, step onto the map (`mapEnter`), ask `proximityState`, take a `proximityToken` and join the proximity room, switch the sine tone on as their microphone and then walk in segments of eight seconds between two gathering spots thirty tiles apart (`--step-rate`, default 2 steps per second, 0.5 to 4). Some of them (`--prox-table-share`, default 0.2) sit down at a table in the middle of the run, leave the map and the proximity room, and come back 30 seconds later. The tool compares where everybody stands (it walks them, so it knows) with what the server subscribed each listener to, and measures subscribe, audible and unsubscribe latencies, over-reach (still subscribed well beyond the keep radius), the cap of eight sources, subscriptions that never happened and the time until a person who sat down vanishes from the subscriptions. *The tool never switches proximity audio and never runs against production*: `setProximityAudio` is on a frozen forbidden list in the call layer and is refused before anything is sent; an operator switches the function on by hand on staging, the tool only reads `proximityState` and reports `prox_state_off` if it is off. P runs in one process (the board of positions is in memory; `--processes` and `--shard` are refused) and needs `--media=livekit` (the fake only in a dry run or `selftest`). `plan --scenario P` prints the steps per second at the busiest moment; a plan that needs more requests per second than `--max-rps` (hard limit 30) is refused, so 25 people at the default step rate need `--step-rate 1 --max-rps 30`.
+
+[source,kuml,name="encounter-load-test-proximity-measuring"]
+----
+sequenceDiagram(name = "Scenario P: where the measuring points are") {
+    val tool = lifeline(name = "Tool (walks people, knows positions)")
+    val lapis = lifeline(name = "Lapis (map, coordinator)")
+    val livekit = lifeline(name = "LiveKit (proximity room)")
+
+    message(from = tool, to = lapis, label = "mapStep (tool notes: speaker is now in reach)")
+    message(from = lapis, to = livekit, label = "UpdateSubscriptions (server decides)")
+    message(from = livekit, to = tool, label = "track subscribed: subscribe latency")
+    message(from = livekit, to = tool, label = "first audible frame: audible latency")
+    message(from = tool, to = lapis, label = "mapStep (speaker leaves the keep radius)")
+    message(from = livekit, to = tool, label = "track unsubscribed: unsubscribe latency")
+    message(from = tool, to = lapis, label = "joinTable (person leaves the map)")
+    message(from = livekit, to = tool, label = "unsubscribed: removal latency")
+}
+----
+
+*What P does not know:* the proximity token carries no identity, so the tool assumes that a person's identity in the proximity room is the one of its join answer (an unknown source is counted as `unknownSource`, never guessed). Latencies are measured from the moment the tool learns of its own move, so they omit the RPC time of the step itself. Positions, pairs and identities live in memory only; `events.csv` holds `prox_*` events with the listener's index and a duration, nothing else.
 
 The plan of a scenario is deterministic for a given `--seed`. `--duration-min` shortens or lengthens the run (a scenario that cannot fit is refused instead of being cut off).
 `--relay-share` is the share of people who force the TURN relay (default 0.15, the extra run uses 0.3).
@@ -256,6 +279,55 @@ Scenario F is read from `mapPackets` in `summary.json`:
 | F | 40 | 0.15 | | | |
 |===
 
+== Scenario P: thresholds and verdict (V1.9.363)
+
+The tool writes `proximityGate` into `summary.json` (it does not change the exit code). Verdict `pass`, `fail` or `insufficient`; fewer than 100 samples in a class give `insufficient` for that check. With `--relay-share 0` (or `1`) the class that cannot have samples by design is skipped (with a note in `proximityGate.notes`) instead of making every verdict `insufficient`.
+
+[cols="2,1,1", options="header"]
+|===
+| Metric | Direct | Relay
+| Subscribe latency p95 (pair in reach until subscribed) | below 3 s | below 4 s
+| Audible latency p95 (pair in reach until the first audible frame) | below 3 s | below 4 s
+| Table assignment p95 | below 3 s | below 4 s
+| Unexpected error rate | below 1 percent | below 1 percent
+| Over-reach (subscribed beyond the keep radius longer than 1.5 s plus 3 s) | 0 | 0
+| More than 8 simultaneous sources | 0 | 0
+| Subscriptions that never happened (in reach for 10 s, below the target of 6 sources) | read, no limit | read, no limit
+|===
+
+A dry run adds the note "says nothing about the system". Direct and relay are split by the participant's `--relay-share` draw.
+
+=== Measurement table for P (to fill in; nothing measured yet)
+
+[cols="1,1,1,1,1,1,1,1", options="header"]
+|===
+| N | relay share | subscribe p95 | audible p95 | unsubscribe p95 | over-reach | cap | table removal p95
+| 20 | 0.15 | | | | | |
+| 25 | 0.15 | | | | | |
+| 20 | 0.30 | | | | | |
+| 25 | 0.30 | | | | | |
+|===
+
+[#proximity-run-sheet]
+== Staging run sheet for proximity audio (for the operator)
+
+*The tool never switches proximity audio and never runs against production.* Everything in this sheet that changes the instance is done by the operator by hand, on staging only. Not yet carried out.
+
+. Make sure the target is the staging instance and nothing else (`LAPIS_LT_ALLOWED_HOSTS` holds staging only, `--confirm-host` is typed by hand).
+. Back up the staging database (the function itself has no migration of its own in this wave; V185 must already be applied).
+. On staging only, set `LAPIS_ENCOUNTER_PROXIMITY_AUDIO_ENABLED=true` in the staging environment and restart staging. Do not touch any other instance.
+. Create or choose an assembly room with the map on; switch "Hören in der Nähe erlauben" on while the room is closed, then open the room.
+. As a moderator switch "Hören in der Nähe" on in the room (this is the live switch the tool never uses).
+. Prepare 25 test accounts with the test prefix; start the probes (LiveKit Prometheus, `docker stats`, `lk room list` for `enc-prox-` rooms, Lapis log).
+. `node bin/encounter-loadtest.mjs plan --scenario P --participants 20 --step-rate 1 --max-rps 30` and read the estimate; it must not exceed 30 requests per second.
+. Run `run --scenario P --participants 20 --step-rate 1 --max-rps 30 --media livekit --relay-share 0.15 ...` (one process).
+. Watch the abort criteria above; stop the run at once on an abort.
+. After the run read `summary.json` (`proximity`, `proximityGate`) and the one-minute statistics lines in the Lapis log (calls, failed calls including timeouts, 429s, removals, exhausted tick budgets, automatic switch-offs, tick duration).
+. Repeat with 25 participants and with `--relay-share 0.3`; enter the numbers in the table above and the result log.
+. Switch the function off in the room, remove the room option, set the instance switch back to off and restart staging; run `cleanup`; delete the test accounts.
+
+Only after this sheet has been done, the numbers are real; the tone gap target (p95 below 3 s direct, below 4 s relay, errors below 1 percent) is the gate, and device test D with real browsers is still separate.
+
 == Privacy
 
 Only synthetic data: test accounts with a fixed prefix, a sine tone, chat lines marked `[LT]`. The result files name people `p01` to `p40` and contain no member id, e-mail
@@ -271,6 +343,8 @@ no personal data.
 |===
 
 == Known limitations
+
+* *Scenario P (V1.9.363) has run only against the tool's own fake* (dry run and selftest, 25 participants, exit 0). That shows the tool works; it says nothing about the system. It never ran against a real LiveKit or staging, the proximity identity assumption above is unverified, and the verdict thresholds are proposals.
 
 * *First data on the adapter (2026-10-18, not a measurement of the system):* the real media layer (`lib/media/livekit.mjs`) was run once against a throw-away LiveKit v1.13.5 in development mode on loopback, without the Lapis server, with the join tokens made by hand: 10 and 40 people, all of them walking all the time at 4 packets per second for 20 seconds. Delivery was 99.99 percent and 100 percent (118,248 of 118,248 deliveries at N = 40); delay p50 2 and 4 ms, p95 5 and 68 ms, p99 61 and 613 ms. Sender and receivers shared one Node process and one machine, no TURN, no network: the large p99 at N = 40 mostly shows the load of the tool itself. It proves that the adapter publishes and receives data packets correctly, nothing more.
 

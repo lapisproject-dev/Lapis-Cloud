@@ -633,4 +633,57 @@ class LiveKitAdminClientTest :
             permission.canSubscribe shouldBe true
             permission.canPublishSources shouldBe listOf("CAMERA", "MICROPHONE")
         }
+
+        // ---- V1.9.363: HTTP status and Retry-After on the exception ----
+
+        fun deleteWith(
+            status: HttpStatusCode,
+            retryAfter: String? = null,
+            body: String = "",
+        ): LiveKitAdminException {
+            val client =
+                mockClient { _ ->
+                    respond(
+                        body,
+                        status,
+                        if (retryAfter != null) headersOf(HttpHeaders.RetryAfter, retryAfter) else headersOf(),
+                    )
+                }
+            val admin = HttpLiveKitAdminClient(apiUrl = API_URL, apiKey = API_KEY, apiSecret = API_SECRET, httpClient = client)
+            return shouldThrow<LiveKitAdminException> { kotlinx.coroutines.runBlocking { admin.deleteRoom(ROOM_NAME) } }
+        }
+
+        test("HTTP 429 with Retry-After 3 carries the status and 3000 ms") {
+            val e = deleteWith(HttpStatusCode.TooManyRequests, retryAfter = "3")
+            e.httpStatus shouldBe 429
+            e.retryAfterMs shouldBe 3000L
+            e.rateLimited shouldBe true
+        }
+
+        test("a huge Retry-After is capped at 30 seconds, a non-numeric one is ignored, an HTTP date too") {
+            deleteWith(HttpStatusCode.TooManyRequests, retryAfter = "99999").retryAfterMs shouldBe 30_000L
+            deleteWith(HttpStatusCode.TooManyRequests, retryAfter = "abc").retryAfterMs shouldBe null
+            deleteWith(HttpStatusCode.TooManyRequests, retryAfter = "Wed, 21 Oct 2026 07:28:00 GMT").retryAfterMs shouldBe null
+            deleteWith(HttpStatusCode.TooManyRequests, retryAfter = "-5").retryAfterMs shouldBe null
+        }
+
+        test("HTTP 503 carries the status and is not rate limited; a Retry-After on it is not read") {
+            val e = deleteWith(HttpStatusCode.ServiceUnavailable, retryAfter = "3")
+            e.httpStatus shouldBe 503
+            e.rateLimited shouldBe false
+            e.retryAfterMs shouldBe null
+        }
+
+        test("the message never contains the response body (tamper: a body with a secret)") {
+            val e = deleteWith(HttpStatusCode.TooManyRequests, retryAfter = "1", body = "secret-token-xyz")
+            e.message!! shouldNotContain "secret"
+        }
+
+        test("a network failure has no status") {
+            val client = mockClient { _ -> throw IOException("boom") }
+            val admin = HttpLiveKitAdminClient(apiUrl = API_URL, apiKey = API_KEY, apiSecret = API_SECRET, httpClient = client)
+            val e = shouldThrow<LiveKitAdminException> { admin.deleteRoom(ROOM_NAME) }
+            e.httpStatus shouldBe null
+            e.rateLimited shouldBe false
+        }
     })

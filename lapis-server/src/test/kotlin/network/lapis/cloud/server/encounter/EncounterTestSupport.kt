@@ -104,6 +104,17 @@ internal class FakeEncounterLiveKit : LiveKitAdminClient {
 
     @Volatile var failRemoveParticipant = false
 
+    /** V1.9.363: runs inside every `removeParticipant` (a test advances its controlled clock here). */
+    @Volatile var onRemoveParticipant: (() -> Unit)? = null
+
+    /** V1.9.363: while set, `deleteRoom` / `listRooms` suspend on it (hanging LiveKit). */
+    @Volatile var deleteRoomGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+
+    @Volatile var listRoomsGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+
+    /** V1.9.363: `sendDataTo` throws this (an unexpected, non-LiveKit exception). */
+    @Volatile var sendDataToThrows: Exception? = null
+
     /** V1.9.95: every `sendData` call (room, topic, payload), in order. */
     val sentData: MutableList<Triple<String, String, ByteArray>> = java.util.Collections.synchronizedList(mutableListOf())
 
@@ -138,15 +149,65 @@ internal class FakeEncounterLiveKit : LiveKitAdminClient {
 
     @Volatile var failUpdateSubscriptions = false
 
+    /** V1.9.363: decides per call whether it fails (and how); `null` = succeeds. */
+    @Volatile var failUpdateSubscriptionsWith: ((SubscriptionCall) -> LiveKitAdminException?)? = null
+
+    /** V1.9.363: the next N `updateSubscriptions` calls answer HTTP 429 (with `Retry-After` 1 s). */
+    @Volatile var rateLimitNext = 0
+
+    /** V1.9.363: while set, `listParticipants` / `updateSubscriptions` suspend on it (race and hang tests). */
+    @Volatile var listParticipantsGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+
+    @Volatile var updateSubscriptionsGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+
+    /** V1.9.363: when set, [updateSubscriptionsGate] holds only the calls of this room. */
+    @Volatile var updateSubscriptionsGateRoom: String? = null
+
+    /** V1.9.363: how many calls are suspended on a gate right now (a test waits for it before it races something against them). */
+    val gateWaiters =
+        java.util.concurrent.atomic
+            .AtomicInteger()
+
+    /** V1.9.363: `listParticipants` alone fails with this. */
+    @Volatile var failListParticipantsWith: LiveKitAdminException? = null
+
+    /** V1.9.363: the order of the calls that matter for a switch-off (`sendDataTo`, `deleteRoom`). */
+    val events: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+
+    /** V1.9.363: what each listener is subscribed to after the calls so far: (room, identity) -> track sids. */
+    val subscribed = java.util.concurrent.ConcurrentHashMap<Pair<String, String>, MutableSet<String>>()
+
     override suspend fun updateSubscriptions(
         room: String,
         identity: String,
         trackSids: List<String>,
         subscribe: Boolean,
     ) {
+        if (updateSubscriptionsGateRoom == null || updateSubscriptionsGateRoom == room) {
+            updateSubscriptionsGate?.let {
+                gateWaiters.incrementAndGet()
+                try {
+                    it.await()
+                } finally {
+                    gateWaiters.decrementAndGet()
+                }
+            }
+        }
+        val call = SubscriptionCall(room = room, identity = identity, trackSids = trackSids, subscribe = subscribe)
+        if (rateLimitNext > 0) {
+            rateLimitNext--
+            throw LiveKitAdminException(message = "simulated 429", httpStatus = 429, retryAfterMs = 1_000L)
+        }
+        failUpdateSubscriptionsWith?.invoke(call)?.let { throw it }
         if (failAll || failUpdateSubscriptions) throw LiveKitAdminException(message = "simulated LiveKit failure")
         require(trackSids.isNotEmpty()) { "an empty track list" }
-        subscriptionCalls += SubscriptionCall(room = room, identity = identity, trackSids = trackSids, subscribe = subscribe)
+        subscriptionCalls += call
+        val set =
+            subscribed.getOrPut(room to identity) {
+                java.util.concurrent.ConcurrentHashMap
+                    .newKeySet()
+            }
+        if (subscribe) set += trackSids else set -= trackSids.toSet()
     }
 
     @Volatile var failUpdatePermission = false
@@ -187,8 +248,10 @@ internal class FakeEncounterLiveKit : LiveKitAdminClient {
         payload: ByteArray,
         destinationIdentities: List<String>,
     ) {
+        sendDataToThrows?.let { throw it }
         if (failSendData || failAll) throw LiveKitAdminException(message = "simulated SendData failure")
         sentDataTo += SentTo(room = room, topic = topic, payload = payload, destinations = destinationIdentities)
+        events += "sendDataTo"
     }
 
     override suspend fun sendData(
@@ -224,13 +287,16 @@ internal class FakeEncounterLiveKit : LiveKitAdminClient {
     }
 
     override suspend fun deleteRoom(name: String) {
+        deleteRoomGate?.await()
         if (failAll || failDeleteRoom) throw LiveKitAdminException(message = "simulated LiveKit failure")
         deletedRooms += name
+        events += "deleteRoom"
         rooms.remove(name)
         live.remove(name)
     }
 
     override suspend fun listRooms(): List<LiveKitRoomInfo> {
+        listRoomsGate?.await()
         if (failAll) throw LiveKitAdminException(message = "simulated LiveKit failure")
         return rooms.values.toList()
     }
@@ -239,6 +305,15 @@ internal class FakeEncounterLiveKit : LiveKitAdminClient {
     var afterNextListSnapshot: (suspend () -> Unit)? = null
 
     override suspend fun listParticipants(room: String): List<LiveKitParticipantInfo> {
+        listParticipantsGate?.let {
+            gateWaiters.incrementAndGet()
+            try {
+                it.await()
+            } finally {
+                gateWaiters.decrementAndGet()
+            }
+        }
+        failListParticipantsWith?.let { throw it }
         if (failAll) throw LiveKitAdminException(message = "simulated LiveKit failure")
         val snapshot =
             live[room].orEmpty().map {
@@ -260,9 +335,11 @@ internal class FakeEncounterLiveKit : LiveKitAdminClient {
         room: String,
         identity: String,
     ) {
+        onRemoveParticipant?.invoke()
         if (failAll || failRemoveParticipant) throw LiveKitAdminException(message = "simulated LiveKit failure")
         removed += room to identity
         live[room]?.remove(identity)
+        subscribed.remove(room to identity)
     }
 
     /** Grants LiveKit reports per connected (room, identity); absent = `null` permission like an unreported one. */

@@ -1,0 +1,8 @@
+{
+  "id": 1,
+  "result": "{\"onMap\":true,\"x\":33,\"y\":60,\"facing\":\"EAST\"}",
+  "error": null,
+  "exceptionType": null,
+  "exceptionJson": null,
+  "jsonrpc": "2.0"
+}

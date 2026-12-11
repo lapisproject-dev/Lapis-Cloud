@@ -56,6 +56,9 @@ export function createFakeServer({
   serverErrorMethods = new Set(), // RPC method names answered with HTTP 500
   slowMethods = new Map(), // RPC method name -> delay in real ms
   canaries = {},
+  proximityActive = true, // what proximityState answers: the tool never switches it, a test sets it
+  proximityTokenUrl = 'wss://livekit.example.test/?auth=canary', // the URL handed out by proximityToken (a test points it at a host that is not allowed)
+  proximityOptions, // switches of the fake proximity world (see FakeProximityWorld)
 } = {}) {
   const c = {
     cookie: canaries.cookie ?? 'COOKIE-',
@@ -72,11 +75,20 @@ export function createFakeServer({
     seat: new SlidingWindow(clock, 1, 1000),
     table: new SlidingWindow(clock, 1, 2000),
     token: new SlidingWindow(clock, 20, 60_000),
+    // V1.9.363: Application.kt -- map enter 1 per 2 s, steps 600 per minute, proximityState / snapshot 1 per 2 s, proximity token 6 per minute
+    mapEnter: new SlidingWindow(clock, 1, 2000),
+    mapMove: new SlidingWindow(clock, 600, 60_000),
+    proxState: new SlidingWindow(clock, 1, 2000),
+    proxToken: new SlidingWindow(clock, 6, 60_000),
   };
   const sessions = new Map(); // cookie value -> account number
   const present = new Map(); // account number -> {enteredAt, absent, seat, table, tableSeat}
   const tableSeats = Array.from({ length: tables.count }, () => ({ gen: 0, seats: new Map() })); // seat -> account
-  const stats = { rpcCalls: 0, logins: 0, logouts: 0, rotations: 0, sweeps: 0, deletedBySweep: 0, rejected: {} };
+  const stats = { setProximityAudioCalls: 0, rpcCalls: 0, logins: 0, logouts: 0, rotations: 0, sweeps: 0, deletedBySweep: 0, rejected: {} };
+  const mapPos = new Map(); // account number -> {x,y}: the people on the grid
+  const MAP_SIZE = 64;
+  const ENTRANCE = { x: 32, y: 60 };
+  const proximity = hub.proximityWorld(clock, proximityOptions);
   let counter = 0;
   let lastSweep = 0;
 
@@ -87,7 +99,7 @@ export function createFakeServer({
   const rate = (group, n) => {
     if (!limits[group].allow(n)) {
       stats.rejected[group] = (stats.rejected[group] ?? 0) + 1;
-      throw new Refusal(['seat', 'table', 'token'].includes(group) ? 'ServiceBusy' : 'Conflict', 'Too many requests');
+      throw new Refusal(['seat', 'table', 'token', 'mapEnter', 'mapMove', 'proxState', 'proxToken'].includes(group) ? 'ServiceBusy' : 'Conflict', 'Too many requests');
     }
   };
 
@@ -106,7 +118,32 @@ export function createFakeServer({
     p.tableSeat = null;
     rotate(t, n);
   }
+  function leaveMap(n) {
+    if (!mapPos.delete(n)) return;
+    proximity.setPosition(identityOf(n), null, null);
+  }
+  const taken = (x, y) => [...mapPos.values()].some((q) => q.x === x && q.y === y);
+  function placeNearEntrance(n) {
+    for (let r = 0; r < MAP_SIZE; r++) {
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          const x = ENTRANCE.x + dx;
+          const y = ENTRANCE.y + dy;
+          if (x < 0 || y < 0 || x >= MAP_SIZE || y >= MAP_SIZE || taken(x, y)) continue;
+          mapPos.set(n, { x, y });
+          return { x, y };
+        }
+      }
+    }
+    throw new Refusal('ServiceBusy', 'Map full');
+  }
+  const selfOf = (n, move = 'MOVED', facing = 'SOUTH') => {
+    const q = mapPos.get(n);
+    return q ? { onMap: true, x: q.x, y: q.y, facing, move } : { onMap: false, x: -1, y: -1, facing: 'SOUTH', move: 'MOVED' };
+  };
   function drop(n) {
+    leaveMap(n);
     leaveTableSeat(n);
     present.delete(n);
   }
@@ -180,6 +217,7 @@ export function createFakeServer({
       const holder = tableSeats[t].seats.get(seat);
       if (holder !== undefined && holder !== n) throw new Refusal('Conflict', 'Seat taken');
       leaveTableSeat(n);
+      leaveMap(n); // sitting down at a table takes the person off the map
       p.seat = null;
       p.table = t;
       p.tableSeat = seat;
@@ -199,6 +237,52 @@ export function createFakeServer({
       const dto = tableToken(n, p.table, p.tableSeat);
       if (tableServerUrl) dto.join.serverUrl = tableServerUrl;
       return { token: dto };
+    },
+    mapEnter(n) {
+      rate('mapEnter', n);
+      const p = present.get(n);
+      if (!p) throw new Refusal('Forbidden', 'Not authorized');
+      if (!mapPos.has(n)) {
+        leaveTableSeat(n);
+        p.seat = null;
+        const at = placeNearEntrance(n);
+        proximity.setPosition(identityOf(n), at.x, at.y);
+      }
+      return selfOf(n);
+    },
+    mapStep(n, [, direction]) {
+      rate('mapMove', n);
+      if (!present.has(n)) throw new Refusal('Forbidden', 'Not authorized');
+      const q = mapPos.get(n);
+      if (!q) return selfOf(n);
+      const [dx, dy] = { NORTH: [0, -1], SOUTH: [0, 1], EAST: [1, 0], WEST: [-1, 0] }[direction] ?? [0, 0];
+      const x = q.x + dx;
+      const y = q.y + dy;
+      if (x < 0 || y < 0 || x >= MAP_SIZE || y >= MAP_SIZE || taken(x, y)) return selfOf(n, 'BLOCKED', direction);
+      mapPos.set(n, { x, y });
+      proximity.setPosition(identityOf(n), x, y);
+      return selfOf(n, 'MOVED', direction);
+    },
+    mapLeave(n) {
+      rate('leave', n);
+      if (!present.has(n)) throw new Refusal('Forbidden', 'Not authorized');
+      leaveMap(n);
+      return {};
+    },
+    proximityState(n) {
+      rate('proxState', n);
+      if (!present.has(n)) throw new Refusal('Forbidden', 'Not authorized');
+      return { active: proximityActive, epoch: 'fake-epoch-1' };
+    },
+    proximityToken(n) {
+      rate('proxToken', n);
+      if (!present.has(n) || !mapPos.has(n) || !proximityActive) throw new Refusal('Forbidden', 'Not authorized');
+      return { url: proximityTokenUrl, token: `${c.token}PROX-${n}`, expiresAt: '2026-10-17T12:00:00' };
+    },
+    // The tool must never call this (the call layer refuses before anything is sent); if it ever arrives, a test sees the counter and the refusal.
+    setProximityAudio() {
+      stats.setProximityAudioCalls += 1;
+      throw new Refusal('BadRequest', 'setProximityAudio must never be called by the load-test tool');
     },
     listTables(n) {
       rate('list', n);
@@ -301,6 +385,8 @@ export function createFakeServer({
     stats,
     canaries: c,
     presentCount: () => present.size,
+    mapPositionOf: (n) => mapPos.get(n) ?? null,
+    proximity,
     tableOccupants: () => tableSeats.reduce((sum, t) => sum + t.seats.size, 0),
     openSessions: () => sessions.size,
     forgetSession: (n) => {

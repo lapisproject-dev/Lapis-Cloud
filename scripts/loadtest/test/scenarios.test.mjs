@@ -8,7 +8,7 @@ import { GuardError } from '../lib/guard.mjs';
 
 const planCfg = (extra = []) => parseConfig(['plan', '--participants', '20', ...extra], {});
 
-for (const name of Object.keys(SCENARIOS)) {
+for (const name of Object.keys(SCENARIOS).filter((n) => n !== 'P')) {
   test(`scenario ${name} runs to the end against the fake, keeps every client throttle and leaves the room empty`, async () => {
     const { result, fake, dir } = await dryRun({ args: ['--scenario', name, '--participants', '20'] });
     const s = result.summary;

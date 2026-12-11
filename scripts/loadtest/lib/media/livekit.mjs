@@ -26,6 +26,12 @@ export function createLiveKitMedia({ importer = () => import('@livekit/rtc-node'
   const audible = [];
   const disconnected = [];
   const dataCallbacks = [];
+  // Scenario P: the proximity connection. NEVER subscribes by itself: the server alone decides (UpdateSubscriptions), the tool only observes.
+  let prox = null;
+  let proxGen = 0;
+  let proxPump = null;
+  let proxMicSid = null;
+  const proxCallbacks = [];
 
   async function load() {
     if (rtc) return rtc;
@@ -87,6 +93,68 @@ export function createLiveKitMedia({ importer = () => import('@livekit/rtc-node'
       for (const publication of participant.trackPublications.values()) subscribeAudioOnly(publication);
     }
     return room;
+  }
+
+
+  async function publishTone(room) {
+    const source = new rtc.AudioSource(SAMPLE_RATE, 1);
+    const track = rtc.LocalAudioTrack.createAudioTrack('lt-tone', source);
+    const publication = await room.localParticipant.publishTrack(track, new rtc.TrackPublishOptions({ source: rtc.TrackSource.SOURCE_MICROPHONE }));
+    const state = { running: true, done: null };
+    state.done = (async () => {
+      for (const frame of sineFrames(440, SAMPLE_RATE, 10)) {
+        if (!state.running) break;
+        await source.captureFrame(new rtc.AudioFrame(frame, SAMPLE_RATE, 1, frame.length));
+      }
+      await source.close().catch(() => {});
+    })();
+    return { sid: publication.sid, state };
+  }
+
+  async function openProximity(tokenDto) {
+    await load();
+    const room = new rtc.Room();
+    // serverSubscribed: there is NO setSubscribed and no autoSubscribe here. What arrives was subscribed by the server.
+    room.on(rtc.RoomEvent.TrackSubscribed, (track, _publication, participant) => {
+      const identity = participant?.identity ?? '';
+      for (const cb of proxCallbacks) cb({ type: 'subscribed', identity });
+      if (!consumeAudio || track.kind !== rtc.TrackKind.KIND_AUDIO) return;
+      (async () => {
+        const stream = new rtc.AudioStream(track);
+        for await (const frame of stream) if (rms(frame.data) > AUDIBLE_RMS) for (const cb of proxCallbacks) cb({ type: 'audible', identity });
+      })().catch(() => {});
+    });
+    room.on(rtc.RoomEvent.TrackUnsubscribed, (_track, _publication, participant) => {
+      for (const cb of proxCallbacks) cb({ type: 'unsubscribed', identity: participant?.identity ?? '' });
+    });
+    room.on(rtc.RoomEvent.Disconnected, () => {
+      if (closing || prox !== room) return;
+      for (const cb of proxCallbacks) cb({ type: 'disconnected', identity: '' });
+    });
+    const rtcConfig = {
+      iceTransportType: relay ? rtc.IceTransportType.TRANSPORT_RELAY : rtc.IceTransportType.TRANSPORT_ALL,
+      continualGatheringPolicy: rtc.ContinualGatheringPolicy.GATHER_CONTINUALLY,
+      iceServers: [],
+    };
+    await room.connect(tokenDto.url, tokenDto.token, { autoSubscribe: false, dynacast: false, rtcConfig });
+    return room;
+  }
+
+  async function stopProxPump() {
+    const p = proxPump;
+    proxPump = null;
+    if (p) {
+      p.running = false;
+      await p.done.catch(() => {});
+    }
+  }
+
+  async function teardownProximity() {
+    await stopProxPump();
+    const room = prox;
+    prox = null;
+    proxMicSid = null;
+    if (room) await room.disconnect().catch(() => {});
   }
 
   async function stopPump() {
@@ -165,6 +233,37 @@ export function createLiveKitMedia({ importer = () => import('@livekit/rtc-node'
       })();
       pump = state;
     },
+    /** Scenario P: joins the proximity room with `{url, token}` (the answer of proximityToken). Observes only; never subscribes. */
+    async connectProximity(tokenDto) {
+      const gen = ++proxGen;
+      await teardownProximity();
+      const room = await openProximity(tokenDto);
+      if (gen !== proxGen) {
+        await room.disconnect().catch(() => {});
+        return;
+      }
+      prox = room;
+    },
+    async disconnectProximity() {
+      proxGen += 1;
+      await teardownProximity();
+    },
+    async setProximityMic(on) {
+      if (!prox?.localParticipant) return;
+      if (!on) {
+        await stopProxPump();
+        if (proxMicSid) await prox.localParticipant.unpublishTrack(proxMicSid).catch(() => {});
+        proxMicSid = null;
+        return;
+      }
+      if (proxPump) return;
+      const { sid, state } = await publishTone(prox);
+      proxMicSid = sid;
+      proxPump = state;
+    },
+    onProximity(cb) {
+      proxCallbacks.push(cb);
+    },
     async publishData(topic, bytes, { reliable = true } = {}) {
       if (!plenum?.localParticipant) return;
       await plenum.localParticipant.publishData(bytes, { reliable, topic });
@@ -182,10 +281,13 @@ export function createLiveKitMedia({ importer = () => import('@livekit/rtc-node'
       closing = true;
       plenumGen += 1;
       tableGen += 1;
+      proxGen += 1;
       await stopPump();
-      const rooms = [table, plenum];
+      await stopProxPump();
+      const rooms = [table, plenum, prox];
       table = null;
       plenum = null;
+      prox = null;
       await Promise.all(rooms.map((r) => r?.disconnect().catch(() => {})));
     },
   };

@@ -88,6 +88,12 @@ class LoadTestWireContractTest :
                 "leaveTable" to listOf(spaceId),
                 "tableToken" to listOf(spaceId),
                 "listTables" to listOf(spaceId),
+                // V1.9.363 (scenario P): the map and the proximity room
+                "mapEnter" to listOf(spaceId),
+                "mapStep" to listOf(spaceId, EncounterMapFacing.EAST),
+                "mapLeave" to listOf(spaceId),
+                "proximityState" to listOf(spaceId),
+                "proximityToken" to listOf(spaceId),
             )
 
         test("every request fixture reaches the intended method with the intended arguments through the real Kilua route") {
@@ -316,20 +322,25 @@ private class RecordingEncounterStub : IEncounterSpaceService {
 
     override suspend fun floorState(spaceId: String): EncounterFloorDto = unused()
 
-    // V1.9.166: the grid map is not part of the load-test contract (yet).
-    override suspend fun mapEnter(spaceId: String): EncounterMapSelfDto = unused()
+    // V1.9.363: the map entry, a step and leaving the map are part of the load-test contract (scenario P).
+    override suspend fun mapEnter(spaceId: String): EncounterMapSelfDto =
+        answer(name = "mapEnter", args = listOf(spaceId)) { EncounterMapSelfDto(onMap = true, x = 32, y = 60) }
 
     override suspend fun mapStep(
         spaceId: String,
         direction: EncounterMapFacing,
-    ): EncounterMapSelfDto = unused()
+    ): EncounterMapSelfDto =
+        answer(
+            name = "mapStep",
+            args = listOf(spaceId, direction),
+        ) { EncounterMapSelfDto(onMap = true, x = 33, y = 60, facing = direction) }
 
     override suspend fun mapTeleport(
         spaceId: String,
         anchor: EncounterMapAnchor,
     ): EncounterMapSelfDto = unused()
 
-    override suspend fun mapLeave(spaceId: String): Unit = unused()
+    override suspend fun mapLeave(spaceId: String) = answer(name = "mapLeave", args = listOf(spaceId)) { Unit }
 
     override suspend fun mapSnapshot(spaceId: String): EncounterMapSnapshotDto = unused()
 
@@ -338,13 +349,21 @@ private class RecordingEncounterStub : IEncounterSpaceService {
         table: Int,
     ): EncounterMapSelfDto = unused()
 
-    // V1.9.362: proximity audio is not part of the load-test contract.
+    // V1.9.362: switching proximity audio is NOT part of the load-test contract and never will be (the tool never calls it).
     override suspend fun setProximityAudio(
         spaceId: String,
         active: Boolean,
     ): EncounterProximityStateDto = unused()
 
-    override suspend fun proximityToken(spaceId: String): EncounterProximityTokenDto = unused()
+    override suspend fun proximityToken(spaceId: String): EncounterProximityTokenDto =
+        answer(name = "proximityToken", args = listOf(spaceId)) {
+            EncounterProximityTokenDto(
+                url = "wss://livekit.example.test",
+                token = "TOKEN-PLACEHOLDER",
+                expiresAt = LocalDateTime(year = 2026, month = 10, day = 17, hour = 12, minute = 0),
+            )
+        }
 
-    override suspend fun proximityState(spaceId: String): EncounterProximityStateDto = unused()
+    override suspend fun proximityState(spaceId: String): EncounterProximityStateDto =
+        answer(name = "proximityState", args = listOf(spaceId)) { EncounterProximityStateDto(active = true, epoch = "epoch-1") }
 }

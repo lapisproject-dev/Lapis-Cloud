@@ -184,4 +184,29 @@ class EncounterProximityServiceTest :
                     encounterProximityPayload(EncounterProximityStateDto(active = false, epoch = on.epoch))
             }
         }
+
+        test("switching off announces FIRST, then deletes the room (so the clients can fade out); a guest-like member stays refused") {
+            val rig = onRig()
+            val w = fx.tableWorld(rig = rig, mapEnabled = true, tablesEnabled = false)
+            encounterApp {
+                val created = rig.asMember(client = client, member = w.board) { it.createSpace(inputOn()) }.getOrThrow()
+                val id = created.id
+                fx.spaceIds += Uuid.parse(id)
+                rig.asMember(client = client, member = w.board) { it.openSpace(id) }.getOrThrow()
+                rig.asMember(client = client, member = w.a) { it.enterSpace(spaceId = id, consent = null) }.getOrThrow()
+                rig.asMember(client = client, member = w.a) { it.mapEnter(id) }.getOrThrow()
+                rig.asMember(client = client, member = w.board) { it.setProximityAudio(spaceId = id, active = true) }.getOrThrow()
+                rig.liveKit.events.clear()
+                rig.liveKit.deletedRooms.clear()
+                rig.asMember(client = client, member = w.board) { it.setProximityAudio(spaceId = id, active = false) }.getOrThrow()
+                val order = rig.liveKit.events.toList()
+                (order.indexOf("sendDataTo") in 0 until order.indexOf("deleteRoom")) shouldBe true
+                rig
+                    .asMember(
+                        client = client,
+                        member = w.a,
+                    ) { it.setProximityAudio(spaceId = id, active = false) }
+                    .failure<ForbiddenException>()
+            }
+        }
     })
