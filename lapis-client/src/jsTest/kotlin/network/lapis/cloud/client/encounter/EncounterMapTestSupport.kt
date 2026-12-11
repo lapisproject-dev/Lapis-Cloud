@@ -9,6 +9,8 @@ import network.lapis.cloud.shared.domain.EncounterMapFacing
 import network.lapis.cloud.shared.domain.EncounterMapSelfDto
 import network.lapis.cloud.shared.domain.EncounterMapSnapshotDto
 import network.lapis.cloud.shared.domain.EncounterPresentDto
+import network.lapis.cloud.shared.domain.EncounterProximityStateDto
+import network.lapis.cloud.shared.domain.EncounterProximityTokenDto
 import network.lapis.cloud.shared.domain.EncounterSpaceDto
 import network.lapis.cloud.shared.domain.EncounterSpaceInput
 import network.lapis.cloud.shared.domain.EncounterSpaceRoleAssignmentInput
@@ -153,6 +155,18 @@ internal class FakeMapService : MapOnlyEncounterService() {
         calls += "table:$table"
         return onTable(table)
     }
+
+    override suspend fun setProximityAudio(
+        spaceId: String,
+        active: Boolean,
+    ): EncounterProximityStateDto {
+        calls += "proxSet:$active"
+        return EncounterProximityStateDto(active, "e1")
+    }
+
+    override suspend fun proximityToken(spaceId: String): EncounterProximityTokenDto = error("not used in the map tests")
+
+    override suspend fun proximityState(spaceId: String): EncounterProximityStateDto = EncounterProximityStateDto(false, "e0")
 
     override suspend fun mapLeave(spaceId: String) {
         calls += "leave"

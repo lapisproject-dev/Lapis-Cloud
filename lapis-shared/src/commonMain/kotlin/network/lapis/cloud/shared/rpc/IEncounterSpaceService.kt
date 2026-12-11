@@ -10,6 +10,8 @@ import network.lapis.cloud.shared.domain.EncounterMapFacing
 import network.lapis.cloud.shared.domain.EncounterMapSelfDto
 import network.lapis.cloud.shared.domain.EncounterMapSnapshotDto
 import network.lapis.cloud.shared.domain.EncounterPresentDto
+import network.lapis.cloud.shared.domain.EncounterProximityStateDto
+import network.lapis.cloud.shared.domain.EncounterProximityTokenDto
 import network.lapis.cloud.shared.domain.EncounterSpaceDto
 import network.lapis.cloud.shared.domain.EncounterSpaceInput
 import network.lapis.cloud.shared.domain.EncounterSpaceRoleAssignmentInput
@@ -233,4 +235,22 @@ interface IEncounterSpaceService {
         spaceId: String,
         table: Int,
     ): EncounterMapSelfDto
+
+    // ── Proximity audio (V1.9.362, stage 3 wave 4) ─────────────────────────
+    // No coordinate, member id or track id parameter: there is nothing to forge. Appended LAST: the load-test route indexes 34..36 depend on it.
+
+    /**
+     * V1.9.362 -- switches "Hoeren in der Naehe" on or off for the open session (memory only; every activation creates a NEW proximity room).
+     * Only office holders / BOARD / ADMIN. A bare [ForbiddenException] while the instance switch is off or for guests/friends.
+     */
+    suspend fun setProximityAudio(
+        spaceId: String,
+        active: Boolean,
+    ): EncounterProximityStateDto
+
+    /** V1.9.362 -- a 30 second join credential for the proximity room. Only for a person standing on the map (not at a table) while the function is on. */
+    suspend fun proximityToken(spaceId: String): EncounterProximityTokenDto
+
+    /** V1.9.362 -- whether the function is on right now (only for present members). */
+    suspend fun proximityState(spaceId: String): EncounterProximityStateDto
 }

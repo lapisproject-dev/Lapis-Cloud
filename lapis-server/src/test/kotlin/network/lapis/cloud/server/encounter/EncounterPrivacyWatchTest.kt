@@ -357,6 +357,7 @@ class EncounterPrivacyWatchTest :
                         "pulpit_recording_allowed",
                         // V1.9.166: one more room setting (whether the room has a grid map), a flag of the room and never a person or a position
                         "map_enabled",
+                        "proximity_audio_enabled",
                         "max_participants",
                         "closed_notice",
                         "created_at",

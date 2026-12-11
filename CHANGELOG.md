@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.362 Encounter stage 3 wave 4: proximity audio ("Hören in der Nähe"), off by default and gated
+
+**Migration V185** (`encounter_space.proximity_audio_enabled`, CHECK: only with map and `ASSEMBLY`; rollback in `docs/architecture/encounter-space.adoc`, back up first).
+
+- New instance switch `LAPIS_ENCOUNTER_PROXIMITY_AUDIO_ENABLED` (only `true` enables, default off) and room option "Hören in der Nähe erlauben" (only assembly rooms with the map, switchable on only while the room is closed). A moderator switches the function on and off live (`setProximityAudio`); the switch is the pause mode, memory only, off at session end, room close, map off and restart.
+- Each activation creates a new LiveKit room `enc-prox-...`; tokens (`proximityToken`, 30 s) carry `canSubscribe=false`, microphone only, no data. The server subscribes listeners to at most 8 (target 6) nearby sources (4.0 tiles, keep up to 5.0, 1.5 s linger, 1.0 displace margin; 400 ms per listener, 40 calls/s, 25 listeners). The browser sets gain (cosine curve) and pan (limit 0.5, "Mono" switch) per source. Three new methods `setProximityAudio`, `proximityToken`, `proximityState` at the end of `IEncounterSpaceService` (routes 34 to 36).
+- Nothing is stored or logged about who hears whom; the live switch has no audit entry (only the room option does). No new consent paragraph (decision Q3); the switch dialog and a standing notice say that everybody nearby hears along.
+- Relaxed pacing (decision Q4): a subscribe may precede an unsubscribe when the cap of 8 allows it. The main-room microphone is not reopened automatically (Q5).
+- **Honest limits:** Gate G0 is only conditionally passed. Device test D on real devices (Chrome, Safari on iPhone) is outstanding. Tone gap breakdown: target p95 below 3 s without a relay, below 4 s with a relay, errors below 1 %, with real browsers; not measured. Additional gate: server-side subscription control with `canSubscribe=false` against a real LiveKit server. **Nothing was verified on real devices or under load. Only simulation tests with a fake LiveKit and a fake clock exist.** The function stays off until Irakli confirms the gates.
+
 ### V1.9.361 SendGrid as a second mail transport
 
 **No migration** (V185 is not created). No RPC, DTO or UI change.

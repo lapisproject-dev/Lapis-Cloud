@@ -99,6 +99,8 @@ internal object EncounterSpaceViews {
         current: CurrentMember,
         config: ConferenceConfig,
         recordingInfrastructureAvailable: Boolean = RECORDING_INFRASTRUCTURE_AVAILABLE,
+        /** V1.9.362: the instance switch of proximity audio ("Hoeren in der Naehe"); the caller passes its own configuration. */
+        proximityOffered: Boolean = false,
     ): List<EncounterSpaceDto> {
         if (rows.isEmpty()) return emptyList()
         val ids = rows.map { it[EncounterSpaceTable.id] }
@@ -163,6 +165,8 @@ internal object EncounterSpaceViews {
                     myRole != null && recordingStartAllowed && row[EncounterSpaceTable.pulpitRecordingAllowed],
                 roomLayout = roomLayoutOf(row),
                 mapEnabled = row[EncounterSpaceTable.mapEnabled],
+                proximityAudioEnabled = row[EncounterSpaceTable.proximityAudioEnabled],
+                proximityAudioOffered = proximityOffered,
             )
         }
     }
@@ -184,6 +188,8 @@ internal object EncounterSpaceViews {
             put("pulpitRecordingAllowed", row[EncounterSpaceTable.pulpitRecordingAllowed])
             // V1.9.166: only the room switch -- never a position (positions exist in memory only).
             put("mapEnabled", row[EncounterSpaceTable.mapEnabled])
+            // V1.9.362: only the room switch -- never a subscription or a proximity relation (those exist in memory only).
+            put("proximityAudioEnabled", row[EncounterSpaceTable.proximityAudioEnabled])
             put("maxParticipants", row[EncounterSpaceTable.maxParticipants])
             put("closedNotice", row[EncounterSpaceTable.closedNotice])
             put("archived", row[EncounterSpaceTable.archivedAt] != null)

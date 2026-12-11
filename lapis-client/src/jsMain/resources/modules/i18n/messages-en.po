@@ -35162,3 +35162,60 @@ msgstr "Graphic map is not available on this device"
 
 msgid "Grafische Karte ist wegen reduzierter Bewegung aus"
 msgstr "Graphic map is off because reduced motion is on"
+
+msgid "Hören in der Nähe ausschalten"
+msgstr "Switch off hearing nearby"
+
+msgid "Hören in der Nähe einschalten"
+msgstr "Switch on hearing nearby"
+
+msgid "Hören in der Nähe ist eingeschaltet. Andere in der Nähe hören mit, wenn Ihr Mikrofon dafür offen ist."
+msgstr "Hearing nearby is on. Others nearby can hear you when your microphone for it is open."
+
+msgid "Mikrofon für die Nähe"
+msgstr "Microphone for nearby"
+
+msgid "Mono"
+msgstr "Mono"
+
+msgid "Ton aktivieren"
+msgstr "Enable sound"
+
+msgid "Erneut verbinden"
+msgstr "Reconnect"
+
+msgid "Hören in der Nähe ist gerade nicht verfügbar. Hauptraum und Tische funktionieren weiter."
+msgstr "Hearing nearby is not available right now. The main room and the tables keep working."
+
+msgid "In Hörweite"
+msgstr "Within earshot"
+
+msgid "%1, Mikrofon offen"
+msgstr "%1, microphone open"
+
+msgid "Hören in der Nähe ist eingeschaltet."
+msgstr "Hearing nearby is on."
+
+msgid "Hören in der Nähe ist ausgeschaltet."
+msgstr "Hearing nearby is off."
+
+msgid "Ihr Mikrofon für die Nähe ist offen."
+msgstr "Your microphone for nearby is open."
+
+msgid "Ihr Mikrofon für die Nähe ist geschlossen."
+msgstr "Your microphone for nearby is closed."
+
+msgid "Hören in der Nähe einschalten?"
+msgstr "Switch on hearing nearby?"
+
+msgid "Wer in der Nähe steht, kann mithören, solange das Mikrofon dafür offen ist. Das ist kein vertraulicher Raum. Es wird nichts aufgezeichnet und nichts gespeichert."
+msgstr "Anyone standing nearby can listen in while the microphone for it is open. This is not a confidential room. Nothing is recorded and nothing is stored."
+
+msgid "Hören in der Nähe konnte nicht geändert werden."
+msgstr "Hearing nearby could not be changed."
+
+msgid "Hören in der Nähe erlauben"
+msgstr "Allow hearing nearby"
+
+msgid "Nur mit Karte. Mitglieder hören einander in der Nähe, wenn sie ihr Mikrofon dafür öffnen. Wer in der Nähe steht, hört mit."
+msgstr "Only with the map. Members hear each other nearby when they open their microphone for it. Anyone standing nearby hears along."

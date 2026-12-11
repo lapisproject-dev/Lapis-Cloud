@@ -99,6 +99,9 @@ internal class FakeEncounterLiveKit : LiveKitAdminClient {
 
     @Volatile var failDeleteRoom = false
 
+    /** `createRoom` alone fails (`failAll` would also break the cleanup calls). */
+    @Volatile var failCreateRoom = false
+
     @Volatile var failRemoveParticipant = false
 
     /** V1.9.95: every `sendData` call (room, topic, payload), in order. */
@@ -122,6 +125,29 @@ internal class FakeEncounterLiveKit : LiveKitAdminClient {
         val payload: ByteArray,
         val destinations: List<String>,
     )
+
+    /** V1.9.362: every `updateSubscriptions` call, in order. */
+    val subscriptionCalls: MutableList<SubscriptionCall> = java.util.Collections.synchronizedList(mutableListOf())
+
+    data class SubscriptionCall(
+        val room: String,
+        val identity: String,
+        val trackSids: List<String>,
+        val subscribe: Boolean,
+    )
+
+    @Volatile var failUpdateSubscriptions = false
+
+    override suspend fun updateSubscriptions(
+        room: String,
+        identity: String,
+        trackSids: List<String>,
+        subscribe: Boolean,
+    ) {
+        if (failAll || failUpdateSubscriptions) throw LiveKitAdminException(message = "simulated LiveKit failure")
+        require(trackSids.isNotEmpty()) { "an empty track list" }
+        subscriptionCalls += SubscriptionCall(room = room, identity = identity, trackSids = trackSids, subscribe = subscribe)
+    }
 
     @Volatile var failUpdatePermission = false
 
@@ -183,7 +209,7 @@ internal class FakeEncounterLiveKit : LiveKitAdminClient {
         emptyTimeoutSeconds: Int,
         departureTimeoutSeconds: Int?,
     ): LiveKitRoomInfo {
-        if (failAll) throw LiveKitAdminException(message = "simulated LiveKit failure")
+        if (failAll || failCreateRoom) throw LiveKitAdminException(message = "simulated LiveKit failure")
         if (createDelayMillis > 0) kotlinx.coroutines.delay(createDelayMillis)
         createdRooms += name
         createRoomArgs += Triple(name, maxParticipants, emptyTimeoutSeconds)
@@ -318,6 +344,8 @@ internal class EncounterRig(
     /** V1.9.138: `null` = permissive; the throttle tests pass their own. */
     floorLimiterOverride: FederationInboxRateLimiter? = null,
     floorBurstLimiterOverride: FederationInboxRateLimiter? = null,
+    /** V1.9.362: the proximity audio instance switch; default OFF like production. */
+    val proximityConfig: EncounterProximityConfig = EncounterProximityConfig(enabled = false),
     private val limiter: () -> FederationInboxRateLimiter = { FederationInboxRateLimiter(maxRequests = 1_000, window = 1.minutes) },
 ) {
     /** V1.9.76: the entry notice -- ONE state and ONE fake mailer per test, like the moderation state. */
@@ -349,6 +377,23 @@ internal class EncounterRig(
     /** V1.9.166: ONE map state per test; its token-bucket clock is [mapClock]. */
     private val mapClockOrigin = mapClock.markNow()
     val mapState = EncounterMapState(monoMs = { mapClockOrigin.elapsedNow().inWholeMilliseconds })
+
+    /** V1.9.362: ONE proximity state, planner (injected clock = [mapClock]) and coordinator per test (no background ticker -- tests call `tick()`). */
+    val proximityState = EncounterProximityState(roomSecret = ByteArray(32) { it.toByte() })
+    val proximityPlanner = EncounterProximityPlanner(monoMs = { mapClockOrigin.elapsedNow().inWholeMilliseconds })
+    val proximityCoordinator =
+        EncounterProximityCoordinator(
+            liveKit = liveKit,
+            mapState = mapState,
+            tableState = tableState,
+            moderationState = moderationState,
+            proximityState = proximityState,
+            planner = proximityPlanner,
+            liveKitEnabled = true,
+            instanceEnabled = proximityConfig.enabled,
+            listEveryTicks = 1,
+        )
+    private val proximityTokenLimiter = limiter()
 
     /** V1.9.143: what the service asked the pulpit-recording engine to do (it stops nothing here). */
     val pulpitRecording = RecordingControlSpy()
@@ -384,6 +429,10 @@ internal class EncounterRig(
         mapEnterRateLimiter = mapEnterLimiter,
         mapMoveRateLimiter = mapMoveLimiter,
         mapSnapshotRateLimiter = mapSnapshotLimiter,
+        proximityConfig = proximityConfig,
+        proximityRuntime = proximityState,
+        proximityCoordinator = proximityCoordinator,
+        proximityTokenRateLimiter = proximityTokenLimiter,
         config = config,
     )
 

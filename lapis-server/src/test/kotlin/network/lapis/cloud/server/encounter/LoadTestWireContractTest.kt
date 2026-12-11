@@ -37,6 +37,8 @@ import network.lapis.cloud.shared.domain.EncounterMapSelfDto
 import network.lapis.cloud.shared.domain.EncounterMapSnapshotDto
 import network.lapis.cloud.shared.domain.EncounterPresenceRole
 import network.lapis.cloud.shared.domain.EncounterPresentDto
+import network.lapis.cloud.shared.domain.EncounterProximityStateDto
+import network.lapis.cloud.shared.domain.EncounterProximityTokenDto
 import network.lapis.cloud.shared.domain.EncounterSpaceDto
 import network.lapis.cloud.shared.domain.EncounterSpaceInput
 import network.lapis.cloud.shared.domain.EncounterSpaceRoleAssignmentInput
@@ -335,4 +337,14 @@ private class RecordingEncounterStub : IEncounterSpaceService {
         spaceId: String,
         table: Int,
     ): EncounterMapSelfDto = unused()
+
+    // V1.9.362: proximity audio is not part of the load-test contract.
+    override suspend fun setProximityAudio(
+        spaceId: String,
+        active: Boolean,
+    ): EncounterProximityStateDto = unused()
+
+    override suspend fun proximityToken(spaceId: String): EncounterProximityTokenDto = unused()
+
+    override suspend fun proximityState(spaceId: String): EncounterProximityStateDto = unused()
 }

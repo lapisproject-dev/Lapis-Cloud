@@ -46,6 +46,7 @@ import network.lapis.cloud.shared.domain.EncounterReaction
 import network.lapis.cloud.shared.domain.EncounterReactionOption
 import network.lapis.cloud.shared.domain.EncounterRoomLayout
 import network.lapis.cloud.shared.domain.EncounterSpaceDto
+import network.lapis.cloud.shared.domain.encounterProximityInEarshot
 import network.lapis.cloud.shared.domain.encounterSeatPosition
 import network.lapis.cloud.shared.domain.encounterSeatRow
 import network.lapis.cloud.shared.domain.option
@@ -143,6 +144,14 @@ internal class EncounterRoom(
     /** V1.9.166: the fixed sentences of the grid map (own place, "Weg blockiert", the vicinity on request) -- polite, never a name unless the person asks with "L". */
     private val mapLive: Div = root.div(className = "visually-hidden")
     private var mapController: EncounterMapController? = null
+
+    /**
+     * V1.9.362: "Hoeren in der Naehe" -- the second LiveKit room, its controls and the last state it reported. All three live in THIS object only
+     * (nothing is stored), are built in [ensureMap] (after the guest guard, so never for a guest) and only when the instance AND the room offer it.
+     */
+    private var proximitySession: EncounterProximitySession? = null
+    private var proximityControls: EncounterProximityControls? = null
+    private var proximityUi: EncounterProximityUiState? = null
     private var mapView: EncounterMapView? = null
 
     /** V1.9.167: the layer that carries the map (a child of the room, like the dock); built together with the controller, never for a guest. */
@@ -511,6 +520,7 @@ internal class EncounterRoom(
             onParticipantJoined = { _, _ -> requestPresentRefresh() },
             onSeatNudge = { identity -> onSeatNudge(identity) },
             onMap = { packet -> mapController?.onPacket(packet) },
+            onProximity = { state -> proximitySession?.applyState(state) },
             onBlessing = { blessingDisplay.onBlessing() },
             onBell = { bellDisplay?.onBell() },
             onFloor = { signal ->
@@ -1024,9 +1034,14 @@ internal class EncounterRoom(
                     canvasRenderer?.render(model)
                     miniMap?.render(model)
                     updateMapButton(onMap = model.canWalk && model.selfOnMap)
+                    proximitySession?.onPositions(positions = model.people, onMap = model.canWalk && model.selfOnMap)
+                    renderProximity()
                 },
                 announce = { sentence -> mapLive.content = sentence },
                 nameOf = { identity -> present[identity]?.displayName },
+                proximityView = {
+                    proximityUi?.takeIf { it.on }?.let { EncounterProximityMapView(active = true, openMics = it.openMics) }
+                },
                 onEnteredMap = {
                     // entering the map gave up a bench or table seat on the server: reload the list and tell the others
                     requestPresentRefresh()
@@ -1070,9 +1085,76 @@ internal class EncounterRoom(
         mapController = controller
         buildMapButton()
         buildMiniMap()
+        buildProximity(overlay = overlay, canWalk = canWalk)
         stopPreferenceWatch = mapRenderingEnv.onPreferenceChange { applyMapRendering() }
         applyMapRendering()
         controller.start()
+        proximitySession?.let { loadProximityState(it) }
+    }
+
+    private fun proximityOffered(): Boolean = space.proximityAudioOffered && space.proximityAudioEnabled && space.mapEnabled
+
+    /** V1.9.362: builds the proximity session and its controls inside the map layer (only when the instance and the room offer it). */
+    private fun buildProximity(
+        overlay: EncounterMapOverlay,
+        canWalk: Boolean,
+    ) {
+        if (!proximityOffered()) return
+        val rpc = rpcService<IEncounterSpaceService>()
+        val created =
+            EncounterProximitySession(
+                spaceId = space.id,
+                selfId = viewer.selfIdentity,
+                rpc = rpc,
+                scope = AppScope,
+                onChange = { ui ->
+                    proximityUi = ui
+                    renderProximity()
+                    mapController?.repaint()
+                },
+                // opening the proximity microphone closes a floor microphone of the main room; it is never reopened by itself
+                onMicOpened = { AppScope.launch { session?.endFloorMicrophone() } },
+            )
+        proximitySession = created
+        proximityControls =
+            EncounterProximityControls(
+                parent = overlay.host,
+                spaceId = space.id,
+                rpc = rpc,
+                scope = AppScope,
+                session = created,
+                canModerate = viewer.canModerate,
+                canWalk = canWalk,
+                announce = { sentence -> mapLive.content = sentence },
+                earshot = { earshotEntries() },
+            )
+        renderProximity()
+    }
+
+    private fun loadProximityState(target: EncounterProximitySession) {
+        AppScope.launch {
+            try {
+                target.applyState(rpcService<IEncounterSpaceService>().proximityState(space.id))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                // the function is simply off for this tab (the server answers with one bare refusal when it is not offered)
+            }
+        }
+    }
+
+    private fun renderProximity() {
+        val ui = proximityUi ?: proximitySession?.state ?: return
+        proximityControls?.render(ui = ui, offered = proximityOffered())
+    }
+
+    private fun earshotEntries(): List<EncounterEarshotEntry> {
+        val model = lastMapModel ?: return emptyList()
+        val me = model.people.firstOrNull { it.memberId == viewer.selfIdentity }
+        val open = proximityUi?.openMics.orEmpty()
+        return encounterProximityInEarshot(self = me, others = model.people).map {
+            EncounterEarshotEntry(name = present[it.memberId]?.displayName ?: it.initials, micOpen = it.memberId in open)
+        }
     }
 
     /**
@@ -2199,6 +2281,9 @@ internal class EncounterRoom(
         stopPreferenceWatch = null
         canvasRenderer?.dispose()
         canvasRenderer = null
+        proximitySession?.dispose()
+        proximitySession = null
+        proximityControls = null
         mapController?.dispose()
         mapController = null
         mapView?.dispose()

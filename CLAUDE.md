@@ -763,3 +763,12 @@ SMTP oder SendGrid, gewählt mit `LAPIS_MAIL_PROVIDER` (`docs/architecture/mail-
 - HTTP-Status nie in `smtpReplyCode`; ein 429 setzt `providerThrottled` (pausiert die Bulk-Spur), 400/401 nicht.
 - SendGrid-Tracking/Abmelde-Fusszeile bleiben pro Anfrage aus; Einwilligung und Tracking gehören dem Lapis-Mailing.
 - `MailDeliveryState` ist ein DTO in `lapis-shared`; der Provider-Zustand heisst darum `MailProviderState`.
+
+## Begegnungsraum: Hören in der Nähe (V1.9.362)
+
+Details: Abschnitt "Stage 3 wave 4" in `docs/architecture/encounter-space.adoc`. Kurzregeln:
+
+- **Aus per Voreinstellung auf zwei Ebenen**: `LAPIS_ENCOUNTER_PROXIMITY_AUDIO_ENABLED` (nur der Wert `true`) und die Raumoption `proximity_audio_enabled` (V185, nur ASSEMBLY + Karte, nur bei geschlossenem Raum einschaltbar). Nicht einschalten, bevor die offenen Gates (siehe CHANGELOG) bestätigt sind.
+- **Nur Arbeitsspeicher**: `EncounterProximityState`/`EncounterProximityPlanner` haben keinen Logger, kein `suspend`, keine Transaktion, kein Audit; der Live-Schalter wird nicht auditiert (Tripwire `EncounterProximityTripwireTest`). Jede Aktivierung erzeugt einen neuen LiveKit-Raum `enc-prox-...`, das Mikrofon ist danach immer zu.
+- **Token mit `canSubscribe=false`**: der Server entscheidet per `UpdateSubscriptions`, was gehört wird. Die drei Methoden stehen am Ende von `IEncounterSpaceService` (Indizes 34 bis 36 in `routes.json`). Das Topic `lapis-encounter-proximity` braucht den Eintrag in `sendDataPayloadLimit`.
+- Begriff in der UI: "Hören in der Nähe", nie "Näheaudio". Namen gehören nicht in `EncounterMapView` (nur drei `untrustedContent`-Aufrufe erlaubt), sondern in `EncounterProximityControls`.

@@ -113,6 +113,12 @@ classDiagram(name = "EncounterSpace") {
             defaultValue = "FALSE"
             stereotype("Column") { "columnName" to "map_enabled" }
         }
+        // Welle V1.9.362 (V185). Whether proximity audio (Hoeren in der Naehe) is offered in this room (NOT NULL, FALSE = off). Needs the map and the
+        // ASSEMBLY profile (CHECK in the SQL). Describes the ROOM; subscriptions and proximity relations are never stored.
+        attribute(name = "proximityAudioEnabled", type = "Boolean") {
+            defaultValue = "FALSE"
+            stereotype("Column") { "columnName" to "proximity_audio_enabled" }
+        }
         // NULL = use the conference default; the service clamps to ConferenceConfig.maxParticipants.
         attribute(name = "maxParticipants", type = "Int") {
             multiplicity = Multiplicity(0, 1)

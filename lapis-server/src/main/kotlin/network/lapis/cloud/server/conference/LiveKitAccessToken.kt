@@ -185,6 +185,47 @@ object LiveKitAccessToken {
     }
 
     /**
+     * V1.9.362 -- the token of the proximity-audio room ("Hoeren in der Naehe") of an encounter session. Narrowest possible grant:
+     * `canPublishSources = ["microphone"]`, `canPublishData = false`, `canUpdateOwnMetadata = false`, never `hidden`/`recorder`, and
+     * `canSubscribe = false`: what a person hears is decided ONLY by the server (`UpdateSubscriptions`, see EncounterProximityPlanner), never by
+     * the client. The TTL is meant to be short (30 s, only for connecting); LiveKit refreshes a connected client's token by itself, so the
+     * TTL is NOT a revocation -- revocation is `removeParticipant` or deleting the room.
+     */
+    fun mintProximityParticipantToken(
+        apiKey: String,
+        apiSecret: String,
+        roomName: String,
+        identity: String,
+        displayName: String,
+        ttl: Duration = 30.seconds,
+        now: Instant = Clock.System.now(),
+    ): ParticipantToken {
+        val expiresAt = now + ttl
+        val videoGrant =
+            linkedMapOf<String, Any>(
+                "room" to roomName,
+                "roomJoin" to true,
+                "canPublish" to true,
+                "canSubscribe" to false,
+                "canPublishData" to false,
+                "canPublishSources" to listOf("microphone"),
+                "canUpdateOwnMetadata" to false,
+            )
+        val claims =
+            JWTClaimsSet
+                .Builder()
+                .issuer(apiKey)
+                .subject(identity)
+                .notBeforeTime(toJavaDate(now))
+                .expirationTime(toJavaDate(expiresAt))
+                .jwtID(Uuid.random().toString())
+                .claim("name", displayName)
+                .claim("video", videoGrant)
+                .build()
+        return ParticipantToken(jwt = sign(claims = claims, apiSecret = apiSecret), expiresAt = expiresAt)
+    }
+
+    /**
      * Mints a server-internal admin token for exactly one [LiveKitAdminClient] Twirp call. Grants
      * `roomCreate`/`roomAdmin`/`roomList` together (this wave's five Twirp methods span all three,
      * and a 60-second TTL makes over-granting a single call harmless) but NEVER `roomJoin`.

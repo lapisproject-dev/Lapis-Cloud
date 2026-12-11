@@ -82,6 +82,8 @@ fun renderEncounterSpaceScreen(container: SimplePanel) {
     // R36B: the create form is collapsed; its button sits in the title row and the form opens right under the header.
     val createHost = if (canManage) root.vPanel(spacing = 6) else null
 
+    // The instance switch for proximity audio is the same for every room: the create form (no room yet to read it from) takes it from the list.
+    var instanceOffersProximity = false
     lateinit var section: DataSection
     section =
         root.dataSection<List<EncounterSpaceDto>>(
@@ -89,6 +91,7 @@ fun renderEncounterSpaceScreen(container: SimplePanel) {
             isEmpty = { it.isEmpty() },
             load = { guarded { rpcService<IEncounterSpaceService>().listSpaces() } },
         ) { panel, spaces ->
+            instanceOffersProximity = spaces.any { it.proximityAudioOffered }
             spaces.forEach { space -> renderEncounterSpaceRow(panel, space, canManage) { section.reload() } }
         }
     section.reload()
@@ -101,7 +104,15 @@ fun renderEncounterSpaceScreen(container: SimplePanel) {
             formHost = createHost,
             buttonLabel = tr("Neuer Begegnungsraum"),
             formId = "lapis-create-encounter-space",
-        ) { _, close -> renderEncounterSpaceForm(root = this, existing = null, onSaved = { section.reload() }, collapse = close) }
+        ) { _, close ->
+            renderEncounterSpaceForm(
+                root = this,
+                existing = null,
+                onSaved = { section.reload() },
+                collapse = close,
+                proximityOffered = instanceOffersProximity,
+            )
+        }
     }
 }
 
@@ -235,6 +246,8 @@ internal fun renderEncounterSpaceForm(
     existing: EncounterSpaceDto?,
     onSaved: () -> Unit,
     collapse: ((saved: Boolean) -> Unit)? = null,
+    /** The instance offers "Hören in der Nähe"; a room carries it itself, a new room (no DTO yet) is told by the caller. */
+    proximityOffered: Boolean = existing?.proximityAudioOffered == true,
 ): FormSnapshot {
     val form = root.vPanel(spacing = 6).lapisForm()
     val titleField =
@@ -340,6 +353,30 @@ internal fun renderEncounterSpaceForm(
             tr("Nur bei geschlossenem Raum einschaltbar"),
             className = "text-muted small",
         )
+    }
+    // V1.9.362 (stage 3, wave 4): "Hören in der Nähe" -- only where the instance offers it, needs the map (and so the assembly profile), OFF by default,
+    // switched ON only while the room is closed. The hint says plainly that others nearby hear along: an open area is not a confidential room.
+    val proximityNow = existing?.proximityAudioEnabled == true
+    val proximityCheck =
+        if (proximityOffered) {
+            form.checkField(
+                label = tr("Hören in der Nähe erlauben"),
+                value = proximityNow && mapNow && mapAllowed,
+                hint =
+                    gettext(
+                        "Nur mit Karte. Mitglieder hören einander in der Nähe, wenn sie ihr Mikrofon dafür öffnen. Wer in der Nähe steht, hört mit.",
+                    ),
+                init = { box -> box.disabled = !mapAllowed || !mapNow || (locked && !proximityNow) },
+            )
+        } else {
+            null
+        }
+    (mapCheck.control as? CheckBox)?.subscribe { mapOn ->
+        val box = proximityCheck?.control as? CheckBox ?: return@subscribe
+        if (locked && !proximityNow) return@subscribe
+        // The option belongs to the map: without it the option is off and greyed out.
+        if (!mapOn) box.value = false
+        box.disabled = !mapOn
     }
     // KVision calls the observer at once with the current value: only a real change of the kind may reset the reactions, otherwise opening
     // a closed room with a non-default reaction set would silently replace it by the defaults.
@@ -501,6 +538,9 @@ internal fun renderEncounterSpaceForm(
                     pulpitRecordingAllowed = if (recordingUnlocked) recordingCheck.value == "true" else null,
                     // `null` = unchanged: a locked box (profile without a map, room open and the option off) never overwrites the stored option.
                     mapEnabled = if ((mapCheck.control as? CheckBox)?.disabled == true) null else mapCheck.value == "true",
+                    // `null` = unchanged: not offered, a locked box or a room without the map never overwrites the stored option.
+                    proximityAudioEnabled =
+                        proximityCheck?.let { if ((it.control as? CheckBox)?.disabled == true) null else it.value == "true" },
                     tables =
                         EncounterTablesConfig(
                             enabled = tablesCheck.value == "true" && profileField.value == EncounterProfile.ASSEMBLY.name,

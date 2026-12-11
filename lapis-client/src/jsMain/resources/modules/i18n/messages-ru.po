@@ -35064,3 +35064,60 @@ msgstr "Графическая карта недоступна на этом у�
 
 msgid "Grafische Karte ist wegen reduzierter Bewegung aus"
 msgstr "Графическая карта отключена из-за уменьшенной анимации"
+
+msgid "Hören in der Nähe ausschalten"
+msgstr "Выключить слышимость поблизости"
+
+msgid "Hören in der Nähe einschalten"
+msgstr "Включить слышимость поблизости"
+
+msgid "Hören in der Nähe ist eingeschaltet. Andere in der Nähe hören mit, wenn Ihr Mikrofon dafür offen ist."
+msgstr "Слышимость поблизости включена. Находящиеся рядом слышат вас, когда ваш микрофон для этого открыт."
+
+msgid "Mikrofon für die Nähe"
+msgstr "Микрофон для окружения"
+
+msgid "Mono"
+msgstr "Моно"
+
+msgid "Ton aktivieren"
+msgstr "Включить звук"
+
+msgid "Erneut verbinden"
+msgstr "Подключиться снова"
+
+msgid "Hören in der Nähe ist gerade nicht verfügbar. Hauptraum und Tische funktionieren weiter."
+msgstr "Слышимость поблизости сейчас недоступна. Главный зал и столы продолжают работать."
+
+msgid "In Hörweite"
+msgstr "В пределах слышимости"
+
+msgid "%1, Mikrofon offen"
+msgstr "%1, микрофон открыт"
+
+msgid "Hören in der Nähe ist eingeschaltet."
+msgstr "Слышимость поблизости включена."
+
+msgid "Hören in der Nähe ist ausgeschaltet."
+msgstr "Слышимость поблизости выключена."
+
+msgid "Ihr Mikrofon für die Nähe ist offen."
+msgstr "Ваш микрофон для окружения открыт."
+
+msgid "Ihr Mikrofon für die Nähe ist geschlossen."
+msgstr "Ваш микрофон для окружения закрыт."
+
+msgid "Hören in der Nähe einschalten?"
+msgstr "Включить слышимость поблизости?"
+
+msgid "Wer in der Nähe steht, kann mithören, solange das Mikrofon dafür offen ist. Das ist kein vertraulicher Raum. Es wird nichts aufgezeichnet und nichts gespeichert."
+msgstr "Любой, кто стоит рядом, может слушать, пока открыт микрофон для этой функции. Это не конфиденциальное помещение. Ничего не записывается и не сохраняется."
+
+msgid "Hören in der Nähe konnte nicht geändert werden."
+msgstr "Не удалось изменить слышимость поблизости."
+
+msgid "Hören in der Nähe erlauben"
+msgstr "Разрешить слышимость поблизости"
+
+msgid "Nur mit Karte. Mitglieder hören einander in der Nähe, wenn sie ihr Mikrofon dafür öffnen. Wer in der Nähe steht, hört mit."
+msgstr "Только с картой. Участники слышат друг друга поблизости, когда открывают для этого микрофон. Любой, кто стоит рядом, тоже слышит."

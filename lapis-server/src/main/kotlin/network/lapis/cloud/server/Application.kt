@@ -160,6 +160,10 @@ import network.lapis.cloud.server.encounter.EncounterFloorState
 import network.lapis.cloud.server.encounter.EncounterMapBroadcaster
 import network.lapis.cloud.server.encounter.EncounterMapState
 import network.lapis.cloud.server.encounter.EncounterModerationState
+import network.lapis.cloud.server.encounter.EncounterProximityConfig
+import network.lapis.cloud.server.encounter.EncounterProximityCoordinator
+import network.lapis.cloud.server.encounter.EncounterProximityPlanner
+import network.lapis.cloud.server.encounter.EncounterProximityState
 import network.lapis.cloud.server.encounter.EncounterSeatState
 import network.lapis.cloud.server.encounter.EncounterSpacePoller
 import network.lapis.cloud.server.encounter.EncounterTableReconciler
@@ -1384,6 +1388,21 @@ internal fun Application.module(
     val encounterMapState = EncounterMapState()
     // V1.9.80: the in-memory table plan (who sits at which table, which LiveKit room carries which table); shared with the poller and the reconciler.
     val encounterTableState = EncounterTableState()
+    // V1.9.362: proximity audio ("Hoeren in der Naehe") -- instance switch (default OFF), memory-only state, planner, coordinator. Nothing is persisted.
+    val encounterProximityConfig = EncounterProximityConfig.load()
+    val encounterProximityState = EncounterProximityState()
+    val encounterProximityCoordinator =
+        EncounterProximityCoordinator(
+            liveKit = liveKitAdminClient,
+            mapState = encounterMapState,
+            tableState = encounterTableState,
+            moderationState = encounterModerationState,
+            proximityState = encounterProximityState,
+            planner = EncounterProximityPlanner(monoMs = { System.nanoTime() / 1_000_000L }),
+            liveKitEnabled = conferenceConfig.enabled,
+            instanceEnabled = encounterProximityConfig.enabled,
+        )
+    val encounterProximityTokenRateLimiter = FederationInboxRateLimiter(maxRequests = 6, window = 1.minutes)
 
     // Welle V1.9.76 -- the anonymous entry notice for office holders: ONE notifier (its in-memory state must outlive a request) with its
     // own flush ticker. mailDispatcher is defined far above; with SMTP unconfigured the mailer is disabled and the notifier does no work.
@@ -1794,6 +1813,7 @@ internal fun Application.module(
             floorState = encounterFloorState,
             entryNotifier = encounterEntryNotifier,
             liveKitEnabled = conferenceConfig.enabled,
+            proximityCoordinator = encounterProximityCoordinator,
         )
     encounterSpacePoller.start()
     monitor.subscribe(ApplicationStopping) { encounterSpacePoller.stop() }
@@ -1806,6 +1826,9 @@ internal fun Application.module(
         )
     encounterMapBroadcaster.start()
     monitor.subscribe(ApplicationStopping) { encounterMapBroadcaster.stop() }
+    // V1.9.362 -- subscription control of the proximity audio rooms (only started when the instance switch is on).
+    encounterProximityCoordinator.start()
+    monitor.subscribe(ApplicationStopping) { encounterProximityCoordinator.stop() }
     // V1.9.138 -- the clock of the temporary floor: lets it lapse, retries a failed revoke, re-applies it after a LiveKit reconnect.
     val encounterFloorEnforcer =
         EncounterFloorEnforcer(
@@ -3072,6 +3095,10 @@ internal fun Application.module(
                 mapEnterRateLimiter = encounterMapEnterRateLimiter,
                 mapMoveRateLimiter = encounterMapMoveRateLimiter,
                 mapSnapshotRateLimiter = encounterMapSnapshotRateLimiter,
+                proximityConfig = encounterProximityConfig,
+                proximityRuntime = encounterProximityState,
+                proximityCoordinator = encounterProximityCoordinator,
+                proximityTokenRateLimiter = encounterProximityTokenRateLimiter,
                 config = conferenceConfig,
             )
         }

@@ -37,6 +37,8 @@ import network.lapis.cloud.shared.domain.ENCOUNTER_FLOOR_MAX_PAYLOAD_BYTES
 import network.lapis.cloud.shared.domain.ENCOUNTER_FLOOR_TOPIC
 import network.lapis.cloud.shared.domain.ENCOUNTER_MAP_MAX_PAYLOAD_BYTES
 import network.lapis.cloud.shared.domain.ENCOUNTER_MAP_TOPIC
+import network.lapis.cloud.shared.domain.ENCOUNTER_PROXIMITY_MAX_PAYLOAD_BYTES
+import network.lapis.cloud.shared.domain.ENCOUNTER_PROXIMITY_TOPIC
 import network.lapis.cloud.shared.domain.ENCOUNTER_REACTION_TOPIC
 import network.lapis.cloud.shared.domain.ENCOUNTER_RECORDING_MAX_PAYLOAD_BYTES
 import network.lapis.cloud.shared.domain.ENCOUNTER_RECORDING_TOPIC
@@ -50,6 +52,7 @@ import network.lapis.cloud.shared.domain.EVENT_CAPTURE_MAX_PAYLOAD_BYTES
 import network.lapis.cloud.shared.domain.EVENT_CAPTURE_TOPIC
 import network.lapis.cloud.shared.domain.EncounterFloorSignal
 import network.lapis.cloud.shared.domain.EncounterMapPacket
+import network.lapis.cloud.shared.domain.EncounterProximityStateDto
 import network.lapis.cloud.shared.domain.EncounterReaction
 import network.lapis.cloud.shared.domain.EncounterRecordingSignal
 import network.lapis.cloud.shared.domain.EventCaptureConsentCountDto
@@ -59,6 +62,7 @@ import network.lapis.cloud.shared.domain.ROOM_POLL_TOPIC
 import network.lapis.cloud.shared.domain.WhiteboardStrokeWireDto
 import network.lapis.cloud.shared.domain.encounterFloorPacket
 import network.lapis.cloud.shared.domain.encounterMapPacket
+import network.lapis.cloud.shared.domain.encounterProximityPacket
 import network.lapis.cloud.shared.domain.encounterRecordingPacket
 import network.lapis.cloud.shared.domain.eventCaptureAskPacket
 import network.lapis.cloud.shared.domain.eventCaptureCountPacket
@@ -464,6 +468,12 @@ class LiveKitRoomSession(
      * dropped), 1..[ENCOUNTER_MAP_MAX_PAYLOAD_BYTES] bytes, strictly validated by [encounterMapPacket]. The branch sits BEFORE the participant check.
      */
     private val onEncounterMap: (EncounterMapPacket) -> Unit = {},
+    /**
+     * V1.9.362 -- the proximity-audio state packet ([EncounterProximityStateDto], "Hoeren in der Naehe" on/off plus an opaque epoch). Server only
+     * (a packet that carries a sending participant is dropped), 1..[ENCOUNTER_PROXIMITY_MAX_PAYLOAD_BYTES] bytes, strictly validated by
+     * [encounterProximityPacket]. The branch sits BEFORE the participant check. It carries no person and no position.
+     */
+    private val onEncounterProximity: (EncounterProximityStateDto) -> Unit = {},
     /**
      * V1.9.143 -- the server's recording signal ([EncounterRecordingSignal]): "the pulpit is being recorded" and, point to point, "the pulpit is asked
      * to agree". Same rule as the floor: never from a participant (a forged "recording off" would hide a running recording), 1..[ENCOUNTER_RECORDING_MAX_PAYLOAD_BYTES]
@@ -1018,6 +1028,14 @@ class LiveKitRoomSession(
                 if (fromParticipant || payload.length !in 1..ENCOUNTER_MAP_MAX_PAYLOAD_BYTES) return@onOwned
                 val bytes = ByteArray(payload.length) { index -> payload[index] }
                 encounterMapPacket(fromParticipant = false, payload = bytes)?.let(onEncounterMap)
+                return@onOwned
+            }
+            // V1.9.362 -- the proximity-audio state: the same rule (server only, a branch of its own BEFORE the participant check).
+            if (p3 == ENCOUNTER_PROXIMITY_TOPIC) {
+                val fromParticipant = p1.unsafeCast<RemoteParticipant?>() != null
+                if (fromParticipant || payload.length !in 1..ENCOUNTER_PROXIMITY_MAX_PAYLOAD_BYTES) return@onOwned
+                val bytes = ByteArray(payload.length) { index -> payload[index] }
+                encounterProximityPacket(fromParticipant = false, payload = bytes)?.let(onEncounterProximity)
                 return@onOwned
             }
             // V1.9.143 -- the pulpit recording: the same rule (server only, a branch of its own BEFORE the participant check).

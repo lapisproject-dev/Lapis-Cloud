@@ -706,3 +706,9 @@ This section covers the tables of the party accountability report (section 24 an
 A partner may show the day and the two postcode areas to its own members and pass the hint on within the reach chosen on this server; it may not use it for another purpose, but **there is no contract and
 no technical means that enforces this** (open: Art. 26 GDPR). The origin server cannot delete a hint inside a partner's system, cannot stop a dishonest relay from keeping it after a withdrawal, and cannot prove
 how far it travelled, because `hops` and `via` are not signed per hop. A server that never saw the withdrawal can still be served a replay of an old hint. None of this was reviewed by a lawyer.
+
+== Proximity audio in the encounter room (V1.9.362)
+
+Proximity audio stores nothing: who stands near whom, who hears whom and whether the function is on exist only in memory and vanish with the session,
+the map or a restart. No proximity relation appears in a log, the audit log or the database; only the room option itself is stored with the room
+settings. Audio is not recorded. Because everyone nearby hears along, the room is not confidential; the user interface says so.

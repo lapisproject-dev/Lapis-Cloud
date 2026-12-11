@@ -35207,3 +35207,60 @@ msgstr "De grafische kaart is op dit apparaat niet beschikbaar"
 
 msgid "Grafische Karte ist wegen reduzierter Bewegung aus"
 msgstr "De grafische kaart is uit vanwege beperkte beweging"
+
+msgid "Hören in der Nähe ausschalten"
+msgstr "Horen in de buurt uitschakelen"
+
+msgid "Hören in der Nähe einschalten"
+msgstr "Horen in de buurt inschakelen"
+
+msgid "Hören in der Nähe ist eingeschaltet. Andere in der Nähe hören mit, wenn Ihr Mikrofon dafür offen ist."
+msgstr "Horen in de buurt staat aan. Anderen in de buurt horen u mee als uw microfoon daarvoor open staat."
+
+msgid "Mikrofon für die Nähe"
+msgstr "Microfoon voor de buurt"
+
+msgid "Mono"
+msgstr "Mono"
+
+msgid "Ton aktivieren"
+msgstr "Geluid inschakelen"
+
+msgid "Erneut verbinden"
+msgstr "Opnieuw verbinden"
+
+msgid "Hören in der Nähe ist gerade nicht verfügbar. Hauptraum und Tische funktionieren weiter."
+msgstr "Horen in de buurt is nu niet beschikbaar. De hoofdruimte en de tafels werken gewoon door."
+
+msgid "In Hörweite"
+msgstr "Binnen gehoorsafstand"
+
+msgid "%1, Mikrofon offen"
+msgstr "%1, microfoon open"
+
+msgid "Hören in der Nähe ist eingeschaltet."
+msgstr "Horen in de buurt staat aan."
+
+msgid "Hören in der Nähe ist ausgeschaltet."
+msgstr "Horen in de buurt staat uit."
+
+msgid "Ihr Mikrofon für die Nähe ist offen."
+msgstr "Uw microfoon voor de buurt staat open."
+
+msgid "Ihr Mikrofon für die Nähe ist geschlossen."
+msgstr "Uw microfoon voor de buurt staat dicht."
+
+msgid "Hören in der Nähe einschalten?"
+msgstr "Horen in de buurt inschakelen?"
+
+msgid "Wer in der Nähe steht, kann mithören, solange das Mikrofon dafür offen ist. Das ist kein vertraulicher Raum. Es wird nichts aufgezeichnet und nichts gespeichert."
+msgstr "Wie in de buurt staat, kan meeluisteren zolang de microfoon daarvoor open staat. Dit is geen vertrouwelijke ruimte. Er wordt niets opgenomen en niets opgeslagen."
+
+msgid "Hören in der Nähe konnte nicht geändert werden."
+msgstr "Horen in de buurt kon niet worden gewijzigd."
+
+msgid "Hören in der Nähe erlauben"
+msgstr "Horen in de buurt toestaan"
+
+msgid "Nur mit Karte. Mitglieder hören einander in der Nähe, wenn sie ihr Mikrofon dafür öffnen. Wer in der Nähe steht, hört mit."
+msgstr "Alleen met de kaart. Leden horen elkaar in de buurt als zij hun microfoon daarvoor openen. Wie in de buurt staat, hoort mee."

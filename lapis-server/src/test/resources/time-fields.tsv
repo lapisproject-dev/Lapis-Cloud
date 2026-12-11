@@ -118,6 +118,7 @@ dto:DirectMessageCursorDto.sentAt	A	stamped by the server clock (DbClock/ServerC
 dto:ConferenceRoomDto.createdAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
 dto:ConferenceRoomDto.endedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
 dto:ConferenceJoinTokenDto.expiresAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:EncounterProximityTokenDto.expiresAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
 dto:ConferenceParticipantDto.joinedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
 dto:ConferenceParticipantDto.leftAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
 dto:ConferenceBreakoutRoomDto.createdAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC

@@ -70,7 +70,10 @@ internal data class EncounterMapToggleState(
 private class Figure(
     val root: Div,
     val initials: Span,
+    /** V1.9.362: the microphone mark of proximity audio (arcs); crossed out while the microphone is closed. */
+    val mic: Span,
 ) {
+    var micShown: Boolean? = null
     var facing: EncounterMapFacing? = null
     var shownInitials: String = ""
     var own: Boolean = false
@@ -116,6 +119,9 @@ internal class EncounterMapView(
     private val grid: Div = board.div(className = "lapis-encounter-map__grid")
     private val figuresLayer: Div = board.div(className = "lapis-encounter-map__figures")
     private val figures = LinkedHashMap<String, Figure>()
+
+    /** V1.9.362: the ring of the hearing distance around the own figure; `null` while proximity audio is off. */
+    private var ring: Div? = null
 
     /** Whether the viewer stands on the map right now (set by [render]; only a walking viewer ever is). */
     private var selfOnMap = false
@@ -230,7 +236,9 @@ internal class EncounterMapView(
                 untrustedContent(figure.initials, person.initials)
                 figure.shownInitials = person.initials
             }
+            renderMic(figure, person.memberId, model.proximity)
         }
+        renderRing(model)
         figures.keys.filter { it !in seen }.forEach { id -> figures.remove(id)?.let { figuresLayer.remove(it.root) } }
         val walking = model.canWalk
         selfOnMap = walking && model.selfOnMap
@@ -251,6 +259,42 @@ internal class EncounterMapView(
         }
         renderNear(model)
         if (focusWasInActions && !selfOnMap) focusBoard()
+    }
+
+    /** V1.9.362: the arcs on a figure whose proximity microphone is open; crossed out (class `is-closed`) while it is closed. Ids only. */
+    private fun renderMic(
+        figure: Figure,
+        memberId: String,
+        proximity: EncounterProximityMapView?,
+    ) {
+        if (proximity == null || !proximity.active) {
+            if (figure.micShown != null) figure.mic.hide()
+            figure.micShown = null
+            return
+        }
+        val open = memberId in proximity.openMics
+        if (figure.micShown == open) return
+        figure.mic.show()
+        if (open) figure.mic.removeCssClass("is-closed") else figure.mic.addCssClass("is-closed")
+        figure.micShown = open
+    }
+
+    /** V1.9.362: the ring of 4 tiles around the own figure (the hearing distance); only while the function is on and the viewer stands on the map. */
+    private fun renderRing(model: EncounterMapModel) {
+        val me = model.people.firstOrNull { it.memberId == model.selfId }
+        val active = model.proximity?.active == true && model.selfOnMap && me != null
+        if (!active || me == null) {
+            ring?.let { figuresLayer.remove(it) }
+            ring = null
+            return
+        }
+        val element =
+            ring ?: figuresLayer.div(className = "lapis-encounter-map__ring").also {
+                it.setAttribute("aria-hidden", "true")
+                ring = it
+            }
+        element.setStyle("--x", me.x.toString())
+        element.setStyle("--y", me.y.toString())
     }
 
     /** The status line under "Gehe zu ...": the one fixed sentence of the last jump (no name, no coordinate). */
@@ -317,7 +361,11 @@ internal class EncounterMapView(
         root.setAttribute("aria-hidden", "true")
         val initials = Span(className = "lapis-encounter-map__initials")
         root.add(initials)
-        return Figure(root = root, initials = initials)
+        val mic = Span(content = ")))", className = "lapis-encounter-map__mic")
+        mic.setAttribute("aria-hidden", "true")
+        mic.hide()
+        root.add(mic)
+        return Figure(root = root, initials = initials, mic = mic)
     }
 
     private fun renderNear(model: EncounterMapModel) {

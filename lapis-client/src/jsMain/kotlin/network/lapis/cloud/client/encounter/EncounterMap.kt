@@ -87,6 +87,8 @@ internal class EncounterMapModel(
     val jumpNoticeSeq: Int = 0,
     /** `true` = the view should (re)announce the line; `false` = only repaint it (a repeated busy answer is announced once per phase). */
     val jumpNoticeSpeak: Boolean = false,
+    /** V1.9.362: what proximity audio looks like on the map (ring, microphone marks); `null` = the function is off. Ids only. */
+    val proximity: EncounterProximityMapView? = null,
 )
 
 /**
@@ -117,6 +119,8 @@ internal class EncounterMapController(
     private val nameOf: (String) -> String?,
     /** The room reloads its presence list and nudges the others (a bench or table seat was given up by entering the map). */
     private val onEnteredMap: () -> Unit = {},
+    /** V1.9.362: the proximity picture of the moment (ring and microphone marks), read on every render; `null` = off. */
+    private val proximityView: () -> EncounterProximityMapView? = { null },
     private val now: () -> Double = { window.performance.now() },
     /** A snapshot the server refused as "busy" (its rate limit) is tried again after this many milliseconds. */
     private val busyRetryMs: Long = ENCOUNTER_MAP_BUSY_RETRY_MS,
@@ -602,9 +606,13 @@ internal class EncounterMapController(
                 jumpNotice = jumpNotice,
                 jumpNoticeSeq = jumpNoticeSeq,
                 jumpNoticeSpeak = jumpNoticeSpeak,
+                proximity = proximityView(),
             ),
         )
     }
+
+    /** V1.9.362: repaints with the current proximity picture (the microphone marks changed); no request, no announcement. */
+    fun repaint() = render()
 
     private companion object {
         const val PATIENCE_MS = 25L

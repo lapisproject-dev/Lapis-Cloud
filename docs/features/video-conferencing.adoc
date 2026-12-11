@@ -539,3 +539,9 @@ The lobby ("Aktive Besprechungen") lists the running video conferences of Lapis 
 == Room polls (V1.9.304)
 
 Moderators can start a non-binding poll inside the room; everybody present answers with one tap and the result is shown split by members, guests and friends, and all together. See link:room-polls.adoc[Room polls in video conferences]. Stream viewers answer on a viewer page reached by link or QR code (wave B). Not verified in a real LiveKit room or with real stream viewers.
+
+== Hearing nearby in the encounter room (V1.9.362)
+
+In an assembly room with the map, a moderator can switch on "Hören in der Nähe": members standing close on the map hear each other, louder when
+close, panned by position, once they open "Mikrofon für die Nähe". Off by default (instance switch and room option), nothing is recorded or stored.
+See `docs/architecture/encounter-space.adoc`.

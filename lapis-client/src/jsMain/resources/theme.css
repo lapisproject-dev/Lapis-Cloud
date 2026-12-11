@@ -6779,6 +6779,71 @@ html.lapis-has-dock .lapis-encounter-room:fullscreen .lapis-encounter-map-overla
   top: calc(50% - 2px);
 }
 
+/* V1.9.362 Hoeren in der Naehe: der Ring der Hoerweite (4 Kacheln) um die eigene Figur und das Boegen-Symbol am Mikrofon. Beides ist nur ein Bild
+   (aria-hidden); der Text steht in der Liste "In Hoerweite". Der Ring ist eine Kante, keine Flaeche (die Karte darunter bleibt lesbar). */
+.lapis-encounter-map__ring {
+  position: absolute;
+  top: calc((var(--y, 0) - 3.5) * 100% / 8);
+  left: calc((var(--x, 0) - 3.5) * 100% / 12);
+  box-sizing: border-box;
+  width: calc(100% / 12 * 8);
+  height: 100%;
+  border: 2px dashed var(--lapis-encounter-seat-text);
+  border-radius: 50%;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.lapis-encounter-map__mic {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  z-index: 2;
+  padding: 0 2px;
+  border-radius: 3px;
+  background: var(--lapis-encounter-surface);
+  color: var(--lapis-encounter-seat-text);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.lapis-encounter-map__mic.is-closed {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.lapis-encounter-proximity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.lapis-encounter-proximity__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.lapis-encounter-proximity__list {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+@media (forced-colors: active) {
+  .lapis-encounter-map__ring {
+    border-color: Highlight;
+    opacity: 1;
+  }
+
+  .lapis-encounter-map__mic {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+
 .lapis-encounter-map__actions {
   display: flex;
   flex-wrap: wrap;

@@ -438,6 +438,24 @@ class EncounterMapState(
         }
     }
 
+    /**
+     * V1.9.362 -- a COPY of who stands where (member id, x, y), for the proximity coordinator, which only keeps it in a local scope during one tick.
+     * An unknown session is an empty list. Nothing else leaves this class: no facing, no initials, no history.
+     */
+    fun proximityView(sessionRoomId: Uuid): List<Triple<Uuid, Int, Int>> =
+        synchronized(lock) {
+            sessions[sessionRoomId]?.walkers?.map { (id, w) ->
+                Triple(id, w.tile % ENCOUNTER_MAP_COLUMNS, w.tile / ENCOUNTER_MAP_COLUMNS)
+            } ?: emptyList()
+        }
+
+    /** V1.9.362 -- the registered viewers (members only, as LiveKit identities) of [sessionRoomId]: the recipients of the proximity state packet. */
+    fun viewerIdentities(sessionRoomId: Uuid): List<String> =
+        synchronized(lock) {
+            sessions[sessionRoomId]?.viewers?.map { it.toString() }
+                ?: emptyList()
+        }
+
     /** Number of sessions with any state (test/diagnostic aid). */
     fun trackedSessions(): Int = synchronized(lock) { sessions.size }
 

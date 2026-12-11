@@ -35,6 +35,9 @@
     "mapTeleport": 30,
     "mapLeave": 31,
     "mapSnapshot": 32,
-    "mapTeleportToTable": 33
+    "mapTeleportToTable": 33,
+    "setProximityAudio": 34,
+    "proximityToken": 35,
+    "proximityState": 36
   }
 }

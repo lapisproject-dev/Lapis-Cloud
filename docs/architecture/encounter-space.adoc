@@ -1418,3 +1418,56 @@ No package has an install script. All versions were checked against osv.dev on 2
 . (V1.9.143) Whether the physical presence of other people next to the pulpit should be named in the `REC_PULPIT` placeholder (as now: in the operator notice and the documentation only).
 . (V1.9.166) The map paragraph of the entry notice is true for members, but members acknowledge nothing; the people who do acknowledge a notice (guests and friends) never stand on the map in wave 1. Which text a guest should get ("As a guest you do not appear on the map and see no positions of others") and whether members need a stored acknowledgment of their own are open.
 . (V1.9.166) Whether the map should be switchable per person (hiding the own position) or whether switching it off per room is enough, and whether the statement "only in memory" suffices or a statement on retention in operations (logs, heap dumps) is needed.
+
+== Stage 3 wave 4 (V1.9.362): proximity audio
+
+"Hören in der Nähe" lets people on the map hear the others around them, louder when close, quieter when far, panned left or right by position.
+It is **off by default on two levels**: the instance switch `LAPIS_ENCOUNTER_PROXIMITY_AUDIO_ENABLED` (only the exact value `true` enables it) and the
+room option `proximity_audio_enabled` (migration V185; only for the `ASSEMBLY` profile with the map on, switchable on only while the room is closed).
+A moderator (office holder, BOARD, ADMIN) switches it on and off live; the switch is the "pause mode" and lives in memory only.
+
+=== How it works
+
+Each activation creates a **new** LiveKit room `enc-prox-<24 hex>` (HMAC of the main room name and an epoch under a per-process secret), so every
+activation starts with all microphones structurally closed. A person on the map gets a 30 second token with `canSubscribe=false` (the server decides
+what is heard), publishes the microphone only if they open "Mikrofon für die Nähe", and receives audio only for the sources the server subscribed
+them to. The browser sets the loudness and pan per source from the positions it already has (equal-power panner, "Mono" switch, local only).
+
+[source,kuml,name="encounter-proximity-states"]
+----
+stateDiagram(name = "Proximity audio of one session") {
+    val start = initialState()
+    val off = state(name = "OFF (no proximity room)")
+    val on = state(name = "ON (room enc-prox exists, epoch set)")
+
+    transition(source = start, target = off) { trigger = "session opened" }
+    transition(source = off, target = on) { trigger = "setProximityAudio(true) by a moderator" }
+    transition(source = on, target = off) { trigger = "setProximityAudio(false), close, map off, restart" }
+}
+----
+
+=== Planner
+
+Subscribe within 4.0 tiles, keep up to 5.0 (hysteresis), drop a source that stays outside for 1.5 s. About 6 sources per listener, never more than 8
+(believed plus pending); a newcomer displaces the worst kept source only with a one-tile advantage. Gain: 1.0 up to 1.5 tiles, a cosine curve to
+exactly 0 at 4.0. Pan is limited to plus or minus 0.5. Pacing: one call per listener per 400 ms, 40 calls per second overall (round robin), at most
+25 listeners per session. A subscribe may go before an unsubscribe when the cap of 8 allows it (relaxed pacing, decision Q4). An unconfirmed call
+changes nothing and is planned again; a reconnect of the listener (new participant sid) resets what it is believed to hear.
+
+=== Privacy
+
+Positions, subscriptions and the on/off state live only in memory (`EncounterProximityState`, `EncounterProximityPlanner`): no table, no audit row
+for the live switch, no log line with an identity, track or coordinate (tripwires `EncounterProximityTripwireTest`, `EncounterPrivacyTripwireTest`).
+Only the room switch (`proximity_audio_enabled`) is audited as part of the room settings. Nothing is recorded. **An open area is not a
+confidentiality boundary:** everybody standing nearby hears along; the UI says so in the switch dialog and as a standing notice.
+
+=== Rollback of V185
+
+`ALTER TABLE encounter_space DROP CONSTRAINT chk_encounter_space_proximity_audio; ALTER TABLE encounter_space DROP COLUMN proximity_audio_enabled;`
+after a database backup. The function must be switched off first (the code reads the column).
+
+=== Open gates (the function stays off until they are confirmed)
+
+* Gate G0 (LiveKit server-side subscription control with `canSubscribe=false`) is only conditionally passed; it must be verified against a real LiveKit server.
+* Device test D on real devices (Chrome, Safari on iPhone); autoplay and audio context behaviour differ.
+* Tone gap measurement: target p95 below 3 s without a relay, below 4 s with a relay, errors below 1 %; also with a relay and real browsers.

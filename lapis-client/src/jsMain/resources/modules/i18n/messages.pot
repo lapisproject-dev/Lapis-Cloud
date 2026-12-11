@@ -34568,3 +34568,60 @@ msgstr ""
 
 msgid "Grafische Karte ist wegen reduzierter Bewegung aus"
 msgstr ""
+
+msgid "Hören in der Nähe ausschalten"
+msgstr ""
+
+msgid "Hören in der Nähe einschalten"
+msgstr ""
+
+msgid "Hören in der Nähe ist eingeschaltet. Andere in der Nähe hören mit, wenn Ihr Mikrofon dafür offen ist."
+msgstr ""
+
+msgid "Mikrofon für die Nähe"
+msgstr ""
+
+msgid "Mono"
+msgstr ""
+
+msgid "Ton aktivieren"
+msgstr ""
+
+msgid "Erneut verbinden"
+msgstr ""
+
+msgid "Hören in der Nähe ist gerade nicht verfügbar. Hauptraum und Tische funktionieren weiter."
+msgstr ""
+
+msgid "In Hörweite"
+msgstr ""
+
+msgid "%1, Mikrofon offen"
+msgstr ""
+
+msgid "Hören in der Nähe ist eingeschaltet."
+msgstr ""
+
+msgid "Hören in der Nähe ist ausgeschaltet."
+msgstr ""
+
+msgid "Ihr Mikrofon für die Nähe ist offen."
+msgstr ""
+
+msgid "Ihr Mikrofon für die Nähe ist geschlossen."
+msgstr ""
+
+msgid "Hören in der Nähe einschalten?"
+msgstr ""
+
+msgid "Wer in der Nähe steht, kann mithören, solange das Mikrofon dafür offen ist. Das ist kein vertraulicher Raum. Es wird nichts aufgezeichnet und nichts gespeichert."
+msgstr ""
+
+msgid "Hören in der Nähe konnte nicht geändert werden."
+msgstr ""
+
+msgid "Hören in der Nähe erlauben"
+msgstr ""
+
+msgid "Nur mit Karte. Mitglieder hören einander in der Nähe, wenn sie ihr Mikrofon dafür öffnen. Wer in der Nähe steht, hört mit."
+msgstr ""

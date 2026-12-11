@@ -2,6 +2,7 @@ package network.lapis.cloud.server.rpc
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.server.application.ApplicationCall
+import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toLocalDateTime
 import network.lapis.cloud.server.agreementtexts.AgreementMarkdown
@@ -12,6 +13,7 @@ import network.lapis.cloud.server.conference.ConferenceConfig
 import network.lapis.cloud.server.conference.LiveKitAccessToken
 import network.lapis.cloud.server.conference.LiveKitAdminClient
 import network.lapis.cloud.server.conference.LiveKitAdminException
+import network.lapis.cloud.server.conference.MAX_SEND_DATA_DESTINATIONS
 import network.lapis.cloud.server.conference.TurnCredentialMinter
 import network.lapis.cloud.server.conference.encounterFloorPermission
 import network.lapis.cloud.server.db.DbClock
@@ -32,6 +34,9 @@ import network.lapis.cloud.server.encounter.EncounterFloorEnforcer
 import network.lapis.cloud.server.encounter.EncounterFloorState
 import network.lapis.cloud.server.encounter.EncounterMapState
 import network.lapis.cloud.server.encounter.EncounterModerationState
+import network.lapis.cloud.server.encounter.EncounterProximityConfig
+import network.lapis.cloud.server.encounter.EncounterProximityCoordinator
+import network.lapis.cloud.server.encounter.EncounterProximityState
 import network.lapis.cloud.server.encounter.EncounterRoles
 import network.lapis.cloud.server.encounter.EncounterSeatState
 import network.lapis.cloud.server.encounter.EncounterSessionTeardown
@@ -73,6 +78,7 @@ import network.lapis.cloud.shared.domain.ENCOUNTER_BLESSING_PAYLOAD
 import network.lapis.cloud.shared.domain.ENCOUNTER_BLESSING_TOPIC
 import network.lapis.cloud.shared.domain.ENCOUNTER_FLOOR_EXTEND_STEPS
 import network.lapis.cloud.shared.domain.ENCOUNTER_FLOOR_MAX_TOTAL_SECONDS
+import network.lapis.cloud.shared.domain.ENCOUNTER_PROXIMITY_TOPIC
 import network.lapis.cloud.shared.domain.ENCOUNTER_SEAT_MAX
 import network.lapis.cloud.shared.domain.ENCOUNTER_TABLE_MAX_COUNT
 import network.lapis.cloud.shared.domain.ENCOUNTER_TABLE_MAX_SEATS
@@ -93,6 +99,8 @@ import network.lapis.cloud.shared.domain.EncounterNotifyMode
 import network.lapis.cloud.shared.domain.EncounterPresenceRole
 import network.lapis.cloud.shared.domain.EncounterPresentDto
 import network.lapis.cloud.shared.domain.EncounterProfile
+import network.lapis.cloud.shared.domain.EncounterProximityStateDto
+import network.lapis.cloud.shared.domain.EncounterProximityTokenDto
 import network.lapis.cloud.shared.domain.EncounterReactionOption
 import network.lapis.cloud.shared.domain.EncounterRoomLayout
 import network.lapis.cloud.shared.domain.EncounterSpaceDto
@@ -112,6 +120,7 @@ import network.lapis.cloud.shared.domain.allowedFor
 import network.lapis.cloud.shared.domain.defaultRoomLayout
 import network.lapis.cloud.shared.domain.encounterMapInitials
 import network.lapis.cloud.shared.domain.encounterMapWireInitials
+import network.lapis.cloud.shared.domain.encounterProximityPayload
 import network.lapis.cloud.shared.domain.encounterSeatCapacity
 import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.ConflictException
@@ -151,6 +160,9 @@ internal const val ENCOUNTER_DEPARTURE_TIMEOUT_SECONDS = 1800
 
 /** Slots of a session that are kept free for office holders, so a full congregation can never lock the pulpit out. */
 internal const val ENCOUNTER_OFFICER_RESERVED_SLOTS = 2
+
+/** The epoch the state answer carries while the function is off (opaque, never a room name). */
+private const val NO_EPOCH = "0"
 
 private const val MAX_TITLE_LENGTH = 200
 
@@ -226,6 +238,11 @@ class EncounterSpaceService(
     /** Outer flood brake of the steps (the real pace limit is the token bucket inside [EncounterMapState]). */
     private val mapMoveRateLimiter: FederationInboxRateLimiter,
     private val mapSnapshotRateLimiter: FederationInboxRateLimiter,
+    /** V1.9.362: the instance switch, the memory-only state and the coordinator of proximity audio -- singletons, like every state above. */
+    private val proximityConfig: EncounterProximityConfig,
+    private val proximityRuntime: EncounterProximityState,
+    private val proximityCoordinator: EncounterProximityCoordinator,
+    private val proximityTokenRateLimiter: FederationInboxRateLimiter,
     private val config: ConferenceConfig = ConferenceConfig.load(),
 ) : IEncounterSpaceService {
     // ── Reads ─────────────────────────────────────────────────────────────
@@ -241,7 +258,7 @@ class EncounterSpaceService(
                     .orderBy(EncounterSpaceTable.createdAt, SortOrder.DESC)
                     .limit(MAX_LIST_RESULTS)
                     .filter { isListable(row = it, current = current, status = status) }
-            EncounterSpaceViews.toDtos(rows = rows, current = current, config = config)
+            EncounterSpaceViews.toDtos(rows = rows, current = current, config = config, proximityOffered = proximityConfig.enabled)
         }
     }
 
@@ -252,7 +269,13 @@ class EncounterSpaceService(
         return transaction {
             val status = requireConferenceEligibleMembership(memberId = current.memberId)
             val row = loadVisibleSpace(spaceId = id, current = current, status = status)
-            EncounterSpaceViews.toDtos(rows = listOf(row), current = current, config = config).single()
+            EncounterSpaceViews
+                .toDtos(
+                    rows = listOf(row),
+                    current = current,
+                    config = config,
+                    proximityOffered = proximityConfig.enabled,
+                ).single()
         }
     }
 
@@ -269,7 +292,14 @@ class EncounterSpaceService(
             val consentRequired =
                 status in MemberStatusSets.CONSENT_REQUIRED && !hasCurrentConsent(memberId = current.memberId, text = consentText)
             EncounterEntryInfoDto(
-                space = EncounterSpaceViews.toDtos(rows = listOf(row), current = current, config = config).single(),
+                space =
+                    EncounterSpaceViews
+                        .toDtos(
+                            rows = listOf(row),
+                            current = current,
+                            config = config,
+                            proximityOffered = proximityConfig.enabled,
+                        ).single(),
                 consentRequired = consentRequired,
                 disclaimer = if (consentRequired) disclaimerDto(consentText) else null,
                 consentChanged = consentRequired && hasOlderConsentOfSameKind(memberId = current.memberId, profile = profileOf(row)),
@@ -331,6 +361,8 @@ class EncounterSpaceService(
             }
             val newMapEnabled = input.mapEnabled == true
             requireMapFitsProfile(mapEnabled = newMapEnabled, profile = newProfile)
+            val newProximity = input.proximityAudioEnabled == true
+            requireProximityFits(enabled = newProximity, mapEnabled = newMapEnabled, profile = newProfile)
             EncounterSpaceTable.insert {
                 it[EncounterSpaceTable.id] = newId
                 it[EncounterSpaceTable.title] = valid.title
@@ -348,6 +380,7 @@ class EncounterSpaceService(
                 it[EncounterSpaceTable.guestPolicy] = input.guestPolicy.name
                 it[EncounterSpaceTable.pulpitRecordingAllowed] = newRecordingAllowed
                 it[EncounterSpaceTable.mapEnabled] = newMapEnabled
+                it[EncounterSpaceTable.proximityAudioEnabled] = newProximity
                 it[EncounterSpaceTable.maxParticipants] = input.maxParticipants
                 it[EncounterSpaceTable.closedNotice] = valid.closedNotice
                 it[EncounterSpaceTable.createdAt] = now
@@ -364,7 +397,13 @@ class EncounterSpaceService(
                 action = AuditAction.CREATE,
                 after = EncounterSpaceViews.configSnapshot(row),
             )
-            EncounterSpaceViews.toDtos(rows = listOf(row), current = current, config = config).single()
+            EncounterSpaceViews
+                .toDtos(
+                    rows = listOf(row),
+                    current = current,
+                    config = config,
+                    proximityOffered = proximityConfig.enabled,
+                ).single()
         }
     }
 
@@ -380,6 +419,7 @@ class EncounterSpaceService(
         var notifyModeChanged = false
         var recordingSwitchedOff = false
         var mapSwitchedOffRoomId: Uuid? = null
+        var proximitySwitchedOffRoomId: Uuid? = null
         val updated =
             transaction {
                 requireConfigAuthority(current)
@@ -446,6 +486,24 @@ class EncounterSpaceService(
                 if (oldMapEnabled && !newMapEnabled) {
                     mapSwitchedOffRoomId = EncounterSessions.openSession(spaceId = id)?.get(ConferenceRoomTable.id)
                 }
+                // V1.9.362: proximity audio, same pattern: ON only while the room is closed and the instance switch is on; OFF is always allowed (and
+                // automatic when the map goes away or the profile leaves ASSEMBLY, otherwise the CHECK would fail). A flag that was SENT as ON for a
+                // room that cannot have it is a BadRequest.
+                val oldProximity = before[EncounterSpaceTable.proximityAudioEnabled]
+                var newProximity = input.proximityAudioEnabled ?: oldProximity
+                if (newProximity && (!newMapEnabled || newProfile != EncounterProfile.ASSEMBLY)) {
+                    requireProximityFits(enabled = input.proximityAudioEnabled == true, mapEnabled = newMapEnabled, profile = newProfile)
+                    newProximity = false
+                }
+                if (newProximity && !oldProximity) {
+                    requireProximityFits(enabled = true, mapEnabled = newMapEnabled, profile = newProfile)
+                    if (EncounterSessions.openSession(spaceId = id) != null) {
+                        throw ConflictException("The proximity audio option can only be switched on while the encounter space is closed")
+                    }
+                }
+                if (oldProximity && !newProximity) {
+                    proximitySwitchedOffRoomId = EncounterSessions.openSession(spaceId = id)?.get(ConferenceRoomTable.id)
+                }
                 // The notify mode may change while the room is open (it only affects who is told about FUTURE entries).
                 val oldNotifyMode = notifyModeOf(before)
                 val newNotifyMode = valid.notifyMode ?: oldNotifyMode
@@ -463,6 +521,7 @@ class EncounterSpaceService(
                     it[EncounterSpaceTable.guestPolicy] = input.guestPolicy.name
                     it[EncounterSpaceTable.pulpitRecordingAllowed] = newRecordingAllowed
                     it[EncounterSpaceTable.mapEnabled] = newMapEnabled
+                    it[EncounterSpaceTable.proximityAudioEnabled] = newProximity
                     it[EncounterSpaceTable.maxParticipants] = input.maxParticipants
                     it[EncounterSpaceTable.closedNotice] = valid.closedNotice
                     it[EncounterSpaceTable.updatedAt] = now
@@ -477,7 +536,13 @@ class EncounterSpaceService(
                     before = EncounterSpaceViews.configSnapshot(before),
                     after = EncounterSpaceViews.configSnapshot(after),
                 )
-                EncounterSpaceViews.toDtos(rows = listOf(after), current = current, config = config).single()
+                EncounterSpaceViews
+                    .toDtos(
+                        rows = listOf(after),
+                        current = current,
+                        config = config,
+                        proximityOffered = proximityConfig.enabled,
+                    ).single()
             }
         // After the commit: on a rolled-back update the notice state stays untouched.
         if (notifyModeChanged) entryNotifier.clearSpace(id)
@@ -485,6 +550,8 @@ class EncounterSpaceService(
         if (recordingSwitchedOff) pulpitRecording.stopSpace(spaceId = id, reason = PulpitStopReason.ROOM_OPTION_OFF)
         // V1.9.166: switching the map off drops every position at once (after the commit; the viewers get a reset from the broadcaster).
         mapSwitchedOffRoomId?.let { mapState.clear(it) }
+        // V1.9.362: ... and the proximity room goes with the map or with the option (the map going off also ends proximity audio).
+        (proximitySwitchedOffRoomId ?: mapSwitchedOffRoomId)?.let { proximityCoordinator.deactivateAndDelete(it) }
         return updated
     }
 
@@ -514,7 +581,13 @@ class EncounterSpaceService(
                     after = EncounterSpaceViews.configSnapshot(loadSpace(spaceId = id)),
                 )
             }
-            EncounterSpaceViews.toDtos(rows = listOf(loadSpace(spaceId = id)), current = current, config = config).single()
+            EncounterSpaceViews
+                .toDtos(
+                    rows = listOf(loadSpace(spaceId = id)),
+                    current = current,
+                    config = config,
+                    proximityOffered = proximityConfig.enabled,
+                ).single()
         }
     }
 
@@ -642,7 +715,13 @@ class EncounterSpaceService(
                 requireSpaceModerator(spaceId = id, current = current)
                 if (space[EncounterSpaceTable.archivedAt] != null) throw ConflictException("An archived encounter space cannot be opened")
                 if (EncounterSessions.openSession(spaceId = id) != null) {
-                    EncounterSpaceViews.toDtos(rows = listOf(space), current = current, config = config).single()
+                    EncounterSpaceViews
+                        .toDtos(
+                            rows = listOf(space),
+                            current = current,
+                            config = config,
+                            proximityOffered = proximityConfig.enabled,
+                        ).single()
                 } else {
                     null
                 }
@@ -700,7 +779,14 @@ class EncounterSpaceService(
                             after = STATE_OPEN_SNAPSHOT,
                         )
                         OpenOutcome(
-                            dto = EncounterSpaceViews.toDtos(rows = listOf(space), current = current, config = config).single(),
+                            dto =
+                                EncounterSpaceViews
+                                    .toDtos(
+                                        rows = listOf(space),
+                                        current = current,
+                                        config = config,
+                                        proximityOffered = proximityConfig.enabled,
+                                    ).single(),
                             lostRace = false,
                         )
                     }
@@ -766,6 +852,7 @@ class EncounterSpaceService(
             bellState.clear(roomId)
             seatState.clear(roomId)
             mapState.clear(roomId)
+            proximityCoordinator.deactivateAndDelete(roomId)
             floorState.clear(roomId)
             EncounterTableRooms.deleteAll(liveKit = liveKitAdminClient, rooms = tableState.clear(roomId))
             entryNotifier.clearSession(roomId)
@@ -1750,6 +1837,18 @@ class EncounterSpaceService(
         }
     }
 
+    private fun requireProximityFits(
+        enabled: Boolean,
+        mapEnabled: Boolean,
+        profile: EncounterProfile,
+    ) {
+        if (!enabled) return
+        if (!proximityConfig.enabled) throw BadRequestException("Proximity audio is not available on this instance")
+        if (!mapEnabled || profile != EncounterProfile.ASSEMBLY) {
+            throw BadRequestException("Proximity audio needs the map in the assembly profile")
+        }
+    }
+
     // ── Grid map (V1.9.166) ───────────────────────────────────────────────
 
     override suspend fun mapEnter(spaceId: String): EncounterMapSelfDto {
@@ -1868,6 +1967,7 @@ class EncounterSpaceService(
         val layout: EncounterRoomLayout,
         val tablesEnabled: Boolean,
         val displayName: String,
+        val proximityAudioEnabled: Boolean = false,
     )
 
     /** The status of an ACTIVE-or-not caller; EVERY refusal (also an unverified friend) is the same bare [ForbiddenException]. */
@@ -1915,7 +2015,134 @@ class EncounterSpaceService(
             layout = roomLayoutOf(space),
             tablesEnabled = storedTablesOf(space).enabled,
             displayName = view.displayNameOf(current.memberId),
+            proximityAudioEnabled = space[EncounterSpaceTable.proximityAudioEnabled],
         )
+    }
+
+    // ── Proximity audio (V1.9.362) ────────────────────────────────────────
+
+    override suspend fun setProximityAudio(
+        spaceId: String,
+        active: Boolean,
+    ): EncounterProximityStateDto {
+        val current = resolveCurrentMember(call)
+        requireConferenceEnabled()
+        // The instance switch is off: one bare answer, nothing about the room is revealed.
+        if (!proximityConfig.enabled) throw ForbiddenException()
+        requireWithinRate(limiter = moderationRateLimiter, memberId = current.memberId)
+        val id = spaceId.toSpaceUuid()
+        val target =
+            transaction {
+                // A guest or a friend is refused BEFORE the space is looked up (no existence oracle), like the map.
+                if (mapMemberStatus(current) != MemberStatus.ACTIVE) throw ForbiddenException()
+                val space =
+                    try {
+                        loadSpace(spaceId = id)
+                    } catch (e: NotFoundException) {
+                        throw ForbiddenException()
+                    }
+                requireSpaceModerator(spaceId = id, current = current)
+                if (profileOf(space) != EncounterProfile.ASSEMBLY ||
+                    !space[EncounterSpaceTable.mapEnabled] ||
+                    !space[EncounterSpaceTable.proximityAudioEnabled]
+                ) {
+                    throw ForbiddenException()
+                }
+                val open = EncounterSessions.openSession(spaceId = id) ?: throw ConflictException(SPACE_CLOSED_MESSAGE)
+                open[ConferenceRoomTable.id] to open[ConferenceRoomTable.livekitRoomName]
+            }
+        val (roomId, mainRoom) = target
+        // No audit entry on purpose (like the floor and the timer): only the ROOM switch is audited, never the live state.
+        val result =
+            if (active) {
+                val previousEpoch = proximityRuntime.activeOf(roomId)?.epoch ?: NO_EPOCH
+                try {
+                    liveKitCall { proximityCoordinator.activate(sessionRoomId = roomId, mainRoom = mainRoom) }
+                        ?: throw ServiceBusyException("Proximity audio is busy")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // A failed activation leaves the session off (the coordinator deleted the old room): tell the clients now, otherwise they keep
+                    // the old epoch, reconnect against a dead room and show "reconnecting" until they give up.
+                    announceProximity(
+                        sessionRoomId = roomId,
+                        mainRoom = mainRoom,
+                        state = EncounterProximityStateDto(active = false, epoch = previousEpoch),
+                    )
+                    throw e
+                }
+            } else {
+                val epoch = proximityRuntime.activeOf(roomId)?.epoch ?: NO_EPOCH
+                proximityCoordinator.deactivateAndDelete(roomId)
+                EncounterProximityStateDto(active = false, epoch = epoch)
+            }
+        announceProximity(sessionRoomId = roomId, mainRoom = mainRoom, state = result)
+        return result
+    }
+
+    override suspend fun proximityToken(spaceId: String): EncounterProximityTokenDto {
+        val current = resolveCurrentMember(call)
+        requireConferenceEnabled()
+        if (!proximityConfig.enabled) throw ForbiddenException()
+        requireSeatRate(limiter = proximityTokenRateLimiter, memberId = current.memberId)
+        val id = spaceId.toSpaceUuid()
+        // The walker gate: ACTIVE member (a guest or friend is refused first), present, CONGREGATION, neither removed nor silenced.
+        val gate = transaction { mapGateInTx(spaceId = id, current = current, walking = true) }
+        if (!gate.proximityAudioEnabled) throw ForbiddenException()
+        val active = proximityRuntime.activeOf(gate.roomId) ?: throw ForbiddenException()
+        // Only somebody who stands on the map and does not sit at a table (the two exclude each other, checked again here on purpose).
+        if (!mapState.snapshot(sessionRoomId = gate.roomId, memberId = current.memberId).self.onMap) throw ForbiddenException()
+        if (tableState.assignmentOf(sessionRoomId = gate.roomId, memberId = current.memberId, now = Clock.System.now()) != null) {
+            throw ForbiddenException()
+        }
+        val minted =
+            LiveKitAccessToken.mintProximityParticipantToken(
+                apiKey = config.apiKey,
+                apiSecret = config.apiSecret,
+                roomName = active.livekitRoom,
+                identity = current.memberId.toString(),
+                displayName = encounterMapInitials(gate.displayName),
+            )
+        return EncounterProximityTokenDto(
+            url = config.livekitUrl,
+            token = minted.jwt,
+            expiresAt = minted.expiresAt.toLocalDateTime(ServerClock.zone),
+        )
+    }
+
+    override suspend fun proximityState(spaceId: String): EncounterProximityStateDto {
+        val current = resolveCurrentMember(call)
+        requireConferenceEnabled()
+        if (!proximityConfig.enabled) throw ForbiddenException()
+        requireSeatRate(limiter = mapSnapshotRateLimiter, memberId = current.memberId)
+        val id = spaceId.toSpaceUuid()
+        val gate = transaction { mapGateInTx(spaceId = id, current = current, walking = false) }
+        if (!gate.proximityAudioEnabled) throw ForbiddenException()
+        val active = proximityRuntime.activeOf(gate.roomId)
+        return EncounterProximityStateDto(active = active != null, epoch = active?.epoch ?: NO_EPOCH)
+    }
+
+    /** Tells the registered members of the session (never a guest) whether the function is on. Best effort, outside every transaction. */
+    private suspend fun announceProximity(
+        sessionRoomId: Uuid,
+        mainRoom: String,
+        state: EncounterProximityStateDto,
+    ) {
+        val recipients = mapState.viewerIdentities(sessionRoomId)
+        if (recipients.isEmpty()) return
+        val bytes = encounterProximityPayload(state).toByteArray(Charsets.UTF_8)
+        for (chunk in recipients.chunked(MAX_SEND_DATA_DESTINATIONS)) {
+            try {
+                liveKitAdminClient.sendDataTo(
+                    room = mainRoom,
+                    topic = ENCOUNTER_PROXIMITY_TOPIC,
+                    payload = bytes,
+                    destinationIdentities = chunk,
+                )
+            } catch (e: LiveKitAdminException) {
+                logger.warn { "proximity audio: the state packet could not be delivered" }
+            }
+        }
     }
 
     // ── Internals ─────────────────────────────────────────────────────────
@@ -2298,7 +2525,13 @@ class EncounterSpaceService(
         spaceId: Uuid,
         current: CurrentMember,
     ): EncounterSpaceDto =
-        EncounterSpaceViews.toDtos(rows = listOf(loadSpace(spaceId = spaceId)), current = current, config = config).single()
+        EncounterSpaceViews
+            .toDtos(
+                rows = listOf(loadSpace(spaceId = spaceId)),
+                current = current,
+                config = config,
+                proximityOffered = proximityConfig.enabled,
+            ).single()
 
     private fun currentRoleRows(spaceId: Uuid): List<Pair<Uuid, String>> =
         EncounterSpaceRoleTable

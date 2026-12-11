@@ -135,6 +135,13 @@ external class Room(
         token: String,
     ): Promise<Unit>
 
+    /** V1.9.362 -- connect with [RoomConnectOptions] (the proximity room passes `autoSubscribe = false`). */
+    fun connect(
+        url: String,
+        token: String,
+        options: RoomConnectOptions,
+    ): Promise<Unit>
+
     fun disconnect(stopTracks: Boolean = definedExternally): Promise<Unit>
 
     fun on(
@@ -391,4 +398,9 @@ external object MediaDeviceFailure {
     val Other: String
 
     fun getFailure(error: dynamic): String?
+}
+
+/** V1.9.362 -- the one connect option the proximity room needs: `autoSubscribe = false` (the server decides what is heard, never the client). */
+external interface RoomConnectOptions {
+    var autoSubscribe: Boolean?
 }

@@ -90,6 +90,8 @@ class EncounterSpacePoller(
     private val liveKitEnabled: Boolean,
     private val intervalSeconds: Long = 60,
     private val clock: () -> LocalDateTime = { DbClock.nowLocalDateTime() },
+    /** V1.9.362: the proximity audio rooms of a session that is gone are deleted with it (best effort). */
+    private val proximityCoordinator: EncounterProximityCoordinator? = null,
 ) {
     private var job: Job? = null
 
@@ -125,6 +127,7 @@ class EncounterSpacePoller(
             val openRoomIds = transaction { loadOpenSessions() }.map { it.roomId }.toSet()
             seatState.retainOnly(openRoomIds)
             mapState.retainOnly(openRoomIds)
+            if (liveKitEnabled) proximityCoordinator?.retainOnly(openRoomIds)
             floorState.retainOnly(openRoomIds)
             // V1.9.80: table state of a session that is gone -- its LiveKit rooms go too (best effort, the reconciler is the backstop).
             val orphanRooms = tableState.retainOnly(openRoomIds)
@@ -334,6 +337,7 @@ class EncounterSpacePoller(
         bellState.clear(session.roomId)
         seatState.clear(session.roomId)
         mapState.clear(session.roomId)
+        proximityCoordinator?.deactivateAndDelete(session.roomId)
         floorState.clear(session.roomId)
         EncounterTableRooms.deleteAll(liveKit = liveKitAdminClient, rooms = tableState.clear(session.roomId))
         entryNotifier.clearSession(session.roomId)

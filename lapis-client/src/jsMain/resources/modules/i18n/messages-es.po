@@ -34719,3 +34719,60 @@ msgstr "El mapa gráfico no está disponible en este dispositivo"
 
 msgid "Grafische Karte ist wegen reduzierter Bewegung aus"
 msgstr "El mapa gráfico está desactivado por el movimiento reducido"
+
+msgid "Hören in der Nähe ausschalten"
+msgstr "Desactivar escuchar cerca"
+
+msgid "Hören in der Nähe einschalten"
+msgstr "Activar escuchar cerca"
+
+msgid "Hören in der Nähe ist eingeschaltet. Andere in der Nähe hören mit, wenn Ihr Mikrofon dafür offen ist."
+msgstr "Escuchar cerca está activado. Quienes estén cerca pueden oírle cuando su micrófono para ello esté abierto."
+
+msgid "Mikrofon für die Nähe"
+msgstr "Micrófono para los cercanos"
+
+msgid "Mono"
+msgstr "Mono"
+
+msgid "Ton aktivieren"
+msgstr "Activar el sonido"
+
+msgid "Erneut verbinden"
+msgstr "Volver a conectar"
+
+msgid "Hören in der Nähe ist gerade nicht verfügbar. Hauptraum und Tische funktionieren weiter."
+msgstr "Escuchar cerca no está disponible ahora. La sala principal y las mesas siguen funcionando."
+
+msgid "In Hörweite"
+msgstr "Al alcance del oído"
+
+msgid "%1, Mikrofon offen"
+msgstr "%1, micrófono abierto"
+
+msgid "Hören in der Nähe ist eingeschaltet."
+msgstr "Escuchar cerca está activado."
+
+msgid "Hören in der Nähe ist ausgeschaltet."
+msgstr "Escuchar cerca está desactivado."
+
+msgid "Ihr Mikrofon für die Nähe ist offen."
+msgstr "Su micrófono para los cercanos está abierto."
+
+msgid "Ihr Mikrofon für die Nähe ist geschlossen."
+msgstr "Su micrófono para los cercanos está cerrado."
+
+msgid "Hören in der Nähe einschalten?"
+msgstr "¿Activar escuchar cerca?"
+
+msgid "Wer in der Nähe steht, kann mithören, solange das Mikrofon dafür offen ist. Das ist kein vertraulicher Raum. Es wird nichts aufgezeichnet und nichts gespeichert."
+msgstr "Quien esté cerca puede escuchar mientras el micrófono para ello esté abierto. No es un espacio confidencial. No se graba ni se guarda nada."
+
+msgid "Hören in der Nähe konnte nicht geändert werden."
+msgstr "No se pudo cambiar escuchar cerca."
+
+msgid "Hören in der Nähe erlauben"
+msgstr "Permitir escuchar cerca"
+
+msgid "Nur mit Karte. Mitglieder hören einander in der Nähe, wenn sie ihr Mikrofon dafür öffnen. Wer in der Nähe steht, hört mit."
+msgstr "Solo con mapa. Los miembros se oyen entre sí cerca cuando abren su micrófono para ello. Quien esté cerca escucha también."

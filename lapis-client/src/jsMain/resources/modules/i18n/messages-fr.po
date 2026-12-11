@@ -35106,3 +35106,60 @@ msgstr "La carte graphique n’est pas disponible sur cet appareil"
 
 msgid "Grafische Karte ist wegen reduzierter Bewegung aus"
 msgstr "La carte graphique est désactivée en raison du mouvement réduit"
+
+msgid "Hören in der Nähe ausschalten"
+msgstr "Désactiver l’écoute à proximité"
+
+msgid "Hören in der Nähe einschalten"
+msgstr "Activer l’écoute à proximité"
+
+msgid "Hören in der Nähe ist eingeschaltet. Andere in der Nähe hören mit, wenn Ihr Mikrofon dafür offen ist."
+msgstr "L’écoute à proximité est activée. Les personnes proches vous entendent lorsque votre microphone est ouvert pour cela."
+
+msgid "Mikrofon für die Nähe"
+msgstr "Microphone pour l’entourage"
+
+msgid "Mono"
+msgstr "Mono"
+
+msgid "Ton aktivieren"
+msgstr "Activer le son"
+
+msgid "Erneut verbinden"
+msgstr "Se reconnecter"
+
+msgid "Hören in der Nähe ist gerade nicht verfügbar. Hauptraum und Tische funktionieren weiter."
+msgstr "L’écoute à proximité n’est pas disponible pour le moment. La salle principale et les tables continuent de fonctionner."
+
+msgid "In Hörweite"
+msgstr "À portée d’oreille"
+
+msgid "%1, Mikrofon offen"
+msgstr "%1, microphone ouvert"
+
+msgid "Hören in der Nähe ist eingeschaltet."
+msgstr "L’écoute à proximité est activée."
+
+msgid "Hören in der Nähe ist ausgeschaltet."
+msgstr "L’écoute à proximité est désactivée."
+
+msgid "Ihr Mikrofon für die Nähe ist offen."
+msgstr "Votre microphone pour l’entourage est ouvert."
+
+msgid "Ihr Mikrofon für die Nähe ist geschlossen."
+msgstr "Votre microphone pour l’entourage est fermé."
+
+msgid "Hören in der Nähe einschalten?"
+msgstr "Activer l’écoute à proximité ?"
+
+msgid "Wer in der Nähe steht, kann mithören, solange das Mikrofon dafür offen ist. Das ist kein vertraulicher Raum. Es wird nichts aufgezeichnet und nichts gespeichert."
+msgstr "Toute personne proche peut écouter tant que le microphone est ouvert pour cela. Ce n’est pas un espace confidentiel. Rien n’est enregistré ni conservé."
+
+msgid "Hören in der Nähe konnte nicht geändert werden."
+msgstr "L’écoute à proximité n’a pas pu être modifiée."
+
+msgid "Hören in der Nähe erlauben"
+msgstr "Autoriser l’écoute à proximité"
+
+msgid "Nur mit Karte. Mitglieder hören einander in der Nähe, wenn sie ihr Mikrofon dafür öffnen. Wer in der Nähe steht, hört mit."
+msgstr "Uniquement avec la carte. Les membres s’entendent à proximité lorsqu’ils ouvrent leur microphone pour cela. Les personnes proches entendent aussi."

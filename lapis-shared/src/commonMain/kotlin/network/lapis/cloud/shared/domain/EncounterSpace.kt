@@ -195,6 +195,11 @@ data class EncounterSpaceInput(
      * none). Only the assembly profile; switching it ON needs a CLOSED room (it changes the entry notice), switching it OFF is always allowed.
      */
     val mapEnabled: Boolean? = null,
+    /**
+     * V1.9.362: whether proximity audio ("Hoeren in der Naehe") is offered in this room. Create: `null` = off. Update: `null` = unchanged.
+     * Needs the instance switch, the map and the assembly profile, and a CLOSED room. Describes the ROOM, never a person.
+     */
+    val proximityAudioEnabled: Boolean? = null,
 )
 
 /**
@@ -255,6 +260,10 @@ data class EncounterSpaceDto(
     val roomLayout: EncounterRoomLayout = EncounterRoomLayout.NAVE,
     /** V1.9.166: the room option "grid map". Last + default = wire compatible. Describes the ROOM, never a person. */
     val mapEnabled: Boolean = false,
+    /** V1.9.362: the room option "proximity audio". Last + default = wire compatible. Describes the ROOM, never a person. */
+    val proximityAudioEnabled: Boolean = false,
+    /** V1.9.362: the instance switch is on (`false` = the client hides the room option). */
+    val proximityAudioOffered: Boolean = false,
 )
 
 /** One office assignment of [network.lapis.cloud.shared.rpc.IEncounterSpaceService.setSpaceRoles] (replace-all, at most 20). */
