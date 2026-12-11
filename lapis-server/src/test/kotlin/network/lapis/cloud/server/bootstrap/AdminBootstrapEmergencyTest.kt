@@ -7,10 +7,10 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import network.lapis.cloud.server.db.DatabaseConfig
 import network.lapis.cloud.server.db.generated.AuditLogEntryTable
+import network.lapis.cloud.server.mail.MailProviderState
 import network.lapis.cloud.server.mail.MailSendOutcome
 import network.lapis.cloud.server.mail.MailTransport
 import network.lapis.cloud.server.mail.PeerExecutedEvent
-import network.lapis.cloud.server.mail.SmtpConfigState
 import network.lapis.cloud.server.member.PEER_PASSWORD
 import network.lapis.cloud.server.member.PeerFixture
 import network.lapis.cloud.server.security.PasswordHasher
@@ -201,13 +201,14 @@ class AdminBootstrapEmergencyTest :
             val line =
                 AdminBootstrap.notifyFromConsole(
                     change = change,
-                    smtpConfigState = SmtpConfigState.NotConfigured,
+                    mailProviderState = MailProviderState.NotConfigured,
                     transport = transport,
                 )
             line shouldContain "notified by mail"
             sent shouldHaveSize 1
             sent.single() shouldContain emailOf(target)
             sent.single() shouldContain "Betreiberkonsole"
-            AdminBootstrap.notifyFromConsole(change = change, smtpConfigState = SmtpConfigState.NotConfigured) shouldContain "NOT notified"
+            AdminBootstrap.notifyFromConsole(change = change, mailProviderState = MailProviderState.NotConfigured) shouldContain
+                "NOT notified"
         }
     })

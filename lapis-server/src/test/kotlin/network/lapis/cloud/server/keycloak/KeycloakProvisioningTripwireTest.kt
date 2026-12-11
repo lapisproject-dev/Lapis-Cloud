@@ -137,7 +137,7 @@ class KeycloakProvisioningTripwireTest :
             val created = mutableListOf<Uuid>()
             try {
                 val notifier =
-                    KeycloakProvisioningNotifier(mailer = RecordingProvisioningMailer(failing = true), smtpConfigState = configuredSmtp())
+                    KeycloakProvisioningNotifier(mailer = RecordingProvisioningMailer(failing = true), mailProviderState = configuredSmtp())
                 val provisioner = KeycloakMemberProvisioner(config = jitConfig(ratePerHour = 1000), notifier = notifier)
 
                 fun attempt(

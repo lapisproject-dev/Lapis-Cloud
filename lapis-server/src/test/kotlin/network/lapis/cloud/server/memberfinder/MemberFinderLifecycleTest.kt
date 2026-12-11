@@ -24,7 +24,7 @@ import network.lapis.cloud.server.keycloak.KeycloakConfig
 import network.lapis.cloud.server.mail.FakeAdminPasswordResetNotificationMailer
 import network.lapis.cloud.server.mail.FakeFriendVerificationMailer
 import network.lapis.cloud.server.mail.FakePasswordResetMailer
-import network.lapis.cloud.server.mail.SmtpConfigState
+import network.lapis.cloud.server.mail.MailProviderState
 import network.lapis.cloud.server.rpc.MemberService
 import network.lapis.cloud.server.rpc.RegionalChapterEnforcementConfig
 import network.lapis.cloud.server.rpc.RegistrationService
@@ -205,7 +205,7 @@ private fun memberServiceRoute(): Application.() -> Unit =
                         call = call,
                         passwordResetMailer = FakePasswordResetMailer(),
                         adminPasswordResetNotificationMailer = FakeAdminPasswordResetNotificationMailer(),
-                        smtpConfigState = SmtpConfigState.NotConfigured,
+                        mailProviderState = MailProviderState.NotConfigured,
                         adminPasswordMailTargetRateLimiter = FederationInboxRateLimiter(),
                         adminPasswordMailActorRateLimiter = FederationInboxRateLimiter(),
                         adminPasswordNotificationTargetRateLimiter = FederationInboxRateLimiter(),

@@ -45,6 +45,7 @@ import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.mail.AdminPasswordResetNotificationMailer
 import network.lapis.cloud.server.mail.FakeAdminPasswordResetNotificationMailer
 import network.lapis.cloud.server.mail.FakePasswordResetMailer
+import network.lapis.cloud.server.mail.MailProviderState
 import network.lapis.cloud.server.mail.PasswordResetMailer
 import network.lapis.cloud.server.mail.SmtpConfig
 import network.lapis.cloud.server.mail.SmtpConfigState
@@ -2788,7 +2789,7 @@ class MemberAdministrationTest :
             testApplication {
                 application {
                     install(StatusPages) { installMemberAdminExceptionHandlers() }
-                    routing { registerMemberAdminTestRoutes(smtpConfigState = SmtpConfigState.NotConfigured) }
+                    routing { registerMemberAdminTestRoutes(mailProviderState = MailProviderState.NotConfigured) }
                 }
                 val member = createTestMember("temp-pw-notconfigured@example.org")
                 val response =
@@ -2807,7 +2808,7 @@ class MemberAdministrationTest :
                     install(StatusPages) { installMemberAdminExceptionHandlers() }
                     routing {
                         registerMemberAdminTestRoutes(
-                            smtpConfigState = configuredSmtpState(),
+                            mailProviderState = configuredSmtpState(),
                             adminPasswordResetNotificationMailer =
                                 object : AdminPasswordResetNotificationMailer {
                                     override fun send(
@@ -2839,7 +2840,7 @@ class MemberAdministrationTest :
                     install(StatusPages) { installMemberAdminExceptionHandlers() }
                     routing {
                         registerMemberAdminTestRoutes(
-                            smtpConfigState = configuredSmtpState(),
+                            mailProviderState = configuredSmtpState(),
                             passwordResetMailer = recordingMailer,
                         )
                     }
@@ -2867,7 +2868,7 @@ class MemberAdministrationTest :
             testApplication {
                 application {
                     install(StatusPages) { installMemberAdminExceptionHandlers() }
-                    routing { registerMemberAdminTestRoutes(smtpConfigState = configuredSmtpState()) }
+                    routing { registerMemberAdminTestRoutes(mailProviderState = configuredSmtpState()) }
                 }
                 val member = createTestMember("reset-mail-authz@example.org")
                 for (callerId in listOf(BOARD_ID, MEMBER_ID, TREASURER_ID)) {
@@ -2885,7 +2886,7 @@ class MemberAdministrationTest :
             testApplication {
                 application {
                     install(StatusPages) { installMemberAdminExceptionHandlers() }
-                    routing { registerMemberAdminTestRoutes(smtpConfigState = configuredSmtpState()) }
+                    routing { registerMemberAdminTestRoutes(mailProviderState = configuredSmtpState()) }
                 }
                 val anonymized = createTestMember("reset-mail-anonymized@example.org")
                 transaction { MemberTable.update({ MemberTable.id eq anonymized }) { it[anonymizedAt] = DbClock.nowLocalDateTime() } }
@@ -2904,7 +2905,7 @@ class MemberAdministrationTest :
             testApplication {
                 application {
                     install(StatusPages) { installMemberAdminExceptionHandlers() }
-                    routing { registerMemberAdminTestRoutes(smtpConfigState = configuredSmtpState()) }
+                    routing { registerMemberAdminTestRoutes(mailProviderState = configuredSmtpState()) }
                 }
                 for (blocked in MemberStatusSets.LOGIN_BLOCKED) {
                     val member = createTestMember("reset-mail-blocked-$blocked@example.org", status = blocked)
@@ -2919,7 +2920,7 @@ class MemberAdministrationTest :
             testApplication {
                 application {
                     install(StatusPages) { installMemberAdminExceptionHandlers() }
-                    routing { registerMemberAdminTestRoutes(smtpConfigState = SmtpConfigState.NotConfigured) }
+                    routing { registerMemberAdminTestRoutes(mailProviderState = MailProviderState.NotConfigured) }
                 }
                 val member = createTestMember("reset-mail-notconfigured@example.org")
                 val response = client.post("/test/reset-mail/$member") { header("X-Member-Id", ADMIN_ID) }
@@ -2938,7 +2939,7 @@ class MemberAdministrationTest :
                     install(StatusPages) { installMemberAdminExceptionHandlers() }
                     routing {
                         registerMemberAdminTestRoutes(
-                            smtpConfigState = configuredSmtpState(),
+                            mailProviderState = configuredSmtpState(),
                             adminPasswordMailTargetRateLimiter = FederationInboxRateLimiter(maxRequests = 3),
                         )
                     }
@@ -2961,7 +2962,7 @@ class MemberAdministrationTest :
                     install(StatusPages) { installMemberAdminExceptionHandlers() }
                     routing {
                         registerMemberAdminTestRoutes(
-                            smtpConfigState = configuredSmtpState(),
+                            mailProviderState = configuredSmtpState(),
                             adminPasswordMailActorRateLimiter = FederationInboxRateLimiter(maxRequests = 2),
                         )
                     }
@@ -2982,7 +2983,7 @@ class MemberAdministrationTest :
                     install(StatusPages) { installMemberAdminExceptionHandlers() }
                     routing {
                         registerMemberAdminTestRoutes(
-                            smtpConfigState = configuredSmtpState(),
+                            mailProviderState = configuredSmtpState(),
                             adminPasswordNotificationTargetRateLimiter = FederationInboxRateLimiter(maxRequests = 0),
                         )
                     }
@@ -3007,7 +3008,7 @@ class MemberAdministrationTest :
                     install(StatusPages) { installMemberAdminExceptionHandlers() }
                     routing {
                         registerMemberAdminTestRoutes(
-                            smtpConfigState = configuredSmtpState(),
+                            mailProviderState = configuredSmtpState(),
                             // Zeroed out -- every sendPasswordResetMailToMember call against this
                             // target is RATE_LIMITED from the very first attempt.
                             adminPasswordMailTargetRateLimiter = FederationInboxRateLimiter(maxRequests = 0),
@@ -3037,7 +3038,7 @@ class MemberAdministrationTest :
                     install(StatusPages) { installMemberAdminExceptionHandlers() }
                     routing {
                         registerMemberAdminTestRoutes(
-                            smtpConfigState = configuredSmtpState(),
+                            mailProviderState = configuredSmtpState(),
                             // Only ONE actor-side slot total -- if notifyMemberOfAdminPasswordReset
                             // still consulted this pool, the second call below would come back
                             // RATE_LIMITED.
@@ -3076,7 +3077,7 @@ class MemberAdministrationTest :
                     install(StatusPages) { installMemberAdminExceptionHandlers() }
                     routing {
                         registerMemberAdminTestRoutes(
-                            smtpConfigState = configuredSmtpState(),
+                            mailProviderState = configuredSmtpState(),
                             passwordResetMailer = recordingMailer,
                         )
                     }
@@ -3110,7 +3111,7 @@ class MemberAdministrationTest :
             testApplication {
                 application {
                     install(StatusPages) { installMemberAdminExceptionHandlers() }
-                    routing { registerMemberAdminTestRoutes(smtpConfigState = configuredSmtpState()) }
+                    routing { registerMemberAdminTestRoutes(mailProviderState = configuredSmtpState()) }
                 }
                 val member1 = createTestMember("audit-no-password-1@example.org")
                 client.post("/test/temp-password/$member1?newPassword=$STRONG_PASSWORD&reason=Telefonat") {
@@ -3147,7 +3148,7 @@ class MemberAdministrationTest :
             testApplication {
                 application {
                     install(StatusPages) { installMemberAdminExceptionHandlers() }
-                    routing { registerMemberAdminTestRoutes(smtpConfigState = configuredSmtpState()) }
+                    routing { registerMemberAdminTestRoutes(mailProviderState = configuredSmtpState()) }
                 }
                 val member1 = createTestMember("audit-content-1@example.org")
                 client.post("/test/temp-password/$member1?newPassword=$STRONG_PASSWORD&reason=Telefonat+Hilfe") {
@@ -3196,7 +3197,7 @@ class MemberAdministrationTest :
             testApplication {
                 application {
                     install(StatusPages) { installMemberAdminExceptionHandlers() }
-                    routing { registerMemberAdminTestRoutes(smtpConfigState = configuredSmtpState()) }
+                    routing { registerMemberAdminTestRoutes(mailProviderState = configuredSmtpState()) }
                 }
                 val member = createTestMember("preflight-happy@example.org")
                 SessionStore.createSession(member)
@@ -3217,7 +3218,7 @@ class MemberAdministrationTest :
             testApplication {
                 application {
                     install(StatusPages) { installMemberAdminExceptionHandlers() }
-                    routing { registerMemberAdminTestRoutes(smtpConfigState = SmtpConfigState.NotConfigured) }
+                    routing { registerMemberAdminTestRoutes(mailProviderState = MailProviderState.NotConfigured) }
                 }
                 val member = createTestMember("preflight-notconfigured@example.org")
                 client.get("/test/access-preflight/$member") { header("X-Member-Id", ADMIN_ID) }.bodyAsText() shouldBe
@@ -3259,12 +3260,12 @@ private fun StatusPagesConfig.installMemberAdminExceptionHandlers() {
 
 private fun Route.registerMemberAdminTestRoutes(
     // Welle V1.4.9 "Admin-Passwort-Reset" -- five new parameters, all defaulted so every pre-existing
-    // call site above/below stays unaffected. `smtpConfigState` defaults to `NotConfigured` (the
+    // call site above/below stays unaffected. `mailProviderState` defaults to `NotConfigured` (the
     // realistic default for a test that does not care about mail delivery at all); tests that DO
     // care pass `SmtpConfigState.Configured(...)` explicitly.
     passwordResetMailer: PasswordResetMailer = FakePasswordResetMailer(),
     adminPasswordResetNotificationMailer: AdminPasswordResetNotificationMailer = FakeAdminPasswordResetNotificationMailer(),
-    smtpConfigState: SmtpConfigState = SmtpConfigState.NotConfigured,
+    mailProviderState: MailProviderState = MailProviderState.NotConfigured,
     // ONE instance per `registerMemberAdminTestRoutes()` call, same reasoning as
     // adminPasswordMailTargetRateLimiter above.
     adminPasswordMailTargetRateLimiter: FederationInboxRateLimiter = FederationInboxRateLimiter(),
@@ -3285,7 +3286,7 @@ private fun Route.registerMemberAdminTestRoutes(
                 call = call,
                 passwordResetMailer = passwordResetMailer,
                 adminPasswordResetNotificationMailer = adminPasswordResetNotificationMailer,
-                smtpConfigState = smtpConfigState,
+                mailProviderState = mailProviderState,
                 adminPasswordMailTargetRateLimiter = adminPasswordMailTargetRateLimiter,
                 adminPasswordMailActorRateLimiter = adminPasswordMailActorRateLimiter,
                 adminPasswordNotificationTargetRateLimiter = adminPasswordNotificationTargetRateLimiter,
@@ -3332,7 +3333,7 @@ private fun Route.registerMemberAdminTestRoutes(
                 call = call,
                 passwordResetMailer = passwordResetMailer,
                 adminPasswordResetNotificationMailer = adminPasswordResetNotificationMailer,
-                smtpConfigState = smtpConfigState,
+                mailProviderState = mailProviderState,
                 adminPasswordMailTargetRateLimiter = adminPasswordMailTargetRateLimiter,
                 adminPasswordMailActorRateLimiter = adminPasswordMailActorRateLimiter,
                 adminPasswordNotificationTargetRateLimiter = adminPasswordNotificationTargetRateLimiter,
@@ -3354,7 +3355,7 @@ private fun Route.registerMemberAdminTestRoutes(
                 call = call,
                 passwordResetMailer = passwordResetMailer,
                 adminPasswordResetNotificationMailer = adminPasswordResetNotificationMailer,
-                smtpConfigState = smtpConfigState,
+                mailProviderState = mailProviderState,
                 adminPasswordMailTargetRateLimiter = adminPasswordMailTargetRateLimiter,
                 adminPasswordMailActorRateLimiter = adminPasswordMailActorRateLimiter,
                 adminPasswordNotificationTargetRateLimiter = adminPasswordNotificationTargetRateLimiter,
@@ -3378,7 +3379,7 @@ private fun Route.registerMemberAdminTestRoutes(
                 call = call,
                 passwordResetMailer = passwordResetMailer,
                 adminPasswordResetNotificationMailer = adminPasswordResetNotificationMailer,
-                smtpConfigState = smtpConfigState,
+                mailProviderState = mailProviderState,
                 adminPasswordMailTargetRateLimiter = adminPasswordMailTargetRateLimiter,
                 adminPasswordMailActorRateLimiter = adminPasswordMailActorRateLimiter,
                 adminPasswordNotificationTargetRateLimiter = adminPasswordNotificationTargetRateLimiter,
@@ -3400,7 +3401,7 @@ private fun Route.registerMemberAdminTestRoutes(
                 call = call,
                 passwordResetMailer = passwordResetMailer,
                 adminPasswordResetNotificationMailer = adminPasswordResetNotificationMailer,
-                smtpConfigState = smtpConfigState,
+                mailProviderState = mailProviderState,
                 adminPasswordMailTargetRateLimiter = adminPasswordMailTargetRateLimiter,
                 adminPasswordMailActorRateLimiter = adminPasswordMailActorRateLimiter,
                 adminPasswordNotificationTargetRateLimiter = adminPasswordNotificationTargetRateLimiter,
@@ -3418,7 +3419,7 @@ private fun Route.registerMemberAdminTestRoutes(
                 call = call,
                 passwordResetMailer = passwordResetMailer,
                 adminPasswordResetNotificationMailer = adminPasswordResetNotificationMailer,
-                smtpConfigState = smtpConfigState,
+                mailProviderState = mailProviderState,
                 adminPasswordMailTargetRateLimiter = adminPasswordMailTargetRateLimiter,
                 adminPasswordMailActorRateLimiter = adminPasswordMailActorRateLimiter,
                 adminPasswordNotificationTargetRateLimiter = adminPasswordNotificationTargetRateLimiter,
@@ -3441,7 +3442,7 @@ private fun Route.registerMemberAdminTestRoutes(
                 call = call,
                 passwordResetMailer = passwordResetMailer,
                 adminPasswordResetNotificationMailer = adminPasswordResetNotificationMailer,
-                smtpConfigState = smtpConfigState,
+                mailProviderState = mailProviderState,
                 adminPasswordMailTargetRateLimiter = adminPasswordMailTargetRateLimiter,
                 adminPasswordMailActorRateLimiter = adminPasswordMailActorRateLimiter,
                 adminPasswordNotificationTargetRateLimiter = adminPasswordNotificationTargetRateLimiter,
@@ -3468,7 +3469,7 @@ private fun Route.registerMemberAdminTestRoutes(
                 call = call,
                 passwordResetMailer = passwordResetMailer,
                 adminPasswordResetNotificationMailer = adminPasswordResetNotificationMailer,
-                smtpConfigState = smtpConfigState,
+                mailProviderState = mailProviderState,
                 adminPasswordMailTargetRateLimiter = adminPasswordMailTargetRateLimiter,
                 adminPasswordMailActorRateLimiter = adminPasswordMailActorRateLimiter,
                 adminPasswordNotificationTargetRateLimiter = adminPasswordNotificationTargetRateLimiter,
@@ -3484,7 +3485,7 @@ private fun Route.registerMemberAdminTestRoutes(
                 call = call,
                 passwordResetMailer = passwordResetMailer,
                 adminPasswordResetNotificationMailer = adminPasswordResetNotificationMailer,
-                smtpConfigState = smtpConfigState,
+                mailProviderState = mailProviderState,
                 adminPasswordMailTargetRateLimiter = adminPasswordMailTargetRateLimiter,
                 adminPasswordMailActorRateLimiter = adminPasswordMailActorRateLimiter,
                 adminPasswordNotificationTargetRateLimiter = adminPasswordNotificationTargetRateLimiter,
@@ -3508,7 +3509,7 @@ private fun Route.registerMemberAdminTestRoutes(
                 call = call,
                 passwordResetMailer = passwordResetMailer,
                 adminPasswordResetNotificationMailer = adminPasswordResetNotificationMailer,
-                smtpConfigState = smtpConfigState,
+                mailProviderState = mailProviderState,
                 adminPasswordMailTargetRateLimiter = adminPasswordMailTargetRateLimiter,
                 adminPasswordMailActorRateLimiter = adminPasswordMailActorRateLimiter,
                 adminPasswordNotificationTargetRateLimiter = adminPasswordNotificationTargetRateLimiter,
@@ -3669,11 +3670,11 @@ private class RecordingPasswordResetMailer : PasswordResetMailer {
 }
 
 /**
- * Welle V1.4.9 -- a real [SmtpConfigState.Configured] built purely from an injected env lambda (no
+ * Welle V1.4.9 -- a real [MailProviderState.Smtp] built purely from an injected env lambda (no
  * network/filesystem I/O, see [SmtpConfig.load] KDoc "Pure string validation ONLY"), for every test
- * in this file that needs `smtpConfigState` to report "mail CAN be sent" honestly.
+ * in this file that needs `mailProviderState` to report "mail CAN be sent" honestly.
  */
-private fun configuredSmtpState(): SmtpConfigState.Configured {
+private fun configuredSmtpState(): MailProviderState.Smtp {
     val env =
         mapOf(
             SmtpConfig.ENV_HOST to "mail.example.invalid",
@@ -3682,5 +3683,5 @@ private fun configuredSmtpState(): SmtpConfigState.Configured {
             SmtpConfig.ENV_FROM_ADDRESS to "no_reply@example.org",
             SmtpConfig.ENV_FROM_NAME to "MemberAdministrationTest",
         )
-    return SmtpConfig.load(env::get) as SmtpConfigState.Configured
+    return MailProviderState.Smtp((SmtpConfig.load(env::get) as SmtpConfigState.Configured).config)
 }

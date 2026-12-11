@@ -156,6 +156,14 @@ services:
       LAPIS_SMTP_FROM_ADDRESS: ${LAPIS_SMTP_FROM_ADDRESS:-}
       LAPIS_SMTP_FROM_NAME: ${LAPIS_SMTP_FROM_NAME:-}
       LAPIS_SMTP_REPLY_TO: ${LAPIS_SMTP_REPLY_TO:-}
+      # Mail provider (V1.9.361) -- OPTIONAL. Empty/"smtp" = the SMTP block above; "sendgrid" = SendGrid's HTTPS API
+      # (needs LAPIS_SENDGRID_API_KEY + LAPIS_SMTP_FROM_ADDRESS + LAPIS_SMTP_FROM_NAME, and NONE of
+      # LAPIS_SMTP_HOST/PORT/USERNAME/PASSWORD). LAPIS_SENDGRID_REGION is "global" (default) or "eu".
+      # The API key is a secret: prefer LAPIS_SENDGRID_API_KEY_FILE (see docs/architecture/secret-files.adoc).
+      # See docs/features/mail-providers.adoc.
+      LAPIS_MAIL_PROVIDER: ${LAPIS_MAIL_PROVIDER:-}
+      LAPIS_SENDGRID_API_KEY: ${LAPIS_SENDGRID_API_KEY:-}
+      LAPIS_SENDGRID_REGION: ${LAPIS_SENDGRID_REGION:-}
       # SuperMailer (V1.9.7/V1.9.15) -- OPTIONAL. Without these the server runs in "log" mode and
       # mailings never leave it. LAPIS_MAILING_DELIVERY=smtp needs the LAPIS_SMTP_* block above AND
       # LAPIS_MAILING_TRACKING_KEY (server refuses to start without it). See README.adoc.

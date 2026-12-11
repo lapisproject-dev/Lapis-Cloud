@@ -10,7 +10,7 @@ import kotlinx.datetime.LocalDate
 import network.lapis.cloud.server.db.generated.AccountTable
 import network.lapis.cloud.server.db.generated.MemberEmailChangeTable
 import network.lapis.cloud.server.db.generated.MemberTable
-import network.lapis.cloud.server.mail.SmtpConfigState
+import network.lapis.cloud.server.mail.MailProviderState
 import network.lapis.cloud.server.member.EmailChangeFixture
 import network.lapis.cloud.server.member.EmailChangeStore
 import network.lapis.cloud.server.member.KeycloakProvisioningNotifier
@@ -50,8 +50,8 @@ abstract class KeycloakProfileSyncScenarios(
 
         fun sync(
             mailer: RecordingProvisioningMailer = RecordingProvisioningMailer(),
-            smtp: SmtpConfigState = configuredSmtp(),
-        ) = KeycloakProfileSync(notifier = KeycloakProvisioningNotifier(mailer = mailer, smtpConfigState = smtp))
+            smtp: MailProviderState = configuredSmtp(),
+        ) = KeycloakProfileSync(notifier = KeycloakProvisioningNotifier(mailer = mailer, mailProviderState = smtp))
 
         fun KeycloakProfileSync.login(
             memberId: Uuid,
@@ -226,7 +226,7 @@ abstract class KeycloakProfileSyncScenarios(
             val b = fixture.member()
             val newB = uniqueEmail("m2")
             val silent = RecordingProvisioningMailer()
-            sync(silent, SmtpConfigState.NotConfigured).login(b, email = newB).emailChanged shouldBe true
+            sync(silent, MailProviderState.NotConfigured).login(b, email = newB).emailChanged shouldBe true
             fixture.emailOf(b) shouldBe newB
             silent.synced shouldBe emptyList()
         }

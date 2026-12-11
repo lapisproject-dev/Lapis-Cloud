@@ -15,12 +15,12 @@ import network.lapis.cloud.server.db.generated.RegionalChapterTable
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.keycloak.KeycloakConfig
 import network.lapis.cloud.server.mail.FriendVerificationMailer
+import network.lapis.cloud.server.mail.MailProviderState
 import network.lapis.cloud.server.mail.MembershipDecisionMailer
 import network.lapis.cloud.server.mail.NoOpMembershipDecisionMailer
 import network.lapis.cloud.server.mail.NoOpPeerNotificationMailer
 import network.lapis.cloud.server.mail.PeerNotificationMailer
 import network.lapis.cloud.server.mail.RejectionVariant
-import network.lapis.cloud.server.mail.SmtpConfigState
 import network.lapis.cloud.server.mail.isValidMailboxAddress
 import network.lapis.cloud.server.member.FoundingMemberStore
 import network.lapis.cloud.server.member.MemberCountryStore
@@ -201,14 +201,14 @@ class RegistrationService internal constructor(
      * no-op on purpose (existing call sites/tests unchanged); `Application.kt` passes the SMTP implementation.
      */
     peerNotificationMailer: PeerNotificationMailer = NoOpPeerNotificationMailer,
-    peerSmtpConfigState: SmtpConfigState = SmtpConfigState.NotConfigured,
+    peerMailProviderState: MailProviderState = MailProviderState.NotConfigured,
     /**
      * V1.9.118 -- the optional "your application was approved / not approved" mail. Default no-op (existing call sites/tests
      * unchanged, outcome `MAIL_DISABLED`); `Application.kt` passes the SMTP implementation when SMTP is configured.
      */
     private val membershipDecisionMailer: MembershipDecisionMailer = NoOpMembershipDecisionMailer,
 ) : IRegistrationService {
-    private val peerNotifier = PeerNotifier(mailer = peerNotificationMailer, smtpConfigState = peerSmtpConfigState)
+    private val peerNotifier = PeerNotifier(mailer = peerNotificationMailer, mailProviderState = peerMailProviderState)
 
     /** V1.9.134 -- the live text: the published version with the highest sequence number, else the built-in placeholder. Never the draft. */
     override suspend fun getMembershipAgreement(): MembershipAgreementDto {

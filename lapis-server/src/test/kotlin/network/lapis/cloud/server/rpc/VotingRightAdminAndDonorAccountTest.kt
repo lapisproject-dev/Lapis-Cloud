@@ -24,7 +24,7 @@ import network.lapis.cloud.server.db.generated.SessionTable
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.mail.FakeAdminPasswordResetNotificationMailer
 import network.lapis.cloud.server.mail.FakePasswordResetMailer
-import network.lapis.cloud.server.mail.SmtpConfigState
+import network.lapis.cloud.server.mail.MailProviderState
 import network.lapis.cloud.server.security.SessionStore
 import network.lapis.cloud.server.testdb.legacyAccountRole
 import network.lapis.cloud.shared.domain.AccountRole
@@ -118,7 +118,7 @@ class VotingRightAdminAndDonorAccountTest :
                 call = call,
                 passwordResetMailer = FakePasswordResetMailer(),
                 adminPasswordResetNotificationMailer = FakeAdminPasswordResetNotificationMailer(),
-                smtpConfigState = SmtpConfigState.NotConfigured,
+                mailProviderState = MailProviderState.NotConfigured,
                 adminPasswordMailTargetRateLimiter = FederationInboxRateLimiter(),
                 adminPasswordMailActorRateLimiter = FederationInboxRateLimiter(),
                 adminPasswordNotificationTargetRateLimiter = FederationInboxRateLimiter(),

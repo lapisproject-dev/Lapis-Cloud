@@ -5,13 +5,13 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 private val logger = KotlinLogging.logger {}
 
 /**
- * Thin [TenderPayoutNotificationMailer] adapter over [MailDispatcher]. [smtpConfigured] short-circuits BEFORE [MailDispatcher.enqueue].
+ * Thin [TenderPayoutNotificationMailer] adapter over [MailDispatcher]. [mailConfigured] short-circuits BEFORE [MailDispatcher.enqueue].
  * The recipient is not logged (`logRecipient = false`): an address next to a money event does not belong in one log line.
  */
 class SmtpTenderPayoutNotificationMailer(
     private val dispatcher: MailDispatcher,
     private val branding: MailBranding,
-    private val smtpConfigured: Boolean,
+    private val mailConfigured: Boolean,
     private val brandTitle: String,
     /** V1.9.332 -- the instance mail language, read at SEND time (a setting change needs no restart). Must not throw; see [lang]. */
     private val mailLanguage: () -> String = { "de" },
@@ -19,7 +19,7 @@ class SmtpTenderPayoutNotificationMailer(
     private fun lang(): String = MailLanguage.instance(mailLanguage)
 
     override fun sendPaidForWinner(notification: TenderPayoutPaidNotification) {
-        if (!smtpConfigured) {
+        if (!mailConfigured) {
             logger.info { "tender payout receipt skipped (SMTP not configured): tenderId=${notification.tenderId}" }
             return
         }
@@ -41,7 +41,7 @@ class SmtpTenderPayoutNotificationMailer(
     }
 
     override fun sendFailedForBoard(notification: TenderPayoutFailedNotification) {
-        if (!smtpConfigured) {
+        if (!mailConfigured) {
             logger.info { "tender payout failure notice skipped (SMTP not configured): tenderId=${notification.tenderId}" }
             return
         }

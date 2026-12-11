@@ -15,7 +15,7 @@ import network.lapis.cloud.server.db.generated.MemberEmailChangeTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.mail.FakeEmailChangeMailer
-import network.lapis.cloud.server.mail.SmtpConfigState
+import network.lapis.cloud.server.mail.MailProviderState
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.FriendEmailVerificationTokenStore
 import network.lapis.cloud.server.security.LoginRateLimiter
@@ -244,7 +244,7 @@ class EmailChangeServiceTest :
 
         test("path A without SMTP: still works with the password, nobody is notified") {
             val mailer = FakeEmailChangeMailer()
-            val svc = fx.service(smtp = SmtpConfigState.NotConfigured, mailer = mailer)
+            val svc = fx.service(smtp = MailProviderState.NotConfigured, mailer = mailer)
             val id = fx.member()
             val fresh = newAddress()
             val result =
@@ -782,7 +782,7 @@ class EmailChangeServiceTest :
 
         test("without SMTP no third-party path exists: typed error, no row, nothing sent; path A still works") {
             val mailer = FakeEmailChangeMailer()
-            val svc = fx.service(smtp = SmtpConfigState.NotConfigured, mailer = mailer)
+            val svc = fx.service(smtp = MailProviderState.NotConfigured, mailer = mailer)
             val id = fx.member()
             val fresh = newAddress()
             shouldThrow<EmailChangeMailUnavailableException> {

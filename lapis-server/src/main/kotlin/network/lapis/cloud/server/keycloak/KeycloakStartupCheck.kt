@@ -44,7 +44,7 @@ internal object KeycloakStartupCheck {
         }
 
         if (!config.enabled) {
-            // Quiet-when-off, matching SmtpConfigState.NotConfigured's own single INFO line.
+            // Quiet-when-off, matching MailProviderState.NotConfigured's own single INFO line.
             logger.info { "Kein Keycloak konfiguriert (LAPIS_KEYCLOAK_ENABLED != true) -- interner Login bleibt aktiv." }
             return
         }

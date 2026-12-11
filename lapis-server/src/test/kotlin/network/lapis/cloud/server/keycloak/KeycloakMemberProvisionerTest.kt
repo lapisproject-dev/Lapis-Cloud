@@ -14,7 +14,7 @@ import network.lapis.cloud.server.db.generated.AccountTable
 import network.lapis.cloud.server.db.generated.KeycloakAccountLinkTable
 import network.lapis.cloud.server.db.generated.MemberStatusHistoryTable
 import network.lapis.cloud.server.db.generated.MemberTable
-import network.lapis.cloud.server.mail.SmtpConfigState
+import network.lapis.cloud.server.mail.MailProviderState
 import network.lapis.cloud.server.member.EmailChangeFixture
 import network.lapis.cloud.server.member.KeycloakProvisioningNotifier
 import network.lapis.cloud.server.member.configuredSmtp
@@ -62,8 +62,8 @@ abstract class KeycloakMemberProvisionerScenarios(
         fun provisioner(
             config: KeycloakConfig = jitConfig(),
             mailer: RecordingProvisioningMailer = RecordingProvisioningMailer(),
-            smtp: SmtpConfigState = configuredSmtp(),
-        ) = KeycloakMemberProvisioner(config = config, notifier = KeycloakProvisioningNotifier(mailer = mailer, smtpConfigState = smtp))
+            smtp: MailProviderState = configuredSmtp(),
+        ) = KeycloakMemberProvisioner(config = config, notifier = KeycloakProvisioningNotifier(mailer = mailer, mailProviderState = smtp))
 
         fun KeycloakMemberProvisioner.go(
             email: String = uniqueEmail(),
@@ -481,7 +481,7 @@ abstract class KeycloakMemberProvisionerScenarios(
             fixture.member(role = AccountRole.ADMIN)
             provisioner(mailer = failing).go().shouldBeInstanceOf<KeycloakMemberProvisioner.Outcome.Provisioned>()
             val silent = RecordingProvisioningMailer()
-            provisioner(mailer = silent, smtp = SmtpConfigState.NotConfigured)
+            provisioner(mailer = silent, smtp = MailProviderState.NotConfigured)
                 .go()
                 .shouldBeInstanceOf<KeycloakMemberProvisioner.Outcome.Provisioned>()
             silent.provisioned shouldBe emptyList()

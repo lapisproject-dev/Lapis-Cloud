@@ -1,0 +1,40 @@
+= Mail providers: SMTP or SendGrid (V1.9.361)
+:toc:
+
+Operator guide. Lapis Cloud sends mail (password reset, confirmations, notices, mailing lists) through exactly one provider. Design and failure handling:
+link:../architecture/mail-provider-sendgrid.adoc[mail-provider-sendgrid.adoc].
+
+== Choosing a provider
+
+[cols="1,3", options="header"]
+|===
+| `LAPIS_MAIL_PROVIDER` | Result
+| empty or `smtp` | The SMTP relay (`LAPIS_SMTP_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD` plus the sender below). Unchanged from before.
+| `sendgrid` | SendGrid's HTTPS API. No SMTP relay needed.
+|===
+
+Nothing configured at all: no mail leaves the server (it is only logged), as before.
+
+== SendGrid in four steps
+
+. In SendGrid create an API key with the permission "Mail Send" and verify your sender address or domain there (Single Sender or Domain Authentication).
+. Set `LAPIS_MAIL_PROVIDER=sendgrid`, `LAPIS_SENDGRID_API_KEY` (better: `LAPIS_SENDGRID_API_KEY_FILE` pointing to a secret file), `LAPIS_SMTP_FROM_ADDRESS` and
+  `LAPIS_SMTP_FROM_NAME`. `LAPIS_SMTP_REPLY_TO` is optional. Add `LAPIS_SENDGRID_REGION=eu` only if your SendGrid account lives in the EU region.
+. Do **not** leave `LAPIS_SMTP_HOST`, `LAPIS_SMTP_PORT`, `LAPIS_SMTP_USERNAME` or `LAPIS_SMTP_PASSWORD` set (the server refuses to start, and names the variable).
+. Restart. The startup log shows `SendGrid transport active: region=... host=...`; a wrong or missing value stops the start and names the variable.
+
+The sender variables keep their `SMTP` names in both modes. Make sure `LAPIS_PUBLIC_BASE_URL` is `https://` (mails contain links; the start logs a warning otherwise).
+
+== What SendGrid does and does not do here
+
+* Lapis switches SendGrid's click tracking, open tracking, subscription tracking and Google Analytics **off** for every mail. Consent, tracking and unsubscribe stay in the Lapis mailing.
+* Attachments of mailing-list mails are sent (at most 10 per mail, below 29 MB in total).
+* A rate limit answer (429) pauses mailing-list sending for ten minutes, like an SMTP 4xx reply.
+* **Not verified against a real SendGrid account.** There are no bounce or event webhooks: a mail SendGrid accepted can still bounce without Lapis noticing.
+* After an uncertain timeout a system mail may be sent twice (no idempotency key); a mailing-list mail is not retried then.
+* The key is never logged and never part of an error message; the response body of SendGrid is never read.
+
+== Switching back
+
+Set `LAPIS_MAIL_PROVIDER` empty (or `smtp`), remove `LAPIS_SENDGRID_API_KEY` and `LAPIS_SENDGRID_REGION`, set the `LAPIS_SMTP_*` variables, restart. Queued system mails in the outbox are
+delivered by whichever provider is active at that time.

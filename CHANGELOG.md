@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.361 SendGrid as a second mail transport
+
+**No migration** (V185 is not created). No RPC, DTO or UI change.
+
+- New `LAPIS_MAIL_PROVIDER` (`smtp` default | `sendgrid`). With `sendgrid` mail goes through SendGrid's v3 HTTPS API (`SendGridMailTransport`, `LAPIS_SENDGRID_API_KEY`, `LAPIS_SENDGRID_REGION` `global`|`eu`); the sender stays `LAPIS_SMTP_FROM_ADDRESS`/`_NAME`/`_REPLY_TO` for both providers. Mixed configurations (SMTP host/credentials with sendgrid, SendGrid variables with smtp) stop the start and name the variable. `LAPIS_SENDGRID_API_KEY` accepts `_FILE`.
+- The "is mail on?" gate moved from `SmtpConfigState.Configured` to `MailProviderState.isConfigured` in every place (about 15 in `Application.kt`, services, notifiers, `MailOutboxConfig`, `AdminBootstrap`); with SendGrid active every mail path works as with SMTP. A tripwire pins that `SmtpConfigState` is not used outside the mail provider files.
+- SendGrid only talks HTTPS to `api.sendgrid.com` / `api.eu.sendgrid.com` (literals only in `SendGridConfig`), follows no redirect, never reads the response body, never logs or reports the key, address, subject or text. SendGrid's click/open/subscription tracking and Google Analytics are switched off per request. Attachments are streamed as Base64 from disk.
+- New `MailSendOutcome.Failed.providerThrottled`: HTTP 429 pauses the bulk lane like an SMTP 4xx; an HTTP 400/401 does not. Error classes `HTTP_429`, `HTTP_4XX`, `HTTP_5XX`, `HTTP_3XX`, `CONNECT`, `TIMEOUT`, `TLS`.
+- Compose, `.env.example`, deploy README and `docs/architecture/mail-provider-sendgrid.adoc` / `docs/features/mail-providers.adoc` updated.
+- **Not verified:** never run against a real SendGrid account (mock engine only). No bounce/unsubscribe/event webhooks (a later wave); no idempotency key, so a system mail can arrive twice after an uncertain timeout; `Retry-After` is not evaluated; the EU region needs an EU account.
+
 ### V1.9.360 Encounter map: canvas renderer
 
 **No migration** (V185 is not created). No protocol, RPC or DTO change.

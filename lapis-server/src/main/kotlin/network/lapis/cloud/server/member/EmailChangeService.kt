@@ -12,7 +12,7 @@ import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.mail.EmailChangeMailer
 import network.lapis.cloud.server.mail.FriendVerificationMailer
-import network.lapis.cloud.server.mail.SmtpConfigState
+import network.lapis.cloud.server.mail.MailProviderState
 import network.lapis.cloud.server.mail.isValidMailboxAddress
 import network.lapis.cloud.server.mail.maskEmailForLogging
 import network.lapis.cloud.server.rpc.MEMBER_EMAIL_MAX_LENGTH
@@ -94,7 +94,7 @@ internal enum class LinkResult { OK, CONFIRMED_PENDING, INVALID, WRONG_PASSWORD,
  * underneath), and `AuditLogRecorder.record` is the last lock-taking call.
  */
 internal class EmailChangeService(
-    private val smtpConfigState: SmtpConfigState,
+    private val mailProviderState: MailProviderState,
     private val keycloakEnabled: Boolean,
     private val mailer: EmailChangeMailer,
     private val friendVerificationMailer: FriendVerificationMailer,
@@ -115,7 +115,7 @@ internal class EmailChangeService(
      */
     private val linkBurnLimiter: LoginRateLimiter = LoginRateLimiter(maxFailures = 5, window = EmailChangeStore.PROPOSAL_TTL + 1.days),
 ) {
-    private val mailConfigured: Boolean get() = smtpConfigState is SmtpConfigState.Configured
+    private val mailConfigured: Boolean get() = mailProviderState.isConfigured
 
     private val mailDeliveryState: MailDeliveryState
         get() = if (mailConfigured) MailDeliveryState.HANDED_TO_SMTP else MailDeliveryState.NOT_CONFIGURED

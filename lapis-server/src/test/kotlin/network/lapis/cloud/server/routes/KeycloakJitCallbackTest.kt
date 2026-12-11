@@ -49,7 +49,7 @@ import network.lapis.cloud.server.keycloak.KeycloakOidcMetadata
 import network.lapis.cloud.server.keycloak.KeycloakProfileSync
 import network.lapis.cloud.server.keycloak.RecordingProvisioningMailer
 import network.lapis.cloud.server.keycloak.deleteMembersCompletely
-import network.lapis.cloud.server.mail.SmtpConfigState
+import network.lapis.cloud.server.mail.MailProviderState
 import network.lapis.cloud.server.member.EmailChangeFixture
 import network.lapis.cloud.server.member.ExternalMemberIdConfig
 import network.lapis.cloud.server.member.ExternalMemberIdStore
@@ -278,14 +278,14 @@ class KeycloakJitCallbackTest :
             idToken: () -> String,
             accessToken: () -> String = { "unused-access-token" },
             mailer: RecordingProvisioningMailer = RecordingProvisioningMailer(),
-            smtp: SmtpConfigState = configuredSmtp(),
+            smtp: MailProviderState = configuredSmtp(),
             withProvisioner: Boolean = true,
             withSync: Boolean = false,
             externalIdSync: KeycloakExternalIdSync? = null,
             block: suspend (status: HttpStatusCode, body: String, setCookies: List<String>) -> Unit,
         ) {
             testApplication {
-                val notifier = KeycloakProvisioningNotifier(mailer = mailer, smtpConfigState = smtp)
+                val notifier = KeycloakProvisioningNotifier(mailer = mailer, mailProviderState = smtp)
                 application {
                     routing {
                         registerKeycloakAuthRoutes(
@@ -370,9 +370,9 @@ class KeycloakJitCallbackTest :
 
         test("a failing mailer or a missing SMTP configuration never blocks the login") {
             fixture.member(role = AccountRole.ADMIN)
-            listOf<Pair<RecordingProvisioningMailer, SmtpConfigState>>(
+            listOf<Pair<RecordingProvisioningMailer, MailProviderState>>(
                 RecordingProvisioningMailer(failing = true) to configuredSmtp(),
-                RecordingProvisioningMailer() to SmtpConfigState.NotConfigured,
+                RecordingProvisioningMailer() to MailProviderState.NotConfigured,
             ).forEach { (mailer, smtp) ->
                 val email = "mail-" + Uuid.random().toString().take(10) + "@example.org"
                 val nonce = "n-${Uuid.random()}"

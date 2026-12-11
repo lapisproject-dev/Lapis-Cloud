@@ -198,23 +198,21 @@ import network.lapis.cloud.server.lupabb.LupaBbSyncRuntime
 import network.lapis.cloud.server.mail.AdminPasswordResetNotificationMailer
 import network.lapis.cloud.server.mail.ArticleReviewNotificationMailer
 import network.lapis.cloud.server.mail.FriendVerificationMailer
-import network.lapis.cloud.server.mail.JakartaMailTransport
 import network.lapis.cloud.server.mail.KeycloakLinkNotificationMailer
 import network.lapis.cloud.server.mail.MailBranding
 import network.lapis.cloud.server.mail.MailBudgetConfig
 import network.lapis.cloud.server.mail.MailDispatcher
 import network.lapis.cloud.server.mail.MailLanguage
+import network.lapis.cloud.server.mail.MailProviderConfig
+import network.lapis.cloud.server.mail.MailStartupCheck
 import network.lapis.cloud.server.mail.MailTemplates
 import network.lapis.cloud.server.mail.MailTransport
 import network.lapis.cloud.server.mail.MembershipDecisionMailer
-import network.lapis.cloud.server.mail.NoOpMailTransport
 import network.lapis.cloud.server.mail.NoOpMembershipDecisionMailer
 import network.lapis.cloud.server.mail.PARTG_REVIEWER_CODE_PURPOSE
 import network.lapis.cloud.server.mail.PasswordResetMailer
 import network.lapis.cloud.server.mail.SmtpAdminPasswordResetNotificationMailer
 import network.lapis.cloud.server.mail.SmtpArticleReviewNotificationMailer
-import network.lapis.cloud.server.mail.SmtpConfig
-import network.lapis.cloud.server.mail.SmtpConfigState
 import network.lapis.cloud.server.mail.SmtpEmailChangeMailer
 import network.lapis.cloud.server.mail.SmtpEncounterEntryNoticeMailer
 import network.lapis.cloud.server.mail.SmtpFinTsReauthNotificationMailer
@@ -224,10 +222,10 @@ import network.lapis.cloud.server.mail.SmtpKeycloakProvisioningMailer
 import network.lapis.cloud.server.mail.SmtpMembershipDecisionMailer
 import network.lapis.cloud.server.mail.SmtpPasswordResetMailer
 import network.lapis.cloud.server.mail.SmtpPeerNotificationMailer
-import network.lapis.cloud.server.mail.SmtpStartupCheck
 import network.lapis.cloud.server.mail.SmtpTenderPayoutNotificationMailer
 import network.lapis.cloud.server.mail.TenderPayoutNotificationMailer
 import network.lapis.cloud.server.mail.budget.MailBudgetStore
+import network.lapis.cloud.server.mail.createMailTransport
 import network.lapis.cloud.server.mail.newsletter.MailingDeliveryConfig
 import network.lapis.cloud.server.mail.newsletter.MailingDeliveryWorker
 import network.lapis.cloud.server.mail.newsletter.MailingTrackingConfig
@@ -869,27 +867,17 @@ internal fun Application.module(
     // dieselbe graceful-degradation-Haltung wie OracleSourceConfig/LetterxpressPostalMailProvider.
     // SmtpStartupCheck.verifyAndLog wirft IllegalStateException bei einer unvollständigen
     // Konfiguration -- siehe dessen KDoc "Fail-fast or only loud".
-    val smtpConfigState = SmtpConfig.load()
-    SmtpStartupCheck.verifyAndLog(smtpConfigState)
-    val mailTransport: MailTransport =
-        when (smtpConfigState) {
-            is SmtpConfigState.Configured -> JakartaMailTransport(config = smtpConfigState.config)
-            else -> NoOpMailTransport()
-        }
+    val mailProviderState = MailProviderConfig.load()
+    MailStartupCheck.verifyAndLog(mailProviderState)
+    val mailTransport: MailTransport = createMailTransport(state = mailProviderState)
     // V1.2.3 Design-Review -- the white-label sender identity every rendered mail needs (see
-    // MailBranding KDoc). Configured: derived from the operator's own LAPIS_SMTP_FROM_NAME/
-    // LAPIS_SMTP_REPLY_TO. NotConfigured/Incomplete (Incomplete never reaches here --
-    // SmtpStartupCheck.verifyAndLog above already threw): MailBranding.notConfigured() applies,
+    // MailBranding KDoc). Configured (SMTP or SendGrid): derived from the operator's own LAPIS_SMTP_FROM_NAME/
+    // LAPIS_SMTP_REPLY_TO (both providers share them). NotConfigured/Incomplete (Incomplete never reaches here --
+    // MailStartupCheck.verifyAndLog above already threw): MailBranding.notConfigured() applies,
     // which NoOpMailTransport is the only consumer of (logs a subject line, sends nothing).
     val mailBranding =
-        when (smtpConfigState) {
-            is SmtpConfigState.Configured ->
-                MailBranding(
-                    fromDisplayName = smtpConfigState.config.fromDisplayName,
-                    replyTo = smtpConfigState.config.replyTo,
-                )
-            else -> MailBranding.notConfigured()
-        }
+        mailProviderState.sender?.let { MailBranding(fromDisplayName = it.fromDisplayName, replyTo = it.replyTo) }
+            ?: MailBranding.notConfigured()
     // Welle V1.2.8 "PSP-Checkout (Stripe)" (GitHub Issue #6) -- exact mirror of the
     // SmtpConfig/SmtpStartupCheck wiring above: PspStartupCheck.verifyAndLog throws
     // IllegalStateException for an Incomplete configuration (fail-fast, same "opt-in via ANY
@@ -947,7 +935,7 @@ internal fun Application.module(
     val mailBudgetStore = MailBudgetStore((mailBudgetConfig as? MailBudgetConfig.Enabled))
     val mailOutboxSetup =
         MailOutboxConfig.load(
-            smtpConfigured = smtpConfigState is SmtpConfigState.Configured,
+            mailConfigured = mailProviderState.isConfigured,
             budgetEnabled = mailBudgetConfig is MailBudgetConfig.Enabled,
         )
     val mailOutbox: MailOutbox? =
@@ -979,7 +967,7 @@ internal fun Application.module(
     // the scope is never cancelled deliberately (see MailDispatcher KDoc "Lifecycle"), which lets
     // its worker coroutines and any in-flight/queued sends dangle past shutdown instead of being
     // torn down together with the rest of the application (see MailDispatcher.shutdown KDoc).
-    monitor.subscribe(ApplicationStopping) { mailDispatcher.shutdown() }
+    // (V1.9.361: registered together with the bulk worker's shutdown below, so the SendGrid HTTP client is closed only AFTER both.)
 
     // Welle V1.4.36 "Nachrichten-/Artikel-Modul, Folgewelle" -- author-facing review-decision
     // notifications (approve/reject/unpublish), fire-and-forget over mailDispatcher, same "smtp
@@ -989,7 +977,7 @@ internal fun Application.module(
         SmtpTenderPayoutNotificationMailer(
             dispatcher = mailDispatcher,
             branding = mailBranding,
-            smtpConfigured = smtpConfigState is SmtpConfigState.Configured,
+            mailConfigured = mailProviderState.isConfigured,
             brandTitle = resolvedBranding.title,
             mailLanguage = { MailLanguageStore.loadOrDefault() },
         )
@@ -997,7 +985,7 @@ internal fun Application.module(
         SmtpArticleReviewNotificationMailer(
             dispatcher = mailDispatcher,
             branding = mailBranding,
-            smtpConfigured = smtpConfigState is SmtpConfigState.Configured,
+            mailConfigured = mailProviderState.isConfigured,
             brandTitle = resolvedBranding.title,
             mailLanguage = { MailLanguageStore.loadOrDefault() },
         )
@@ -1008,9 +996,10 @@ internal fun Application.module(
     // posture above -- an operator who asked for real bulk mail delivery must never silently get
     // LOG-mode behaviour instead).
     val mailingDeliveryMode = MailingDeliveryConfig.load()
-    if (mailingDeliveryMode == MailingDeliveryMode.SMTP && smtpConfigState !is SmtpConfigState.Configured) {
+    if (mailingDeliveryMode == MailingDeliveryMode.SMTP && !mailProviderState.isConfigured) {
         throw IllegalStateException(
-            "${MailingDeliveryConfig.ENV_KEY}=smtp requires real SMTP configuration (LAPIS_SMTP_*) -- none is set.",
+            "${MailingDeliveryConfig.ENV_KEY}=smtp requires a configured mail provider " +
+                "(LAPIS_SMTP_* or ${MailProviderConfig.ENV_PROVIDER}=sendgrid) -- none is set.",
         )
     }
     // Welle V1.9.15 -- HMAC key for click/open tracking tokens. Fail-fast in smtp mode without a
@@ -1031,7 +1020,12 @@ internal fun Application.module(
     // D2 (plan) -- close out anything an earlier process instance left mid-send BEFORE this
     // instance serves any request, see MailingDeliveryWorker.recoverInterrupted KDoc.
     mailingDeliveryWorker.recoverInterrupted()
-    monitor.subscribe(ApplicationStopping) { mailingDeliveryWorker.shutdown() }
+    monitor.subscribe(ApplicationStopping) {
+        mailDispatcher.shutdown()
+        mailingDeliveryWorker.shutdown()
+        // V1.9.361 -- SendGridMailTransport owns an HTTP client; close it only after every sender above has stopped.
+        (mailTransport as? AutoCloseable)?.close()
+    }
 
     // V0.7.2 Beitritts-/Registrierungs-Workflow -- constructed once here, same lifecycle as
     // loginRateLimiter above. passwordResetMailer delegates to mailDispatcher above -- a real
@@ -1063,7 +1057,7 @@ internal fun Application.module(
 
     // V1.9.118 -- "application approved / not approved" mail; same dispatcher. Without SMTP the no-op mailer reports MAIL_DISABLED.
     val membershipDecisionMailer: MembershipDecisionMailer =
-        if (smtpConfigState is SmtpConfigState.Configured) {
+        if (mailProviderState.isConfigured) {
             SmtpMembershipDecisionMailer(
                 dispatcher = mailDispatcher,
                 branding = mailBranding,
@@ -1091,7 +1085,7 @@ internal fun Application.module(
         SmtpEmailChangeMailer(dispatcher = mailDispatcher, branding = mailBranding, mailLanguage = { MailLanguageStore.loadOrDefault() })
     val emailChangeService =
         EmailChangeService(
-            smtpConfigState = smtpConfigState,
+            mailProviderState = mailProviderState,
             keycloakEnabled = keycloakConfig.enabled,
             mailer = emailChangeMailer,
             friendVerificationMailer = friendVerificationMailer,
@@ -1117,7 +1111,7 @@ internal fun Application.module(
     val changePasswordRateLimiter = LoginRateLimiter(maxFailures = 5, window = 15.minutes)
     val privilegedActionService =
         PrivilegedActionService(
-            smtpConfigState = smtpConfigState,
+            mailProviderState = mailProviderState,
             mailer = peerNotificationMailer,
             actorRateLimiter = privilegedActionActorRateLimiter,
             targetRateLimiter = privilegedActionTargetRateLimiter,
@@ -1165,7 +1159,7 @@ internal fun Application.module(
                 SmtpKeycloakProvisioningMailer(dispatcher = mailDispatcher, branding = mailBranding, mailLanguage = {
                     MailLanguageStore.loadOrDefault()
                 }),
-            smtpConfigState = smtpConfigState,
+            mailProviderState = mailProviderState,
         )
     val keycloakMemberProvisioner: KeycloakMemberProvisioner? =
         if (keycloakConfig.isOperational && keycloakConfig.autoProvision) {
@@ -1400,7 +1394,7 @@ internal fun Application.module(
                 SmtpEncounterEntryNoticeMailer(
                     dispatcher = mailDispatcher,
                     branding = mailBranding,
-                    smtpConfigured = smtpConfigState is SmtpConfigState.Configured,
+                    mailConfigured = mailProviderState.isConfigured,
                     mailLanguage = { MailLanguageStore.loadOrDefault() },
                 ),
         )
@@ -1414,7 +1408,7 @@ internal fun Application.module(
                     SmtpCarpoolNoticeMailer(
                         dispatcher = mailDispatcher,
                         branding = mailBranding,
-                        smtpConfigured = smtpConfigState is SmtpConfigState.Configured,
+                        mailConfigured = mailProviderState.isConfigured,
                         mailLanguage = { MailLanguageStore.loadOrDefault() },
                     ),
                 ),
@@ -2701,7 +2695,7 @@ internal fun Application.module(
                 call = call,
                 passwordResetMailer = passwordResetMailer,
                 adminPasswordResetNotificationMailer = adminPasswordResetNotificationMailer,
-                smtpConfigState = smtpConfigState,
+                mailProviderState = mailProviderState,
                 adminPasswordMailTargetRateLimiter = adminPasswordMailTargetRateLimiter,
                 adminPasswordMailActorRateLimiter = adminPasswordMailActorRateLimiter,
                 adminPasswordNotificationTargetRateLimiter = adminPasswordNotificationTargetRateLimiter,
@@ -2982,7 +2976,7 @@ internal fun Application.module(
                 // constructor KDoc "Keycloak mode").
                 keycloakConfig = keycloakConfig,
                 peerNotificationMailer = peerNotificationMailer,
-                peerSmtpConfigState = smtpConfigState,
+                peerMailProviderState = mailProviderState,
                 membershipDecisionMailer = membershipDecisionMailer,
             )
         }
@@ -3334,7 +3328,7 @@ internal fun Application.module(
             LupaBbSyncService(
                 call = call,
                 runtime = lupaBbSyncRuntime,
-                peerNotifier = PeerNotifier(mailer = peerNotificationMailer, smtpConfigState = smtpConfigState),
+                peerNotifier = PeerNotifier(mailer = peerNotificationMailer, mailProviderState = mailProviderState),
             )
         }
         // V1.9.239 Protokoll draft of a Sitzung (Welle D1). Registered before the Protokoll finalisation and the partner servers (Kilua numbers

@@ -117,7 +117,7 @@ class SmtpMailersLanguageTest :
                     SmtpArticleReviewNotificationMailer(
                         dispatcher = d,
                         branding = branding,
-                        smtpConfigured = true,
+                        mailConfigured = true,
                         brandTitle = "Partei",
                         mailLanguage = l,
                     ).send(
@@ -207,7 +207,7 @@ class SmtpMailersLanguageTest :
                         ).send(recipients = listOf("a@example.org"), accountLabel = "Konto", ibanMasked = "DE12", occurredAt = at)
                     },
                 "encounter" to { d, l ->
-                    SmtpEncounterEntryNoticeMailer(dispatcher = d, branding = branding, smtpConfigured = true, mailLanguage = l)
+                    SmtpEncounterEntryNoticeMailer(dispatcher = d, branding = branding, mailConfigured = true, mailLanguage = l)
                         .send(
                             EncounterEntryNotice(
                                 recipients = listOf("a@example.org"),
@@ -221,7 +221,7 @@ class SmtpMailersLanguageTest :
                         )
                 },
                 "carpool" to { d, l ->
-                    SmtpCarpoolNoticeMailer(dispatcher = d, branding = branding, smtpConfigured = true, mailLanguage = l)
+                    SmtpCarpoolNoticeMailer(dispatcher = d, branding = branding, mailConfigured = true, mailLanguage = l)
                         .send(
                             to = "a@example.org",
                             notice =

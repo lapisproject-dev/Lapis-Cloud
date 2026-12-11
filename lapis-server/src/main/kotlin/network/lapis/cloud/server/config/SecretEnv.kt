@@ -68,6 +68,7 @@ object SecretEnv {
             "LAPIS_ORACLE_METALPRICEAPI_KEY",
             "LAPIS_PAYPAL_CLIENT_SECRET",
             "LAPIS_SECRET_ENCRYPTION_KEY",
+            "LAPIS_SENDGRID_API_KEY",
             "LAPIS_SMTP_PASSWORD",
             "LAPIS_STAGING_SEED_PASSWORD",
             "LAPIS_STRIPE_SECRET_KEY",

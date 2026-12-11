@@ -20,11 +20,11 @@ import network.lapis.cloud.server.db.generated.MembershipTierTable
 import network.lapis.cloud.server.db.generated.RegionalChapterTable
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.mail.AdminPasswordResetNotificationMailer
+import network.lapis.cloud.server.mail.MailProviderState
 import network.lapis.cloud.server.mail.NoOpPeerNotificationMailer
 import network.lapis.cloud.server.mail.PasswordResetMailer
 import network.lapis.cloud.server.mail.PeerExecutedEvent
 import network.lapis.cloud.server.mail.PeerNotificationMailer
-import network.lapis.cloud.server.mail.SmtpConfigState
 import network.lapis.cloud.server.mail.isValidMailboxAddress
 import network.lapis.cloud.server.member.CountryLegacyMappingEngine
 import network.lapis.cloud.server.member.ExternalMemberIdConfig
@@ -145,7 +145,7 @@ class MemberService(
     /** Welle V1.4.9 -- Weg 1's password-free security notice to the target member. */
     private val adminPasswordResetNotificationMailer: AdminPasswordResetNotificationMailer,
     /**
-     * Welle V1.4.9 -- the ONLY reliable SMTP truth. [SmtpConfigState.NotConfigured] is the one
+     * Welle V1.4.9 -- the ONLY reliable SMTP truth. [MailProviderState.NotConfigured] is the one
      * state read here; `SmtpPasswordResetMailer.send()`/`SmtpAdminPasswordResetNotificationMailer
      * .send()` themselves ALWAYS return `DeliveryStatus.SENT` regardless of whether SMTP is
      * actually configured (see [PasswordResetMailer.send] KDoc "Fire-and-forget"), and
@@ -153,7 +153,7 @@ class MemberService(
      * CAN give this honest answer on its own. Without this parameter, the UI would report
      * "successfully sent" for a mail that never reaches any inbox.
      */
-    private val smtpConfigState: SmtpConfigState,
+    private val mailProviderState: MailProviderState,
     /**
      * Welle V1.4.9 -- TARGET-side cap (3/60min, key `"member:<targetId>"`) for
      * [sendPasswordResetMailToMember]'s reset-link mail (Weg 2). Since the security-fix split below,
@@ -243,7 +243,7 @@ class MemberService(
 ) : IMemberService {
     private val votingRightPolicy: VotingRightPolicy = externalMemberIdConfig.votingPolicy()
 
-    private val peerNotifier = PeerNotifier(mailer = peerNotificationMailer, smtpConfigState = smtpConfigState)
+    private val peerNotifier = PeerNotifier(mailer = peerNotificationMailer, mailProviderState = mailProviderState)
 
     // V1.2.11 (PdV-CSV-Import, security fix): now requires an authenticated caller -- see
     // IMemberService.listMembers KDoc for the full rationale. Only id + displayName are selected,
@@ -322,7 +322,7 @@ class MemberService(
                                 actor = current,
                                 targetId = targetId,
                                 action = PeerAction.WRITE_PROTECTED_DATA,
-                                mailConfigured = smtpConfigState is SmtpConfigState.Configured,
+                                mailConfigured = mailProviderState.isConfigured,
                                 facts = facts,
                             )
                         notifyTargetAdmin = (decision as? PeerDecision.Allow)?.notifyTarget == true
@@ -409,7 +409,7 @@ class MemberService(
                     targetId = targetId,
                     action = PeerAction.READ_PROTECTED_DATA,
                     eligibleApprovers = 0,
-                    mailConfigured = smtpConfigState is SmtpConfigState.Configured,
+                    mailConfigured = mailProviderState.isConfigured,
                 )
             if (decision is PeerDecision.Mask) {
                 return@transaction MemberAddressDataDto(
@@ -512,7 +512,7 @@ class MemberService(
                                 actor = current,
                                 targetId = targetId,
                                 action = PeerAction.WRITE_PROTECTED_DATA,
-                                mailConfigured = smtpConfigState is SmtpConfigState.Configured,
+                                mailConfigured = mailProviderState.isConfigured,
                                 facts = facts,
                             )
                         notifyTargetAdmin = (decision as? PeerDecision.Allow)?.notifyTarget == true
@@ -593,7 +593,7 @@ class MemberService(
                     actor = current,
                     targetId = targetId,
                     action = PeerAction.WRITE_PROTECTED_DATA,
-                    mailConfigured = smtpConfigState is SmtpConfigState.Configured,
+                    mailConfigured = mailProviderState.isConfigured,
                     facts = facts,
                 )
             notify = (decision as? PeerDecision.Allow)?.notifyTarget == true
@@ -1331,7 +1331,7 @@ class MemberService(
                                 actor = current,
                                 targetId = targetId,
                                 action = action,
-                                mailConfigured = smtpConfigState is SmtpConfigState.Configured,
+                                mailConfigured = mailProviderState.isConfigured,
                                 facts = facts,
                             )
                         notifyTargetOfStatusChange = (decision as? PeerDecision.Allow)?.notifyTarget == true
@@ -1588,7 +1588,7 @@ class MemberService(
                         actor = current,
                         targetId = targetId,
                         action = PeerAction.PROMOTE_TO_ADMIN,
-                        mailConfigured = smtpConfigState is SmtpConfigState.Configured,
+                        mailConfigured = mailProviderState.isConfigured,
                         facts = facts,
                     )
                     MemberRoleStatusMutations.applyAdminGrantLocked(
@@ -1688,7 +1688,7 @@ class MemberService(
                             actor = current,
                             targetId = targetId,
                             action = PeerAction.PROMOTE_TO_ADMIN,
-                            mailConfigured = smtpConfigState is SmtpConfigState.Configured,
+                            mailConfigured = mailProviderState.isConfigured,
                             facts = facts,
                         )
                     }
@@ -1852,7 +1852,7 @@ class MemberService(
         if (!exists) throw NotFoundException("Member $memberId not found")
         return MemberAccessPreflightDto(
             mailDelivery =
-                if (smtpConfigState is SmtpConfigState.NotConfigured) {
+                if (mailProviderState is MailProviderState.NotConfigured) {
                     MailDeliveryState.NOT_CONFIGURED
                 } else {
                     MailDeliveryState.HANDED_TO_SMTP
@@ -1916,7 +1916,7 @@ class MemberService(
                         actor = current,
                         targetId = targetId,
                         action = PeerAction.TEMP_PASSWORD,
-                        mailConfigured = smtpConfigState is SmtpConfigState.Configured,
+                        mailConfigured = mailProviderState.isConfigured,
                         facts = facts,
                     )
 
@@ -1983,7 +1983,7 @@ class MemberService(
         email: String,
         occurredAt: LocalDateTime,
     ): MailDeliveryState {
-        if (smtpConfigState is SmtpConfigState.NotConfigured) return MailDeliveryState.NOT_CONFIGURED
+        if (mailProviderState is MailProviderState.NotConfigured) return MailDeliveryState.NOT_CONFIGURED
         // Security fix (Welle V1.4.9 review round, MINOR) -- target-side check uses
         // adminPasswordNotificationTargetRateLimiter, a DEDICATED pool separate from
         // adminPasswordMailTargetRateLimiter (which sendPasswordResetMailToMember alone consumes
@@ -2039,7 +2039,7 @@ class MemberService(
         // check only happens inside the transaction further down) -- that is why
         // notifyMemberOfAdminPasswordReset (Weg 1) deliberately no longer shares this actor pool; see
         // its own comment for the exhaustion scenario that sharing enabled.
-        if (smtpConfigState is SmtpConfigState.NotConfigured) {
+        if (mailProviderState is MailProviderState.NotConfigured) {
             return PasswordResetMailResultDto(delivery = MailDeliveryState.NOT_CONFIGURED)
         }
         val actorAllowed = adminPasswordMailActorRateLimiter.checkAndRecord("actor:${current.memberId}")
@@ -2078,7 +2078,7 @@ class MemberService(
                             actor = current,
                             targetId = targetId,
                             action = PeerAction.RESET_MAIL,
-                            mailConfigured = smtpConfigState is SmtpConfigState.Configured,
+                            mailConfigured = mailProviderState.isConfigured,
                             facts = facts,
                         )
                     notifyTargetAdmin = (decision as? PeerDecision.Allow)?.notifyTarget == true

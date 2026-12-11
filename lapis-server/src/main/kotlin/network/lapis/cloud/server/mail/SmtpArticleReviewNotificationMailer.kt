@@ -9,7 +9,7 @@ private val logger = KotlinLogging.logger {}
  * and return" shape [SmtpFinTsReauthNotificationMailer] already establishes for a single-recipient
  * notification.
  *
- * **[smtpConfigured] short-circuits BEFORE [MailDispatcher.enqueue] is ever called** (rather than
+ * **[mailConfigured] short-circuits BEFORE [MailDispatcher.enqueue] is ever called** (rather than
  * relying on [MailDispatcher]'s own [NoOpMailTransport] fallback to silently swallow the send) --
  * deliberate, testable behavior: `ArticleReviewMailTemplatesTest`/`ArticleServiceTest` assert that
  * an unconfigured SMTP instance never reaches [MailDispatcher] at all for this notification family,
@@ -18,13 +18,13 @@ private val logger = KotlinLogging.logger {}
 class SmtpArticleReviewNotificationMailer(
     private val dispatcher: MailDispatcher,
     private val branding: MailBranding,
-    private val smtpConfigured: Boolean,
+    private val mailConfigured: Boolean,
     private val brandTitle: String,
     /** V1.9.334 -- the instance mail language, read at SEND time (a setting change needs no restart). Never throws, see [MailLanguage.instance]. */
     private val mailLanguage: () -> String = { "de" },
 ) : ArticleReviewNotificationMailer {
     override fun send(notification: ArticleReviewNotification) {
-        if (!smtpConfigured) {
+        if (!mailConfigured) {
             logger.info {
                 "article review notice skipped (SMTP not configured): articleId=${notification.articleId} outcome=${notification.outcome}"
             }

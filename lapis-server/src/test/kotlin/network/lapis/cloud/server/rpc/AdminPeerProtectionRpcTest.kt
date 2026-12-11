@@ -106,7 +106,7 @@ class AdminPeerProtectionRpcTest :
                 call = call,
                 passwordResetMailer = resetMailer,
                 adminPasswordResetNotificationMailer = FakeAdminPasswordResetNotificationMailer(),
-                smtpConfigState = configuredSmtp(),
+                mailProviderState = configuredSmtp(),
                 adminPasswordMailTargetRateLimiter = FederationInboxRateLimiter(maxRequests = 1000),
                 adminPasswordMailActorRateLimiter = FederationInboxRateLimiter(maxRequests = 1000),
                 adminPasswordNotificationTargetRateLimiter = FederationInboxRateLimiter(maxRequests = 1000),
@@ -268,7 +268,7 @@ class AdminPeerProtectionRpcTest :
                             friendVerificationMailer = FakeFriendVerificationMailer(),
                             keycloakConfig = KeycloakConfig.load { null },
                             peerNotificationMailer = mailer,
-                            peerSmtpConfigState = configuredSmtp(),
+                            peerMailProviderState = configuredSmtp(),
                         ).createMemberDirect(
                             AdminCreateMemberInput(
                                 displayName = "Direkt Neu",

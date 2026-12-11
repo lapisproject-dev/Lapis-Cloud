@@ -12,7 +12,7 @@ import network.lapis.cloud.server.db.generated.PrivilegedActionRequestTable
 import network.lapis.cloud.server.db.generated.SessionTable
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.mail.FakePeerNotificationMailer
-import network.lapis.cloud.server.mail.SmtpConfigState
+import network.lapis.cloud.server.mail.MailProviderState
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.PasswordHasher
 import network.lapis.cloud.server.testdb.legacyAccountRole
@@ -173,11 +173,16 @@ internal class PeerFixture {
     @Suppress("LongParameterList")
     fun service(
         mailer: FakePeerNotificationMailer = FakePeerNotificationMailer(),
-        smtp: SmtpConfigState = configuredSmtp(),
+        smtp: MailProviderState = configuredSmtp(),
         actorLimiter: FederationInboxRateLimiter = FederationInboxRateLimiter(maxRequests = 1000),
         targetLimiter: FederationInboxRateLimiter = FederationInboxRateLimiter(maxRequests = 1000),
     ): PrivilegedActionService =
-        PrivilegedActionService(smtpConfigState = smtp, mailer = mailer, actorRateLimiter = actorLimiter, targetRateLimiter = targetLimiter)
+        PrivilegedActionService(
+            mailProviderState = smtp,
+            mailer = mailer,
+            actorRateLimiter = actorLimiter,
+            targetRateLimiter = targetLimiter,
+        )
 
     fun cleanUp() {
         restoreAdmins()

@@ -251,7 +251,7 @@ abstract class AdminPeerProtectionScenarios(
             val a = fx.admin()
             val b = fx.admin()
             fx.admin()
-            val svc = fx.service(smtp = network.lapis.cloud.server.mail.SmtpConfigState.NotConfigured)
+            val svc = fx.service(smtp = network.lapis.cloud.server.mail.MailProviderState.NotConfigured)
             shouldThrow<PeerProtectionDeniedException> {
                 svc.requestTemporaryPassword(actor = fx.actor(id = a), targetIdRaw = b.toString(), reasonRaw = GOOD_REASON)
             }

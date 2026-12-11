@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -682,6 +683,41 @@ class MailingDeliveryWorkerTest :
                 rowState(row).status shouldBe DeliveryStatus.FAILED
                 rowState(row).attemptCount shouldBe 4
                 messageStatusOf(messageId) shouldBe MailingMessageStatus.FAILED
+            }
+            resetBudgetState()
+        }
+
+        test("V1.9.361: a provider throttle (HTTP 429) pauses the bulk lane, a plain HTTP 401 does not") {
+            resetBudgetState()
+            val listId = createList()
+            val cases =
+                listOf(
+                    MailSendOutcome.Failed(
+                        sanitizedErrorMessage = "x",
+                        kind = MailFailureKind.TRANSIENT,
+                        errorClass = "HTTP_429",
+                        providerThrottled = true,
+                    ) to true,
+                    MailSendOutcome.Failed(sanitizedErrorMessage = "x", kind = MailFailureKind.PERMANENT, errorClass = "HTTP_4XX") to false,
+                )
+            for ((outcome, pauses) in cases) {
+                resetBudgetState()
+                val recipient = createMember(email = "throttle-${Uuid.random()}@example.org")
+                val messageId = createMessage(listId = listId, sentBy = recipient)
+                insertPending(messageId = messageId, memberId = recipient)
+                val transport = RecordingMailTransport(outcomeFor = { outcome })
+                // a retryable (429) outcome re-queues and waits; cancel after the first attempt via a timeout, the pause is already set
+                val job =
+                    CoroutineScope(
+                        Dispatchers.IO,
+                    ).async { smtpWorkerWithBudget(transport, max = 100, reserve = 10).processMessage(messageId) }
+                if (pauses) {
+                    waitUntil { MailBudgetStore(null).bulkPausedUntil() != null }
+                    runBlocking { job.cancelAndJoin() }
+                } else {
+                    runBlocking { withTimeout(10_000) { job.await() } }
+                }
+                (MailBudgetStore(null).bulkPausedUntil() != null) shouldBe pauses
             }
             resetBudgetState()
         }

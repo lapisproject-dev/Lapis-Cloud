@@ -104,6 +104,13 @@ reads the code from the exception (reflectively, Angus is runtime-only) or from 
 address or `(withheld)`, the outbox id and the class. `MailDeliveryLogPrivacyTest` captures every log event of the pipeline over success, every failure class, a drop, an expiry,
 the reaper and a mailing-list send, and fails if the address, its local part, the subject or a token of a body appears.
 
+=== SendGrid (V1.9.361)
+
+`SendGridMailTransport` follows the same rule and adds: the API key goes only into the `Authorization` header (never a log, an error message, `toString` or the startup line;
+it is on `SecretEnv.SECRET_NAMES`); the response body is never read or parsed (SendGrid error texts can echo addresses); no HTTP logging plugin is installed; a failure carries only
+`HTTP_429`, `HTTP_4XX`, `HTTP_5XX`, `HTTP_3XX`, `CONNECT`, `TIMEOUT`, `TLS` or `UNKNOWN` plus the exception's simple class name, never `e.message` (Ktor messages contain the URL).
+`SendGridMailTransportTest` feeds a marker key, address, subject and text through every failure path and fails if one of them appears in the outcome or in any log event.
+
 == Limits
 
 * The filter is heuristic for a message that has no throwable (marker cut). A hand-written message that contains personal data is

@@ -141,12 +141,12 @@ class ArticleReviewMailTemplatesTest :
                 SmtpArticleReviewNotificationMailer(
                     dispatcher = dispatcher,
                     branding = MailBranding.notConfigured(),
-                    smtpConfigured = false,
+                    mailConfigured = false,
                     brandTitle = "Partei der Vernunft",
                 )
             mailer.send(notification(outcome = ArticleReviewOutcome.APPROVED, publicUrl = "https://pzb.example.org/aktuelles/x"))
             // Give the dispatcher's worker coroutines a beat -- if enqueue had been called (bug),
-            // this would race a real send; smtpConfigured=false must short-circuit BEFORE enqueue.
+            // this would race a real send; mailConfigured=false must short-circuit BEFORE enqueue.
             Thread.sleep(50)
             fakeTransport.sendCalls shouldBe 0
             dispatcher.shutdown()

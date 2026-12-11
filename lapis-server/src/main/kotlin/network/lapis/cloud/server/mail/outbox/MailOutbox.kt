@@ -570,7 +570,7 @@ class MailOutbox(
         masked: String,
     ) {
         val now = clock()
-        if (failure.smtpReplyCode != null && failure.smtpReplyCode in 400..499) {
+        if (failure.providerThrottled || (failure.smtpReplyCode != null && failure.smtpReplyCode in 400..499)) {
             // The provider is telling us to slow down: hold the bulk lane back globally for a while.
             runCatching { budget.pauseBulk(now.plusDuration(BULK_PAUSE)) }
         }

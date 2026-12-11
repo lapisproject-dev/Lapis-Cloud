@@ -16,7 +16,7 @@ data class MailBranding(
 ) {
     companion object {
         /**
-         * Nur fuer [SmtpConfigState.NotConfigured] -- dieser Wert erreicht NIE einen echten
+         * Nur fuer [MailProviderState.NotConfigured] -- dieser Wert erreicht NIE einen echten
          * Posteingang, weil in diesem Zustand ausschliesslich [NoOpMailTransport] laeuft (loggt
          * Betreff, sendet nichts). Sobald SMTP konfiguriert ist, ist LAPIS_SMTP_FROM_NAME Pflicht.
          */

@@ -4,9 +4,9 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.server.db.generated.AccountTable
 import network.lapis.cloud.server.db.generated.MemberTable
+import network.lapis.cloud.server.mail.MailProviderState
 import network.lapis.cloud.server.mail.PeerExecutedEvent
 import network.lapis.cloud.server.mail.PeerNotificationMailer
-import network.lapis.cloud.server.mail.SmtpConfigState
 import network.lapis.cloud.server.security.AccountRights
 import network.lapis.cloud.shared.domain.MemberStatusSets
 import org.jetbrains.exposed.v1.core.and
@@ -27,9 +27,9 @@ private val logger = KotlinLogging.logger {}
  */
 internal class PeerNotifier(
     private val mailer: PeerNotificationMailer,
-    private val smtpConfigState: SmtpConfigState,
+    private val mailProviderState: MailProviderState,
 ) {
-    private val mailConfigured: Boolean get() = smtpConfigState is SmtpConfigState.Configured
+    private val mailConfigured: Boolean get() = mailProviderState.isConfigured
 
     private data class Person(
         val email: String,

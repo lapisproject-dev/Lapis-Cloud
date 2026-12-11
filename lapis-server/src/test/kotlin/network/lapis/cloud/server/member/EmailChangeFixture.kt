@@ -18,6 +18,7 @@ import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.mail.FakeEmailChangeMailer
 import network.lapis.cloud.server.mail.FakeFriendVerificationMailer
 import network.lapis.cloud.server.mail.FriendVerificationMailer
+import network.lapis.cloud.server.mail.MailProviderState
 import network.lapis.cloud.server.mail.SmtpConfig
 import network.lapis.cloud.server.mail.SmtpConfigState
 import network.lapis.cloud.server.security.CurrentMember
@@ -53,7 +54,7 @@ internal val EC_SEED_TREASURER: CurrentMember =
 internal val EC_SEED_MEMBER: CurrentMember =
     CurrentMember(memberId = Uuid.parse("00000000-0000-0000-0000-000000000004"), role = AccountRole.MEMBER, status = MemberStatus.ACTIVE)
 
-internal fun configuredSmtp(): SmtpConfigState.Configured {
+internal fun configuredSmtp(): MailProviderState.Smtp {
     val env =
         mapOf(
             SmtpConfig.ENV_HOST to "mail.example.invalid",
@@ -62,7 +63,7 @@ internal fun configuredSmtp(): SmtpConfigState.Configured {
             SmtpConfig.ENV_FROM_ADDRESS to "no_reply@example.org",
             SmtpConfig.ENV_FROM_NAME to "EmailChangeTest",
         )
-    return SmtpConfig.load(env::get) as SmtpConfigState.Configured
+    return MailProviderState.Smtp((SmtpConfig.load(env::get) as SmtpConfigState.Configured).config)
 }
 
 /** Shared test data and helpers of the address-change specs (Welle V1.9.56). Call [cleanUp] in `afterSpec`. */
@@ -184,7 +185,7 @@ internal class EmailChangeFixture {
 
     @Suppress("LongParameterList")
     fun service(
-        smtp: SmtpConfigState = configuredSmtp(),
+        smtp: MailProviderState = configuredSmtp(),
         keycloak: Boolean = false,
         mailer: FakeEmailChangeMailer = FakeEmailChangeMailer(),
         friendMailer: FriendVerificationMailer = FakeFriendVerificationMailer(),
@@ -196,7 +197,7 @@ internal class EmailChangeFixture {
         linkBurn: LoginRateLimiter? = null,
     ): EmailChangeService =
         EmailChangeService(
-            smtpConfigState = smtp,
+            mailProviderState = smtp,
             keycloakEnabled = keycloak,
             mailer = mailer,
             friendVerificationMailer = friendMailer,

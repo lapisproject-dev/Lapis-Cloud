@@ -1,0 +1,120 @@
+= Mail provider selection and SendGrid transport (V1.9.361)
+:toc:
+
+== Purpose
+
+Until V1.9.360 Lapis Cloud sent mail only through an SMTP relay (`LAPIS_SMTP_*`, `JakartaMailTransport`). V1.9.361 adds SendGrid's HTTPS
+API as a second, alternative transport for operators whose hosting provider limits or blocks SMTP. Exactly one provider is active per
+instance, chosen by `LAPIS_MAIL_PROVIDER`. There is **no database change**: everything is environment variables and code.
+`mail_outbox.last_error_class` is `varchar(64)` and takes the new error classes (`HTTP_429` and so on) as they are.
+
+NOTE: This document's `[kuml]` blocks are rendered and validated by the `:docs-render:renderDocs` Gradle task.
+
+[source,kuml,name="mail-provider-selection"]
+----
+classDiagram(name = "Mail provider selection") {
+    val mailTransport = interfaceOf(name = "MailTransport") {
+        operation(name = "send") { returns("MailSendOutcome") }
+        operation(name = "sendWithAttachments") { returns("MailSendOutcome") }
+    }
+    val jakarta = classOf(name = "JakartaMailTransport") {}
+    val sendGrid = classOf(name = "SendGridMailTransport") {}
+    val noOp = classOf(name = "NoOpMailTransport") {}
+    realization(implementing = jakarta, iface = mailTransport)
+    realization(implementing = sendGrid, iface = mailTransport)
+    realization(implementing = noOp, iface = mailTransport)
+
+    val config = classOf(name = "MailProviderConfig") {
+        operation(name = "load") { returns("MailProviderState") }
+    }
+    val state = classOf(name = "MailProviderState") {
+        attribute(name = "isConfigured", type = "Boolean")
+    }
+    val identity = classOf(name = "MailSenderIdentity") {
+        attribute(name = "fromAddress", type = "String")
+        attribute(name = "fromDisplayName", type = "String")
+        attribute(name = "replyTo", type = "String?")
+    }
+    val factory = classOf(name = "MailTransportFactory") {
+        operation(name = "createMailTransport") { returns("MailTransport") }
+    }
+    association(source = config, target = state, id = "produces") { target { multiplicity("1") } }
+    association(source = state, target = identity, id = "sender") { target { multiplicity("0..1") } }
+    association(source = factory, target = state, id = "reads") { target { multiplicity("1") } }
+    association(source = factory, target = mailTransport, id = "creates") { target { multiplicity("1") } }
+}
+----
+
+== Configuration
+
+[cols="3,5", options="header"]
+|===
+| Variable | Meaning
+| `LAPIS_MAIL_PROVIDER` | Empty or `smtp` (default): the SMTP relay. `sendgrid`: SendGrid. Anything else fails the start.
+| `LAPIS_SENDGRID_API_KEY` | Required for `sendgrid`. A secret: also readable via `LAPIS_SENDGRID_API_KEY_FILE` (see link:secret-files.adoc[secret files]). No whitespace, no control characters, at most 512 characters; the `SG.` prefix is not enforced.
+| `LAPIS_SENDGRID_REGION` | `global` (default, host `api.sendgrid.com`) or `eu` (host `api.eu.sendgrid.com`). Case and surrounding spaces do not matter. The EU host needs an EU SendGrid account or subuser; a global key gets HTTP 401 there.
+| `LAPIS_SMTP_FROM_ADDRESS`, `LAPIS_SMTP_FROM_NAME` | Required for `sendgrid` too. The historical names are kept and apply to both providers.
+| `LAPIS_SMTP_REPLY_TO` | Optional, both providers.
+| `LAPIS_SMTP_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD` | Must NOT be set with `sendgrid` (the start fails, naming the variable).
+| `LAPIS_SENDGRID_*` | Must NOT be set with `smtp` (the start fails, naming the variable).
+|===
+
+Invalid values fail the start; the message names only variables, never values. The decision is a pure string check (no network at
+startup, `./gradlew check` never needs SendGrid). The startup log states the active provider, for SendGrid the region and host; the key is never logged.
+
+== One gate: `MailProviderState.isConfigured`
+
+"Is mail on?" used to be asked as `is SmtpConfigState.Configured` in about 15 places in `Application.kt`, `MemberService`, `EmailChangeService`,
+`PeerNotifier`, the notifiers and mailers, `MailOutboxConfig` and `AdminBootstrap`. With SendGrid active such a check would have been false and every mail
+would have vanished without a message. All of these now use `MailProviderState.isConfigured`; `SendGridTransportTripwireTest` pins that
+`SmtpConfigState` is no longer used outside `mail/SmtpConfig.kt`, `SmtpStartupCheck.kt` and the provider files. (The type is called
+`MailProviderState` because `MailDeliveryState` already exists as a DTO in `lapis-shared`.) The classes `Smtp*Mailer` keep their
+historical names; "Smtp" there means "any provider". The mailing setting `LAPIS_MAILING_DELIVERY=smtp` means "really send through the configured provider".
+
+== SendGrid transport
+
+* `POST https://<region host>/v3/mail/send` with `Authorization: Bearer <key>`. The host literals exist only in `SendGridConfig.kt`; there is no variable for a base URL
+  or host, and the transport asserts HTTPS and an allowlisted host before every call. Redirects are not followed.
+* The JSON body is streamed. Attachments are Base64-encoded from disk in 48 KiB blocks (a multiple of 3), so a 20 MB attachment is never held in memory. The exact
+  length is known beforehand, so no chunked encoding is used. `text/plain` comes before `text/html`; an empty part is left out (SendGrid answers 400 for an empty one).
+* **SendGrid's own tracking is switched off in every request** (click, open, subscription tracking, Google Analytics). Consent, tracking and unsubscribe stay in
+  the Lapis mailing; SendGrid must not rewrite links or append a footer.
+* Limits before any connection: at most 10 attachments (Lapis allows 5), total request at most 29,000,000 bytes (SendGrid: below 30 MB), each file must still have the
+  recorded size. Otherwise a permanent failure with a closed error class.
+* The response body is **never** read (SendGrid error texts can echo addresses). A failure carries only the HTTP status or the exception's simple class name:
+  never `e.message` (Ktor messages contain the URL), no header, no key, no recipient, no subject, no text. No logging plugin is installed.
+* Timeouts: connect 10 s, socket 30 s, request 30 s plus the same attachment allowance as `MailingDeliveryWorker`. They stay below the 60 s of the dispatcher, the outbox and
+  the bulk worker, so the transport classifies a timeout before an outer one does. `CancellationException` is always re-thrown.
+
+=== Classification
+
+[cols="3,2,2,2,2", options="header"]
+|===
+| Case | Kind | Delivery uncertain | `errorClass` | Pauses the bulk lane
+| 2xx (202 expected) | sent | | |
+| 429 | transient | no | `HTTP_429` | yes (`providerThrottled`)
+| 5xx | transient | no | `HTTP_5XX` | no
+| other 4xx (400, 401, 403, 404, 413, ...) | permanent | no | `HTTP_4XX` | no
+| 3xx | permanent | no | `HTTP_3XX` | no
+| connect timeout, refused, unknown host, no route | transient | no | `CONNECT` | no
+| request/socket timeout (the request may have gone out) | transient | **yes** | `TIMEOUT` | no
+| TLS error | permanent | no | `TLS` | no
+| anything else | permanent | no | `UNKNOWN` | no
+| refused before connecting | permanent | no | `INVALID_RECIPIENT`, `EMPTY_BODY`, `ATTACHMENTS_TOO_MANY`, `ATTACHMENTS_TOO_LARGE`, `ATTACHMENT_NAME`, `ATTACHMENT_IO` | no
+|===
+
+`smtpReplyCode` stays `null` for SendGrid. A new field `MailSendOutcome.Failed.providerThrottled` carries the 429, and `MailOutbox` and `MailingDeliveryWorker` pause the bulk lane
+for ten minutes on `providerThrottled` or an SMTP 4xx reply. An HTTP 400 or 401 must not pause the lane, which is why no HTTP status is mapped into `smtpReplyCode`.
+
+An uncertain timeout is handled as with SMTP: a system mail is retried (a duplicate is possible), a mailing-list mail is **not** retried (at most once). A connect timeout, a connect
+error, 429 and 5xx are retried for both with the existing back-off (outbox 1/5/15/60 minutes, bulk 5/15/60 minutes).
+
+== Honest limits
+
+* **Not tested against a real SendGrid account.** All tests use a mock engine. The assumptions about the wire format (a `type` that carries a charset parameter, characters in the
+  display name, the exact 30 MB limit) come from the public API description and are unverified.
+* **No bounce, unsubscribe or event webhooks.** A mail SendGrid accepted with 202 can still bounce later; Lapis does not learn about it. That is a separate wave.
+* **No idempotency key** exists on this endpoint: after an uncertain timeout a system mail can arrive twice, exactly as with SMTP.
+* `Retry-After` of a 429 is not evaluated; the fixed back-off applies.
+* There is no sandbox switch (`mail_settings.sandbox_mode`) yet.
+* The EU region requires an EU account; a global key on the EU host (or the reverse) gives HTTP 401, which is a permanent failure.

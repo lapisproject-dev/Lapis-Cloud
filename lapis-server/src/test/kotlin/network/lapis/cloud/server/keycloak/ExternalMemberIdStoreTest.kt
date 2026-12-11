@@ -88,7 +88,7 @@ abstract class ExternalMemberIdStoreScenarios(
         fun provisioner(config: ExternalMemberIdConfig) =
             KeycloakMemberProvisioner(
                 config = jitConfig(),
-                notifier = KeycloakProvisioningNotifier(mailer = RecordingProvisioningMailer(), smtpConfigState = configuredSmtp()),
+                notifier = KeycloakProvisioningNotifier(mailer = RecordingProvisioningMailer(), mailProviderState = configuredSmtp()),
                 externalIdConfig = config,
             )
 

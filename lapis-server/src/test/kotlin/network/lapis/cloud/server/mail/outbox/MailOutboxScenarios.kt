@@ -634,6 +634,39 @@ abstract class MailOutboxScenarios(
             store.bulkPausedUntil() shouldBe now.plusDuration(10.minutes)
         }
 
+        test("V1.9.361: a provider throttle (providerThrottled, no SMTP code) pauses the bulk lane for 10 minutes") {
+            val transport =
+                RecordingTransport {
+                    MailSendOutcome.Failed(
+                        sanitizedErrorMessage = "x",
+                        kind = MailFailureKind.TRANSIENT,
+                        errorClass = "HTTP_429",
+                        providerThrottled = true,
+                    )
+                }
+            val store = budget()
+            val o = outbox(transport, budget = store)
+            persist(o, mail())
+
+            tick(o)
+
+            store.bulkPausedUntil() shouldBe now.plusDuration(10.minutes)
+        }
+
+        test("V1.9.361: a permanent provider rejection without a throttle (HTTP 401/400) does NOT pause the bulk lane") {
+            val transport =
+                RecordingTransport {
+                    MailSendOutcome.Failed(sanitizedErrorMessage = "x", kind = MailFailureKind.PERMANENT, errorClass = "HTTP_4XX")
+                }
+            val store = budget()
+            val o = outbox(transport, budget = store)
+            persist(o, mail())
+
+            tick(o)
+
+            store.bulkPausedUntil() shouldBe null
+        }
+
         test("a large batch persists in one call and every row is a normal queued row (enqueueAll path)") {
             val o = outbox(RecordingTransport())
             persist(o, *(1..300).map { mail(to = "batch$it@example.org", purpose = "event-cancelled") }.toTypedArray())

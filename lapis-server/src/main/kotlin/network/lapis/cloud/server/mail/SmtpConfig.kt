@@ -95,6 +95,14 @@ class SmtpConfig private constructor(
     val connectTimeoutMs: Int,
     val readTimeoutMs: Int,
 ) {
+    /** V1.9.361 -- the provider-independent sender identity (the three `LAPIS_SMTP_FROM_*`/`REPLY_TO` values). */
+    val sender: MailSenderIdentity get() =
+        MailSenderIdentity(
+            fromAddress = fromAddress,
+            fromDisplayName = fromDisplayName,
+            replyTo = replyTo,
+        )
+
     /** Redacts [username]/[password] -- everything else is operationally useful to see in a startup log and carries no secret. */
     override fun toString(): String =
         "SmtpConfig(host=$host, port=$port, username=<redacted>, password=<redacted>, " +

@@ -550,7 +550,7 @@ class MailingDeliveryWorker(
                         is MailSendOutcome.Skipped -> DeliveryStatus.FAILED
                         is MailSendOutcome.Failed -> {
                             val reply = outcome.smtpReplyCode
-                            if (reply != null && reply in 400..499) {
+                            if (outcome.providerThrottled || (reply != null && reply in 400..499)) {
                                 // The provider asks us to slow down: hold the whole bulk lane back.
                                 runCatching { budget.pauseBulk(clock().plusDuration(PROVIDER_PAUSE)) }
                             }

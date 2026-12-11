@@ -5,7 +5,7 @@ import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.server.db.generated.AccountTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.mail.KeycloakProvisioningMailer
-import network.lapis.cloud.server.mail.SmtpConfigState
+import network.lapis.cloud.server.mail.MailProviderState
 import network.lapis.cloud.server.security.AccountRights
 import network.lapis.cloud.shared.domain.MemberStatusSets
 import org.jetbrains.exposed.v1.core.and
@@ -26,9 +26,9 @@ private val logger = KotlinLogging.logger {}
  */
 internal class KeycloakProvisioningNotifier(
     private val mailer: KeycloakProvisioningMailer,
-    private val smtpConfigState: SmtpConfigState,
+    private val mailProviderState: MailProviderState,
 ) {
-    private val mailConfigured: Boolean get() = smtpConfigState is SmtpConfigState.Configured
+    private val mailConfigured: Boolean get() = mailProviderState.isConfigured
 
     /** Tells every ADMIN (not BOARD; not blocked, not anonymized) that [newMemberId] was created on the first Keycloak login. */
     fun memberProvisioned(

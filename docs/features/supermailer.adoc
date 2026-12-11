@@ -35,7 +35,7 @@ was already collected. See `docs/architecture/mailing-newsletter.adoc`.
 `LAPIS_MAILING_TRACKING_KEY` must be forwarded in your compose file (the example now does); until
 then an instance stays in `log` mode and mailings never leave the server. Real sending needs
 `LAPIS_MAILING_DELIVERY=smtp`, `LAPIS_MAILING_TRACKING_KEY` **and** a complete `LAPIS_SMTP_*`
-configuration -- the server refuses to start in `smtp` mode otherwise.
+configuration (or `LAPIS_MAIL_PROVIDER=sendgrid`, see link:mail-providers.adoc[mail-providers.adoc]; SendGrid's own tracking and unsubscribe footer are off) -- the server refuses to start in `smtp` mode otherwise.
 
 V1.9.111 added automatic (rule-based) and mandatory lists whose recipients are resolved by the worker at send time; see
 link:dynamic-mailing-lists.adoc[Dynamic and mandatory mailing lists].

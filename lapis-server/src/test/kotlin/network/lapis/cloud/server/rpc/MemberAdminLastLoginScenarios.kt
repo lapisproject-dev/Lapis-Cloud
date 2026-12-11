@@ -21,7 +21,7 @@ import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.mail.FakeAdminPasswordResetNotificationMailer
 import network.lapis.cloud.server.mail.FakePasswordResetMailer
-import network.lapis.cloud.server.mail.SmtpConfigState
+import network.lapis.cloud.server.mail.MailProviderState
 import network.lapis.cloud.server.testdb.TestDatabase
 import network.lapis.cloud.server.testdb.installLaneGuards
 import network.lapis.cloud.server.testdb.legacyAccountRole
@@ -111,7 +111,7 @@ abstract class MemberAdminLastLoginScenarios(
                             call = call,
                             passwordResetMailer = FakePasswordResetMailer(),
                             adminPasswordResetNotificationMailer = FakeAdminPasswordResetNotificationMailer(),
-                            smtpConfigState = SmtpConfigState.NotConfigured,
+                            mailProviderState = MailProviderState.NotConfigured,
                             adminPasswordMailTargetRateLimiter = FederationInboxRateLimiter(),
                             adminPasswordMailActorRateLimiter = FederationInboxRateLimiter(),
                             adminPasswordNotificationTargetRateLimiter = FederationInboxRateLimiter(),

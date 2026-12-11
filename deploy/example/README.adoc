@@ -918,7 +918,7 @@ never baked into the image.
 
 === Optional: secrets as files (V1.9.266)
 
-Instead of `NAME` the server also accepts `NAME_FILE=/run/secrets/<file>` for 18 secrets (database password, encryption key, SMTP
+Instead of `NAME` the server also accepts `NAME_FILE=/run/secrets/<file>` for 20 secrets (database password, encryption key, SMTP
 password, Stripe/PayPal secrets, LiveKit/TURN secrets, AI and Letterxpress keys, oracle keys, bootstrap passwords; the full list is
 in `docs/architecture/secret-files.adoc`). The default is unchanged: without a `_FILE` variable nothing changes.
 
@@ -1000,6 +1000,18 @@ the normal-operation budget, not an unbounded rate. See
 derivation.
 
 == E-Mail-Versand (SMTP, optional)
+
+[NOTE]
+====
+**Mail provider (V1.9.361).** The mail transport is selectable with `LAPIS_MAIL_PROVIDER`: empty or `smtp` (default) uses the
+`LAPIS_SMTP_*` relay described below; `sendgrid` sends through SendGrid's HTTPS API instead and needs
+`LAPIS_SENDGRID_API_KEY` (a secret, also readable via `LAPIS_SENDGRID_API_KEY_FILE`), `LAPIS_SMTP_FROM_ADDRESS` and `LAPIS_SMTP_FROM_NAME`
+(`LAPIS_SMTP_REPLY_TO` optional). `LAPIS_SENDGRID_REGION` is `global` (default) or `eu` (an EU account is required for `eu`). The three
+`LAPIS_SMTP_FROM_*`/`REPLY_TO` variables keep their names and apply to both providers. A mixed configuration (`LAPIS_SMTP_HOST`,
+`PORT`, `USERNAME` or `PASSWORD` together with `sendgrid`, or any `LAPIS_SENDGRID_*` together with `smtp`) stops the server at startup. SendGrid
+click/open tracking and its unsubscribe footer are switched off per request. Not yet verified against a real SendGrid account; no
+bounce or event webhooks. Details: `docs/features/mail-providers.adoc`. The SMTP description below applies to the `smtp` provider.
+====
 
 `LAPIS_SMTP_HOST`, `LAPIS_SMTP_PORT`, `LAPIS_SMTP_USERNAME`, `LAPIS_SMTP_PASSWORD`,
 `LAPIS_SMTP_FROM_ADDRESS`, `LAPIS_SMTP_FROM_NAME`, `LAPIS_SMTP_REPLY_TO` (optional) -- **all

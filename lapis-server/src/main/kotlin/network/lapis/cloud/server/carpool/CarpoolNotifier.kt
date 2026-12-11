@@ -52,17 +52,17 @@ object NoOpCarpoolNoticeMailer : CarpoolNoticeMailer {
 class SmtpCarpoolNoticeMailer(
     private val dispatcher: MailDispatcher,
     private val branding: MailBranding,
-    private val smtpConfigured: Boolean,
+    private val mailConfigured: Boolean,
     /** V1.9.334 -- the instance mail language, read at SEND time (a setting change needs no restart). Never throws, see [MailLanguage.instance]. */
     private val mailLanguage: () -> String = { "de" },
 ) : CarpoolNoticeMailer {
-    override val enabled: Boolean get() = smtpConfigured
+    override val enabled: Boolean get() = mailConfigured
 
     override fun send(
         to: String,
         notice: CarpoolNotice,
     ) {
-        if (!smtpConfigured) return
+        if (!mailConfigured) return
         val mail =
             MailTemplates.carpoolNotice(
                 kind = notice.kind,

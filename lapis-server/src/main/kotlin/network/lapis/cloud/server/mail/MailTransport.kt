@@ -40,6 +40,8 @@ sealed interface MailSendOutcome {
         val smtpReplyCode: Int? = null,
         val deliveryUncertain: Boolean = false,
         val errorClass: String = "UNKNOWN",
+        /** V1.9.361 -- the provider asked us to slow down (HTTP 429). Pauses the bulk lane like an SMTP 4xx reply; no HTTP status is ever put into [smtpReplyCode]. */
+        val providerThrottled: Boolean = false,
     ) : MailSendOutcome {
         companion object {
             const val MAX_ERROR_CLASS_LENGTH = 64
@@ -157,7 +159,7 @@ interface MailTransport {
 }
 
 /**
- * Fallback used whenever [SmtpConfigState.NotConfigured] -- exactly the previous behaviour of the
+ * Fallback used whenever [MailProviderState.NotConfigured] -- exactly the previous behaviour of the
  * now-removed `NoOpPasswordResetMailer`/`NoOpFriendVerificationMailer`: an honest, disclosed
  * non-delivery, logged but never a startup failure. See [SmtpConfig] KDoc and [SmtpStartupCheck]
  * KDoc for the full "why this stays optional" rationale. Returns [MailSendOutcome.Skipped], not
@@ -171,7 +173,7 @@ class NoOpMailTransport : MailTransport {
         plainTextBody: String,
         htmlBody: String,
     ): MailSendOutcome {
-        logger.info { "Mail an ${maskEmailForLogging(to)} ('$subject') würde gesendet -- kein SMTP konfiguriert ($LOG_HINT)." }
+        logger.info { "Mail an ${maskEmailForLogging(to)} ('$subject') würde gesendet -- kein Mail-Provider konfiguriert ($LOG_HINT)." }
         return MailSendOutcome.Skipped
     }
 
@@ -184,12 +186,12 @@ class NoOpMailTransport : MailTransport {
     ): MailSendOutcome {
         logger.info {
             "Mail an ${maskEmailForLogging(to)} ('$subject', ${attachments.size} Anhang/Anhänge) würde gesendet -- " +
-                "kein SMTP konfiguriert ($LOG_HINT)."
+                "kein Mail-Provider konfiguriert ($LOG_HINT)."
         }
         return MailSendOutcome.Skipped
     }
 
     private companion object {
-        const val LOG_HINT = "LAPIS_SMTP_HOST unset"
+        const val LOG_HINT = "no mail provider configured"
     }
 }

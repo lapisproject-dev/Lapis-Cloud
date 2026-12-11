@@ -12,9 +12,9 @@ import network.lapis.cloud.server.db.generated.PrivilegedActionRequestTable
 import network.lapis.cloud.server.db.isUniqueViolation
 import network.lapis.cloud.server.db.withSavepoint
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
+import network.lapis.cloud.server.mail.MailProviderState
 import network.lapis.cloud.server.mail.PeerExecutedEvent
 import network.lapis.cloud.server.mail.PeerNotificationMailer
-import network.lapis.cloud.server.mail.SmtpConfigState
 import network.lapis.cloud.server.security.AccountRights
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.LockedPeerFacts
@@ -85,15 +85,15 @@ internal enum class VetoResult { VETOED, INVALID }
  * **Lock order**: target member -> account union -> request row; `AuditLogRecorder.record` is the last lock-taking call.
  */
 internal class PrivilegedActionService(
-    private val smtpConfigState: SmtpConfigState,
+    private val mailProviderState: MailProviderState,
     private val mailer: PeerNotificationMailer,
     /** Per-requester cap on new requests (singleton; the RPC facade is rebuilt per call). */
     private val actorRateLimiter: FederationInboxRateLimiter,
     /** Per-target cap on new requests (singleton). */
     private val targetRateLimiter: FederationInboxRateLimiter,
 ) {
-    private val mailConfigured: Boolean get() = smtpConfigState is SmtpConfigState.Configured
-    private val notifier = PeerNotifier(mailer = mailer, smtpConfigState = smtpConfigState)
+    private val mailConfigured: Boolean get() = mailProviderState.isConfigured
+    private val notifier = PeerNotifier(mailer = mailer, mailProviderState = mailProviderState)
 
     // ------------------------------------------------------------------------------------------------------------
     // Reads

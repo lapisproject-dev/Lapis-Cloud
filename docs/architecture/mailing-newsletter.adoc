@@ -28,7 +28,7 @@ only creates drafts), a server-side message catalog for the public 404/429 pages
   (`previewMailingMessage`/`previewMailingHtml`) go through -- a preview can never drift from what
   actually gets sent.
 * `MailingDeliveryWorker` replaces the previous synchronous, always-simulated send with a real
-  asynchronous one: `LAPIS_MAILING_DELIVERY` (`log` default, or `smtp`) decides whether
+  asynchronous one: `LAPIS_MAILING_DELIVERY` (`log` default, or `smtp` -- since V1.9.361 meaning "really send through the configured mail provider", SMTP or SendGrid; SendGrid's own click/open/unsubscribe features are off) decides whether
   `network.lapis.cloud.server.mail.MailTransport.send` is actually called. `sendMailingMessage` is
   now a bounded `DRAFT -> QUEUED` transition (a repeat call throws
   `network.lapis.cloud.shared.rpc.ConflictException` instead of re-queuing -- the bug this wave's

@@ -37,6 +37,9 @@ server service on purpose -- see the README of `deploy/example`.
 
 === What starts, depending on SMTP, budget and key
 
+NOTE: Since V1.9.361 the column "SMTP" means "a mail provider is configured" (`MailProviderState.isConfigured`: SMTP **or** SendGrid, see
+link:mail-provider-sendgrid.adoc[mail-provider-sendgrid.adoc]). A provider throttle (HTTP 429 from SendGrid, `MailSendOutcome.Failed.providerThrottled`) pauses the bulk lane for ten minutes like an SMTP 4xx reply.
+
 [cols="1,1,2,4", options="header"]
 |===
 | SMTP | Budget | `LAPIS_SECRET_ENCRYPTION_KEY` | Result

@@ -53,7 +53,7 @@ class MemberTitleRpcTest :
                 call = call,
                 passwordResetMailer = FakePasswordResetMailer(),
                 adminPasswordResetNotificationMailer = FakeAdminPasswordResetNotificationMailer(),
-                smtpConfigState = configuredSmtp(),
+                mailProviderState = configuredSmtp(),
                 adminPasswordMailTargetRateLimiter = FederationInboxRateLimiter(maxRequests = 1000),
                 adminPasswordMailActorRateLimiter = FederationInboxRateLimiter(maxRequests = 1000),
                 adminPasswordNotificationTargetRateLimiter = FederationInboxRateLimiter(maxRequests = 1000),

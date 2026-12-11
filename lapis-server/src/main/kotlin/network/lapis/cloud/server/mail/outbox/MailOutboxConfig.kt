@@ -35,12 +35,14 @@ object MailOutboxConfig {
     const val ENV_KEY = "LAPIS_SECRET_ENCRYPTION_KEY"
 
     fun load(
-        smtpConfigured: Boolean,
+        mailConfigured: Boolean,
         budgetEnabled: Boolean,
         env: (String) -> String? = SecretEnv::get,
     ): MailOutboxSetup? {
-        if (!smtpConfigured) {
-            check(!budgetEnabled) { "${MailBudgetConfig.ENV_MAX} requires real SMTP configuration (LAPIS_SMTP_*) -- none is set." }
+        if (!mailConfigured) {
+            check(!budgetEnabled) {
+                "${MailBudgetConfig.ENV_MAX} requires a configured mail provider (LAPIS_SMTP_* or LAPIS_MAIL_PROVIDER=sendgrid) -- none is set."
+            }
             return null
         }
         val raw = env(ENV_KEY)?.trim().orEmpty()

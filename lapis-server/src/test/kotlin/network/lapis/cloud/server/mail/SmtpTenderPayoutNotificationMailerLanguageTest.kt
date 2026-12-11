@@ -53,7 +53,7 @@ class SmtpTenderPayoutNotificationMailerLanguageTest :
                     SmtpTenderPayoutNotificationMailer(
                         dispatcher = dispatcher,
                         branding = branding,
-                        smtpConfigured = true,
+                        mailConfigured = true,
                         brandTitle = "Partei",
                         mailLanguage = language,
                     ),

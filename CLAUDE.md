@@ -753,3 +753,13 @@ Kern der Just-in-Time-Übersetzung, nur Veranstaltungen, standardmäßig aus (`L
 - `V183` ist mit 0.58.0 released; Änderungen nur noch per neuer Migration.
 - Details: `docs/architecture/event-series.adoc`.
 
+## Mail-Provider (V1.9.361)
+
+SMTP oder SendGrid, gewählt mit `LAPIS_MAIL_PROVIDER` (`docs/architecture/mail-provider-sendgrid.adoc`). Kurzregeln:
+
+- **Gate nur über `MailProviderState.isConfigured`.** Nie `SmtpConfigState.Configured` ausserhalb von `mail/SmtpConfig.kt`, `SmtpStartupCheck.kt`, `MailProviderConfig.kt`, `MailStartupCheck.kt` (Tripwire). Sonst verschluckt der SendGrid-Modus still jede Mail.
+- Konkrete Transporte nur in `MailTransportFactory.kt` bauen. `SendGridMailTransport` hält einen HTTP-Client und wird beim Stoppen geschlossen.
+- SendGrid-Hosts nur als Literale in `SendGridConfig.kt`; keine Variable für Host/URL; kein Redirect, keine Antwort lesen, nie `e.message`, nie Schlüssel/Adresse/Betreff/Text in Log oder Fehler. `LAPIS_SENDGRID_API_KEY` steht in `SecretEnv.SECRET_NAMES`.
+- HTTP-Status nie in `smtpReplyCode`; ein 429 setzt `providerThrottled` (pausiert die Bulk-Spur), 400/401 nicht.
+- SendGrid-Tracking/Abmelde-Fusszeile bleiben pro Anfrage aus; Einwilligung und Tracking gehören dem Lapis-Mailing.
+- `MailDeliveryState` ist ein DTO in `lapis-shared`; der Provider-Zustand heisst darum `MailProviderState`.

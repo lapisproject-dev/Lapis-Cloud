@@ -17,7 +17,7 @@ import network.lapis.cloud.server.db.DevSeedData
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.mail.FakeAdminPasswordResetNotificationMailer
 import network.lapis.cloud.server.mail.FakePasswordResetMailer
-import network.lapis.cloud.server.mail.SmtpConfigState
+import network.lapis.cloud.server.mail.MailProviderState
 import network.lapis.cloud.server.memberbio.PublicProfilesFixtures
 import network.lapis.cloud.server.memberphoto.MemberPhotoFixtures
 import network.lapis.cloud.server.memberphoto.MemberPhotoStorage
@@ -56,7 +56,7 @@ class MemberAdminModerationFlagsTest :
                             call = call,
                             passwordResetMailer = FakePasswordResetMailer(),
                             adminPasswordResetNotificationMailer = FakeAdminPasswordResetNotificationMailer(),
-                            smtpConfigState = SmtpConfigState.NotConfigured,
+                            mailProviderState = MailProviderState.NotConfigured,
                             adminPasswordMailTargetRateLimiter = FederationInboxRateLimiter(),
                             adminPasswordMailActorRateLimiter = FederationInboxRateLimiter(),
                             adminPasswordNotificationTargetRateLimiter = FederationInboxRateLimiter(),

@@ -11,15 +11,15 @@ import network.lapis.cloud.server.db.forMemberUpdate
 import network.lapis.cloud.server.db.generated.AccountTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.generated.OrganizationSettingsTable
-import network.lapis.cloud.server.mail.JakartaMailTransport
 import network.lapis.cloud.server.mail.MailBranding
+import network.lapis.cloud.server.mail.MailProviderConfig
+import network.lapis.cloud.server.mail.MailProviderState
 import network.lapis.cloud.server.mail.MailSendOutcome
 import network.lapis.cloud.server.mail.MailTemplates
 import network.lapis.cloud.server.mail.MailTransport
 import network.lapis.cloud.server.mail.PeerExecutedEvent
 import network.lapis.cloud.server.mail.PeerNotificationTexts
-import network.lapis.cloud.server.mail.SmtpConfig
-import network.lapis.cloud.server.mail.SmtpConfigState
+import network.lapis.cloud.server.mail.createMailTransport
 import network.lapis.cloud.server.member.MemberRoleStatusMutations
 import network.lapis.cloud.server.member.MemberStatusHistory
 import network.lapis.cloud.server.member.MemberStatusHistorySource
@@ -450,20 +450,17 @@ object AdminBootstrap {
      */
     internal fun notifyFromConsole(
         change: ConsoleChangeResult.Success,
-        smtpConfigState: SmtpConfigState = SmtpConfig.load(),
+        mailProviderState: MailProviderState = MailProviderConfig.load(),
         transport: MailTransport? = null,
     ): String {
-        if (smtpConfigState !is SmtpConfigState.Configured &&
+        if (!mailProviderState.isConfigured &&
             transport == null
         ) {
-            return "no SMTP configured: the target was NOT notified by mail"
+            return "no mail provider configured: the target was NOT notified by mail"
         }
         val branding =
-            when (smtpConfigState) {
-                is SmtpConfigState.Configured ->
-                    MailBranding(fromDisplayName = smtpConfigState.config.fromDisplayName, replyTo = smtpConfigState.config.replyTo)
-                else -> MailBranding.notConfigured()
-            }
+            mailProviderState.sender?.let { MailBranding(fromDisplayName = it.fromDisplayName, replyTo = it.replyTo) }
+                ?: MailBranding.notConfigured()
         // V1.9.334: the mail is written in the instance mail language, the actor name too. The console runs against an open database; a failing
         // read means German (MailLanguageStore.loadOrDefault never throws).
         val language = MailLanguageStore.loadOrDefault()
@@ -476,19 +473,24 @@ object AdminBootstrap {
                 language = language,
             )
         val effective =
-            transport ?: (smtpConfigState as? SmtpConfigState.Configured)?.let { JakartaMailTransport(config = it.config) }
-                ?: return "no SMTP configured: the target was NOT notified by mail"
+            transport ?: createMailTransport(state = mailProviderState).takeIf { mailProviderState.isConfigured }
+                ?: return "no mail provider configured: the target was NOT notified by mail"
         val outcome =
-            runCatching {
-                runBlocking {
-                    effective.send(
-                        to = change.mailTo,
-                        subject = mail.subject,
-                        plainTextBody = mail.plainText,
-                        htmlBody = mail.html,
-                    )
-                }
-            }.getOrNull()
+            try {
+                runCatching {
+                    runBlocking {
+                        effective.send(
+                            to = change.mailTo,
+                            subject = mail.subject,
+                            plainTextBody = mail.plainText,
+                            htmlBody = mail.html,
+                        )
+                    }
+                }.getOrNull()
+            } finally {
+                // The console owns the transport it created (SendGrid holds an HTTP client); an injected one stays the caller's.
+                if (transport == null) (effective as? AutoCloseable)?.close()
+            }
         return when (outcome) {
             is MailSendOutcome.Sent -> "the target was notified by mail"
             else -> "the notice mail to the target could NOT be sent"

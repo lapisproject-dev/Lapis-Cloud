@@ -17,7 +17,7 @@ class MailOutboxConfigTest :
             smtp: Boolean,
             budget: Boolean,
             key: String?,
-        ) = MailOutboxConfig.load(smtpConfigured = smtp, budgetEnabled = budget, env = {
+        ) = MailOutboxConfig.load(mailConfigured = smtp, budgetEnabled = budget, env = {
             if (it ==
                 MailOutboxConfig.ENV_KEY
             ) {
