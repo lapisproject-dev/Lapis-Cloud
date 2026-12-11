@@ -3,6 +3,7 @@ package network.lapis.cloud.client
 import dev.kilua.rpc.types.Decimal
 import dev.kilua.rpc.types.toDecimal
 import io.kvision.core.Container
+import io.kvision.core.onEvent
 import io.kvision.form.check.checkBox
 import io.kvision.form.select.Select
 import io.kvision.form.select.select
@@ -13,6 +14,8 @@ import io.kvision.form.text.textArea
 import io.kvision.form.upload.upload
 import io.kvision.html.ButtonStyle
 import io.kvision.html.Div
+import io.kvision.html.TAG
+import io.kvision.html.Tag
 import io.kvision.html.button
 import io.kvision.html.div
 import io.kvision.html.h2
@@ -45,6 +48,7 @@ import network.lapis.cloud.shared.domain.EventStatus
 import network.lapis.cloud.shared.domain.EventVisibility
 import network.lapis.cloud.shared.rpc.IEventRoomService
 import network.lapis.cloud.shared.rpc.IEventService
+import org.w3c.dom.HTMLInputElement
 import org.w3c.dom.url.URL
 import org.w3c.files.File
 
@@ -807,15 +811,24 @@ internal class EventCoverCardRefs(
     val pending: () -> PendingCover?,
 )
 
-/** The same limits as the server's `EventCoverPolicy` (type and size only; the server stays authoritative). */
+/** Why a chosen cover file is refused on the client (the server stays authoritative). */
+internal enum class CoverFileProblem { WRONG_TYPE, TOO_LARGE }
+
+/** The same limits as the server's `EventCoverPolicy` (type and size only); the type check takes precedence. */
 internal fun coverFileProblem(
     type: String,
     size: Double,
-): String? =
-    if (type != "image/jpeg" && type != "image/png" || size > MAX_COVER_BYTES) {
-        tr("Kein Titelbild – JPEG oder PNG, mind. 800x600, max. 5 MB")
-    } else {
-        null
+): CoverFileProblem? =
+    when {
+        type != "image/jpeg" && type != "image/png" -> CoverFileProblem.WRONG_TYPE
+        size > MAX_COVER_BYTES -> CoverFileProblem.TOO_LARGE
+        else -> null
+    }
+
+internal fun CoverFileProblem.message(): String =
+    when (this) {
+        CoverFileProblem.WRONG_TYPE -> tr("Dieses Format wird nicht unterstützt – bitte ein JPEG- oder PNG-Bild wählen.")
+        CoverFileProblem.TOO_LARGE -> tr("Die Datei ist zu groß – höchstens 5 MB.")
     }
 
 private const val MAX_COVER_BYTES = 5.0 * 1024 * 1024
@@ -892,6 +905,16 @@ internal fun renderEventCoverCard(
             setStyle("aspect-ratio", "4 / 3")
             setStyle("overflow", "hidden")
         }
+    val pendingHint =
+        card
+            .div {
+                addCssClasses("alert alert-warning py-1 px-2 small mb-1")
+                setAttribute("role", "status")
+                hide()
+            }.also {
+                it.add(Tag(TAG.SPAN, className = "${ActionIcon.WARN.css} me-1").apply { setAttribute("aria-hidden", "true") })
+                it.span(tr("Noch nicht gespeichert – bitte unten „Änderungen speichern“ klicken."))
+            }
     // V1.9.252: outside `preview` on purpose -- `preview.removeAll()` must not delete the hint.
     card.div(tr("Wird mittig auf 4:3 zugeschnitten.")) { addCssClasses("text-muted small") }
 
@@ -928,27 +951,73 @@ internal fun renderEventCoverCard(
     if (deferred) {
         // Nothing is sent here: the choice waits for "Änderungen speichern".
         uploadButton.visible = false
-        fileUpload.subscribe {
-            val file = fileUpload.value?.firstOrNull()?.let { fileUpload.getNativeFile(it) } ?: return@subscribe
-            val problem = coverFileProblem(type = file.type, size = file.size.toDouble())
-            if (problem != null) {
-                pending = null
-                statusBox.content = problem
-                statusBox.show()
-            } else {
-                pending = PendingCover.Upload(file)
-                currentUrl = URL.createObjectURL(file)
-                renderPreview()
-                removeButton.visible = true
-                statusBox.hide()
+        var objectUrl: String? = null
+
+        fun releaseObjectUrl() {
+            objectUrl?.let { URL.revokeObjectURL(it) }
+            objectUrl = null
+        }
+
+        fun applyPending(next: PendingCover?) {
+            pending = next
+            when (next) {
+                is PendingCover.Upload -> {
+                    val fresh = URL.createObjectURL(next.file)
+                    releaseObjectUrl()
+                    objectUrl = fresh
+                    currentUrl = fresh
+                }
+                PendingCover.Remove -> {
+                    releaseObjectUrl()
+                    currentUrl = null
+                }
+                null -> {
+                    releaseObjectUrl()
+                    currentUrl = event.coverImageUrl
+                }
+            }
+            renderPreview()
+            removeButton.visible = currentUrl != null
+            pendingHint.visible = next is PendingCover.Upload
+        }
+
+        fun showProblem(text: String) {
+            statusBox.content = text
+            statusBox.removeCssClass("text-muted")
+            statusBox.addCssClass("text-danger")
+            statusBox.show()
+        }
+
+        fun hideProblem() {
+            statusBox.hide()
+            statusBox.removeCssClass("text-danger")
+            statusBox.addCssClass("text-muted")
+        }
+        // Read the file synchronously from the native input's `change` event: KVision's `Upload.value` is filled asynchronously.
+        fileUpload.onEvent {
+            change = { event ->
+                val nativeInput = fileUpload.getElement()?.querySelector("input[type=file]") as? HTMLInputElement
+                val input = (event.target as? HTMLInputElement) ?: nativeInput
+                val file = input?.files?.item(0)
+                if (file != null) {
+                    val problem = coverFileProblem(type = file.type, size = file.size.toDouble())
+                    if (problem != null) {
+                        showProblem(problem.message())
+                    } else {
+                        hideProblem()
+                        applyPending(PendingCover.Upload(file))
+                    }
+                }
+                // The same file must be choosable again; the File object stays valid after the reset.
+                input?.value = ""
             }
         }
         removeButton.onClick {
-            pending = if (event.coverImageUrl != null) PendingCover.Remove else null
-            currentUrl = null
-            renderPreview()
-            removeButton.visible = false
+            applyPending(if (event.coverImageUrl != null) PendingCover.Remove else null)
+            hideProblem()
+            fileUpload.getElement()?.querySelector("input[type=file]")?.let { (it as HTMLInputElement).value = "" }
         }
+        card.addWithLifecycle(Div(), onDestroy = { releaseObjectUrl() })
         return EventCoverCardRefs { pending }
     }
 

@@ -660,8 +660,8 @@ msgid "Antwort des Servers konnte nicht gelesen werden."
 msgstr "No se pudo leer la respuesta del servidor."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/CrmContactsScreen.kt:156
-#: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterSpaceScreen.kt:195
-#: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterSpaceScreen.kt:208
+#: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterSpaceScreen.kt:206
+#: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterSpaceScreen.kt:219
 msgid "Archivieren"
 msgstr "Archivar"
 
@@ -1514,7 +1514,7 @@ msgstr "%1 (%2)"
 msgid "%1 (%2) -- eingereicht am %3"
 msgstr "%1 (%2) -- presentado el %3"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:417
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:437
 msgid "%1 (%2): fehlt %3"
 msgstr "%1 (%2): falta %3"
 
@@ -1595,7 +1595,7 @@ msgstr "%1 acuñado para %2."
 msgid "%1 neue Beiträge erzeugt (bereits vorhandene wurden übersprungen)."
 msgstr "Se han generado %1 nuevas cuotas (las ya existentes se omitieron)."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:384
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:404
 msgid "%1 offene Erinnerung(en) -- siehe Abschnitt \"Erinnerungen\" unten."
 msgstr ""
 "%1 recordatorio(s) pendiente(s) -- véase la sección \"Recordatorios\" más "
@@ -1676,7 +1676,7 @@ msgstr "%1 de %2 cartas fallidas -- detalles a continuación."
 msgid "%1 wurde abgelehnt."
 msgstr "%1 ha sido rechazado."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:315
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:335
 msgid "%1 wurde als %2 ernannt."
 msgstr "%1 ha sido nombrado %2."
 
@@ -1766,7 +1766,7 @@ msgstr "Suscripción cancelada el %1"
 #: src/jsMain/kotlin/network/lapis/cloud/client/BackupScreen.kt:261
 #: src/jsMain/kotlin/network/lapis/cloud/client/BankAccountsScreen.kt:344
 #: src/jsMain/kotlin/network/lapis/cloud/client/BankAccountsScreen.kt:398
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:236
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:240
 #: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolScreen.kt:395
 #: src/jsMain/kotlin/network/lapis/cloud/client/CateringScreen.kt:220
 #: src/jsMain/kotlin/network/lapis/cloud/client/CollapsibleCreateForm.kt:250
@@ -1815,9 +1815,9 @@ msgstr "Suscripción cancelada el %1"
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventOfficerForm.kt:91
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventRoomsScreen.kt:172
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventSeriesEditor.kt:501
-#: src/jsMain/kotlin/network/lapis/cloud/client/EventSeriesExtendDialog.kt:61
+#: src/jsMain/kotlin/network/lapis/cloud/client/EventSeriesExtendDialog.kt:60
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventVolunteerShiftsScreen.kt:227
-#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:748
+#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:751
 #: src/jsMain/kotlin/network/lapis/cloud/client/ImageGalleryEditor.kt:583
 #: src/jsMain/kotlin/network/lapis/cloud/client/KeycloakLinkScreen.kt:144
 #: src/jsMain/kotlin/network/lapis/cloud/client/LanguageChange.kt:57
@@ -2068,12 +2068,12 @@ msgstr "Actor: %1 · Miembro afectado: %2"
 #: src/jsMain/kotlin/network/lapis/cloud/client/DataTable.kt:380
 #: src/jsMain/kotlin/network/lapis/cloud/client/DunningSettingsScreen.kt:263
 #: src/jsMain/kotlin/network/lapis/cloud/client/ElectionsScreen.kt:305
-#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:187
+#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:190
 #: src/jsMain/kotlin/network/lapis/cloud/client/MailingAttachments.kt:69
 #: src/jsMain/kotlin/network/lapis/cloud/client/MailingListsScreen.kt:98
 #: src/jsMain/kotlin/network/lapis/cloud/client/MotionsScreen.kt:257
 #: src/jsMain/kotlin/network/lapis/cloud/client/NavRegistry.kt:161
-#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationScreen.kt:180
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationScreen.kt:190
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartyReportAnnexTab.kt:424
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartyReportConsolidationTab.kt:162
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartyReportDonorCombineBlock.kt:56
@@ -2104,7 +2104,7 @@ msgstr "activo"
 #: src/jsMain/kotlin/network/lapis/cloud/client/ElectionBoardUi.kt:216
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberStatusLabels.kt:23
 #: src/jsMain/kotlin/network/lapis/cloud/client/NoticeBoardTexts.kt:38
-#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersScreen.kt:391
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersScreen.kt:408
 #: src/jsMain/kotlin/network/lapis/cloud/client/PoliticianScreen.kt:1068
 #: src/jsMain/kotlin/network/lapis/cloud/client/ReceivableDunningSettingsScreen.kt:191
 #: src/jsMain/kotlin/network/lapis/cloud/client/ReceivableDunningSettingsScreen.kt:329
@@ -2145,7 +2145,7 @@ msgid "Aktivkonto"
 msgstr "Cuenta de activo"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuctionScreen.kt:177
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:171
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:175
 #: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolMessagesUi.kt:146
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:104
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:528
@@ -2159,7 +2159,7 @@ msgstr "Cuenta de activo"
 #: src/jsMain/kotlin/network/lapis/cloud/client/DunningCasesScreen.kt:77
 #: src/jsMain/kotlin/network/lapis/cloud/client/ElectionsScreen.kt:82
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventRoomsScreen.kt:47
-#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:1061
+#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:1128
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:264
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:472
 #: src/jsMain/kotlin/network/lapis/cloud/client/MailDeliveryStatusScreen.kt:31
@@ -2181,13 +2181,13 @@ msgstr "Actualizar"
 msgid "aktualisiert"
 msgstr "actualizado"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:90
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:106
 msgid "Aktuell keine Vorstandsmitglieder erfasst."
 msgstr "Actualmente no hay miembros de la junta directiva registrados."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuctionCard.kt:85
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuctionFederationUi.kt:85
-#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerAuctionHintsUi.kt:53
+#: src/jsMain/kotlin/network/lapis/cloud/client/PartnerAuctionHintsUi.kt:54
 msgid "Aktueller Preis"
 msgstr "Precio actual"
 
@@ -2199,7 +2199,7 @@ msgstr "Precio actual (usted encabeza)"
 msgid "Aktueller Schlüssel: %1 -- wird hier nie im Klartext angezeigt."
 msgstr "Clave actual: %1 -- nunca se muestra aquí en texto plano."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:80
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:96
 msgid "Aktueller Vorstand"
 msgstr "Junta directiva actual"
 
@@ -2220,7 +2220,7 @@ msgstr "La contraseña actual es incorrecta."
 #: src/jsMain/kotlin/network/lapis/cloud/client/BankStatementImportScreen.kt:326
 #: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolScreen.kt:100
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventRegistrationsSection.kt:51
-#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:101
+#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:104
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:596
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerUnitControls.kt:59
 #: src/jsMain/kotlin/network/lapis/cloud/client/LtrLedgerScreen.kt:136
@@ -2395,8 +2395,8 @@ msgstr "Otro partido/grupo parlamentario"
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventOfficerForm.kt:90
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventRoomsScreen.kt:171
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventVolunteerShiftsScreen.kt:226
-#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:747
-#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:760
+#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:750
+#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:763
 msgid "Änderungen speichern"
 msgstr "Guardar cambios"
 
@@ -2715,14 +2715,14 @@ msgstr "Cuenta de gastos"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt:74
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceControlBar.kt:544
-#: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterControlBar.kt:264
+#: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterControlBar.kt:274
 msgid "Aufzeichnung"
 msgstr "Grabación"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceControlBar.kt:185
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7699
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7711
-#: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterVocabulary.kt:388
+#: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterVocabulary.kt:437
 msgid "Aufzeichnung beenden"
 msgstr "Finalizar grabación"
 
@@ -2741,7 +2741,7 @@ msgstr "Iniciar grabación ahora"
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceControlBar.kt:203
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:1866
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7605
-#: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterVocabulary.kt:386
+#: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterVocabulary.kt:435
 msgid "Aufzeichnung starten"
 msgstr "Iniciar grabación"
 
@@ -2861,7 +2861,7 @@ msgstr "Ejecutado"
 msgid "Ausgeführt am %1"
 msgstr "Ejecutado el %1"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:442
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:462
 msgid "Ausgelöst am: %1"
 msgstr "Activado el: %1"
 
@@ -3025,7 +3025,7 @@ msgstr "Solicitado por %1 el %2"
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartyReportSponsoringBlock.kt:192
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartyReportYouthBlock.kt:104
 #: src/jsMain/kotlin/network/lapis/cloud/client/ReceivableDunningSettingsScreen.kt:235
-#: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterSpaceScreen.kt:147
+#: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterSpaceScreen.kt:158
 msgid "Bearbeiten"
 msgstr "Editar"
 
@@ -3043,7 +3043,7 @@ msgstr "Finalizado"
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventOfficerForm.kt:39
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventVolunteerShiftsScreen.kt:216
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventVolunteerShiftsScreen.kt:260
-#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:477
+#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:480
 #: src/jsMain/kotlin/network/lapis/cloud/client/LocalInputs.kt:338
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberStatisticsScreen.kt:180
 #: src/jsMain/kotlin/network/lapis/cloud/client/MembershipTiersScreen.kt:359
@@ -3384,7 +3384,7 @@ msgstr "Texto de la resolución"
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventVolunteerShiftsScreen.kt:135
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventVolunteerShiftsScreen.kt:215
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventVolunteerShiftsScreen.kt:259
-#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:454
+#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:457
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1105
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1170
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1638
@@ -3395,7 +3395,7 @@ msgstr "Texto de la resolución"
 #: src/jsMain/kotlin/network/lapis/cloud/client/TenderDetailScreen.kt:115
 #: src/jsMain/kotlin/network/lapis/cloud/client/TendersScreen.kt:345
 #: src/jsMain/kotlin/network/lapis/cloud/client/TravelExpenseExtraCosts.kt:138
-#: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterSpaceScreen.kt:249
+#: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterSpaceScreen.kt:262
 msgid "Beschreibung"
 msgstr "Descripción"
 
@@ -3671,7 +3671,7 @@ msgstr "Indique un ejercicio \"desde\" y \"hasta\" válidos (desde ≤ hasta)."
 msgid "Bitte ein gültiges Geschäftsjahr angeben (z. B. 2026)."
 msgstr "Indique un ejercicio válido (p. ej., 2026)."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:281
+#: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:301
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:678
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:844
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommunicationScreen.kt:330
@@ -4038,8 +4038,8 @@ msgstr "Caracterización: %1"
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4479
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7336
 #: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterChatPanel.kt:40
-#: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterRoom.kt:653
-#: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterRoom.kt:661
+#: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterRoom.kt:685
+#: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterRoom.kt:693
 #: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterSidePanel.kt:176
 msgid "Chat"
 msgstr "Chat"
@@ -4159,8 +4159,8 @@ msgstr "Estado de los datos"
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuditLogScreen.kt:749
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceProtocolDraftSection.kt:378
 #: src/jsMain/kotlin/network/lapis/cloud/client/DonorsScreen.kt:458
-#: src/jsMain/kotlin/network/lapis/cloud/client/EventSeriesExtendDialog.kt:47
-#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:183
+#: src/jsMain/kotlin/network/lapis/cloud/client/EventSeriesExtendDialog.kt:46
+#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:186
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1104
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1169
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1284
@@ -16209,6 +16209,18 @@ msgstr "Sin imagen de portada – JPEG o PNG, mín. 800x600, máx. 5 MB"
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:538
 msgid "Wird mittig auf 4:3 zugeschnitten."
 msgstr "Se recorta al centro en formato 4:3."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:1
+msgid "Noch nicht gespeichert – bitte unten „Änderungen speichern“ klicken."
+msgstr "Aún no guardado: haga clic abajo en «Guardar cambios»."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:1
+msgid "Dieses Format wird nicht unterstützt – bitte ein JPEG- oder PNG-Bild wählen."
+msgstr "Este formato no es compatible: elija una imagen JPEG o PNG."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:1
+msgid "Die Datei ist zu groß – höchstens 5 MB."
+msgstr "El archivo es demasiado grande: 5 MB como máximo."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:549
 msgid "Bild auswählen…"

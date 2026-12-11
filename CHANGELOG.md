@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.364 Event cover picker on series events fixed
+
+**No migration.** No RPC, DTO or schema change (client only).
+
+- **Fix:** the cover picker of an event that belongs to a series (the deferred mode, applied on "Save changes") read the chosen file in a `subscribe` callback on the upload field and silently did nothing. It now reads `files[0]` directly from the input's native `change` event. The red test showed that, with the old code, the choice was not pending right after the `change` event; whether KVision fills `Upload.value` late or not at all in a real browser was not separated further.
+- **Texts:** a wrong file type and a too-large file now give two separate red messages (type is checked first). A valid earlier choice is kept when a later choice is invalid. The input is cleared after every choice, so the same file can be chosen again.
+- **Hint:** a yellow note "Noch nicht gespeichert ..." (translated in the seven catalogs en, es, fr, it, nl, pl, ru) appears while a new picture is pending.
+- **Memory:** object URLs of the preview are released when a choice is replaced or removed and when the card is destroyed; the server's picture URL is never released.
+- **Honest limits:** verified with DOM tests in a headless browser only, not by hand on a real device or browser. The minimum resolution of 800x600 is still checked by the server on save only (a failure is reported in words after the reload). The new translations were written by the model and not checked by native speakers. The final `PendingCover` hand-over to `saveSeriesEvent` is checked through `refs.pending()` only (the save itself needs RPC/HTTP).
+- **Ideas (not in this wave):** make the non-deferred mode "upload immediately on selection"; check the resolution on the client.
+
 ### V1.9.363 Encounter stage 3 wave 5: proximity audio hardened, load measurement prepared
 
 **No migration** (V185 stays the last one). No RPC, DTO or protocol change. The instance switch `LAPIS_ENCOUNTER_PROXIMITY_AUDIO_ENABLED` stays off by default and is set to `true` nowhere in tests, compose files or example environment files.
