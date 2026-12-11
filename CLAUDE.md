@@ -788,3 +788,14 @@ Härtung V1.9.363 (kein Schema, kein Protokoll): Details im Abschnitt "Stage 3 w
 - **Der Schalter bleibt aus**: `LAPIS_ENCOUNTER_PROXIMITY_AUDIO_ENABLED` wird in keinem Test, keiner Compose-Datei und keiner `.env.example` auf `true` gesetzt.
 - **Ausfallsicher**: ein Hörer, dessen Aufrufe fünfmal scheitern, wird aus dem Näheraum entfernt (nicht halb abonniert gelassen); 429 mit `Retry-After` verlängert den Backoff; 60 s ohne Erfolg schalten die Sitzung selbst ab.
 - **Lastwerkzeug Szenario P** (`scripts/loadtest`): ruft `setProximityAudio` und jede Moderationsmethode **nie** auf (eingefrorene Liste `FORBIDDEN_METHODS` in `guard.mjs`, Prüfung in `kilua.mjs`, statischer Test) und läuft **nie** gegen Produktion. Ein Betreiber schaltet die Funktion auf Staging von Hand ein (Laufblatt in `docs/architecture/encounter-load-test.adoc`). Gemessen ist bisher nichts: nur der Fake des Werkzeugs lief.
+
+## Begegnungsraum: Anklopfen (V1.9.366)
+
+Details: Abschnitt "Stage 3 wave 7" in `docs/architecture/encounter-space.adoc`. Kurzregeln:
+
+- **Nur Arbeitsspeicher** (`EncounterKnockState`): kein Logger, keine Transaktion, kein Audit, kein `suspend`. Keine Request-ID in Logs oder URLs.
+- **Sperrreihenfolge**: Tischsperre vor Anklopf-Sperre; `EncounterKnockState` ruft nie `EncounterTableState`.
+- Das Tor sitzt in `EncounterTableState.join` unter der Tischsperre; `joinTable` ist der einzige Weg auf einen Platz. Der Eintrittshinweis (`encounterConsentFor`) bleibt unverändert, ohne `+knk`.
+- Absage und Zeitablauf sehen für die anklopfende Person gleich aus; fremde oder unbekannte Anfrage-IDs antworten `GONE`.
+- RPCs `knock`, `answerKnock`, `withdrawKnock`, `knockState` stehen am Ende von `IEncounterSpaceService` (Index 38 bis 41); `routes.json` und Fakes mitziehen.
+- Proximity-Paket trägt `g` (Generation); der Client ignoriert niedrigere Generationen.

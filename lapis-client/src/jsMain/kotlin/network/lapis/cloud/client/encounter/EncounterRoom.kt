@@ -362,6 +362,34 @@ internal class EncounterRoom(
             onFellBack = { devicePicker?.speakerGone() },
         )
     private val tableAudioSink = EncounterMediaHost("lapis-encounter-table-audio-sink", audioOutput)
+
+    /** V1.9.366: optional knocking at occupied tables; memory only, polled every few seconds while it matters. */
+    private var knockOn: Boolean = tablesOn && space.knockingEnabled
+    private val knock: EncounterKnockController =
+        EncounterKnockController(
+            spaceId = space.id,
+            host =
+                object : EncounterKnockHost {
+                    override fun knockChanged() = renderTables()
+
+                    override fun announce(sentence: String) = announceTable(sentence)
+
+                    override fun requestTablesRefresh() = requestPresentRefresh()
+
+                    override fun sitDownFree(
+                        table: Int,
+                        seat: Int?,
+                    ) = sitAfterKnock(table, seat)
+
+                    override fun knockingOff(
+                        table: Int?,
+                        seat: Int?,
+                    ) = knockSwitchedOff(table, seat)
+
+                    override fun knockingOn() = knockSwitchedOn()
+                },
+            now = monotonicNow,
+        )
     private val tableThrottle = EncounterSeatChoiceThrottle(clock, minGapMs = TABLE_CHOICE_GAP_MS)
     private var quietedTables: Set<Int> = emptySet()
     private var pulpitLouder = false
@@ -384,6 +412,8 @@ internal class EncounterRoom(
                     override fun nudge() {
                         AppScope.launch { session?.sendSeatNudge() }
                     }
+
+                    override fun knockRequired() = knockSwitchedOn()
 
                     override fun setAtTable(atTable: Boolean) = onAtTableChanged(atTable)
 
@@ -576,6 +606,10 @@ internal class EncounterRoom(
             view.onLeave = { leaveTable() }
             view.onQuiet = { table, quiet -> quietTable(table, quiet) }
             view.onLockVideo = { lockVideoBubbles() }
+            view.onKnock = { table, seat -> if (!disposed && knockOn) AppScope.launch { knock.knock(table, seat) } }
+            view.onWithdraw = { if (!disposed && knockOn) AppScope.launch { knock.withdraw() } }
+            view.onSitGranted = { table, seat -> sitGranted(table, seat) }
+            view.onAnswer = { id, accept -> if (!disposed && knockOn) AppScope.launch { knock.answer(id, accept) } }
         }
         layout.releaseSeatButton.onClick { chooseSeat(null) }
         handLive?.setAttribute("role", "status")
@@ -1732,6 +1766,7 @@ internal class EncounterRoom(
                     quieted = table in quietedTables || (ownHere && tables.quieted),
                     own = ownHere,
                     micStatus = if (ownHere) tableMicStatus() else null,
+                    knock = if (knockOn && canSit) knockModelFor(table, ownHere, seats) else null,
                 )
             }
         view.render(
@@ -1743,6 +1778,83 @@ internal class EncounterRoom(
             ),
         )
         if (canSit && tablesOn) refreshTableControls()
+    }
+
+    /** V1.9.366: what the card of [table] shows about knocking (the server decides again on every `joinTable`). */
+    private fun knockModelFor(
+        table: Int,
+        ownHere: Boolean,
+        seats: List<TableSeatSlot>,
+    ): TableKnockModel {
+        val model = knock.model
+        val own = model.own
+        val mine = own.table == table && own.status != network.lapis.cloud.shared.domain.EncounterKnockStatus.NONE
+        val occupied = seats.any { it.initials != null && !it.own }
+        return TableKnockModel(
+            required = !ownHere && occupied,
+            status = if (mine) own.status else network.lapis.cloud.shared.domain.EncounterKnockStatus.NONE,
+            secondsLeft = if (mine) model.ownSecondsLeft() else 0,
+            retryAfter = if (mine) model.retrySecondsLeft() else 0,
+            tableFull = mine && own.tableFull,
+            incoming =
+                if (ownHere) model.incoming.map { TableKnockRow(it.requestId, it.initials, it.secondsLeft) } else emptyList(),
+        )
+    }
+
+    /** V1.9.366: the room option was switched on while the room is open (the server said so): knocking is available from now on. */
+    private fun knockSwitchedOn() {
+        if (disposed || knockOn || !tablesOn) return
+        knockOn = true
+        knock.reset()
+        AppScope.launch { knock.refresh() }
+        renderTables()
+    }
+
+    /**
+     * V1.9.366: the option was switched off while the room is open. The request that found it out ([table]/[seat], if any) is not lost: the
+     * person sits down the ordinary way.
+     */
+    private fun knockSwitchedOff(
+        table: Int?,
+        seat: Int?,
+    ) {
+        if (disposed || !knockOn) return
+        knockOn = false
+        knock.reset()
+        renderTables()
+        if (table != null && seat != null) chooseTableSeat(table, seat)
+    }
+
+    /** V1.9.366: nobody sits at the table (any more) -- the ordinary way. */
+    private fun sitAfterKnock(
+        table: Int,
+        seat: Int?,
+    ) {
+        val free = (0 until space.tables.seats).filter { it !in sitterSeatsOf(table) }
+        val target = seat?.takeIf { it in free } ?: free.firstOrNull() ?: return
+        chooseTableSeat(table, target)
+    }
+
+    /** V1.9.366: the grant is there. The wished seat, else the first free one; a taken seat is retried once with a fresh list. */
+    private fun sitGranted(
+        table: Int,
+        clickedSeat: Int?,
+    ) {
+        if (disposed || !knockOn || tables.pending != null) return
+        AppScope.launch {
+            val wish = clickedSeat ?: knock.wishSeat
+            val first = wish ?: (0 until space.tables.seats).firstOrNull { it !in sitterSeatsOf(table) } ?: 0
+            tables.join(table, first)
+            if (tables.position?.first != table) {
+                presentPanel.refresh()
+                val retry = (0 until space.tables.seats).firstOrNull { it !in sitterSeatsOf(table) }
+                if (retry != null && tables.position?.first != table) tables.join(table, retry)
+            }
+            if (disposed) return@launch
+            if (tables.position?.first == table) knock.reset()
+            knock.refresh()
+            tables.position?.let { (t, s) -> tableView?.focusSeat(t, s) }
+        }
     }
 
     private fun tableMicStatus(): String {
@@ -1831,6 +1943,19 @@ internal class EncounterRoom(
     private fun chooseTableFromList(table: Int) {
         val occupied = sitterSeatsOf(table)
         val seat = (0 until space.tables.seats).firstOrNull { it !in occupied } ?: return
+        // V1.9.366: the list has no knock button: at an occupied table the choice knocks (the same rule as a click on a seat).
+        if (knockOn && occupied.isNotEmpty() && tables.position?.first != table) {
+            // a grant for this very table is used (a new knock would only meet the cooldown)
+            val own = knock.model.own
+            val granted =
+                own.table == table && own.status == network.lapis.cloud.shared.domain.EncounterKnockStatus.GRANTED && !own.tableFull
+            if (granted) {
+                sitGranted(table, seat)
+            } else if (!disposed) {
+                AppScope.launch { knock.knock(table, seat) }
+            }
+            return
+        }
         chooseTableSeat(table, seat)
     }
 
@@ -1901,6 +2026,8 @@ internal class EncounterRoom(
         val listed = presentPanel.loadTables() ?: return
         if (disposed) return
         quietedTables = listed.filter { it.quieted }.map { it.table }.toSet()
+        // V1.9.366: the server tells per table whether the viewer must knock; that is how a room option switched on meanwhile is noticed.
+        if (listed.any { it.knockRequired }) knockSwitchedOn()
         val self = viewer.selfIdentity
         if (startedAt == tables.generation && tables.seated && tables.pending == null && rosterLoaded && present[self]?.table == null) {
             tables.serverSaysPlenum()
@@ -2172,6 +2299,17 @@ internal class EncounterRoom(
         }
         every(FLOOR_TICK_MS) { floorModel.onTick() }
         every(PRESENT_POLL_MS) { if (pageVisible()) requestPresentRefresh() }
+        if (tablesOn) {
+            // V1.9.366: registered whenever the room has tables: the option may be switched on or off while the room is open.
+            every(ENCOUNTER_KNOCK_POLL_MS) {
+                // while the option is off a seated person still asks: the own table never shows `knockRequired`, so this is how they learn
+                // that the option was switched on (and then see the requests of others at their table)
+                val ask = if (knockOn) tables.seated || knock.model.waiting else tables.seated
+                if (ask && pageVisible()) AppScope.launch { knock.refresh() }
+            }
+            // the countdowns on the cards move once a second, from the monotonic clock
+            every(KNOCK_TICK_MS) { if (knockOn && knock.model.ticking && pageVisible()) renderTables() }
+        }
         every(LIVE_POLL_MS) { if (pageVisible()) AppScope.launch { liveBadge.poll() } }
         val onVisible: (org.w3c.dom.events.Event) -> Unit = {
             if (!disposed && pageVisible()) {
@@ -2397,6 +2535,7 @@ internal class EncounterRoom(
         const val ENCOUNTER_MORE_SHEET_ID = "lapis-encounter-more-sheet"
         const val MIC_OFF_ANNOUNCE_DELAY_MS = 750
         const val FLOOR_TICK_MS = 1_000
+        const val KNOCK_TICK_MS = 1_000
         const val FLOOR_EXTENSION_JUMP_SECONDS = 5
         const val HAND_EXPIRY_TICK_MS = 5_000
         const val HAND_RENEW_MS = 30_000

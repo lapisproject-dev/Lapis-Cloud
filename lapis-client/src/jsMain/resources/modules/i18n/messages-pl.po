@@ -35186,3 +35186,66 @@ msgstr "Kamera włączona"
 
 msgid "Kamera aus"
 msgstr "Kamera wyłączona"
+
+msgid "Anklopfen"
+msgstr "Zapukaj"
+
+msgid "Jetzt setzen"
+msgstr "Usiądź teraz"
+
+msgid "Hereinbitten"
+msgstr "Wpuść"
+
+msgid "Lieber nicht"
+msgstr "Raczej nie"
+
+msgid "Angeklopft … noch %1 s"
+msgstr "Zapukano … zostało %1 s"
+
+msgid "Sie sind willkommen. Noch %1 s."
+msgstr "Jest Pan mile widziany. Zostało %1 s."
+
+msgid "Sie sind willkommen. Bitte setzen Sie sich jetzt."
+msgstr "Jest Pan mile widziany. Proszę teraz usiąść."
+
+msgid "Der Tisch ist inzwischen voll."
+msgstr "Stół jest już pełny."
+
+msgid "Gerade keine Antwort vom Tisch. Sie können es gleich noch einmal versuchen."
+msgstr "Obecnie brak odpowiedzi od stołu. Można spróbować ponownie za chwilę."
+
+msgid "Erneut möglich in %1 s"
+msgstr "Ponownie możliwe za %1 s"
+
+msgid "%1 möchte sich setzen. Noch %2 s."
+msgstr "%1 chce usiąść. Zostało %2 s."
+
+msgid "Jemand klopft an Ihren Tisch."
+msgstr "Ktoś puka do Państwa stołu."
+
+msgid "Sie haben angeklopft. Bitte warten Sie auf die Antwort."
+msgstr "Zapukano. Proszę poczekać na odpowiedź."
+
+msgid "Bitte warten Sie noch %1 Sekunden, bevor Sie erneut anklopfen."
+msgstr "Proszę odczekać jeszcze %1 s, zanim zapuka Pan ponownie."
+
+msgid "Sie haben bereits angeklopft."
+msgstr "Już zapukano."
+
+msgid "Antwort gesendet."
+msgstr "Odpowiedź wysłana."
+
+msgid "Der Tisch ist voll."
+msgstr "Stół jest pełny."
+
+msgid "Die Anfrage ist nicht mehr offen."
+msgstr "Prośba nie jest już otwarta."
+
+msgid "Tisch %1, Platz %2, frei, hier setzen, Anklopfen"
+msgstr "Stół %1, miejsce %2, wolne, usiądź tutaj, zapukaj"
+
+msgid "Anklopfen an besetzten Tischen"
+msgstr "Pukanie do zajętych stołów"
+
+msgid "Wer sich an einen besetzten Tisch setzen möchte, fragt vorher. Die Personen am Tisch können hereinbitten oder ablehnen."
+msgstr "Kto chce usiąść przy zajętym stole, najpierw pyta. Osoby przy stole mogą wpuścić lub odmówić."

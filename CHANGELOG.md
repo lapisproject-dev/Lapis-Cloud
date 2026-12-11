@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.366 Encounter stage 3 wave 7: optional knocking at tables
+
+**Migration V187** (`knocking_enabled`, CHECK: ASSEMBLY with tables on; default off). Four RPCs appended: `knock`, `answerKnock`, `withdrawKnock`, `knockState` (indices 38 to 41 in `routes.json`). No new instance switch.
+
+- **Function:** room option "Anklopfen an besetzten Tischen". A person who wants to sit at an occupied table knocks first; the people at the table let them in or decline. Grants are single use (30 s), requests last 60 s, cooldown 30 s, at most 3 open requests per table and 1 per person. Refusal and timeout look the same to the requester. The gate sits in `EncounterTableState.join` under the table lock.
+- **Privacy:** memory only, no log, no audit, no persisted state; only four counters are logged, at most every 30 minutes. The entry notice is unchanged (no layout suffix).
+- **Fix (a):** proximity audio epoch race. A late "off" could overtake a newer "on". The server now stamps every state with a global monotonic generation (field `g` in the packet); the client ignores lower generations. An old client drops packets with `g` and falls back to `proximityState`.
+- **Honest limits:** nothing verified on real devices (device test D), with a real relay in real browsers, or under load on staging; the tone-gap breakdown (gate G0) is only conditionally passed. The function stays off until Irakli confirms the gates. Open points: (b) the legal text on proximity audio and the video bubble is unreviewed; (c) whether moderation may change switches while the room is open. Translations (en, es, fr, it, nl, pl, ru) are model-written, not checked by native speakers.
+
 ### V1.9.365 Encounter stage 3 wave 6: voluntary video bubble at tables
 
 **Migration V186** (`video_bubbles_enabled`, CHECK: ASSEMBLY, tables on, limit at most 25). One RPC appended: `lockVideoBubbles` (index 37 in `routes.json`). The instance switch `LAPIS_ENCOUNTER_VIDEO_BUBBLES_ENABLED` stays off by default and is set to `true` nowhere in tests, compose files or example environment files.

@@ -35178,3 +35178,66 @@ msgstr "Камера включена"
 
 msgid "Kamera aus"
 msgstr "Камера выключена"
+
+msgid "Anklopfen"
+msgstr "Постучать"
+
+msgid "Jetzt setzen"
+msgstr "Сесть сейчас"
+
+msgid "Hereinbitten"
+msgstr "Впустить"
+
+msgid "Lieber nicht"
+msgstr "Лучше нет"
+
+msgid "Angeklopft … noch %1 s"
+msgstr "Вы постучали … осталось %1 с"
+
+msgid "Sie sind willkommen. Noch %1 s."
+msgstr "Вам рады. Осталось %1 с."
+
+msgid "Sie sind willkommen. Bitte setzen Sie sich jetzt."
+msgstr "Вам рады. Пожалуйста, садитесь сейчас."
+
+msgid "Der Tisch ist inzwischen voll."
+msgstr "Стол уже занят полностью."
+
+msgid "Gerade keine Antwort vom Tisch. Sie können es gleich noch einmal versuchen."
+msgstr "Сейчас нет ответа от стола. Скоро можно попробовать снова."
+
+msgid "Erneut möglich in %1 s"
+msgstr "Снова возможно через %1 с"
+
+msgid "%1 möchte sich setzen. Noch %2 s."
+msgstr "%1 хочет сесть. Осталось %2 с."
+
+msgid "Jemand klopft an Ihren Tisch."
+msgstr "Кто-то стучит к вашему столу."
+
+msgid "Sie haben angeklopft. Bitte warten Sie auf die Antwort."
+msgstr "Вы постучали. Пожалуйста, дождитесь ответа."
+
+msgid "Bitte warten Sie noch %1 Sekunden, bevor Sie erneut anklopfen."
+msgstr "Подождите ещё %1 с, прежде чем стучать снова."
+
+msgid "Sie haben bereits angeklopft."
+msgstr "Вы уже постучали."
+
+msgid "Antwort gesendet."
+msgstr "Ответ отправлен."
+
+msgid "Der Tisch ist voll."
+msgstr "Стол заполнен."
+
+msgid "Die Anfrage ist nicht mehr offen."
+msgstr "Запрос больше не открыт."
+
+msgid "Tisch %1, Platz %2, frei, hier setzen, Anklopfen"
+msgstr "Стол %1, место %2, свободно, сесть здесь, постучать"
+
+msgid "Anklopfen an besetzten Tischen"
+msgstr "Стук у занятых столов"
+
+msgid "Wer sich an einen besetzten Tisch setzen möchte, fragt vorher. Die Personen am Tisch können hereinbitten oder ablehnen."
+msgstr "Кто хочет сесть за занятый стол, сначала спрашивает. Люди за столом могут впустить или отказать."

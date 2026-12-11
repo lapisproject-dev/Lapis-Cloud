@@ -96,6 +96,7 @@ internal class EncounterProximitySession(
     /** The state of the function (server packet or RPC answer). A new epoch is a new room: everything starts closed. */
     fun applyState(dto: EncounterProximityStateDto) {
         if (disposed) return
+        if (isStale(dto)) return
         if (!dto.active) {
             on = false
             epoch = dto.epoch
@@ -111,6 +112,19 @@ internal class EncounterProximitySession(
         gaveUp = false
         connectIfPossible()
         publish()
+    }
+
+    /**
+     * V1.9.366: the server stamps every state with a monotonic generation; a state with a LOWER generation than one already seen is an overtaken
+     * packet (an "off" arriving after the next "on") and is ignored. Generation 0 = an old server, always applied.
+     */
+    private var lastGeneration: Long = 0
+
+    private fun isStale(dto: EncounterProximityStateDto): Boolean {
+        if (dto.generation <= 0) return false
+        if (dto.generation < lastGeneration) return true
+        lastGeneration = dto.generation
+        return false
     }
 
     /** The positions changed (the map controller's model): moves gain and balance, joins or leaves the room with the map. */
@@ -371,6 +385,7 @@ internal class EncounterProximitySession(
             } catch (_: Throwable) {
                 return false
             }
+        if (dto.generation in 1 until lastGeneration) return false
         if (!dto.active || dto.epoch != epoch) {
             applyState(dto)
             return true

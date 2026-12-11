@@ -8,7 +8,7 @@ import network.lapis.cloud.shared.domain.ENCOUNTER_PROXIMITY_TOPIC
 import network.lapis.cloud.shared.domain.EncounterProfile
 import network.lapis.cloud.shared.domain.EncounterProximityStateDto
 import network.lapis.cloud.shared.domain.EncounterSpaceInput
-import network.lapis.cloud.shared.domain.encounterProximityPayload
+import network.lapis.cloud.shared.domain.encounterProximityPacket
 import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.ForbiddenException
@@ -180,8 +180,10 @@ class EncounterProximityServiceTest :
                 rig.asMember(client = client, member = w.a) { it.proximityState(id) }.getOrThrow().active shouldBe false
                 val packets = rig.liveKit.sentDataTo.filter { it.topic == ENCOUNTER_PROXIMITY_TOPIC }
                 packets.size shouldBe 1
-                String(packets[0].payload, Charsets.UTF_8) shouldBe
-                    encounterProximityPayload(EncounterProximityStateDto(active = false, epoch = on.epoch))
+                // V1.9.366: the packet carries the generation, newer than the one of the "on" it ends
+                val off = encounterProximityPacket(fromParticipant = false, payload = packets[0].payload)!!
+                off.copy(generation = 0) shouldBe EncounterProximityStateDto(active = false, epoch = on.epoch)
+                (off.generation > on.generation) shouldBe true
             }
         }
 

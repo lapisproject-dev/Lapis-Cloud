@@ -31,6 +31,9 @@ import network.lapis.cloud.shared.domain.EncounterConsentInput
 import network.lapis.cloud.shared.domain.EncounterEntryDto
 import network.lapis.cloud.shared.domain.EncounterEntryInfoDto
 import network.lapis.cloud.shared.domain.EncounterFloorDto
+import network.lapis.cloud.shared.domain.EncounterKnockAnswerDto
+import network.lapis.cloud.shared.domain.EncounterKnockReply
+import network.lapis.cloud.shared.domain.EncounterKnockStateDto
 import network.lapis.cloud.shared.domain.EncounterMapAnchor
 import network.lapis.cloud.shared.domain.EncounterMapFacing
 import network.lapis.cloud.shared.domain.EncounterMapSelfDto
@@ -369,4 +372,20 @@ private class RecordingEncounterStub : IEncounterSpaceService {
 
     // V1.9.365: the moderation lock of the video bubbles is NOT part of the load-test contract (the tool never calls it).
     override suspend fun lockVideoBubbles(spaceId: String): EncounterSpaceDto = unused()
+
+    // V1.9.366: knocking is NOT part of the load-test contract (the tool never calls it).
+    override suspend fun knock(
+        spaceId: String,
+        table: Int,
+    ): EncounterKnockAnswerDto = unused()
+
+    override suspend fun answerKnock(
+        spaceId: String,
+        requestId: String,
+        accept: Boolean,
+    ): EncounterKnockReply = unused()
+
+    override suspend fun withdrawKnock(spaceId: String) = unused()
+
+    override suspend fun knockState(spaceId: String): EncounterKnockStateDto = unused()
 }

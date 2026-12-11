@@ -405,7 +405,7 @@ class EncounterProximityHardeningTest :
             r.state.activeOf(r.session) shouldBe null
             r.stats.totals().autoDeactivations shouldBe 1L
             val packet = r.liveKit.sentDataTo.map { encounterProximityPacket(fromParticipant = false, payload = it.payload) }
-            packet shouldContain EncounterProximityStateDto(active = false, epoch = epoch)
+            packet.map { it?.copy(generation = 0) } shouldContain EncounterProximityStateDto(active = false, epoch = epoch)
             r.liveKit.failListParticipantsWith = null
             repeat(10) { r.tick(advanceMs = 1_000) }
             r.state.activeOf(r.session) shouldBe null

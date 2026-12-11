@@ -49,6 +49,9 @@ const val ENCOUNTER_PRESENCE_STALE_SECONDS = 120L
 /** A session whose LiveKit room is missing is only closed once it is older than this (ListRooms may lag right after CreateRoom). */
 const val ENCOUNTER_ROOM_MISSING_GRACE_SECONDS = 120L
 
+private const val KNOCK_STATS_LOG_INTERVAL_MINUTES = 30L
+private const val NANOS_PER_MINUTE = 60_000_000_000L
+
 /** How far back ended sessions are re-checked for a LiveKit room that survived a failed deletion. */
 private const val ENDED_RECHECK_HOURS = 24L
 
@@ -92,8 +95,14 @@ class EncounterSpacePoller(
     private val clock: () -> LocalDateTime = { DbClock.nowLocalDateTime() },
     /** V1.9.362: the proximity audio rooms of a session that is gone are deleted with it (best effort). */
     private val proximityCoordinator: EncounterProximityCoordinator? = null,
+    /** V1.9.366: the memory-only knock state (dropped with the session, expired here) and its four anonymous counters. */
+    private val knockState: EncounterKnockState? = null,
+    private val knockStats: EncounterKnockStats? = null,
 ) {
     private var job: Job? = null
+
+    /** The last time the knock counters were logged (at most one INFO line per [KNOCK_STATS_LOG_INTERVAL_MINUTES]). Only touched by [tick]. */
+    private var lastKnockStatsLog: Long = System.nanoTime()
 
     /** (room, member) pairs that were absent at LiveKit in the previous sweep; only touched by the sequential [tick]. */
     @Volatile private var absentInPreviousSweep: Set<Pair<Uuid, Uuid>> = emptySet()
@@ -115,6 +124,20 @@ class EncounterSpacePoller(
         job = null
     }
 
+    /** At most every 30 minutes, and only when a counter is not zero: one line with four numbers -- no id, no table, no time. */
+    private fun logKnockStatsIfDue() {
+        val stats = knockStats ?: return
+        val now = System.nanoTime()
+        if (now - lastKnockStatsLog < KNOCK_STATS_LOG_INTERVAL_MINUTES * NANOS_PER_MINUTE) return
+        lastKnockStatsLog = now
+        val snapshot = stats.snapshot()
+        if (snapshot.isEmpty()) return
+        logger.info {
+            "encounter knocking: requested=${snapshot.knocksRequested} granted=${snapshot.knocksGranted} " +
+                "closed=${snapshot.knocksClosed} rateLimited=${snapshot.knocksRateLimited}"
+        }
+    }
+
     /** One full run. Never throws. */
     suspend fun tick() {
         try {
@@ -129,6 +152,9 @@ class EncounterSpacePoller(
             mapState.retainOnly(openRoomIds)
             if (liveKitEnabled) proximityCoordinator?.retainOnly(openRoomIds)
             floorState.retainOnly(openRoomIds)
+            knockState?.retainOnly(openRoomIds)
+            knockState?.expire()
+            logKnockStatsIfDue()
             // V1.9.80: table state of a session that is gone -- its LiveKit rooms go too (best effort, the reconciler is the backstop).
             val orphanRooms = tableState.retainOnly(openRoomIds)
             if (orphanRooms.isNotEmpty() && liveKitEnabled) EncounterTableRooms.deleteAll(liveKit = liveKitAdminClient, rooms = orphanRooms)
@@ -258,6 +284,7 @@ class EncounterSpacePoller(
                     seatState.releaseAll(sessionRoomId = session.roomId, memberIds = confirmed)
                     // V1.9.166: ... and the position on the map, and the registration for the map packets.
                     mapState.leaveAll(sessionRoomId = session.roomId, memberIds = confirmed, dropViewer = true)
+                    confirmed.forEach { knockState?.forgetMember(sessionRoomId = session.roomId, memberId = it) }
                     confirmedGone += confirmed
                     ConferenceParticipationTable.deleteWhere {
                         (ConferenceParticipationTable.roomId eq session.roomId) and
@@ -337,6 +364,7 @@ class EncounterSpacePoller(
         bellState.clear(session.roomId)
         seatState.clear(session.roomId)
         mapState.clear(session.roomId)
+        knockState?.clear(session.roomId)
         proximityCoordinator?.deactivateAndDelete(sessionRoomId = session.roomId)
         floorState.clear(session.roomId)
         EncounterTableRooms.deleteAll(liveKit = liveKitAdminClient, rooms = tableState.clear(session.roomId))

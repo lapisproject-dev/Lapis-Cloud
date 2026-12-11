@@ -171,6 +171,7 @@ internal object EncounterSpaceViews {
                 proximityAudioOffered = proximityOffered,
                 videoBubblesEnabled = row[EncounterSpaceTable.videoBubblesEnabled],
                 videoBubblesOffered = videoBubblesOffered,
+                knockingEnabled = row[EncounterSpaceTable.knockingEnabled],
             )
         }
     }
@@ -196,6 +197,7 @@ internal object EncounterSpaceViews {
             put("proximityAudioEnabled", row[EncounterSpaceTable.proximityAudioEnabled])
             // V1.9.365: only the room switch -- never a camera state or a grant (those exist in memory only).
             put("videoBubblesEnabled", row[EncounterSpaceTable.videoBubblesEnabled])
+            put("knockingEnabled", row[EncounterSpaceTable.knockingEnabled])
             put("maxParticipants", row[EncounterSpaceTable.maxParticipants])
             put("closedNotice", row[EncounterSpaceTable.closedNotice])
             put("archived", row[EncounterSpaceTable.archivedAt] != null)

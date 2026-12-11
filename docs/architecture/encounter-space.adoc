@@ -1614,3 +1614,49 @@ The control bar has a camera button with `aria-pressed`; the seat label names th
 * Nothing was tried on real devices, with a real LiveKit server or under load. Track width, height and simulcast in `TrackInfo` and `muteCameraTrack` are not verified against a real LiveKit.
 * The bitrate (150 kbit/s) is requested by the client; the server does not enforce it.
 * The translations were written by the model and not checked by native speakers. The function stays off.
+
+== Stage 3 wave 7 (V1.9.366): optional knocking at occupied tables
+
+A room option `knocking_enabled` (migration V187; CHECK: only ASSEMBLY with tables on; default off; switchable in both directions while the room is open). With it,
+a person who wants to sit at a table where somebody else already sits must knock first. The entry notice (`encounterConsentFor`) is unchanged, with no layout suffix: knocking
+stores nothing and shows nothing beyond the room.
+
+[source,kuml,name="encounter-knock-states"]
+----
+stateDiagram(name = "Knock request") {
+    val start = initialState()
+    val pending = state(name = "PENDING (60 s)")
+    val granted = state(name = "GRANTED (30 s, single use)")
+    val closed = state(name = "CLOSED (refused or expired, identical to the requester)")
+    val consumed = state(name = "CONSUMED (joinTable succeeded)")
+
+    transition(source = start, target = pending) { trigger = "knock (cooldown 30 s from the start, 3 open per table, 1 per person)" }
+    transition(source = pending, target = granted) { trigger = "a person at the table lets the requester in" }
+    transition(source = pending, target = closed) { trigger = "refusal, timeout, withdrawal" }
+    transition(source = granted, target = consumed) { trigger = "joinTable passes the admit gate" }
+    transition(source = granted, target = closed) { trigger = "grant expires, table closes, requester leaves" }
+}
+----
+
+=== Rules
+
+* The state is memory only (`EncounterKnockState`, `EncounterKnockStats`): no logger, no transaction, no audit, no `suspend`. Counters are four numbers (requested, granted, closed, rate-limited), logged at most once per 30 minutes.
+* The admit gate runs inside `EncounterTableState.join` under the table lock, after the "taken" and "too fast" checks and right before the first mutation. `joinTable` is the only way to a seat; `tableToken` needs no gate because it only re-issues a token for a seat the person already holds.
+  A refused attempt does not set the throttle clock.
+* Lock order: table lock before knock lock, never the other way round. The knock class never calls the table state.
+* A grant is single use and carries a TTL; refusal and timeout look identical to the requester (`CLOSED`). A foreign, unknown or expired request id answers `GONE` (no oracle).
+* The requester sees initials only at the responders' side; no name, no table-mate identity is ever sent to the requester.
+* RPCs appended at the end of `IEncounterSpaceService` (indices 38 to 41): `knock`, `answerKnock`, `withdrawKnock`, `knockState`. `routes.json` and the client and test fakes are updated together (`LoadTestRouteIndexTripwireTest`).
+* Constants: request 60 s, grant 30 s, cooldown 30 s, 3 open requests per table, 1 per person, 512 tracked requests, 64 sessions.
+
+=== Epoch generation of proximity audio (fix of a race found in wave 5)
+
+A late "off" packet of an old epoch could overtake the next "on". The server now keeps ONE global monotonic generation (seeded from the wall clock times 1000), bumped atomically on every activate, deactivate, clear and retain. The
+wire packet gets a field `g`; the client ignores any state whose generation is lower than the highest it saw. Generation 0 (an old server) is always applied. An old client drops packets with `g` (strict parser) and falls back to the
+`proximityState` RPC. The video bubble has no equivalent race: its grants are checked against `cameraEpoch` at the commit.
+
+=== Open gates
+
+* Nothing was tried on real devices (device test D), with a real relay and real browsers, or under load on staging. The tone-gap breakdown (gate G0) is only conditionally passed. The function stays off until Irakli confirms the gates.
+* Open points: (b) the legal text on proximity audio and the video bubble is unreviewed; (c) whether moderation may change switches while the room is open.
+* The translations (en, es, fr, it, nl, pl, ru) were written by the model and not checked by native speakers.

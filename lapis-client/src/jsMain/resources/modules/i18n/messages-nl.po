@@ -35322,3 +35322,66 @@ msgstr "Camera aan"
 
 msgid "Kamera aus"
 msgstr "Camera uit"
+
+msgid "Anklopfen"
+msgstr "Aankloppen"
+
+msgid "Jetzt setzen"
+msgstr "Nu gaan zitten"
+
+msgid "Hereinbitten"
+msgstr "Binnenlaten"
+
+msgid "Lieber nicht"
+msgstr "Liever niet"
+
+msgid "Angeklopft … noch %1 s"
+msgstr "Aangeklopt … nog %1 s"
+
+msgid "Sie sind willkommen. Noch %1 s."
+msgstr "U bent welkom. Nog %1 s."
+
+msgid "Sie sind willkommen. Bitte setzen Sie sich jetzt."
+msgstr "U bent welkom. Ga nu zitten, alstublieft."
+
+msgid "Der Tisch ist inzwischen voll."
+msgstr "De tafel is inmiddels vol."
+
+msgid "Gerade keine Antwort vom Tisch. Sie können es gleich noch einmal versuchen."
+msgstr "Op dit moment geen antwoord van de tafel. U kunt het zo opnieuw proberen."
+
+msgid "Erneut möglich in %1 s"
+msgstr "Opnieuw mogelijk over %1 s"
+
+msgid "%1 möchte sich setzen. Noch %2 s."
+msgstr "%1 wil graag gaan zitten. Nog %2 s."
+
+msgid "Jemand klopft an Ihren Tisch."
+msgstr "Iemand klopt aan bij uw tafel."
+
+msgid "Sie haben angeklopft. Bitte warten Sie auf die Antwort."
+msgstr "U hebt aangeklopt. Wacht op het antwoord."
+
+msgid "Bitte warten Sie noch %1 Sekunden, bevor Sie erneut anklopfen."
+msgstr "Wacht nog %1 seconden voordat u opnieuw aanklopt."
+
+msgid "Sie haben bereits angeklopft."
+msgstr "U hebt al aangeklopt."
+
+msgid "Antwort gesendet."
+msgstr "Antwoord verzonden."
+
+msgid "Der Tisch ist voll."
+msgstr "De tafel is vol."
+
+msgid "Die Anfrage ist nicht mehr offen."
+msgstr "Het verzoek staat niet meer open."
+
+msgid "Tisch %1, Platz %2, frei, hier setzen, Anklopfen"
+msgstr "Tafel %1, plaats %2, vrij, hier zitten, aankloppen"
+
+msgid "Anklopfen an besetzten Tischen"
+msgstr "Aankloppen bij bezette tafels"
+
+msgid "Wer sich an einen besetzten Tisch setzen möchte, fragt vorher. Die Personen am Tisch können hereinbitten oder ablehnen."
+msgstr "Wie aan een bezette tafel wil zitten, vraagt eerst. De mensen aan tafel kunnen binnenlaten of weigeren."

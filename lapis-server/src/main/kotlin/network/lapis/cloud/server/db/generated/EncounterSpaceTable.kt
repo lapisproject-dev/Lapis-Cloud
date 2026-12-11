@@ -28,6 +28,7 @@ public object EncounterSpaceTable : Table("encounter_space") {
     public val mapEnabled: Column<Boolean> = bool("map_enabled").default(false)
     public val proximityAudioEnabled: Column<Boolean> = bool("proximity_audio_enabled").default(false)
     public val videoBubblesEnabled: Column<Boolean> = bool("video_bubbles_enabled").default(false)
+    public val knockingEnabled: Column<Boolean> = bool("knocking_enabled").default(false)
     public val maxParticipants: Column<Int?> = integer("max_participants").nullable()
     public val closedNotice: Column<String?> = varchar("closed_notice", 200).nullable()
     public val createdAt: Column<LocalDateTime> = datetime("created_at")

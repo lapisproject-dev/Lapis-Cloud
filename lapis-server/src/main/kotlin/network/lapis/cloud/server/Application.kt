@@ -157,6 +157,8 @@ import network.lapis.cloud.server.encounter.EncounterEntryNoticeState
 import network.lapis.cloud.server.encounter.EncounterEntryNotifier
 import network.lapis.cloud.server.encounter.EncounterFloorEnforcer
 import network.lapis.cloud.server.encounter.EncounterFloorState
+import network.lapis.cloud.server.encounter.EncounterKnockState
+import network.lapis.cloud.server.encounter.EncounterKnockStats
 import network.lapis.cloud.server.encounter.EncounterMapBroadcaster
 import network.lapis.cloud.server.encounter.EncounterMapState
 import network.lapis.cloud.server.encounter.EncounterModerationState
@@ -1396,6 +1398,12 @@ internal fun Application.module(
     val encounterProximityState = EncounterProximityState()
     // V1.9.365: instance switch of the voluntary video bubble at tables (default OFF, only the exact value true switches it on).
     val encounterVideoBubbleConfig = EncounterVideoBubbleConfig.load()
+    // V1.9.366: knocking at occupied tables. Memory-only state, four anonymous counters and the throttles (no instance switch: the room option
+    // alone decides, it protects privacy and carries no media). A singleton, never per request.
+    val encounterKnockState = EncounterKnockState()
+    val encounterKnockStats = EncounterKnockStats()
+    val encounterKnockRateLimiter = FederationInboxRateLimiter(maxRequests = 3, window = 2.seconds)
+    val encounterKnockStateRateLimiter = FederationInboxRateLimiter(maxRequests = 4, window = 1.seconds)
     // V1.9.363: aggregated counters (numbers only, memory only) and the announcer that tells the clients about the state.
     val encounterProximityStats = EncounterProximityStats()
     val encounterProximityCoordinator =
@@ -1823,6 +1831,8 @@ internal fun Application.module(
             entryNotifier = encounterEntryNotifier,
             liveKitEnabled = conferenceConfig.enabled,
             proximityCoordinator = encounterProximityCoordinator,
+            knockState = encounterKnockState,
+            knockStats = encounterKnockStats,
         )
     encounterSpacePoller.start()
     monitor.subscribe(ApplicationStopping) { encounterSpacePoller.stop() }
@@ -3108,6 +3118,10 @@ internal fun Application.module(
                 proximityRuntime = encounterProximityState,
                 proximityCoordinator = encounterProximityCoordinator,
                 proximityTokenRateLimiter = encounterProximityTokenRateLimiter,
+                knockState = encounterKnockState,
+                knockStats = encounterKnockStats,
+                knockRateLimiter = encounterKnockRateLimiter,
+                knockStateRateLimiter = encounterKnockStateRateLimiter,
                 videoConfig = encounterVideoBubbleConfig,
                 config = conferenceConfig,
             )

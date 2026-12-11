@@ -359,6 +359,7 @@ class EncounterPrivacyWatchTest :
                         "map_enabled",
                         "proximity_audio_enabled",
                         "video_bubbles_enabled",
+                        "knocking_enabled",
                         "max_participants",
                         "closed_notice",
                         "created_at",

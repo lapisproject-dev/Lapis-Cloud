@@ -206,6 +206,11 @@ data class EncounterSpaceInput(
      * [ENCOUNTER_VIDEO_BUBBLE_ROOM_MAX_PARTICIPANTS]; switching it ON needs a CLOSED room, switching it OFF is always allowed.
      */
     val videoBubblesEnabled: Boolean? = null,
+    /**
+     * V1.9.366: whether knocking at occupied tables is required. Create: `null` = off. Update: `null` = unchanged. Needs the assembly
+     * profile and tables; unlike the options above it may be switched in both directions while the room is open. Describes the ROOM only.
+     */
+    val knockingEnabled: Boolean? = null,
 )
 
 /** V1.9.365: a room with video bubbles holds at most this many participants (also a CHECK constraint, V186). */
@@ -292,6 +297,8 @@ data class EncounterSpaceDto(
     val videoBubblesEnabled: Boolean = false,
     /** V1.9.365: the instance switch is on (`false` = the client hides the room option). */
     val videoBubblesOffered: Boolean = false,
+    /** V1.9.366: the room option "knocking at occupied tables". Last + default = wire compatible. Describes the ROOM, never a person. */
+    val knockingEnabled: Boolean = false,
 )
 
 /** One office assignment of [network.lapis.cloud.shared.rpc.IEncounterSpaceService.setSpaceRoles] (replace-all, at most 20). */
@@ -386,6 +393,8 @@ data class EncounterTableDto(
     val seats: Int,
     val occupiedSeats: List<Int>,
     val quieted: Boolean,
+    /** V1.9.366: per viewer -- knocking is on, somebody else present sits here and the viewer does not sit at this table. */
+    val knockRequired: Boolean = false,
 )
 
 /**

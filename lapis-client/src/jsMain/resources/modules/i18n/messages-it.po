@@ -35206,3 +35206,66 @@ msgstr "Fotocamera attiva"
 
 msgid "Kamera aus"
 msgstr "Fotocamera spenta"
+
+msgid "Anklopfen"
+msgstr "Bussare"
+
+msgid "Jetzt setzen"
+msgstr "Siediti ora"
+
+msgid "Hereinbitten"
+msgstr "Far entrare"
+
+msgid "Lieber nicht"
+msgstr "Meglio di no"
+
+msgid "Angeklopft … noch %1 s"
+msgstr "Hai bussato … ancora %1 s"
+
+msgid "Sie sind willkommen. Noch %1 s."
+msgstr "Sei il benvenuto. Ancora %1 s."
+
+msgid "Sie sind willkommen. Bitte setzen Sie sich jetzt."
+msgstr "Sei il benvenuto. Siediti ora, per favore."
+
+msgid "Der Tisch ist inzwischen voll."
+msgstr "Il tavolo è ora pieno."
+
+msgid "Gerade keine Antwort vom Tisch. Sie können es gleich noch einmal versuchen."
+msgstr "Al momento nessuna risposta dal tavolo. Puoi riprovare tra poco."
+
+msgid "Erneut möglich in %1 s"
+msgstr "Di nuovo possibile tra %1 s"
+
+msgid "%1 möchte sich setzen. Noch %2 s."
+msgstr "%1 vorrebbe sedersi. Ancora %2 s."
+
+msgid "Jemand klopft an Ihren Tisch."
+msgstr "Qualcuno bussa al vostro tavolo."
+
+msgid "Sie haben angeklopft. Bitte warten Sie auf die Antwort."
+msgstr "Hai bussato. Attendi la risposta, per favore."
+
+msgid "Bitte warten Sie noch %1 Sekunden, bevor Sie erneut anklopfen."
+msgstr "Attendi ancora %1 secondi prima di bussare di nuovo."
+
+msgid "Sie haben bereits angeklopft."
+msgstr "Hai già bussato."
+
+msgid "Antwort gesendet."
+msgstr "Risposta inviata."
+
+msgid "Der Tisch ist voll."
+msgstr "Il tavolo è pieno."
+
+msgid "Die Anfrage ist nicht mehr offen."
+msgstr "La richiesta non è più aperta."
+
+msgid "Tisch %1, Platz %2, frei, hier setzen, Anklopfen"
+msgstr "Tavolo %1, posto %2, libero, siediti qui, bussare"
+
+msgid "Anklopfen an besetzten Tischen"
+msgstr "Bussare ai tavoli occupati"
+
+msgid "Wer sich an einen besetzten Tisch setzen möchte, fragt vorher. Die Personen am Tisch können hereinbitten oder ablehnen."
+msgstr "Chi vuole sedersi a un tavolo occupato chiede prima. Le persone al tavolo possono farlo entrare o rifiutare."

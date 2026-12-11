@@ -301,7 +301,10 @@ class EncounterTableStateTest :
                             when (state.sit(who = who, table = 0, seat = 0, present = present)) {
                                 is EncounterTableState.JoinOutcome.Ok -> winners.incrementAndGet()
                                 EncounterTableState.JoinOutcome.Taken -> losers.incrementAndGet()
-                                EncounterTableState.JoinOutcome.Full, EncounterTableState.JoinOutcome.TooFast -> error("unexpected")
+                                EncounterTableState.JoinOutcome.Full,
+                                EncounterTableState.JoinOutcome.TooFast,
+                                EncounterTableState.JoinOutcome.KnockRequired,
+                                -> error("unexpected")
                             }
                         }
                     }
@@ -344,5 +347,116 @@ class EncounterTableStateTest :
             state.sit(who = a, table = 1, seat = 0, present = setOf(a)).ok()
             state.sit(who = a, table = 2, seat = 0, present = setOf(a)).ok()
             state.leaveSelf(sessionRoomId = session, memberId = a, now = NOW).throttled shouldBe false
+        }
+
+        // ── V1.9.366: the knock gate of join ──────────────────────────────
+
+        fun EncounterTableState.sitAdmit(
+            who: Uuid,
+            table: Int,
+            seat: Int,
+            present: Set<Uuid>,
+            admit: ((Int) -> Boolean)?,
+        ) = join(
+            sessionRoomId = session,
+            memberId = who,
+            table = table,
+            seat = seat,
+            present = present,
+            seatsPerTable = 4,
+            now = NOW,
+            admit = admit,
+        )
+
+        test("the admit gate refuses an occupied table: KnockRequired and nothing changes") {
+            val state = EncounterTableState()
+            val a = Uuid.random()
+            val b = Uuid.random()
+            val present = setOf(a, b)
+            state.sit(who = a, table = 0, seat = 0, present = present).ok()
+            state.sitAdmit(who = b, table = 0, seat = 1, present = present, admit = { false }) shouldBe
+                EncounterTableState.JoinOutcome.KnockRequired
+            state.assignmentOf(sessionRoomId = session, memberId = b, now = NOW) shouldBe null
+            state.snapshot(sessionRoomId = session, present = present, now = NOW).occupied[0] shouldBe setOf(0)
+            state
+                .sitAdmit(who = b, table = 0, seat = 1, present = present, admit = { true })
+                .ok()
+                .assignment.seat shouldBe 1
+        }
+
+        test("the admit gate is not asked for an empty table, a stale seat, or a seat change at the own table") {
+            val state = EncounterTableState()
+            val a = Uuid.random()
+            val b = Uuid.random()
+            var asked = 0
+            val gate: (Int) -> Boolean = {
+                asked++
+                false
+            }
+            // empty table: free
+            state.sitAdmit(who = a, table = 0, seat = 0, present = setOf(a), admit = gate).ok()
+            asked shouldBe 0
+            // a is no longer present: the seat is stale and does not count as somebody sitting there
+            state.sitAdmit(who = b, table = 0, seat = 1, present = setOf(b), admit = gate).ok()
+            asked shouldBe 0
+            // b changes the seat at the own table (a is stale, b is the only one): no gate either
+            state.sitAdmit(who = b, table = 0, seat = 2, present = setOf(b), admit = gate).ok()
+            asked shouldBe 0
+            // with a second present person the own table still needs no gate for a seat change
+            val c = Uuid.random()
+            state.sitAdmit(who = c, table = 0, seat = 3, present = setOf(b, c), admit = { true }).ok()
+            state.sitAdmit(who = c, table = 0, seat = 0, present = setOf(b, c), admit = gate).ok()
+            asked shouldBe 0
+        }
+
+        test("the gate runs after Taken: a taken seat does not consume a grant") {
+            val state = EncounterTableState()
+            val a = Uuid.random()
+            val b = Uuid.random()
+            val present = setOf(a, b)
+            state.sit(who = a, table = 0, seat = 0, present = present).ok()
+            var asked = 0
+            state.sitAdmit(
+                who = b,
+                table = 0,
+                seat = 0,
+                present = present,
+                admit = {
+                    asked++
+                    true
+                },
+            ) shouldBe EncounterTableState.JoinOutcome.Taken
+            asked shouldBe 0
+        }
+
+        test("a refused gate does not start the departure cooldown of the table left") {
+            val state = EncounterTableState()
+            val a = Uuid.random()
+            val b = Uuid.random()
+            val c = Uuid.random()
+            val present = setOf(a, b, c)
+            state.sit(who = a, table = 1, seat = 0, present = present).ok()
+            state.sit(who = b, table = 1, seat = 1, present = present).ok()
+            state.sit(who = c, table = 2, seat = 0, present = present).ok()
+            state.sitAdmit(who = a, table = 2, seat = 1, present = present, admit = { false }) shouldBe
+                EncounterTableState.JoinOutcome.KnockRequired
+            // the refusal changed nothing, so the (granted) retry right away is not "too fast"
+            state
+                .sitAdmit(who = a, table = 2, seat = 1, present = present, admit = { true })
+                .ok()
+                .assignment.table shouldBe 2
+        }
+
+        test("othersPresentAt counts only present people other than the asker") {
+            val state = EncounterTableState()
+            val a = Uuid.random()
+            val b = Uuid.random()
+            val c = Uuid.random()
+            state.sit(who = a, table = 0, seat = 0, present = setOf(a, b, c)).ok()
+            state.sit(who = b, table = 0, seat = 1, present = setOf(a, b, c)).ok()
+            state.othersPresentAt(sessionRoomId = session, table = 0, memberId = c, present = setOf(a, b, c)) shouldBe 2
+            state.othersPresentAt(sessionRoomId = session, table = 0, memberId = a, present = setOf(a, b, c)) shouldBe 1
+            state.othersPresentAt(sessionRoomId = session, table = 0, memberId = c, present = setOf(a, c)) shouldBe 1
+            state.othersPresentAt(sessionRoomId = session, table = 3, memberId = c, present = setOf(a, b, c)) shouldBe 0
         }
     })

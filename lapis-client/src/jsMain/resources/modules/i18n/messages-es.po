@@ -34833,3 +34833,66 @@ msgstr "Cámara activada"
 
 msgid "Kamera aus"
 msgstr "Cámara desactivada"
+
+msgid "Anklopfen"
+msgstr "Llamar"
+
+msgid "Jetzt setzen"
+msgstr "Sentarse ahora"
+
+msgid "Hereinbitten"
+msgstr "Dejar entrar"
+
+msgid "Lieber nicht"
+msgstr "Mejor no"
+
+msgid "Angeklopft … noch %1 s"
+msgstr "Ha llamado … quedan %1 s"
+
+msgid "Sie sind willkommen. Noch %1 s."
+msgstr "Es bienvenido. Quedan %1 s."
+
+msgid "Sie sind willkommen. Bitte setzen Sie sich jetzt."
+msgstr "Es bienvenido. Siéntese ahora, por favor."
+
+msgid "Der Tisch ist inzwischen voll."
+msgstr "La mesa está ahora llena."
+
+msgid "Gerade keine Antwort vom Tisch. Sie können es gleich noch einmal versuchen."
+msgstr "Ahora mismo no hay respuesta de la mesa. Puede intentarlo de nuevo en breve."
+
+msgid "Erneut möglich in %1 s"
+msgstr "De nuevo posible en %1 s"
+
+msgid "%1 möchte sich setzen. Noch %2 s."
+msgstr "%1 quiere sentarse. Quedan %2 s."
+
+msgid "Jemand klopft an Ihren Tisch."
+msgstr "Alguien llama a su mesa."
+
+msgid "Sie haben angeklopft. Bitte warten Sie auf die Antwort."
+msgstr "Ha llamado. Espere la respuesta, por favor."
+
+msgid "Bitte warten Sie noch %1 Sekunden, bevor Sie erneut anklopfen."
+msgstr "Espere %1 segundos más antes de volver a llamar."
+
+msgid "Sie haben bereits angeklopft."
+msgstr "Ya ha llamado."
+
+msgid "Antwort gesendet."
+msgstr "Respuesta enviada."
+
+msgid "Der Tisch ist voll."
+msgstr "La mesa está llena."
+
+msgid "Die Anfrage ist nicht mehr offen."
+msgstr "La solicitud ya no está abierta."
+
+msgid "Tisch %1, Platz %2, frei, hier setzen, Anklopfen"
+msgstr "Mesa %1, asiento %2, libre, sentarse aquí, llamar"
+
+msgid "Anklopfen an besetzten Tischen"
+msgstr "Llamar en mesas ocupadas"
+
+msgid "Wer sich an einen besetzten Tisch setzen möchte, fragt vorher. Die Personen am Tisch können hereinbitten oder ablehnen."
+msgstr "Quien quiera sentarse en una mesa ocupada pregunta antes. Las personas de la mesa pueden dejarle entrar o rechazarlo."

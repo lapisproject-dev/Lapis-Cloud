@@ -4,6 +4,9 @@ import network.lapis.cloud.shared.domain.EncounterConsentInput
 import network.lapis.cloud.shared.domain.EncounterEntryDto
 import network.lapis.cloud.shared.domain.EncounterEntryInfoDto
 import network.lapis.cloud.shared.domain.EncounterFloorDto
+import network.lapis.cloud.shared.domain.EncounterKnockAnswerDto
+import network.lapis.cloud.shared.domain.EncounterKnockReply
+import network.lapis.cloud.shared.domain.EncounterKnockStateDto
 import network.lapis.cloud.shared.domain.EncounterMapAnchor
 import network.lapis.cloud.shared.domain.EncounterMapFacing
 import network.lapis.cloud.shared.domain.EncounterMapSelfDto
@@ -169,6 +172,21 @@ internal class FakeMapService : MapOnlyEncounterService() {
     override suspend fun proximityState(spaceId: String): EncounterProximityStateDto = EncounterProximityStateDto(false, "e0")
 
     override suspend fun lockVideoBubbles(spaceId: String): EncounterSpaceDto = error("not used in the map tests")
+
+    override suspend fun knock(
+        spaceId: String,
+        table: Int,
+    ): EncounterKnockAnswerDto = error("not used in the map tests")
+
+    override suspend fun answerKnock(
+        spaceId: String,
+        requestId: String,
+        accept: Boolean,
+    ): EncounterKnockReply = error("not used in the map tests")
+
+    override suspend fun withdrawKnock(spaceId: String) = error("not used in the map tests")
+
+    override suspend fun knockState(spaceId: String): EncounterKnockStateDto = error("not used in the map tests")
 
     override suspend fun mapLeave(spaceId: String) {
         calls += "leave"

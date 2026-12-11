@@ -30,6 +30,7 @@ import network.lapis.cloud.client.untrustedContent
 import network.lapis.cloud.shared.domain.EncounterTableTokenDto
 import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.IEncounterSpaceService
+import network.lapis.cloud.shared.rpc.KnockRequiredException
 import network.lapis.cloud.shared.rpc.ServiceBusyException
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.HTMLVideoElement
@@ -54,6 +55,26 @@ internal class TableSeatSlot(
     val selfView: Boolean = false,
 )
 
+/** V1.9.366: one request at the viewer's own table: initials and seconds only. */
+internal class TableKnockRow(
+    val requestId: String,
+    val initials: String,
+    val secondsLeft: Int,
+)
+
+/**
+ * V1.9.366: what a table card shows about knocking. [required] = the table is occupied by somebody else and the viewer does not sit there;
+ * [status]/[secondsLeft]/[retryAfter]/[tableFull] describe the viewer's OWN request for THIS table; [incoming] are the requests at the viewer's own table.
+ */
+internal class TableKnockModel(
+    val required: Boolean = false,
+    val status: network.lapis.cloud.shared.domain.EncounterKnockStatus = network.lapis.cloud.shared.domain.EncounterKnockStatus.NONE,
+    val secondsLeft: Int = 0,
+    val retryAfter: Int = 0,
+    val tableFull: Boolean = false,
+    val incoming: List<TableKnockRow> = emptyList(),
+)
+
 internal class TableCardModel(
     /** 0-based; shown as table number + 1. */
     val table: Int,
@@ -62,6 +83,8 @@ internal class TableCardModel(
     val own: Boolean,
     /** A line about the viewer's OWN microphone at this table ("Mikrofon an"), `null` at every other table. */
     val micStatus: String? = null,
+    /** V1.9.366: knocking at this table; `null` = the room does not use it. */
+    val knock: TableKnockModel? = null,
 ) {
     val freeSeats: Int get() = seats.count { it.initials == null }
 }
@@ -126,6 +149,22 @@ private class TableCardCell(
     val leave: io.kvision.html.Button,
     val quiet: io.kvision.html.Button,
     val lift: io.kvision.html.Button,
+    /** V1.9.366: the knock line of the card: symbol, status text (NOT live), the button, and the requests of the own table. */
+    val knockBox: Div,
+    val knockStatus: Span,
+    val knockButton: io.kvision.html.Button,
+    val incomingBox: Div,
+) {
+    /** The rows of the requests at the own table by request id (built once per request, removed when it ends). */
+    val rows = LinkedHashMap<String, KnockRow>()
+}
+
+/** One request row at the own table: text + two buttons; created once per request. */
+internal class KnockRow(
+    val root: Div,
+    val text: Span,
+    val yes: io.kvision.html.Button,
+    val no: io.kvision.html.Button,
 )
 
 /**
@@ -167,6 +206,18 @@ internal class EncounterTablesView(
 
     /** V1.9.365: the moderation lock of the video bubbles (switches the room option off for good). */
     var onLockVideo: () -> Unit = {}
+
+    /** V1.9.366: knock at the occupied [table]; [seat] = the seat that was clicked (a wish), `null` = the button of the card. */
+    var onKnock: (table: Int, seat: Int?) -> Unit = { _, _ -> }
+
+    /** V1.9.366: take the own request back. */
+    var onWithdraw: () -> Unit = {}
+
+    /** V1.9.366: the grant is there: sit down now at [table]; [seat] = the seat that was clicked, `null` = the button of the card. */
+    var onSitGranted: (table: Int, seat: Int?) -> Unit = { _, _ -> }
+
+    /** V1.9.366: a person at the table answers a request. */
+    var onAnswer: (requestId: String, accept: Boolean) -> Unit = { _, _ -> }
 
     init {
         lockVideo.onClick { onLockVideo() }
@@ -263,10 +314,33 @@ internal class EncounterTablesView(
                 cell.add(self)
                 val created = TableSeatCell(root = cell, initials = initials, speaking = speaking, self = self, video = video)
                 cell.onClick {
-                    if (created.slot.initials == null && !created.slot.pending && created.choosable) onChoose(index, seat)
+                    if (created.slot.initials == null && !created.slot.pending && created.choosable) {
+                        // V1.9.366: at an occupied table a click on a free seat knocks (and remembers the seat); the server decides again on `joinTable`.
+                        // With a grant in hand a click on a free seat sits down (it must not knock again: the cooldown would answer "wait").
+                        val granted =
+                            lastKnock[index]?.let {
+                                it.status == network.lapis.cloud.shared.domain.EncounterKnockStatus.GRANTED &&
+                                    !it.tableFull
+                            } ==
+                                true
+                        when {
+                            granted -> onSitGranted(index, seat)
+                            knockRequiredAt(index) -> onKnock(index, seat)
+                            else -> onChoose(index, seat)
+                        }
+                    }
                 }
                 created
             }
+        // V1.9.366: knocking. A fixed structure: the status span is NOT a live region (the room announces once through its own polite region).
+        // focusable by script (not by Tab): a request row that ends while it holds the focus hands it back to the card
+        card.setAttribute("tabindex", "-1")
+        val knockBox = card.div(className = "lapis-encounter-table-knock")
+        val knockStatus = Span(className = "lapis-encounter-table-knock-status small")
+        knockBox.add(knockStatus)
+        val knockButton = knockBox.actionButton(ActionIcon.KNOCK, tr("Anklopfen"), ButtonStyle.OUTLINESECONDARY, small = true)
+        knockBox.hide()
+        val incomingBox = card.div(className = "lapis-encounter-table-knock-incoming")
         val actions = card.div(className = "lapis-encounter-table-actions")
         val leave = actions.actionButton(ActionIcon.LEAVE_TABLE, tr("Tisch verlassen"), ButtonStyle.OUTLINESECONDARY, small = true)
         leave.onClick { onLeave() }
@@ -277,7 +351,24 @@ internal class EncounterTablesView(
         val lift = actions.actionButton(ActionIcon.LIFT_QUIET, tr("Beruhigung aufheben"), ButtonStyle.OUTLINESECONDARY, small = true)
         lift.onClick { onQuiet(index, false) }
         lift.hide()
-        return TableCardCell(card, title, quietNote, micStatus, row, cells, leave, quiet, lift)
+        val built =
+            TableCardCell(
+                card,
+                title,
+                quietNote,
+                micStatus,
+                row,
+                cells,
+                leave,
+                quiet,
+                lift,
+                knockBox,
+                knockStatus,
+                knockButton,
+                incomingBox,
+            )
+        knockButton.onClick { onKnockButton(index) }
+        return built
     }
 
     /** V1.9.159: seat [seat] of [seats] stands on a ring around the table top, the first one at 12 o'clock, clockwise (DOM order = reading order). */
@@ -323,10 +414,14 @@ internal class EncounterTablesView(
             untrustedContent(seatCell.initials, slot.initials.orEmpty())
             if (slot.speaking) seatCell.speaking.show() else seatCell.speaking.hide()
             if (slot.own) seatCell.self.show() else seatCell.self.hide()
-            seatCell.root.setAttribute("aria-label", seatLabel(number, seat + 1, slot, model.choosable))
+            seatCell.root.setAttribute(
+                "aria-label",
+                seatLabel(number, seat + 1, slot, model.choosable, knock = card.knock?.required == true),
+            )
             seatCell.root.removeAttribute("title")
             showVideo(seatCell, slot)
         }
+        applyKnock(cell = cell, card = card)
         if (card.own) cell.leave.show() else cell.leave.hide()
         if (model.canModerate && !card.quieted) cell.quiet.show() else cell.quiet.hide()
         if (model.canModerate && card.quieted) cell.lift.show() else cell.lift.hide()
@@ -364,14 +459,124 @@ internal class EncounterTablesView(
         attach()
     }
 
+    private val knockRequired = HashSet<Int>()
+
+    private fun knockRequiredAt(table: Int): Boolean = table in knockRequired
+
+    private fun onKnockButton(table: Int) {
+        val state = lastKnock[table] ?: return
+        when (state.status) {
+            network.lapis.cloud.shared.domain.EncounterKnockStatus.PENDING -> onWithdraw()
+            network.lapis.cloud.shared.domain.EncounterKnockStatus.GRANTED ->
+                if (!state.tableFull) {
+                    onSitGranted(
+                        table,
+                        null,
+                    )
+                } else {
+                    onWithdraw()
+                }
+            else -> onKnock(table, null)
+        }
+    }
+
+    private val lastKnock = HashMap<Int, TableKnockModel>()
+
+    /**
+     * V1.9.366: the knock line and the requests of one card, in place. The line is a symbol (16 px, `aria-hidden`) next to words -- the state is
+     * never carried by colour alone. The countdown sits in a non-live span. A request row that disappears while it had the focus hands the focus
+     * to the card (never to nowhere); an arriving row never takes it.
+     */
+    private fun applyKnock(
+        cell: TableCardCell,
+        card: TableCardModel,
+    ) {
+        val knock = card.knock
+        if (knock == null) {
+            knockRequired.remove(card.table)
+            lastKnock.remove(card.table)
+            cell.knockBox.hide()
+            syncRows(cell = cell, rows = emptyList())
+            return
+        }
+        lastKnock[card.table] = knock
+        if (knock.required) knockRequired += card.table else knockRequired.remove(card.table)
+        val status = knock.status
+        val own = status != network.lapis.cloud.shared.domain.EncounterKnockStatus.NONE
+        if (knock.required || own) cell.knockBox.show() else cell.knockBox.hide()
+        val (statusText, buttonText) =
+            when {
+                status == network.lapis.cloud.shared.domain.EncounterKnockStatus.PENDING ->
+                    gettext("Angeklopft … noch %1 s", knock.secondsLeft) to gettext("Zurückziehen")
+                status == network.lapis.cloud.shared.domain.EncounterKnockStatus.GRANTED && knock.tableFull ->
+                    gettext("Der Tisch ist inzwischen voll.") to gettext("Zurückziehen")
+                status == network.lapis.cloud.shared.domain.EncounterKnockStatus.GRANTED ->
+                    gettext("Sie sind willkommen. Noch %1 s.", knock.secondsLeft) to gettext("Jetzt setzen")
+                status == network.lapis.cloud.shared.domain.EncounterKnockStatus.CLOSED && knock.tableFull ->
+                    gettext("Der Tisch ist inzwischen voll.") to gettext("Anklopfen")
+                status == network.lapis.cloud.shared.domain.EncounterKnockStatus.CLOSED ->
+                    // a refusal and a timeout read the same, on purpose
+                    (
+                        gettext("Gerade keine Antwort vom Tisch. Sie können es gleich noch einmal versuchen.") +
+                            if (knock.retryAfter > 0) " " + gettext("Erneut möglich in %1 s", knock.retryAfter) else ""
+                    ) to gettext("Anklopfen")
+                else -> "" to gettext("Anklopfen")
+            }
+        cell.knockStatus.content = statusText
+        cell.knockButton.text = buttonText
+        cell.knockButton.disabled =
+            status == network.lapis.cloud.shared.domain.EncounterKnockStatus.CLOSED &&
+            (knock.retryAfter > 0 || knock.tableFull)
+        syncRows(cell = cell, rows = knock.incoming)
+    }
+
+    private fun syncRows(
+        cell: TableCardCell,
+        rows: List<TableKnockRow>,
+    ) {
+        val wanted = rows.map { it.requestId }.toSet()
+        cell.rows.keys.filter { it !in wanted }.forEach { gone ->
+            val row = cell.rows.remove(gone) ?: return@forEach
+            val hadFocus = row.root.getElement()?.contains(document.activeElement) == true
+            cell.incomingBox.remove(row.root)
+            if (hadFocus) {
+                (cell.root.getElement() as? HTMLElement)?.focus()
+            }
+        }
+        rows.forEach { row ->
+            val existing = cell.rows[row.requestId]
+            val label = gettext("%1 möchte sich setzen. Noch %2 s.", row.initials, row.secondsLeft)
+            if (existing != null) {
+                untrustedContent(existing.text, label)
+                return@forEach
+            }
+            val root = cell.incomingBox.div(className = "lapis-encounter-table-knock-row")
+            root.setAttribute("role", "group")
+            val icon = Span(className = "lapis-encounter-table-knock-icon")
+            icon.icon("fas fa-hand-fist")
+            icon.setAttribute("aria-hidden", "true")
+            root.add(icon)
+            val text = Span(className = "lapis-encounter-table-knock-text")
+            untrustedContent(text, label)
+            root.add(text)
+            val yes = root.actionButton(ActionIcon.KNOCK_ACCEPT, tr("Hereinbitten"), ButtonStyle.OUTLINESECONDARY, small = true)
+            val no = root.actionButton(ActionIcon.KNOCK_DECLINE, tr("Lieber nicht"), ButtonStyle.OUTLINESECONDARY, small = true)
+            yes.onClick { onAnswer(row.requestId, true) }
+            no.onClick { onAnswer(row.requestId, false) }
+            cell.rows[row.requestId] = KnockRow(root = root, text = text, yes = yes, no = no)
+        }
+    }
+
     private fun seatLabel(
         table: Int,
         position: Int,
         slot: TableSeatSlot,
         choosable: Boolean,
+        knock: Boolean = false,
     ): String {
         val base =
             when {
+                slot.initials == null && choosable && knock -> gettext("Tisch %1, Platz %2, frei, hier setzen, Anklopfen", table, position)
                 slot.own && slot.video != null -> gettext("Tisch %1, Platz %2, Ihr Platz, Ihre Kamera ist an", table, position)
                 slot.own -> gettext("Tisch %1, Platz %2, Ihr Platz", table, position)
                 slot.initials == null && choosable -> gettext("Tisch %1, Platz %2, frei, hier setzen", table, position)
@@ -461,6 +666,9 @@ internal interface EncounterTableHost {
 
     /** Tell the others to reload the list (content-free nudge). */
     fun nudge()
+
+    /** V1.9.366: `joinTable` answered "knock required" -- the room option was switched on while the room was open. */
+    fun knockRequired() {}
 
     /** The viewer sits at a table (`true`) or is back in the plenum: the pulpit's sound is turned down / up accordingly. */
     fun setAtTable(atTable: Boolean)
@@ -589,6 +797,8 @@ internal class EncounterTableController(
 
         data object Taken : JoinResult
 
+        data object KnockRequired : JoinResult
+
         data object Busy : JoinResult
     }
 
@@ -605,6 +815,8 @@ internal class EncounterTableController(
             guarded {
                 try {
                     JoinResult.Done(rpcService<IEncounterSpaceService>().joinTable(spaceId, table, seat))
+                } catch (e: KnockRequiredException) {
+                    JoinResult.KnockRequired
                 } catch (e: ConflictException) {
                     JoinResult.Taken
                 } catch (e: ServiceBusyException) {
@@ -639,6 +851,10 @@ internal class EncounterTableController(
                     }
                     host.requestRefresh()
                 }
+            }
+            JoinResult.KnockRequired -> {
+                host.knockRequired()
+                host.requestRefresh()
             }
             JoinResult.Busy -> host.announce(gettext("Bitte warten Sie einen Moment und versuchen Sie es erneut."))
             null -> host.requestRefresh()

@@ -125,6 +125,12 @@ classDiagram(name = "EncounterSpace") {
             defaultValue = "FALSE"
             stereotype("Column") { "columnName" to "video_bubbles_enabled" }
         }
+        // V1.9.366: knocking at occupied tables. Only with the assembly profile and tables (CHECK in the SQL). Describes the ROOM; requests,
+        // answers and grants are never stored.
+        attribute(name = "knockingEnabled", type = "Boolean") {
+            defaultValue = "FALSE"
+            stereotype("Column") { "columnName" to "knocking_enabled" }
+        }
         // NULL = use the conference default; the service clamps to ConferenceConfig.maxParticipants.
         attribute(name = "maxParticipants", type = "Int") {
             multiplicity = Multiplicity(0, 1)

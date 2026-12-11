@@ -197,6 +197,15 @@ enum class ActionIcon(
     /** V1.9.80: get up from a table of the encounter room ("Tisch verlassen"): back to the plenum. */
     LEAVE_TABLE("fas fa-users-slash"),
 
+    /** V1.9.366: knock at an occupied table of the encounter room ("Anklopfen"). Used once, on the table card. */
+    KNOCK("fas fa-hand-fist"),
+
+    /** V1.9.366: let a knocking person in ("Hereinbitten"). */
+    KNOCK_ACCEPT("fas fa-check"),
+
+    /** V1.9.366: decline a knock ("Lieber nicht"). */
+    KNOCK_DECLINE("fas fa-xmark"),
+
     /** V1.9.166: step onto the grid map of the encounter room ("Auf die Karte"). Used once, in the map area. */
     MAP_ENTER("fas fa-person-walking"),
 

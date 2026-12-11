@@ -465,6 +465,17 @@ internal class EncounterRig(
     private val mapEnterLimiter = limiter()
     private val mapMoveLimiter = limiter()
     private val mapSnapshotLimiter = limiter()
+    private val knockLimiter = limiter()
+    private val knockStateLimiter = limiter()
+
+    /** V1.9.366: ONE knock state and ONE counter set per test; a test moves the clock of the knock state with [knockClockOffset]. */
+    @Volatile var knockClockOffset: kotlin.time.Duration = kotlin.time.Duration.ZERO
+    val knockState =
+        EncounterKnockState(clock = {
+            kotlin.time.Clock.System
+                .now() + knockClockOffset
+        })
+    val knockStats = EncounterKnockStats()
 
     /** V1.9.166: ONE map state per test; its token-bucket clock is [mapClock]. */
     private val mapClockOrigin = mapClock.markNow()
@@ -525,6 +536,10 @@ internal class EncounterRig(
         proximityRuntime = proximityState,
         proximityCoordinator = proximityCoordinator,
         proximityTokenRateLimiter = proximityTokenLimiter,
+        knockState = knockState,
+        knockStats = knockStats,
+        knockRateLimiter = knockLimiter,
+        knockStateRateLimiter = knockStateLimiter,
         videoConfig = videoConfig,
         config = config,
     )
@@ -626,6 +641,7 @@ internal class EncounterFixtures {
         roomLayout: EncounterRoomLayout = defaultRoomLayout(profile),
         mapEnabled: Boolean = false,
         videoBubblesEnabled: Boolean = false,
+        knockingEnabled: Boolean = false,
     ): Uuid {
         val id = Uuid.random()
         val now = DbClock.nowLocalDateTime()
@@ -647,6 +663,7 @@ internal class EncounterFixtures {
                 it[EncounterSpaceTable.pulpitRecordingAllowed] = pulpitRecordingAllowed
                 it[EncounterSpaceTable.mapEnabled] = mapEnabled
                 it[EncounterSpaceTable.videoBubblesEnabled] = videoBubblesEnabled
+                it[EncounterSpaceTable.knockingEnabled] = knockingEnabled
                 it[EncounterSpaceTable.maxParticipants] = maxParticipants
                 it[closedNotice] = null
                 it[createdAt] = now

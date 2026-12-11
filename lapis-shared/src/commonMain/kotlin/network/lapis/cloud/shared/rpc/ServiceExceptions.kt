@@ -55,6 +55,15 @@ class ServiceBusyException(
     override val message: String = "",
 ) : AbstractServiceException()
 
+/**
+ * V1.9.366: `joinTable` at an occupied table while knocking is on. A type of its own (not a [ConflictException] with a magic message): the
+ * client never reads exception text, and it must tell "knock first" from "seat taken".
+ */
+@RpcServiceException
+class KnockRequiredException(
+    override val message: String = "Knock required",
+) : AbstractServiceException()
+
 @RpcServiceException
 class ConflictException(
     override val message: String,

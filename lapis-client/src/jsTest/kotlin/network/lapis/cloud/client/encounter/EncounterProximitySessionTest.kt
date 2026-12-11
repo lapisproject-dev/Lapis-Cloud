@@ -260,6 +260,25 @@ class EncounterProximitySessionTest {
         }
 
     @Test
+    fun anOffPacketThatWasOvertaken_isIgnored_aNewerOneIsApplied_generationZeroAlwaysApplies(): Promise<Unit> =
+        GlobalScope.promise {
+            val rig = Rig(ConnectMode.IMMEDIATE)
+            rig.session.applyState(EncounterProximityStateDto(active = true, epoch = "e2", generation = 11))
+            rig.standOnMap()
+            settle()
+            assertTrue(rig.session.state.connected)
+            // an "off" of the previous epoch (generation 10) arrives after the "on" (generation 11): ignored
+            rig.session.applyState(EncounterProximityStateDto(active = false, epoch = "e1", generation = 10))
+            assertTrue(rig.session.state.on)
+            // a newer off is applied
+            rig.session.applyState(EncounterProximityStateDto(active = false, epoch = "e2", generation = 13))
+            assertFalse(rig.session.state.on)
+            // an old server sends no generation: always applied
+            rig.session.applyState(EncounterProximityStateDto(active = true, epoch = "e3"))
+            assertTrue(rig.session.state.on)
+        }
+
+    @Test
     fun aNewEpoch_closesTheMicrophone_andItIsNeverReopenedByItself(): Promise<Unit> =
         GlobalScope.promise {
             val rig = Rig(ConnectMode.IMMEDIATE)

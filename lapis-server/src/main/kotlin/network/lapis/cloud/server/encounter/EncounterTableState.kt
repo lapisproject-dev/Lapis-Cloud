@@ -61,6 +61,9 @@ open class EncounterTableState {
 
         /** The person rotated a shared table too recently ([ROTATION_COOLDOWN]); nothing was changed. */
         data object TooFast : JoinOutcome
+
+        /** V1.9.366: knocking is required at this occupied table and the admit gate refused; nothing was changed. */
+        data object KnockRequired : JoinOutcome
     }
 
     /** Result of [leaveSelf]: [throttled] = nothing was changed because the person disturbed a shared table too recently. */
@@ -118,6 +121,12 @@ open class EncounterTableState {
     /**
      * Atomic. A seat whose occupant is not in [present] counts as free (stale entry; the stale occupant may still be connected, so the
      * table rotates). Moving to another seat of the SAME table does not rotate (nobody loses anything); leaving another table does.
+     *
+     * V1.9.366 [admit] (optional, only when knocking is on): the gate for sitting down at an OCCUPIED table. It is called UNDER this lock, only if
+     * the person does not already sit at [table] and at least one OTHER person who is in [present] sits there (a stale seat does not count),
+     * AFTER the `Taken` and `TooFast` checks and immediately before the first mutation -- so a grant that is consumed is always followed by the
+     * seat (no error branch in between). `false` = [JoinOutcome.KnockRequired], nothing changed. The gate must not call back into this class;
+     * lock order: this lock BEFORE the lock of `EncounterKnockState`.
      */
     @Suppress("LongParameterList")
     fun join(
@@ -128,6 +137,7 @@ open class EncounterTableState {
         present: Set<Uuid>,
         seatsPerTable: Int,
         now: Instant,
+        admit: ((table: Int) -> Boolean)? = null,
     ): JoinOutcome =
         synchronized(lock) {
             val existing = sessions[sessionRoomId]
@@ -143,10 +153,16 @@ open class EncounterTableState {
             val previous = sess.byMember[memberId]
             // Griefing guard: leaving a table that others still sit at rotates it (deletes the room, disconnects everybody). Switching
             // tables over and over would make a table unusable, so such a departure is limited to one per ROTATION_COOLDOWN and person.
-            if (previous != null && previous.first != table && hasOthersLocked(sess = sess, table = previous.first, memberId = memberId)) {
-                if (disturbThrottledLocked(sess = sess, memberId = memberId, now = now)) return@synchronized JoinOutcome.TooFast
-                sess.lastDisturb[memberId] = now
+            val disturbs =
+                previous != null && previous.first != table && hasOthersLocked(sess = sess, table = previous.first, memberId = memberId)
+            if (disturbs && disturbThrottledLocked(sess = sess, memberId = memberId, now = now)) return@synchronized JoinOutcome.TooFast
+            // V1.9.366: the knock gate -- after Taken/TooFast, immediately before the first mutation (nothing below can fail any more).
+            val occupiedByOthers = othersPresentLocked(sess = sess, table = table, memberId = memberId, present = present) > 0
+            if (admit != null && previous?.first != table && occupiedByOthers && !admit(table)) {
+                dropIfEmpty(sessionRoomId = sessionRoomId, sess = sess)
+                return@synchronized JoinOutcome.KnockRequired
             }
+            if (disturbs) sess.lastDisturb[memberId] = now
             val rotations = mutableListOf<Rotation>()
             if (previous != null) {
                 if (previous.first == table) {
@@ -184,6 +200,29 @@ open class EncounterTableState {
             }
             JoinOutcome.Ok(assignment = assignmentLocked(sess = sess, memberId = memberId, now = now)!!, rotations = rotations)
         }
+
+    /** V1.9.366: how many people OTHER than [memberId] who are in [present] sit at [table] right now (a stale seat does not count). */
+    fun othersPresentAt(
+        sessionRoomId: Uuid,
+        table: Int,
+        memberId: Uuid,
+        present: Set<Uuid>,
+    ): Int =
+        synchronized(lock) {
+            val sess = sessions[sessionRoomId] ?: return@synchronized 0
+            othersPresentLocked(sess = sess, table = table, memberId = memberId, present = present)
+        }
+
+    private fun othersPresentLocked(
+        sess: SessionTables,
+        table: Int,
+        memberId: Uuid,
+        present: Set<Uuid>,
+    ): Int =
+        sess.tables[table]
+            ?.seats
+            ?.values
+            ?.count { it != memberId && it in present } ?: 0
 
     /** Removes [memberId] from its table (idempotent). The returned rotation, if any, must be carried out after the commit. */
     fun leave(

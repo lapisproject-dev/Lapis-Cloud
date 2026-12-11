@@ -4495,6 +4495,23 @@ html .form-select.is-invalid:focus {
   top: -8px;
 }
 
+/* V1.9.366: knocking at an occupied table. A symbol next to words, never colour alone; NO transition and NO animation (R54: nothing to switch off). */
+.lapis-encounter-table-knock,
+.lapis-encounter-table-knock-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+
+.lapis-encounter-table-knock-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+  line-height: 16px;
+}
+
 .lapis-encounter-table-actions {
   display: flex;
   flex-wrap: wrap;

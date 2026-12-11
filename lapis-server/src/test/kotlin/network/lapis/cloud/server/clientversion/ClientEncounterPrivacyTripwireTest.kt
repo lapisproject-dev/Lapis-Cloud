@@ -1213,4 +1213,33 @@ class ClientEncounterPrivacyTripwireTest :
             pixi shouldContain "autoStart = false"
             pixi shouldContain "hello = false"
         }
+
+        test("V1.9.366: the knock code stores nothing, logs nothing, reports nothing and keeps the request id out of any address") {
+            val code = codeLines(encounterFiles().first { it.name == "EncounterKnock.kt" }).joinToString("\n")
+            listOf(
+                "localStorage",
+                "sessionStorage",
+                "console.",
+                "document.title",
+                ".message",
+                "fetch(",
+                "innerHTML",
+                "rich = true",
+            ).forEach {
+                code.contains(it) shouldBe false
+            }
+            // no encounter file builds a URL, a hash or a history entry out of a request id
+            encounterFiles().forEach { file ->
+                codeLines(file).filter { it.contains("requestId") }.forEach { line ->
+                    listOf("location", "hash", "history.", "pushState", "href").forEach { word ->
+                        withClue("${file.name}: $line") { line.contains(word) shouldBe false }
+                    }
+                }
+            }
+        }
+
+        test("V1.9.366: the knock UI lives in the table view only, never in the map files, and shows initials, not names") {
+            mapFiles().forEach { file -> codeLines(file).joinToString("\n").contains("knock", ignoreCase = true) shouldBe false }
+            codeLines(encounterFiles().first { it.name == "EncounterKnock.kt" }).joinToString("\n").contains("displayName") shouldBe false
+        }
     })

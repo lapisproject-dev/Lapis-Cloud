@@ -39,6 +39,10 @@
     "setProximityAudio": 34,
     "proximityToken": 35,
     "proximityState": 36,
-    "lockVideoBubbles": 37
+    "lockVideoBubbles": 37,
+    "knock": 38,
+    "answerKnock": 39,
+    "withdrawKnock": 40,
+    "knockState": 41
   }
 }

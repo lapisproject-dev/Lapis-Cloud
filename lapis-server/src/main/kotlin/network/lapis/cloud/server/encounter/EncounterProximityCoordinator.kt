@@ -394,7 +394,7 @@ class EncounterProximityCoordinator(
     /** The session is unreachable for too long: switch it OFF (never on), tell the clients, delete the room. A safety fallback, nothing else. */
     private suspend fun giveUp(active: EncounterProximityState.Active) {
         val session = active.sessionRoomId
-        if (proximityState.deactivateIfEpoch(sessionRoomId = session, epoch = active.epoch) == null) return
+        val off = proximityState.deactivateIfEpoch(sessionRoomId = session, epoch = active.epoch) ?: return
         planner.forget(session)
         backoff.forget(session)
         roster.remove(session)
@@ -404,7 +404,7 @@ class EncounterProximityCoordinator(
             announcer.announce(
                 sessionRoomId = session,
                 mainRoom = active.mainRoom,
-                state = EncounterProximityStateDto(active = false, epoch = active.epoch),
+                state = EncounterProximityStateDto(active = false, epoch = active.epoch, generation = off.generation),
             )
         }
         deleteRoomBestEffort(active.livekitRoom)
@@ -436,7 +436,7 @@ class EncounterProximityCoordinator(
             throw e
         }
         activation.previousRoom?.let { deleteRoomBestEffort(it) }
-        return EncounterProximityStateDto(active = true, epoch = activation.current.epoch)
+        return EncounterProximityStateDto(active = true, epoch = activation.current.epoch, generation = activation.current.generation)
     }
 
     /**
@@ -447,17 +447,18 @@ class EncounterProximityCoordinator(
     suspend fun deactivateAndDelete(
         sessionRoomId: Uuid,
         fadeGraceMs: Long = 0L,
-        announce: suspend () -> Unit = {},
-    ) {
+        announce: suspend (generation: Long) -> Unit = {},
+    ): Long {
         // Order: the state is cleared FIRST (the function is off on the server whatever happens next), then [announce] runs (any failure of it is
         // swallowed), then the room is deleted after the grace.
-        val room = proximityState.clear(sessionRoomId)
+        val cleared = proximityState.clear(sessionRoomId)
+        val room = cleared.room
         planner.forget(sessionRoomId)
         backoff.forget(sessionRoomId)
         roster.remove(sessionRoomId)
         withContext(NonCancellable) {
             try {
-                withTimeoutOrNull(callTimeoutMs) { announce() }
+                withTimeoutOrNull(callTimeoutMs) { announce(cleared.generation) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -468,6 +469,7 @@ class EncounterProximityCoordinator(
                 deleteRoomBestEffort(room)
             }
         }
+        return cleared.generation
     }
 
     /** Drops every switched-on session that is not in [open] (called by the poller); their rooms are deleted. */

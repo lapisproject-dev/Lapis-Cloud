@@ -35220,3 +35220,66 @@ msgstr "Caméra activée"
 
 msgid "Kamera aus"
 msgstr "Caméra désactivée"
+
+msgid "Anklopfen"
+msgstr "Frapper"
+
+msgid "Jetzt setzen"
+msgstr "S'asseoir maintenant"
+
+msgid "Hereinbitten"
+msgstr "Faire entrer"
+
+msgid "Lieber nicht"
+msgstr "Plutôt non"
+
+msgid "Angeklopft … noch %1 s"
+msgstr "Vous avez frappé … %1 s restantes"
+
+msgid "Sie sind willkommen. Noch %1 s."
+msgstr "Vous êtes le bienvenu. %1 s restantes."
+
+msgid "Sie sind willkommen. Bitte setzen Sie sich jetzt."
+msgstr "Vous êtes le bienvenu. Veuillez vous asseoir maintenant."
+
+msgid "Der Tisch ist inzwischen voll."
+msgstr "La table est maintenant complète."
+
+msgid "Gerade keine Antwort vom Tisch. Sie können es gleich noch einmal versuchen."
+msgstr "Pas de réponse de la table pour le moment. Vous pouvez réessayer bientôt."
+
+msgid "Erneut möglich in %1 s"
+msgstr "De nouveau possible dans %1 s"
+
+msgid "%1 möchte sich setzen. Noch %2 s."
+msgstr "%1 souhaite s'asseoir. %2 s restantes."
+
+msgid "Jemand klopft an Ihren Tisch."
+msgstr "Quelqu'un frappe à votre table."
+
+msgid "Sie haben angeklopft. Bitte warten Sie auf die Antwort."
+msgstr "Vous avez frappé. Veuillez attendre la réponse."
+
+msgid "Bitte warten Sie noch %1 Sekunden, bevor Sie erneut anklopfen."
+msgstr "Veuillez attendre encore %1 secondes avant de frapper de nouveau."
+
+msgid "Sie haben bereits angeklopft."
+msgstr "Vous avez déjà frappé."
+
+msgid "Antwort gesendet."
+msgstr "Réponse envoyée."
+
+msgid "Der Tisch ist voll."
+msgstr "La table est complète."
+
+msgid "Die Anfrage ist nicht mehr offen."
+msgstr "La demande n'est plus ouverte."
+
+msgid "Tisch %1, Platz %2, frei, hier setzen, Anklopfen"
+msgstr "Table %1, place %2, libre, s'asseoir ici, frapper"
+
+msgid "Anklopfen an besetzten Tischen"
+msgstr "Frapper aux tables occupées"
+
+msgid "Wer sich an einen besetzten Tisch setzen möchte, fragt vorher. Die Personen am Tisch können hereinbitten oder ablehnen."
+msgstr "Qui veut s'asseoir à une table occupée demande d'abord. Les personnes de la table peuvent le faire entrer ou refuser."

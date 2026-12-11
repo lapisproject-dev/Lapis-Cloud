@@ -410,6 +410,26 @@ internal fun renderEncounterSpaceForm(
         profileRadio.subscribe { refreshVideoVisible() }
         (tablesCheck.control as? CheckBox)?.subscribe { refreshVideoVisible() }
     }
+    // V1.9.366 (stage 3, wave 7): optional knocking at occupied tables -- assembly profile with tables only, OFF by default, switchable while the room is open.
+    val knockHost = form.panel.div()
+    val knockCheck =
+        form.checkField(
+            label = tr("Anklopfen an besetzten Tischen"),
+            value = existing?.knockingEnabled == true,
+            hint =
+                gettext(
+                    "Wer sich an einen besetzten Tisch setzen möchte, fragt vorher. Die Personen am Tisch können hereinbitten oder ablehnen.",
+                ),
+            host = knockHost,
+        )
+
+    fun refreshKnockVisible() {
+        val fits = profileField.value == EncounterProfile.ASSEMBLY.name && tablesCheck.value == "true"
+        if (fits) knockHost.show() else knockHost.hide()
+    }
+    refreshKnockVisible()
+    profileRadio.subscribe { refreshKnockVisible() }
+    (tablesCheck.control as? CheckBox)?.subscribe { refreshKnockVisible() }
     (mapCheck.control as? CheckBox)?.subscribe { mapOn ->
         val box = proximityCheck?.control as? CheckBox ?: return@subscribe
         if (locked && !proximityNow) return@subscribe
@@ -589,6 +609,8 @@ internal fun renderEncounterSpaceForm(
                                 it.value == "true" && videoHost.visible
                             }
                         },
+                    // a hidden box (no tables / no assembly) sends OFF
+                    knockingEnabled = knockCheck.value == "true" && knockHost.visible,
                     tables =
                         EncounterTablesConfig(
                             enabled = tablesCheck.value == "true" && profileField.value == EncounterProfile.ASSEMBLY.name,

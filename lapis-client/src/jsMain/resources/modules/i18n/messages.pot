@@ -34683,3 +34683,66 @@ msgstr ""
 
 msgid "Kamera aus"
 msgstr ""
+
+msgid "Anklopfen"
+msgstr ""
+
+msgid "Jetzt setzen"
+msgstr ""
+
+msgid "Hereinbitten"
+msgstr ""
+
+msgid "Lieber nicht"
+msgstr ""
+
+msgid "Angeklopft … noch %1 s"
+msgstr ""
+
+msgid "Sie sind willkommen. Noch %1 s."
+msgstr ""
+
+msgid "Sie sind willkommen. Bitte setzen Sie sich jetzt."
+msgstr ""
+
+msgid "Der Tisch ist inzwischen voll."
+msgstr ""
+
+msgid "Gerade keine Antwort vom Tisch. Sie können es gleich noch einmal versuchen."
+msgstr ""
+
+msgid "Erneut möglich in %1 s"
+msgstr ""
+
+msgid "%1 möchte sich setzen. Noch %2 s."
+msgstr ""
+
+msgid "Jemand klopft an Ihren Tisch."
+msgstr ""
+
+msgid "Sie haben angeklopft. Bitte warten Sie auf die Antwort."
+msgstr ""
+
+msgid "Bitte warten Sie noch %1 Sekunden, bevor Sie erneut anklopfen."
+msgstr ""
+
+msgid "Sie haben bereits angeklopft."
+msgstr ""
+
+msgid "Antwort gesendet."
+msgstr ""
+
+msgid "Der Tisch ist voll."
+msgstr ""
+
+msgid "Die Anfrage ist nicht mehr offen."
+msgstr ""
+
+msgid "Tisch %1, Platz %2, frei, hier setzen, Anklopfen"
+msgstr ""
+
+msgid "Anklopfen an besetzten Tischen"
+msgstr ""
+
+msgid "Wer sich an einen besetzten Tisch setzen möchte, fragt vorher. Die Personen am Tisch können hereinbitten oder ablehnen."
+msgstr ""

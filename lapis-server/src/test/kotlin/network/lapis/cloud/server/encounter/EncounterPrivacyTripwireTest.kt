@@ -748,4 +748,110 @@ class EncounterPrivacyTripwireTest :
                 position.containsMatchIn(it.readText())
             } shouldBe true
         }
+
+        // ── V1.9.366: knocking at occupied tables ─────────────────────────
+
+        val knockMethods = listOf("knock", "answerKnock", "withdrawKnock", "knockState", "knockGateInTx", "knockAdmit")
+
+        test(
+            "V1.9.366: the knock state and its counters are memory only -- no logger, transaction, suspend, audit, println, table or write",
+        ) {
+            listOf("encounter/EncounterKnockState.kt", "encounter/EncounterKnockStats.kt").forEach { path ->
+                val code = SourceScan.blank(EncounterSourceScan.mainFile(path).readText())
+                listOf(
+                    "transaction",
+                    "exposed",
+                    "logger",
+                    "KotlinLogging",
+                    "AuditLogRecorder",
+                    "println",
+                    "suspend",
+                    "insert(",
+                    "deleteWhere",
+                ).forEach { forbidden ->
+                    withClue("$path must not contain '$forbidden'") { code.contains(forbidden) shouldBe false }
+                }
+            }
+            // the counters hold numbers only: no id, no table number, no string
+            val stats = SourceScan.blank(EncounterSourceScan.mainFile("encounter/EncounterKnockStats.kt").readText())
+            listOf("Uuid", "String", "Map<", "HashMap", "member", "table").forEach { word ->
+                withClue("stats must not contain '$word'") { stats.contains(word) shouldBe false }
+            }
+        }
+
+        test("V1.9.366: the knock state never calls the table state (lock order: table lock before knock lock)") {
+            val code = SourceScan.blank(EncounterSourceScan.mainFile("encounter/EncounterKnockState.kt").readText())
+            code.contains("EncounterTableState") shouldBe false
+            code.contains("tableState") shouldBe false
+        }
+
+        test("V1.9.366: the knock methods of the service never write the audit log, never log and never name a request id in a message") {
+            val fns = EncounterSourceScan.functions(serviceFile).associateBy { it.name }
+            knockMethods.forEach { name ->
+                val fn = fns[name] ?: error("function $name not found -- the tripwire must not run empty")
+                withClue(name) {
+                    fn.body.contains("AuditLogRecorder") shouldBe false
+                    fn.body.contains("logger") shouldBe false
+                    Regex("""Exception\([^)]*requestId""").containsMatchIn(fn.body) shouldBe false
+                    Regex("""\.(insert|update|deleteWhere|upsert|batchInsert)\b""").containsMatchIn(fn.body) shouldBe false
+                }
+            }
+            // the rest of the file: no logger call mentions knocking
+            serviceFile.readLines().filter { it.contains("logger.") }.none { it.contains("knock", ignoreCase = true) } shouldBe true
+        }
+
+        test("V1.9.366: the poller logs the four counters only, at most every 30 minutes, nothing else about knocking") {
+            val lines = EncounterSourceScan.mainFile("encounter/EncounterSpacePoller.kt").readLines()
+            val knockLogs = lines.filter { it.contains("encounter knocking:") }
+            knockLogs.size shouldBe 1
+            Regex("""memberId|identity|displayName|roomId|spaceId|table|requestId""").containsMatchIn(knockLogs.single()) shouldBe false
+        }
+
+        test("V1.9.366: the only seat path goes through the gate -- joinTable passes the admit gate, no other caller of join exists") {
+            val callers = mutableListOf<String>()
+            SourceScan.mainFiles().forEach { f ->
+                val text = SourceScan.blank(f.readText())
+                if (f.name != "EncounterTableState.kt" && Regex("""\btableState\.join\(""").containsMatchIn(text)) callers += f.name
+            }
+            callers shouldBe listOf("EncounterSpaceService.kt")
+            val joinTable = EncounterSourceScan.functions(serviceFile).single { it.name == "joinTable" }.body
+            joinTable shouldContain "admit ="
+            joinTable shouldContain "knockAdmit("
+            joinTable shouldContain "KnockRequired"
+        }
+
+        test("V1.9.366: no migration and no table knows knocking except the room flag of V187; audit and consent texts never mention it") {
+            val migrations = File(SourceScan.mainRoot().parentFile, "resources/db/migration").listFiles()!!.filter { it.extension == "sql" }
+            val code = { f: File -> f.readLines().filterNot { it.trim().startsWith("--") }.joinToString("\n") }
+            migrations.filter { code(it).contains("knock", ignoreCase = true) }.map { it.name } shouldBe
+                listOf("V187__encounter_knocking.sql")
+            Regex("""ADD COLUMN IF NOT EXISTS (\w+)""")
+                .findAll(code(migrations.single { it.name.startsWith("V187__") }))
+                .map { it.groupValues[1] }
+                .toList() shouldBe listOf("knocking_enabled")
+            Regex(
+                """CREATE TABLE""",
+                RegexOption.IGNORE_CASE,
+            ).containsMatchIn(code(migrations.single { it.name.startsWith("V187__") })) shouldBe
+                false
+            val generated = File(SourceScan.mainRoot(), "network/lapis/cloud/server/db/generated")
+            generated
+                .walkTopDown()
+                .filter { it.isFile && it.name.contains("Knock", ignoreCase = true) }
+                .toList()
+                .shouldBeEmpty()
+            // no audit action, and the entry notice (text and hash) knows nothing about knocking: there is no new consent text and no suffix
+            network.lapis.cloud.shared.domain.AuditAction.entries
+                .none { it.name.contains("KNOCK", ignoreCase = true) } shouldBe true
+            listOf("encounter/EncounterConsentDisclaimer.kt", "agreementtexts/EncounterConsentLabels.kt").forEach { path ->
+                withClue(path) { EncounterSourceScan.mainFile(path).readText().contains("knock", ignoreCase = true) shouldBe false }
+            }
+            // the audit snapshot carries only the room flag
+            val snapshot =
+                EncounterSourceScan.functions(EncounterSourceScan.mainFile("encounter/EncounterSpaceViews.kt")).single {
+                    it.name ==
+                        "configSnapshot"
+                }
+            Regex("""knock\w*""", RegexOption.IGNORE_CASE).findAll(snapshot.body).map { it.value }.toSet() shouldBe setOf("knockingEnabled")
+        }
     })

@@ -43,6 +43,9 @@ Font Awesome 7, bundled by webpack through `kvision-fontawesome` (no CDN, no new
 | `MORE` | `fa-ellipsis` | V1.9.74: open the "Mehr" sheet of the encounter-room bar (the controls that did not fit). The conference bar's own "Mehr" still uses the raw string.
 | `RELEASE_SEAT` | `fa-chair` | V1.9.79: give up one's own seat in the encounter room ("Platz freigeben"); in the seat area and in the seat list alternative, never in a table row.
 | `LEAVE_TABLE` | `fa-users-slash` | V1.9.80: get up from a table of the encounter room ("Tisch verlassen"); the person stays in the room, in the plenum
+| `KNOCK` | `fa-hand-fist` | V1.9.366: knock at an occupied table of the encounter room ("Anklopfen"); on the table card, next to words, never alone.
+| `KNOCK_ACCEPT` | `fa-check` | V1.9.366: let a knocking person in ("Hereinbitten"); in the request row of the own table.
+| `KNOCK_DECLINE` | `fa-xmark` | V1.9.366: decline a knock ("Lieber nicht"); same row.
 | `MAP_ENTER`, `MAP_LEAVE` | `fa-person-walking`, `fa-map` | V1.9.166: step onto / off the grid map of the encounter room ("Auf die Karte", "Karte verlassen"); in the map area only. `MAP_LEAVE` is NOT `LEAVE` (the person stays in the room)
 | `MAP_OPEN` | `fa-map-location-dot` | V1.9.167: opens the map overlay of the encounter room (the dock button "Karte öffnen" and its twin in the "Mehr" sheet). It is NOT `MAP_ENTER` (stepping onto the map) and closing the overlay is never an action on the map
 | `VISITOR` | `fa-person-hiking` | V1.9.182: the glyph of the visitor badge (`GuestBadge.kt`), shared by the federated-guest badge and the friend badge; decoration (`aria-hidden`), the badge carries the `aria-label`. Replaces the hand-drawn inline SVG of V0.8.4. Not a button icon

@@ -31,6 +31,8 @@ import network.lapis.cloud.server.encounter.EncounterConsentText
 import network.lapis.cloud.server.encounter.EncounterEntryNotifier
 import network.lapis.cloud.server.encounter.EncounterFloorEnforcer
 import network.lapis.cloud.server.encounter.EncounterFloorState
+import network.lapis.cloud.server.encounter.EncounterKnockState
+import network.lapis.cloud.server.encounter.EncounterKnockStats
 import network.lapis.cloud.server.encounter.EncounterMapState
 import network.lapis.cloud.server.encounter.EncounterModerationState
 import network.lapis.cloud.server.encounter.EncounterProximityAnnouncer
@@ -93,6 +95,13 @@ import network.lapis.cloud.shared.domain.EncounterEntryDto
 import network.lapis.cloud.shared.domain.EncounterEntryInfoDto
 import network.lapis.cloud.shared.domain.EncounterFloorDto
 import network.lapis.cloud.shared.domain.EncounterGuestPolicy
+import network.lapis.cloud.shared.domain.EncounterKnockAnswerDto
+import network.lapis.cloud.shared.domain.EncounterKnockIncomingDto
+import network.lapis.cloud.shared.domain.EncounterKnockOutcome
+import network.lapis.cloud.shared.domain.EncounterKnockOwnDto
+import network.lapis.cloud.shared.domain.EncounterKnockReply
+import network.lapis.cloud.shared.domain.EncounterKnockStateDto
+import network.lapis.cloud.shared.domain.EncounterKnockStatus
 import network.lapis.cloud.shared.domain.EncounterMapAnchor
 import network.lapis.cloud.shared.domain.EncounterMapFacing
 import network.lapis.cloud.shared.domain.EncounterMapSelfDto
@@ -127,6 +136,7 @@ import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.ForbiddenException
 import network.lapis.cloud.shared.rpc.IEncounterSpaceService
+import network.lapis.cloud.shared.rpc.KnockRequiredException
 import network.lapis.cloud.shared.rpc.NotFoundException
 import network.lapis.cloud.shared.rpc.ServiceBusyException
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -244,6 +254,11 @@ class EncounterSpaceService(
     private val proximityRuntime: EncounterProximityState,
     private val proximityCoordinator: EncounterProximityCoordinator,
     private val proximityTokenRateLimiter: FederationInboxRateLimiter,
+    /** V1.9.366: the memory-only knock state, its four anonymous counters and the throttles -- singletons (a default would give every request an empty state). */
+    private val knockState: EncounterKnockState,
+    private val knockStats: EncounterKnockStats,
+    private val knockRateLimiter: FederationInboxRateLimiter,
+    private val knockStateRateLimiter: FederationInboxRateLimiter,
     /** V1.9.365: the instance switch of the voluntary video bubble at tables (default OFF). */
     private val videoConfig: EncounterVideoBubbleConfig = EncounterVideoBubbleConfig(enabled = false),
     private val config: ConferenceConfig = ConferenceConfig.load(),
@@ -374,6 +389,8 @@ class EncounterSpaceService(
             requireMapFitsProfile(mapEnabled = newMapEnabled, profile = newProfile)
             val newProximity = input.proximityAudioEnabled == true
             requireProximityFits(enabled = newProximity, mapEnabled = newMapEnabled, profile = newProfile)
+            val newKnocking = input.knockingEnabled == true
+            requireKnockingFits(enabled = newKnocking, profile = newProfile, tablesEnabled = newTables.enabled)
             val newVideo = input.videoBubblesEnabled == true
             requireVideoBubblesFit(
                 enabled = newVideo,
@@ -401,6 +418,7 @@ class EncounterSpaceService(
                 it[EncounterSpaceTable.mapEnabled] = newMapEnabled
                 it[EncounterSpaceTable.proximityAudioEnabled] = newProximity
                 it[EncounterSpaceTable.videoBubblesEnabled] = newVideo
+                it[EncounterSpaceTable.knockingEnabled] = newKnocking
                 it[EncounterSpaceTable.maxParticipants] = input.maxParticipants
                 it[EncounterSpaceTable.closedNotice] = valid.closedNotice
                 it[EncounterSpaceTable.createdAt] = now
@@ -442,6 +460,7 @@ class EncounterSpaceService(
         var mapSwitchedOffRoomId: Uuid? = null
         var proximitySwitchedOffRoomId: Uuid? = null
         var videoSwitchedOffRoomId: Uuid? = null
+        var knockSwitchedOffRoomId: Uuid? = null
         val updated =
             transaction {
                 requireConfigAuthority(current)
@@ -556,6 +575,18 @@ class EncounterSpaceService(
                 if (oldVideo && !newVideo) {
                     videoSwitchedOffRoomId = EncounterSessions.openSession(spaceId = id)?.get(ConferenceRoomTable.id)
                 }
+                // V1.9.366: knocking at occupied tables. Unlike the options above it may be switched in BOTH directions while the room is open
+                // (it changes who may sit down, never what anybody agreed to). A stored ON that no longer fits is reset (unless ON was SENT:
+                // BadRequest). Switching OFF drops every request and grant after the commit; switching ON leaves everybody seated.
+                val oldKnocking = before[EncounterSpaceTable.knockingEnabled]
+                var newKnocking = input.knockingEnabled ?: oldKnocking
+                if (newKnocking && (newProfile != EncounterProfile.ASSEMBLY || !newTables.enabled)) {
+                    requireKnockingFits(enabled = input.knockingEnabled == true, profile = newProfile, tablesEnabled = newTables.enabled)
+                    newKnocking = false
+                }
+                if (oldKnocking && !newKnocking) {
+                    knockSwitchedOffRoomId = EncounterSessions.openSession(spaceId = id)?.get(ConferenceRoomTable.id)
+                }
                 // The notify mode may change while the room is open (it only affects who is told about FUTURE entries).
                 val oldNotifyMode = notifyModeOf(before)
                 val newNotifyMode = valid.notifyMode ?: oldNotifyMode
@@ -575,6 +606,7 @@ class EncounterSpaceService(
                     it[EncounterSpaceTable.mapEnabled] = newMapEnabled
                     it[EncounterSpaceTable.proximityAudioEnabled] = newProximity
                     it[EncounterSpaceTable.videoBubblesEnabled] = newVideo
+                    it[EncounterSpaceTable.knockingEnabled] = newKnocking
                     it[EncounterSpaceTable.maxParticipants] = input.maxParticipants
                     it[EncounterSpaceTable.closedNotice] = valid.closedNotice
                     it[EncounterSpaceTable.updatedAt] = now
@@ -608,6 +640,8 @@ class EncounterSpaceService(
         (proximitySwitchedOffRoomId ?: mapSwitchedOffRoomId)?.let { proximityCoordinator.deactivateAndDelete(sessionRoomId = it) }
         // V1.9.365: ... and every camera ends with the option (only the tables that hold a camera grant are rotated; LiveKit is called outside the transaction).
         videoSwitchedOffRoomId?.let { EncounterTableRooms.apply(liveKit = liveKitAdminClient, rotations = tableState.revokeCameras(it)) }
+        // V1.9.366: ... and every knock request and grant ends with the option (memory only).
+        knockSwitchedOffRoomId?.let { knockState.clear(it) }
         return updated
     }
 
@@ -723,6 +757,10 @@ class EncounterSpaceService(
         disconnectWithdrawnOfficeHolders(roomName = openRoomName, memberIds = withdrawn)
         // V1.9.80: an office holder never listens in at a table -- whoever was just given an office leaves theirs (the table rotates).
         openRoomId?.let { roomId -> applyRotations(tableState.leaveAll(sessionRoomId = roomId, memberIds = parsed.map { it.first })) }
+        // V1.9.366: ... and has no knock request or grant any more (an office holder cannot sit at a table at all).
+        openRoomId?.let { roomId ->
+            parsed.forEach { (memberId, _) -> knockState.forgetMember(sessionRoomId = roomId, memberId = memberId) }
+        }
         // V1.9.166: ... and does not walk on the map of the congregation either (an office holder keeps watching it).
         openRoomId?.let { roomId -> mapState.leaveAll(sessionRoomId = roomId, memberIds = parsed.map { it.first }) }
         // V1.9.138: ... and an office holder does not hold the temporary floor of the congregation either.
@@ -911,6 +949,7 @@ class EncounterSpaceService(
             bellState.clear(roomId)
             seatState.clear(roomId)
             mapState.clear(roomId)
+            knockState.clear(roomId)
             proximityCoordinator.deactivateAndDelete(sessionRoomId = roomId)
             floorState.clear(roomId)
             EncounterTableRooms.deleteAll(liveKit = liveKitAdminClient, rooms = tableState.clear(roomId))
@@ -1052,6 +1091,7 @@ class EncounterSpaceService(
         // V1.9.166: ... and without a position on the map.
         mapState.leave(sessionRoomId = prep.roomId, memberId = current.memberId, dropViewer = true)
         applyRotations(listOfNotNull(tableState.leave(sessionRoomId = prep.roomId, memberId = current.memberId)))
+        knockState.forgetMember(sessionRoomId = prep.roomId, memberId = current.memberId)
         // After the commit (Exposed may re-run the block on an SQLException, so the hook must not sit inside it). Only a NEW presence row
         // of a person without an office counts: a reconnect reuses its row, BOARD/ADMIN without an office are not "guests".
         if (admittedNew && prep.presenceRole == EncounterPresenceRole.CONGREGATION && !current.isPrivileged) {
@@ -1105,6 +1145,8 @@ class EncounterSpaceService(
             }
         // V1.9.79: the seat goes with the person (in memory only, after the commit).
         sessionRooms.forEach { seatState.release(sessionRoomId = it, memberId = current.memberId) }
+        // V1.9.366: ... and so do the knock requests and grants of the person (memory only).
+        sessionRooms.forEach { knockState.forgetMember(sessionRoomId = it, memberId = current.memberId) }
         // V1.9.166: the position goes with the person as well (in memory only), and so does the registration for the map packets.
         sessionRooms.forEach { mapState.leave(sessionRoomId = it, memberId = current.memberId, dropViewer = true) }
         // V1.9.80: so does the table seat (the table rotates, nobody keeps listening with an old token).
@@ -1165,6 +1207,7 @@ class EncounterSpaceService(
                 if (seat != null) mapState.leave(sessionRoomId = roomId, memberId = current.memberId)
                 // V1.9.80: one place per person -- a bench seat frees a table seat.
                 val leftTable = if (seat != null) tableState.leave(sessionRoomId = roomId, memberId = current.memberId) else null
+                if (seat != null) knockState.forgetMember(sessionRoomId = roomId, memberId = current.memberId)
                 presentDtos(roomId = roomId, view = view, extraRotations = listOfNotNull(leftTable))
             }
         applyRotations(result.rotations)
@@ -1531,6 +1574,9 @@ class EncounterSpaceService(
                 val tables = tablesOf(space)
                 if (!tables.enabled) throw ForbiddenException()
                 if (table !in 0 until tables.count || seat !in 0 until tables.seats) throw BadRequestException("Table or seat out of range")
+                // V1.9.366: read inside the transaction before the join. Racy against a switch by design: switched ON just now, somebody may still
+                // sit down freely once; switched OFF just now, one join gets "Knock required" and the client reloads. Never claimed as instant.
+                val knocking = space[EncounterSpaceTable.knockingEnabled]
                 val session = EncounterSessions.openSession(spaceId = id) ?: throw ForbiddenException()
                 val roomId = session[ConferenceRoomTable.id]
                 val view = presentViewInTx(roomId = roomId, spaceId = id, currentId = current.memberId)
@@ -1547,8 +1593,11 @@ class EncounterSpaceService(
                         present = view.congregation(),
                         seatsPerTable = tables.seats,
                         now = Clock.System.now(),
+                        // The ONLY seat path: a table token exists only for an assignment, and an assignment only comes out of this join.
+                        admit = knockAdmit(enabled = knocking, sessionRoomId = roomId, memberId = current.memberId),
                     )
                 when (outcome) {
+                    EncounterTableState.JoinOutcome.KnockRequired -> throw KnockRequiredException()
                     EncounterTableState.JoinOutcome.Taken -> throw ConflictException("Seat taken")
                     EncounterTableState.JoinOutcome.Full -> throw ServiceBusyException("Table state full")
                     EncounterTableState.JoinOutcome.TooFast -> throw ServiceBusyException("Too many table changes -- please wait a moment")
@@ -1556,6 +1605,8 @@ class EncounterSpaceService(
                         // One place per person: a table seat frees the bench seat.
                         seatState.release(sessionRoomId = roomId, memberId = current.memberId)
                         mapState.leave(sessionRoomId = roomId, memberId = current.memberId)
+                        // V1.9.366: a seat ends every own request and grant (also those for other tables).
+                        knockState.forgetMember(sessionRoomId = roomId, memberId = current.memberId)
                         // V1.9.365: the epoch FIRST, the room option afterwards (a fresh read), so that a lock cannot be overtaken.
                         val epoch = tableState.cameraEpoch(roomId)
                         TableJoin(
@@ -1681,6 +1732,8 @@ class EncounterSpaceService(
                 val view = presentViewInTx(roomId = roomId, spaceId = id, currentId = current.memberId)
                 if (!tables.enabled) return@transaction TableListing(tables = emptyList(), rotations = emptyList())
                 val snapshot = tableState.snapshot(sessionRoomId = roomId, present = view.congregation(), now = Clock.System.now())
+                val knocking = space[EncounterSpaceTable.knockingEnabled]
+                val myTable = snapshot.positions[current.memberId]?.first
                 TableListing(
                     tables =
                         (0 until tables.count).map { index ->
@@ -1689,6 +1742,7 @@ class EncounterSpaceService(
                                 seats = tables.seats,
                                 occupiedSeats = snapshot.occupied[index].orEmpty().sorted(),
                                 quieted = index in snapshot.quieted,
+                                knockRequired = knocking && myTable != index && snapshot.occupied[index].orEmpty().isNotEmpty(),
                             )
                         },
                     rotations = snapshot.rotations,
@@ -1751,7 +1805,248 @@ class EncounterSpaceService(
                 privileged = current.isPrivileged,
             )
         applyRotations(listOfNotNull(tableState.leave(sessionRoomId = roomId, memberId = targetId)))
+        knockState.forgetMember(sessionRoomId = roomId, memberId = targetId)
         if (!recorded) throw ConflictException("The moderation list of this session is full")
+    }
+
+    // ── Knocking at occupied tables (V1.9.366) ────────────────────────────
+    //
+    // Everything below is memory only: no logger call, no audit entry, no transaction side effect (see EncounterKnockState). Person and table
+    // come from the session or are checked on the server; an id from the client is never trusted. `joinTable` is the ONLY path to a seat (and a
+    // table token only exists for an existing assignment), so without a grant there is neither a seat nor a token at an occupied table.
+    // Office holders (PULPIT/STEWARD/...) are no congregation and cannot sit at a table, hence cannot knock or answer; moderation has no bypass.
+
+    /** The admit gate for [EncounterTableState.join]: `null` when knocking is off (nothing changes for such a room). */
+    private fun knockAdmit(
+        enabled: Boolean,
+        sessionRoomId: Uuid,
+        memberId: Uuid,
+    ): ((Int) -> Boolean)? =
+        if (enabled) {
+            fun(table: Int): Boolean = knockState.consumeGrant(sessionRoomId = sessionRoomId, requesterId = memberId, table = table)
+        } else {
+            null
+        }
+
+    private fun requireKnockRate(
+        limiter: FederationInboxRateLimiter,
+        memberId: Uuid,
+    ) {
+        if (!limiter.checkAndRecord("member:$memberId")) {
+            knockStats.knockRateLimited()
+            throw ServiceBusyException("Too many requests")
+        }
+    }
+
+    /** The shared gate of every knock call (same order as [joinTable]): present congregation, not blocked, may use tables. */
+    private fun knockGateInTx(
+        id: Uuid,
+        current: CurrentMember,
+        requireSeatedAtTable: Boolean,
+    ): KnockGate {
+        val status = requireConferenceEligibleMembership(memberId = current.memberId)
+        val space = loadVisibleSpace(spaceId = id, current = current, status = status)
+        val tables = tablesOf(space)
+        if (!tables.enabled || !space[EncounterSpaceTable.knockingEnabled]) throw ForbiddenException()
+        val session = EncounterSessions.openSession(spaceId = id) ?: throw ForbiddenException()
+        val roomId = session[ConferenceRoomTable.id]
+        val view = presentViewInTx(roomId = roomId, spaceId = id, currentId = current.memberId)
+        if (view.roleOf(current.memberId) != EncounterPresenceRole.CONGREGATION) throw ForbiddenException()
+        val now = Clock.System.now()
+        if (moderationState.isBlocked(sessionRoomId = roomId, memberId = current.memberId)) throw ForbiddenException()
+        if (!mayUseTables(roomId = roomId, memberId = current.memberId, now = now)) throw ForbiddenException()
+        val mine = tableState.assignmentOf(sessionRoomId = roomId, memberId = current.memberId, now = now)
+        if (requireSeatedAtTable && mine == null) throw ForbiddenException()
+        return KnockGate(roomId = roomId, tables = tables, view = view, myTable = mine?.table)
+    }
+
+    private class KnockGate(
+        val roomId: Uuid,
+        val tables: EncounterTablesConfig,
+        val view: PresentView,
+        val myTable: Int?,
+    )
+
+    private fun knockSeconds(left: kotlin.time.Duration): Int = ((left.inWholeMilliseconds + 999) / 1000).toInt().coerceAtLeast(0)
+
+    override suspend fun knock(
+        spaceId: String,
+        table: Int,
+    ): EncounterKnockAnswerDto {
+        val current = resolveCurrentMember(call)
+        requireConferenceEnabled()
+        // Throttle FIRST, own exception type (see selectSeat).
+        requireKnockRate(limiter = knockRateLimiter, memberId = current.memberId)
+        val id = spaceId.toSpaceUuid()
+        return transaction {
+            val gate = knockGateInTx(id = id, current = current, requireSeatedAtTable = false)
+            if (table !in 0 until gate.tables.count) throw BadRequestException("Table out of range")
+            if (gate.myTable == table) return@transaction EncounterKnockAnswerDto(outcome = EncounterKnockOutcome.NOT_NEEDED)
+            val others =
+                tableState.othersPresentAt(
+                    sessionRoomId = gate.roomId,
+                    table = table,
+                    memberId = current.memberId,
+                    present = gate.view.congregation(),
+                )
+            if (others == 0) return@transaction EncounterKnockAnswerDto(outcome = EncounterKnockOutcome.NOT_NEEDED)
+            if (others >= gate.tables.seats) return@transaction EncounterKnockAnswerDto(outcome = EncounterKnockOutcome.TABLE_BUSY)
+            when (val outcome = knockState.knock(sessionRoomId = gate.roomId, requesterId = current.memberId, table = table)) {
+                is EncounterKnockState.KnockOutcome.Pending -> {
+                    knockStats.knockRequested()
+                    EncounterKnockAnswerDto(outcome = EncounterKnockOutcome.PENDING)
+                }
+                is EncounterKnockState.KnockOutcome.Cooldown ->
+                    EncounterKnockAnswerDto(outcome = EncounterKnockOutcome.COOLDOWN, retryAfterSeconds = knockSeconds(outcome.retryAfter))
+                EncounterKnockState.KnockOutcome.Busy -> EncounterKnockAnswerDto(outcome = EncounterKnockOutcome.BUSY)
+                EncounterKnockState.KnockOutcome.TableBusy -> EncounterKnockAnswerDto(outcome = EncounterKnockOutcome.TABLE_BUSY)
+                EncounterKnockState.KnockOutcome.Full -> throw ServiceBusyException("Knocking is busy")
+            }
+        }
+    }
+
+    override suspend fun answerKnock(
+        spaceId: String,
+        requestId: String,
+        accept: Boolean,
+    ): EncounterKnockReply {
+        val current = resolveCurrentMember(call)
+        requireConferenceEnabled()
+        requireKnockRate(limiter = knockRateLimiter, memberId = current.memberId)
+        val id = spaceId.toSpaceUuid()
+        // An id that does not parse is answered exactly like an unknown one (GONE) -- never a BadRequest, never an oracle.
+        val request = runCatching { Uuid.parse(requestId) }.getOrNull()
+        return transaction {
+            val gate = knockGateInTx(id = id, current = current, requireSeatedAtTable = true)
+            val myTable = gate.myTable ?: throw ForbiddenException()
+            if (request == null) return@transaction EncounterKnockReply.GONE
+            val congregation = gate.view.congregation()
+            val open = knockState.incoming(sessionRoomId = gate.roomId, table = myTable).firstOrNull { it.requestId == request }
+            if (open != null && open.requesterId !in congregation) {
+                knockState.forgetMember(sessionRoomId = gate.roomId, memberId = open.requesterId)
+                return@transaction EncounterKnockReply.GONE
+            }
+            var accepting = accept
+            var full = false
+            if (open != null && accepting) {
+                val seated =
+                    tableState.othersPresentAt(
+                        sessionRoomId = gate.roomId,
+                        table = myTable,
+                        memberId = open.requesterId,
+                        present = congregation,
+                    )
+                if (seated >= gate.tables.seats) {
+                    // The table filled up meanwhile: the request closes (the requester sees it as closed + full), nobody is let in.
+                    accepting = false
+                    full = true
+                }
+            }
+            when (knockState.answer(sessionRoomId = gate.roomId, requestId = request, responderTable = myTable, accept = accepting)) {
+                EncounterKnockState.AnswerOutcome.Granted -> {
+                    knockStats.knockGranted()
+                    EncounterKnockReply.ACCEPTED
+                }
+                EncounterKnockState.AnswerOutcome.Declined -> {
+                    knockStats.knockClosed()
+                    if (full) EncounterKnockReply.TABLE_FULL else EncounterKnockReply.DECLINED
+                }
+                EncounterKnockState.AnswerOutcome.AlreadyAnswered -> EncounterKnockReply.ALREADY_ANSWERED
+                EncounterKnockState.AnswerOutcome.Gone -> EncounterKnockReply.GONE
+            }
+        }
+    }
+
+    override suspend fun withdrawKnock(spaceId: String) {
+        val current = resolveCurrentMember(call)
+        requireConferenceEnabled()
+        requireKnockRate(limiter = knockRateLimiter, memberId = current.memberId)
+        val id = spaceId.toSpaceUuid()
+        // Only the caller's OWN request and grant are touched, so no further authorization is needed; idempotent, no existence oracle.
+        val roomId =
+            transaction {
+                requireConferenceEligibleMembership(memberId = current.memberId)
+                EncounterSessions.openSession(spaceId = id)?.get(ConferenceRoomTable.id)
+            } ?: return
+        knockState.withdraw(sessionRoomId = roomId, requesterId = current.memberId)
+    }
+
+    override suspend fun knockState(spaceId: String): EncounterKnockStateDto {
+        val current = resolveCurrentMember(call)
+        requireConferenceEnabled()
+        requireKnockRate(limiter = knockStateRateLimiter, memberId = current.memberId)
+        val id = spaceId.toSpaceUuid()
+        return transaction {
+            val status = requireConferenceEligibleMembership(memberId = current.memberId)
+            val space = loadVisibleSpace(spaceId = id, current = current, status = status)
+            val tables = tablesOf(space)
+            if (!tables.enabled || !space[EncounterSpaceTable.knockingEnabled]) return@transaction EncounterKnockStateDto()
+            val session = EncounterSessions.openSession(spaceId = id) ?: return@transaction EncounterKnockStateDto()
+            val roomId = session[ConferenceRoomTable.id]
+            val view = presentViewInTx(roomId = roomId, spaceId = id, currentId = current.memberId)
+            if (view.roleOf(current.memberId) != EncounterPresenceRole.CONGREGATION) {
+                knockState.forgetMember(sessionRoomId = roomId, memberId = current.memberId)
+                return@transaction EncounterKnockStateDto(enabled = true)
+            }
+            val congregation = view.congregation()
+            val mine = tableState.assignmentOf(sessionRoomId = roomId, memberId = current.memberId, now = Clock.System.now())
+            // Lazy validation: the target table emptied (close it), or the person sits at the target table by now (nothing left to ask).
+            var own = knockState.own(sessionRoomId = roomId, requesterId = current.memberId)
+            val target = own.table
+            if (target != null && (own.status == EncounterKnockStatus.PENDING || own.status == EncounterKnockStatus.GRANTED)) {
+                val others =
+                    tableState.othersPresentAt(
+                        sessionRoomId = roomId,
+                        table = target,
+                        memberId = current.memberId,
+                        present = congregation,
+                    )
+                if (others == 0) {
+                    knockState.closeTable(sessionRoomId = roomId, table = target)
+                } else if (mine?.table == target) {
+                    knockState.forgetMember(sessionRoomId = roomId, memberId = current.memberId)
+                }
+                own = knockState.own(sessionRoomId = roomId, requesterId = current.memberId)
+            }
+            val ownTable = own.table
+            val tableFull =
+                ownTable != null &&
+                    (own.status == EncounterKnockStatus.GRANTED || own.status == EncounterKnockStatus.CLOSED) &&
+                    tableState.othersPresentAt(
+                        sessionRoomId = roomId,
+                        table = ownTable,
+                        memberId = current.memberId,
+                        present = congregation,
+                    ) >=
+                    tables.seats
+            val incoming =
+                if (mine == null) {
+                    emptyList()
+                } else {
+                    knockState
+                        .incoming(sessionRoomId = roomId, table = mine.table)
+                        .filter { it.requesterId in congregation }
+                        .map {
+                            EncounterKnockIncomingDto(
+                                requestId = it.requestId.toString(),
+                                initials = encounterMapWireInitials(view.displayNameOf(it.requesterId)),
+                                secondsLeft = knockSeconds(it.left),
+                            )
+                        }
+                }
+            EncounterKnockStateDto(
+                enabled = true,
+                own =
+                    EncounterKnockOwnDto(
+                        status = own.status,
+                        table = own.table,
+                        secondsLeft = knockSeconds(own.left),
+                        retryAfterSeconds = knockSeconds(own.retryAfter),
+                        tableFull = tableFull,
+                    ),
+                incoming = incoming,
+            )
+        }
     }
 
     /** Silenced people and people recently sent back to the plenum may not sit at a table (a table room is a live audio channel). */
@@ -1995,6 +2290,20 @@ class EncounterSpaceService(
         }
         if (maxParticipants == null || maxParticipants > ENCOUNTER_VIDEO_BUBBLE_ROOM_MAX_PARTICIPANTS) {
             throw BadRequestException("Video bubbles need a participant limit of at most $ENCOUNTER_VIDEO_BUBBLE_ROOM_MAX_PARTICIPANTS")
+        }
+    }
+
+    /** V1.9.366: knocking needs the assembly profile and tables (the CHECK of V187). A flag that was SENT as ON for a room without them is a BadRequest. */
+    private fun requireKnockingFits(
+        enabled: Boolean,
+        profile: EncounterProfile,
+        tablesEnabled: Boolean,
+    ) {
+        if (!enabled) return
+        if (profile != EncounterProfile.ASSEMBLY ||
+            !tablesEnabled
+        ) {
+            throw BadRequestException("Knocking needs tables in the assembly profile")
         }
     }
 
@@ -2265,22 +2574,33 @@ class EncounterSpaceService(
                     announceProximity(
                         sessionRoomId = roomId,
                         mainRoom = mainRoom,
-                        state = EncounterProximityStateDto(active = false, epoch = previousEpoch),
+                        state =
+                            EncounterProximityStateDto(
+                                active = false,
+                                epoch = previousEpoch,
+                                generation = proximityRuntime.generationNow(),
+                            ),
                     )
                     throw e
                 }
             } else {
                 val epoch = proximityRuntime.activeOf(roomId)?.epoch ?: NO_EPOCH
-                val off = EncounterProximityStateDto(active = false, epoch = epoch)
                 // V1.9.363: the server state is cleared FIRST (a failing announcement can never leave the function on), then the clients are told
                 // so that they fade the sound out softly; the room goes after a short grace (and takes every subscription with it). The
                 // microphone of a client is closed at once on its side.
-                proximityCoordinator.deactivateAndDelete(
-                    sessionRoomId = roomId,
-                    fadeGraceMs = ENCOUNTER_PROXIMITY_FADE_GRACE_MS,
-                    announce = { announceProximity(sessionRoomId = roomId, mainRoom = mainRoom, state = off) },
-                )
-                return off
+                val generation =
+                    proximityCoordinator.deactivateAndDelete(
+                        sessionRoomId = roomId,
+                        fadeGraceMs = ENCOUNTER_PROXIMITY_FADE_GRACE_MS,
+                        announce = { gen ->
+                            announceProximity(
+                                sessionRoomId = roomId,
+                                mainRoom = mainRoom,
+                                state = EncounterProximityStateDto(active = false, epoch = epoch, generation = gen),
+                            )
+                        },
+                    )
+                return EncounterProximityStateDto(active = false, epoch = epoch, generation = generation)
             }
         announceProximity(sessionRoomId = roomId, mainRoom = mainRoom, state = result)
         return result
@@ -2324,8 +2644,9 @@ class EncounterSpaceService(
         val id = spaceId.toSpaceUuid()
         val gate = transaction { mapGateInTx(spaceId = id, current = current, walking = false) }
         if (!gate.proximityAudioEnabled) throw ForbiddenException()
-        val active = proximityRuntime.activeOf(gate.roomId)
-        return EncounterProximityStateDto(active = active != null, epoch = active?.epoch ?: NO_EPOCH)
+        // Active state and generation read in ONE step: an "on" is never paired with the generation of an older "off".
+        val (active, generation) = proximityRuntime.stateOf(gate.roomId)
+        return EncounterProximityStateDto(active = active != null, epoch = active?.epoch ?: NO_EPOCH, generation = generation)
     }
 
     private val proximityAnnouncer by lazy { EncounterProximityAnnouncer(liveKit = liveKitAdminClient, mapState = mapState) }
@@ -2600,6 +2921,7 @@ class EncounterSpaceService(
         // V1.9.80: the table seat goes in BOTH cases: a table is a live microphone channel, which silencing must close. The table
         // rotates so the person cannot keep talking/listening with a refreshed token.
         applyRotations(listOfNotNull(tableState.leave(sessionRoomId = roomId, memberId = targetId)))
+        knockState.forgetMember(sessionRoomId = roomId, memberId = targetId)
         // V1.9.138: the floor of a moderated person ends BEFORE the disconnect (so a failing disconnect never leaves them a microphone).
         floorEnforcer.endForMember(roomId = roomId, memberId = targetId, reason = RevokeReason.MODERATED)
 

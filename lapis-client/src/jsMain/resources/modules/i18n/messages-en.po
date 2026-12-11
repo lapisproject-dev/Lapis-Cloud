@@ -35277,3 +35277,66 @@ msgstr "Camera on"
 
 msgid "Kamera aus"
 msgstr "Camera off"
+
+msgid "Anklopfen"
+msgstr "Knock"
+
+msgid "Jetzt setzen"
+msgstr "Sit down now"
+
+msgid "Hereinbitten"
+msgstr "Let in"
+
+msgid "Lieber nicht"
+msgstr "Rather not"
+
+msgid "Angeklopft … noch %1 s"
+msgstr "Knocked … %1 s left"
+
+msgid "Sie sind willkommen. Noch %1 s."
+msgstr "You are welcome. %1 s left."
+
+msgid "Sie sind willkommen. Bitte setzen Sie sich jetzt."
+msgstr "You are welcome. Please sit down now."
+
+msgid "Der Tisch ist inzwischen voll."
+msgstr "The table is full now."
+
+msgid "Gerade keine Antwort vom Tisch. Sie können es gleich noch einmal versuchen."
+msgstr "No answer from the table right now. You can try again shortly."
+
+msgid "Erneut möglich in %1 s"
+msgstr "Possible again in %1 s"
+
+msgid "%1 möchte sich setzen. Noch %2 s."
+msgstr "%1 would like to sit down. %2 s left."
+
+msgid "Jemand klopft an Ihren Tisch."
+msgstr "Someone is knocking at your table."
+
+msgid "Sie haben angeklopft. Bitte warten Sie auf die Antwort."
+msgstr "You have knocked. Please wait for the answer."
+
+msgid "Bitte warten Sie noch %1 Sekunden, bevor Sie erneut anklopfen."
+msgstr "Please wait %1 more seconds before knocking again."
+
+msgid "Sie haben bereits angeklopft."
+msgstr "You have already knocked."
+
+msgid "Antwort gesendet."
+msgstr "Answer sent."
+
+msgid "Der Tisch ist voll."
+msgstr "The table is full."
+
+msgid "Die Anfrage ist nicht mehr offen."
+msgstr "The request is no longer open."
+
+msgid "Tisch %1, Platz %2, frei, hier setzen, Anklopfen"
+msgstr "Table %1, seat %2, free, sit here, knock"
+
+msgid "Anklopfen an besetzten Tischen"
+msgstr "Knocking at occupied tables"
+
+msgid "Wer sich an einen besetzten Tisch setzen möchte, fragt vorher. Die Personen am Tisch können hereinbitten oder ablehnen."
+msgstr "Anyone who wants to sit at an occupied table asks first. The people at the table can let them in or decline."

@@ -5,6 +5,9 @@ import network.lapis.cloud.shared.domain.EncounterConsentInput
 import network.lapis.cloud.shared.domain.EncounterEntryDto
 import network.lapis.cloud.shared.domain.EncounterEntryInfoDto
 import network.lapis.cloud.shared.domain.EncounterFloorDto
+import network.lapis.cloud.shared.domain.EncounterKnockAnswerDto
+import network.lapis.cloud.shared.domain.EncounterKnockReply
+import network.lapis.cloud.shared.domain.EncounterKnockStateDto
 import network.lapis.cloud.shared.domain.EncounterMapAnchor
 import network.lapis.cloud.shared.domain.EncounterMapFacing
 import network.lapis.cloud.shared.domain.EncounterMapSelfDto
@@ -259,4 +262,26 @@ interface IEncounterSpaceService {
      * a bare [ForbiddenException] otherwise. Rotates every table room of the open session that holds a camera grant.
      */
     suspend fun lockVideoBubbles(spaceId: String): EncounterSpaceDto
+
+    /**
+     * V1.9.366 -- knock at an occupied table (room option "knocking"). Memory only, never stored. [EncounterKnockOutcome.NOT_NEEDED] when
+     * nobody else sits there (or the caller already does). Gate as for [joinTable]: present congregation, not blocked, may use tables.
+     */
+    suspend fun knock(
+        spaceId: String,
+        table: Int,
+    ): EncounterKnockAnswerDto
+
+    /** V1.9.366 -- a person who sits at the table answers a request. An unknown, expired or foreign [requestId] is always [EncounterKnockReply.GONE]. */
+    suspend fun answerKnock(
+        spaceId: String,
+        requestId: String,
+        accept: Boolean,
+    ): EncounterKnockReply
+
+    /** V1.9.366 -- withdraws the caller's own request and any grant (idempotent). */
+    suspend fun withdrawKnock(spaceId: String)
+
+    /** V1.9.366 -- the caller's own request/grant and the requests at the table the caller sits at. */
+    suspend fun knockState(spaceId: String): EncounterKnockStateDto
 }

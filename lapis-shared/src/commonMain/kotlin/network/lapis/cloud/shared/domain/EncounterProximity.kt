@@ -121,6 +121,11 @@ fun encounterProximityInEarshot(
 data class EncounterProximityStateDto(
     val active: Boolean,
     val epoch: String,
+    /**
+     * V1.9.366: monotonic generation of the state (bumped by the server on EVERY activate/deactivate). A client ignores any state whose
+     * generation is lower than the highest it has seen, so a late "off" can never undo a newer "on". 0 = legacy (always applied).
+     */
+    val generation: Long = 0,
 )
 
 /** Short-lived join credential for the proximity room (microphone publish only, no subscribe, no data). */
@@ -131,12 +136,16 @@ data class EncounterProximityTokenDto(
     val expiresAt: LocalDateTime,
 )
 
-/** The wire payload `{"v":1,"on":true,"epoch":"..."}`. */
+/** The wire payload `{"v":1,"on":true,"epoch":"...","g":123}` (`g` = [EncounterProximityStateDto.generation], V1.9.366). */
 fun encounterProximityPayload(state: EncounterProximityStateDto): String =
-    """{"v":$ENCOUNTER_PROXIMITY_WIRE_VERSION,"on":${state.active},"epoch":"${state.epoch.filter { it.isLetterOrDigit() || it == '-' }}"}"""
+    """{"v":$ENCOUNTER_PROXIMITY_WIRE_VERSION,"on":${state.active},"epoch":"${state.epoch.filter {
+        it.isLetterOrDigit() || it == '-'
+    }}","g":${state.generation.coerceAtLeast(
+        0,
+    )}}"""
 
 /**
- * Parses a proximity packet. `null` if [fromParticipant] (a forgery), the size is outside the limit, keys other than `v`/`on`/`epoch` occur,
+ * Parses a proximity packet. `null` if [fromParticipant] (a forgery), the size is outside the limit, keys other than `v`/`on`/`epoch`/`g` occur, `g` (optional, absent = 0) is not a non-negative integer,
  * the version differs, `on` is not a boolean or the epoch is not 1..64 characters of letters, digits and `-`. Never throws.
  */
 fun encounterProximityPacket(
@@ -146,7 +155,7 @@ fun encounterProximityPacket(
     if (fromParticipant || payload.size !in 1..ENCOUNTER_PROXIMITY_MAX_PAYLOAD_BYTES) return null
     return try {
         val obj = Json.parseToJsonElement(payload.decodeToString()) as? JsonObject ?: return null
-        if (!obj.keys.all { it == "v" || it == "on" || it == "epoch" }) return null
+        if (!obj.keys.all { it == "v" || it == "on" || it == "epoch" || it == "g" }) return null
         val v = (obj["v"] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toIntOrNull()
         if (v != ENCOUNTER_PROXIMITY_WIRE_VERSION) return null
         val onPrimitive = (obj["on"] as? JsonPrimitive)?.takeIf { !it.isString } ?: return null
@@ -158,7 +167,17 @@ fun encounterProximityPacket(
             }
         val epoch = (obj["epoch"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
         if (epoch.length !in 1..64 || !epoch.all { it.isLetterOrDigit() || it == '-' }) return null
-        EncounterProximityStateDto(active = on, epoch = epoch)
+        val generation =
+            if ("g" in obj) {
+                (obj["g"] as? JsonPrimitive)
+                    ?.takeIf { !it.isString }
+                    ?.content
+                    ?.toLongOrNull()
+                    ?.takeIf { it >= 0 } ?: return null
+            } else {
+                0L
+            }
+        EncounterProximityStateDto(active = on, epoch = epoch, generation = generation)
     } catch (e: Exception) {
         null
     }

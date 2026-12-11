@@ -86,3 +86,12 @@ The security model, the expiry and revoke ladder, the poller's tolerance and the
 * No device choice and no noise suppression for the floor microphone; one person at a time.
 * The order of hands holds from the moment the office holder's client arrived (a hand raised earlier appears at its next renewal).
 * Translations are model translations.
+
+== Knocking at occupied tables (V1.9.366)
+
+Optional, off by default (room option "Anklopfen an besetzten Tischen", assembly profile with tables). A person who wants to sit at an occupied table asks first with "Anklopfen" (or by clicking a free seat there). The people at the table
+see "<initials> möchte sich setzen" and can let the person in or decline. After a yes the person has 30 seconds to sit down (single use). A refusal and a timeout read the same for the requester. An empty table needs no knock. Nothing is stored or logged.
+
+Proximity audio now ignores a late "off" message of an old state (a generation counter); this fixes a rare race, nothing visible changes.
+
+Not yet verified on real devices or under load; translations are model-written.
