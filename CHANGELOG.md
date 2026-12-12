@@ -8,7 +8,7 @@ All notable changes to this project are documented here. Format follows
 
 ## [0.59.0] — 2026-12-12
 
-Feature release on `[0.58.0]` (waves V1.9.359 to V1.9.366; the database schema goes from `V184` to `V187`, three migrations). **For operators:** backups made before `V187` cannot be restored (schema checksum). **Everything new in the encounter space (proximity audio, video bubbles, knocking, map renderer) is off by default**, on the instance and per room. **Not verified:** no device test on real Chrome, Safari or iPhone, no relay with real browsers, no load run on staging; the legal texts for proximity audio and the video bubble are unreviewed; SendGrid never ran against a real account; translations are model-written.
+Feature release on `[0.58.0]` (waves V1.9.359 to V1.9.366; the database schema goes from `V184` to `V187`, three migrations). **For operators:** backups made before `V187` cannot be restored (schema checksum). Proximity audio and video bubbles are off by default on the instance (environment switch) and per room; knocking is off by default per room (no instance switch); the encounter map itself is off by default per room, and the new canvas renderer applies whenever a room has the map on and the browser supports WebGL (fallback: DOM board). **Not verified:** no device test on real Chrome, Safari or iPhone, no relay with real browsers, no load run on staging; gate G0 (tone gap) is only conditionally passed, so proximity audio and video bubbles are not to be switched on before the device test; the legal texts for proximity audio and the video bubble are unreviewed; SendGrid never ran against a real account; translations are model-written.
 
 ### V1.9.366 Encounter stage 3 wave 7: optional knocking at tables
 

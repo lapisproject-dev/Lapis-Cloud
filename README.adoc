@@ -88,7 +88,7 @@ this repository. This README describes only the technical scope.
 
 == Status
 
-Current release: *v0.59.0* (database schema *V187*; a feature release on `v0.58.0`, waves V1.9.359 to V1.9.366: encounter space stage 3 (map with canvas renderer, proximity audio, video bubble at tables, knocking; all off by default and gated), SendGrid as a second mail transport, event series cover picker fix. Backups made before V187 are refused on restore. **Not verified:** no device test, no real relay, no load run, legal texts for audio and video unreviewed, SendGrid never run against a real account, translations model-written. See `CHANGELOG.md` `[0.59.0]`. Previous release `v0.58.0` (schema *V184*).)
+Current release: *v0.59.0* (database schema *V187*; a feature release on `v0.58.0`, waves V1.9.359 to V1.9.366: encounter space stage 3 (map with canvas renderer, proximity audio, video bubble at tables, knocking; these three are off by default, the canvas renderer applies to rooms with the map on), SendGrid as a second mail transport, event series cover picker fix. Backups made before V187 are refused on restore. **Not verified:** no device test (gate G0 only conditionally passed, so audio and video are not to be switched on before it), no real relay, no load run, legal texts for audio and video unreviewed, SendGrid never run against a real account, translations model-written. See `CHANGELOG.md` `[0.59.0]`. Previous release `v0.58.0` (schema *V184*).)
 
 * Not yet released: `CHANGELOG.md` `[Unreleased]` is empty; everything up to the knocking wave (V1.9.366) is in `v0.59.0`.
 * `CHANGELOG.md` is the authoritative release history; the long-form narrative is in link:docs/release-history.adoc[docs/release-history.adoc].
