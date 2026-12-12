@@ -587,6 +587,8 @@ tried with real participants or on a real device, and the Keycloak provisioning 
 
 **`v0.58.0`** (waves V1.9.341 to V1.9.358, schema `V177` to `V184`, eight migrations) is a feature release on `v0.57.0`: just-in-time machine translation of public events, partner events, auction texts, partner auction titles and carpool notes (off by default, with consent of the author, never run against a real provider), partner servers and foreign servers with an optional country of the organization, event series with cover image, recording release and extension, record details on pages of their own, screen sharing of the conference tab, the board appointment form above the roster, a split release image build and dependency updates. Backups made before `V184` cannot be restored. Not verified: see `CHANGELOG.md` `[0.58.0]`.
 
+**`v0.59.0`** (waves V1.9.359 to V1.9.366, schema `V185` to `V187`, three migrations) is a feature release on `v0.58.0`: encounter space stage 3 (map with go-to, tables, theatre map and a canvas renderer; proximity audio; voluntary video bubble at tables; knocking at occupied tables), all off by default on the instance and per room, SendGrid as a second mail transport, and a fix for the cover picker of event series. Backups made before `V187` cannot be restored. Not verified: device test on real browsers, real relay, load run on staging, legal texts, a real SendGrid account.
+
 === Auction opt-in (V0.6.2)
 
 The legal classification of an LTR-for-goods marketplace (payment-services supervision, trade law,

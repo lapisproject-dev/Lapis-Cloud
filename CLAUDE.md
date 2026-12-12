@@ -751,6 +751,7 @@ Kern der Just-in-Time-Übersetzung, nur Veranstaltungen, standardmäßig aus (`L
 - FOLLOWING/ALL schreiben nie auf einzeln geaenderte, abgesagte oder vergangene Termine; ein Split haengt trotzdem alle Termine des spaeteren Teils um.
 - Titelbilddateien werden geteilt: loeschen erst nach dem Commit und nur ohne verbleibende Referenz (unter Sperre gezaehlt).
 - `V183` ist mit 0.58.0 released; Änderungen nur noch per neuer Migration.
+- `V185` bis `V187` sind mit 0.59.0 released; Änderungen nur noch per neuer Migration.
 - Details: `docs/architecture/event-series.adoc`.
 
 ## Begegnungsraum: Videoblase am Tisch (V1.9.365)

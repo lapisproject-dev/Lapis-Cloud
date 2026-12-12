@@ -6,6 +6,10 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.59.0] — 2026-12-12
+
+Feature release on `[0.58.0]` (waves V1.9.359 to V1.9.366; the database schema goes from `V184` to `V187`, three migrations). **For operators:** backups made before `V187` cannot be restored (schema checksum). **Everything new in the encounter space (proximity audio, video bubbles, knocking, map renderer) is off by default**, on the instance and per room. **Not verified:** no device test on real Chrome, Safari or iPhone, no relay with real browsers, no load run on staging; the legal texts for proximity audio and the video bubble are unreviewed; SendGrid never ran against a real account; translations are model-written.
+
 ### V1.9.366 Encounter stage 3 wave 7: optional knocking at tables
 
 **Migration V187** (`knocking_enabled`, CHECK: ASSEMBLY with tables on; default off). Four RPCs appended: `knock`, `answerKnock`, `withdrawKnock`, `knockState` (indices 38 to 41 in `routes.json`). No new instance switch.
