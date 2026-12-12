@@ -125,15 +125,24 @@ private fun renderEncounterSpaceRow(
     canManage: Boolean,
     onChanged: () -> Unit,
 ) {
-    val row = panel.vPanel(spacing = 4) { addCssClasses("border rounded p-2 lapis-encounter-space-row") }
+    val row =
+        panel.vPanel(spacing = 4) {
+            addCssClasses("border rounded p-2 lapis-encounter-space-row")
+            // Test and styling hook only (no opacity: contrast stays intact).
+            if (space.archived) addCssClasses("lapis-encounter-space-row-archived")
+        }
     val headerRow = row.hPanel(spacing = 8) { addCssClasses("align-items-center") }
     headerRow.untrustedCardTitle(space.title)
     // Open or closed is text AND colour (never colour alone).
-    headerRow.statusBadge(if (space.open) gettext("Geöffnet") else gettext("Geschlossen"), if (space.open) "success" else "secondary")
+    if (space.archived) {
+        headerRow.statusBadge(tr("Archiviert"), "dark")
+    } else {
+        headerRow.statusBadge(if (space.open) gettext("Geöffnet") else gettext("Geschlossen"), if (space.open) "success" else "secondary")
+    }
     // The kind of room is text, never colour alone.
     headerRow.typeBadge(termsFor(space.profile).profileName(), "info")
     // V1.9.76: a quiet sign that the office holders are told about newcomers (transparency, Art. 13) -- no badge, no colour, no number.
-    notifyIndicatorText(space.notifyMode)?.let { name ->
+    notifyIndicatorText(space.notifyMode)?.takeIf { !space.archived }?.let { name ->
         // An icon element like the chevron of the conference dock: no rich text, so nothing foreign can become markup.
         val bell = Span(className = "fas fa-bell text-muted")
         bell.setAttribute("role", "img")
@@ -146,6 +155,12 @@ private fun renderEncounterSpaceRow(
     facts.div(gettext("%1 anwesend", space.presentCount))
     if (space.pulpitDisplayNames.isNotEmpty()) {
         facts.untrustedSpan(termsFor(space.profile).speakersFact(space.pulpitDisplayNames.joinToString(", ")))
+    }
+
+    if (space.archived) {
+        // An archived room is only listed for the board and admin: say so instead of offering actions that cannot work.
+        row.div(tr("Dieser Raum ist archiviert und kann nicht mehr geöffnet oder bearbeitet werden."), className = "text-muted small")
+        return
     }
 
     // V1.9.208: one wrapping row of actions; below 576px the buttons shrink to their icons (title + aria-label keep the name).
@@ -218,7 +233,8 @@ private fun renderEncounterSpaceRow(
     archiveButton.onClick {
         confirmDialog(
             title = tr("Den Raum archivieren?"),
-            message = tr("Ein archivierter Raum erscheint nicht mehr in der Liste und kann nicht mehr geöffnet werden."),
+            message =
+                tr("Ein archivierter Raum kann nicht mehr geöffnet oder bearbeitet werden. Nur Vorstand und Admin sehen ihn noch."),
             confirmLabel = tr("Archivieren"),
             confirmIcon = ActionIcon.ARCHIVE,
         ) {

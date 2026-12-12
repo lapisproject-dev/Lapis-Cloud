@@ -20482,8 +20482,11 @@ msgstr "Cierre primero las puertas y luego archive."
 msgid "Den Raum archivieren?"
 msgstr "¿Archivar la sala?"
 
-msgid "Ein archivierter Raum erscheint nicht mehr in der Liste und kann nicht mehr geöffnet werden."
-msgstr "Una sala archivada ya no aparece en la lista y no se puede volver a abrir."
+msgid "Ein archivierter Raum kann nicht mehr geöffnet oder bearbeitet werden. Nur Vorstand und Admin sehen ihn noch."
+msgstr "Una sala archivada ya no se puede abrir ni editar. Solo la junta directiva y los administradores todavía la ven."
+
+msgid "Dieser Raum ist archiviert und kann nicht mehr geöffnet oder bearbeitet werden."
+msgstr "Esta sala está archivada y ya no se puede abrir ni editar."
 
 msgid "Der Raum wurde archiviert."
 msgstr "Se ha archivado la sala."

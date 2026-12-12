@@ -20869,8 +20869,11 @@ msgstr "Fermez d'abord les portes, puis archivez."
 msgid "Den Raum archivieren?"
 msgstr "Archiver la salle ?"
 
-msgid "Ein archivierter Raum erscheint nicht mehr in der Liste und kann nicht mehr geöffnet werden."
-msgstr "Une salle archivée n'apparaît plus dans la liste et ne peut plus être ouverte."
+msgid "Ein archivierter Raum kann nicht mehr geöffnet oder bearbeitet werden. Nur Vorstand und Admin sehen ihn noch."
+msgstr "Une salle archivée ne peut plus être ouverte ni modifiée. Seuls le conseil d'administration et les administrateurs la voient encore."
+
+msgid "Dieser Raum ist archiviert und kann nicht mehr geöffnet oder bearbeitet werden."
+msgstr "Cette salle est archivée et ne peut plus être ouverte ni modifiée."
 
 msgid "Der Raum wurde archiviert."
 msgstr "La salle a été archivée."

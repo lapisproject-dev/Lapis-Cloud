@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.367 Archived encounter rooms in the room list
+
+**No migration.** No RPC, DTO or schema change (client only).
+
+- **Fix:** archived rooms, which the board and admin still see in the list, now show an "Archiviert" status badge instead of open/closed. They hide the enter, edit, offices and archive actions and the newcomer-notification bell, and say in one short line why.
+- **Fix:** the archive confirmation no longer claims that the room disappears from the list.
+- **Texts:** two new texts (the explanation line and the new dialog text), translated in the seven catalogs en, es, fr, it, nl, pl, ru. The old dialog text was removed from all catalogs and the template.
+- **Honest limits:** verified with DOM tests in a headless browser only, not by hand in a real browser. The server is unchanged (archived rooms are still listed for board and admin on purpose). The CRM "Archiviert" badge is still an outline badge. Archived rooms are not sorted to the end. Translations are model-written.
+
 ## [0.59.0] — 2026-12-12
 
 Feature release on `[0.58.0]` (waves V1.9.359 to V1.9.366; the database schema goes from `V184` to `V187`, three migrations). **For operators:** backups made before `V187` cannot be restored (schema checksum). Proximity audio and video bubbles are off by default on the instance (environment switch) and per room; knocking is off by default per room (no instance switch); the encounter map itself is off by default per room, and the new canvas renderer applies whenever a room has the map on and the browser supports WebGL (fallback: DOM board). **Not verified:** no device test on real Chrome, Safari or iPhone, no relay with real browsers, no load run on staging; gate G0 (tone gap) is only conditionally passed, so proximity audio and video bubbles are not to be switched on before the device test; the legal texts for proximity audio and the video bubble are unreviewed; SendGrid never ran against a real account; translations are model-written.

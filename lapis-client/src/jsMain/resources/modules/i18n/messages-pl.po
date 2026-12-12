@@ -20813,8 +20813,11 @@ msgstr "Najpierw zamknij drzwi, potem zarchiwizuj."
 msgid "Den Raum archivieren?"
 msgstr "Zarchiwizować pokój?"
 
-msgid "Ein archivierter Raum erscheint nicht mehr in der Liste und kann nicht mehr geöffnet werden."
-msgstr "Zarchiwizowany pokój nie pojawia się już na liście i nie można go ponownie otworzyć."
+msgid "Ein archivierter Raum kann nicht mehr geöffnet oder bearbeitet werden. Nur Vorstand und Admin sehen ihn noch."
+msgstr "Zarchiwizowanego pokoju nie można już otworzyć ani edytować. Widzą go nadal tylko zarząd i administratorzy."
+
+msgid "Dieser Raum ist archiviert und kann nicht mehr geöffnet oder bearbeitet werden."
+msgstr "Ten pokój jest zarchiwizowany i nie można go już otworzyć ani edytować."
 
 msgid "Der Raum wurde archiviert."
 msgstr "Pokój zarchiwizowano."

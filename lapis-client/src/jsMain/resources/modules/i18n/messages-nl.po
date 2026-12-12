@@ -20971,8 +20971,11 @@ msgstr "Sluit eerst de deuren en archiveer daarna."
 msgid "Den Raum archivieren?"
 msgstr "De ruimte archiveren?"
 
-msgid "Ein archivierter Raum erscheint nicht mehr in der Liste und kann nicht mehr geöffnet werden."
-msgstr "Een gearchiveerde ruimte verschijnt niet meer in de lijst en kan niet meer worden geopend."
+msgid "Ein archivierter Raum kann nicht mehr geöffnet oder bearbeitet werden. Nur Vorstand und Admin sehen ihn noch."
+msgstr "Een gearchiveerde ruimte kan niet meer worden geopend of bewerkt. Alleen het bestuur en beheerders zien haar nog."
+
+msgid "Dieser Raum ist archiviert und kann nicht mehr geöffnet oder bearbeitet werden."
+msgstr "Deze ruimte is gearchiveerd en kan niet meer worden geopend of bewerkt."
 
 msgid "Der Raum wurde archiviert."
 msgstr "De ruimte is gearchiveerd."

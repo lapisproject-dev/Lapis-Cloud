@@ -20805,8 +20805,11 @@ msgstr "Сначала закройте двери, затем архивиру�
 msgid "Den Raum archivieren?"
 msgstr "Архивировать комнату?"
 
-msgid "Ein archivierter Raum erscheint nicht mehr in der Liste und kann nicht mehr geöffnet werden."
-msgstr "Архивированная комната больше не отображается в списке и не может быть открыта."
+msgid "Ein archivierter Raum kann nicht mehr geöffnet oder bearbeitet werden. Nur Vorstand und Admin sehen ihn noch."
+msgstr "Архивированную комнату больше нельзя открыть или редактировать. Её по-прежнему видят только правление и администраторы."
+
+msgid "Dieser Raum ist archiviert und kann nicht mehr geöffnet oder bearbeitet werden."
+msgstr "Эта комната архивирована, её больше нельзя открыть или редактировать."
 
 msgid "Der Raum wurde archiviert."
 msgstr "Комната архивирована."

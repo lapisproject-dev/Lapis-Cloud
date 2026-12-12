@@ -20095,7 +20095,10 @@ msgstr ""
 msgid "Den Raum archivieren?"
 msgstr ""
 
-msgid "Ein archivierter Raum erscheint nicht mehr in der Liste und kann nicht mehr geöffnet werden."
+msgid "Ein archivierter Raum kann nicht mehr geöffnet oder bearbeitet werden. Nur Vorstand und Admin sehen ihn noch."
+msgstr ""
+
+msgid "Dieser Raum ist archiviert und kann nicht mehr geöffnet oder bearbeitet werden."
 msgstr ""
 
 msgid "Der Raum wurde archiviert."

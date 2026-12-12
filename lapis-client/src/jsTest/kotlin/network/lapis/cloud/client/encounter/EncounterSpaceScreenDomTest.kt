@@ -192,10 +192,111 @@ class EncounterSpaceScreenDomTest {
                 closedRow.buttonNamed("Archivieren").click()
                 val modal = lastOpenModal()
                 assertTrue(modal.textContent.orEmpty().contains("Den Raum archivieren?"))
+                assertTrue(modal.textContent.orEmpty().contains("Nur Vorstand und Admin sehen ihn noch"))
+                assertFalse(modal.textContent.orEmpty().contains("erscheint nicht mehr in der Liste"))
                 assertEquals(0, requests.count { it.isRpc && it.rpcRoute == r.archive }, "nothing before the confirmation")
                 modal.buttonNamed("Archivieren").click()
                 awaitUntil("the archive call was sent") { requests.count { it.isRpc && it.rpcRoute == r.archive } == 1 }
                 assertEquals("closed-1", requests.first { it.isRpc && it.rpcRoute == r.archive }.rpcParam(0).toString())
+            }
+        }
+
+    private fun HTMLElement.hasNoActions(): Boolean =
+        allOf("a").none { it.textContent.orEmpty().contains("Zum Raum") || it.getAttribute("aria-label").orEmpty().contains("Zum Raum") } &&
+            allOf("button").none {
+                val name = it.textContent.orEmpty() + it.getAttribute("aria-label").orEmpty()
+                listOf("Bearbeiten", "Ämter", "Archivieren").any(name::contains)
+            }
+
+    @Test
+    fun archivedRoom_forAdmin_showsArchivedBadge_andNoActions(): Promise<Unit> =
+        formTest {
+            val archived =
+                testSpace(
+                    id = "arch-1",
+                    title = "Alter Raum",
+                    open = false,
+                    archived = true,
+                    canModerate = true,
+                    presentCount = 2,
+                    notifyMode = EncounterNotifyMode.entries.first { it != EncounterNotifyMode.NONE },
+                )
+            withScreen(AccountRole.ADMIN, listOf(archived)) { element, _, _ ->
+                val row = element.allOf(".lapis-encounter-space-row-archived").single()
+                assertEquals(
+                    "Archiviert",
+                    row
+                        .queryOne(".badge.text-bg-dark")
+                        .textContent
+                        .orEmpty()
+                        .trim(),
+                )
+                val text = row.textContent.orEmpty()
+                assertFalse(text.contains("Geöffnet") || text.contains("Geschlossen"), text)
+                assertTrue(row.hasNoActions(), "no actions on an archived room")
+                assertTrue(text.contains("Dieser Raum ist archiviert und kann nicht mehr geöffnet oder bearbeitet werden."))
+                assertNull(row.querySelector("[role=img].fa-bell"), "no bell on an archived room")
+                assertTrue(text.contains("Alter Raum") && text.contains("2 anwesend"), text)
+            }
+        }
+
+    @Test
+    fun archivedRoom_forMember_hidesZumRaum(): Promise<Unit> =
+        formTest {
+            val archived = testSpace(id = "arch-2", title = "Alter Raum", open = false, archived = true)
+            withScreen(AccountRole.MEMBER, listOf(archived)) { element, _, _ ->
+                val row = element.allOf(".lapis-encounter-space-row").single()
+                assertEquals(
+                    "Archiviert",
+                    row
+                        .queryOne(".badge.text-bg-dark")
+                        .textContent
+                        .orEmpty()
+                        .trim(),
+                )
+                assertTrue(row.hasNoActions())
+            }
+        }
+
+    @Test
+    fun activeClosedRoom_unchanged(): Promise<Unit> =
+        formTest {
+            val closed =
+                testSpace(
+                    id = "closed-2",
+                    title = "Abendandacht",
+                    open = false,
+                    canModerate = true,
+                    notifyMode = EncounterNotifyMode.entries.first { it != EncounterNotifyMode.NONE },
+                )
+            withScreen(AccountRole.ADMIN, listOf(closed)) { element, _, _ ->
+                val row = element.allOf(".lapis-encounter-space-row").single()
+                val text = row.textContent.orEmpty()
+                assertTrue(text.contains("Geschlossen"), text)
+                assertFalse(text.contains("Archiviert"), text)
+                assertNull(row.querySelector(".lapis-encounter-space-row-archived"))
+                assertNotNull(row.querySelector("[role=img].fa-bell"))
+                assertTrue(
+                    row.allOf("a").any {
+                        it.textContent.orEmpty().contains("Zum Raum") ||
+                            it.getAttribute("aria-label").orEmpty().contains("Zum Raum")
+                    },
+                )
+                listOf("Bearbeiten", "Ämter", "Archivieren").forEach { row.buttonNamed(it) }
+            }
+        }
+
+    @Test
+    fun activeOpenRoom_archiveDisabled_withHint(): Promise<Unit> =
+        formTest {
+            withScreen(
+                AccountRole.ADMIN,
+                listOf(testSpace(id = "open-3", title = "Offener Raum", open = true, canModerate = true)),
+            ) { element, _, _ ->
+                val row = element.allOf(".lapis-encounter-space-row").single()
+                assertTrue(row.buttonNamed("Archivieren").hasAttribute("disabled"))
+                assertTrue(row.textContent.orEmpty().contains("Erst Türen schließen, dann archivieren."))
+                assertFalse(row.textContent.orEmpty().contains("Dieser Raum ist archiviert"))
             }
         }
 

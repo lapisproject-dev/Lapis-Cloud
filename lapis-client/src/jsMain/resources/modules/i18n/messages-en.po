@@ -20926,8 +20926,11 @@ msgstr "Close the doors first, then archive."
 msgid "Den Raum archivieren?"
 msgstr "Archive the room?"
 
-msgid "Ein archivierter Raum erscheint nicht mehr in der Liste und kann nicht mehr geöffnet werden."
-msgstr "An archived room no longer appears in the list and cannot be opened any more."
+msgid "Ein archivierter Raum kann nicht mehr geöffnet oder bearbeitet werden. Nur Vorstand und Admin sehen ihn noch."
+msgstr "An archived room can no longer be opened or edited. Only the board and admins can still see it."
+
+msgid "Dieser Raum ist archiviert und kann nicht mehr geöffnet oder bearbeitet werden."
+msgstr "This room is archived and can no longer be opened or edited."
 
 msgid "Der Raum wurde archiviert."
 msgstr "The room has been archived."

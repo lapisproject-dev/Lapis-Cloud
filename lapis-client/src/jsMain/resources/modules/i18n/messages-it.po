@@ -20855,8 +20855,11 @@ msgstr "Prima chiuda le porte, poi archivi."
 msgid "Den Raum archivieren?"
 msgstr "Archiviare la sala?"
 
-msgid "Ein archivierter Raum erscheint nicht mehr in der Liste und kann nicht mehr geöffnet werden."
-msgstr "Una sala archiviata non compare più nell'elenco e non può più essere aperta."
+msgid "Ein archivierter Raum kann nicht mehr geöffnet oder bearbeitet werden. Nur Vorstand und Admin sehen ihn noch."
+msgstr "Una sala archiviata non può più essere aperta o modificata. Solo il consiglio direttivo e gli amministratori la vedono ancora."
+
+msgid "Dieser Raum ist archiviert und kann nicht mehr geöffnet oder bearbeitet werden."
+msgstr "Questa sala è archiviata e non può più essere aperta o modificata."
 
 msgid "Der Raum wurde archiviert."
 msgstr "La sala è stata archiviata."
