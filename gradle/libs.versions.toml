@@ -123,7 +123,7 @@ twelvemonkeys-imageio   = "3.15.3"
 # Einsatz (siehe RecurrenceExpander KDoc). Transitive Groovy-/jparsec-Abhängigkeiten (ContentBuilder-
 # DSL bzw. Filter-Ausdrücke, beide ungenutzt) werden in lapis-server/build.gradle.kts ausgeschlossen
 # -- Groovy 3 + JDK 25 wäre ein unnötiges Risiko. Siehe docs/architecture/event-series.adoc.
-ical4j                  = "4.4.0"
+ical4j                  = "4.5.0"
 
 # ── Security floors for transitive dependencies (V1.9.333) ──
 # Each floor is a `require` (never `strictly`), so a parent that ships a newer version still wins. Remove a floor
