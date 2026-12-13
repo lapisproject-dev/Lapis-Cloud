@@ -6,6 +6,10 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.60.0] — 2026-12-13
+
+Feature release on `[0.59.0]` (waves V1.9.367 to V1.9.369; the database schema goes from `V187` to `V188`, one migration). **For operators:** backups made before `V188` cannot be restored (schema checksum). New without a switch: file attachments on motions (up to 5 files, 10 MiB each, 20 MiB together, attached when the motion is submitted, visible to all members), the fix for the empty graphic encounter map, and archived encounter rooms shown correctly in the room list. **Not verified:** the attachment screens and the fixed map were not tried by hand in real browsers against a server (DOM and Karma tests only); the Postgres test lane runs only where `LAPIS_TEST_POSTGRES_URL` is set; there is no virus scanner for uploads; translations are model-written.
+
 ### V1.9.369 File attachments on motions
 
 **Migration V188** (`motion_attachment`).
@@ -14,7 +18,7 @@ All notable changes to this project are documented here. Format follows
 - **Limits:** 5 pending files / 20 MB per member, 50 files / 100 MiB per rolling 24 hours, upload and download rate limits; an hourly poller purges stale pending uploads.
 - **Data protection:** new personal-data contributor (export, erasure), table added to the organisation export.
 - **Client:** shared `PendingAttachmentList` extracted from the direct-message composer (behaviour unchanged); new texts in all seven catalogs.
-- **Honest limits:** no virus scanner; not released; client behaviour is covered by DOM tests only (no real browser run against a server); the Postgres lane runs only where `LAPIS_TEST_POSTGRES_URL` is set.
+- **Honest limits:** no virus scanner; client behaviour is covered by DOM tests only (no real browser run against a server); the Postgres lane runs only where `LAPIS_TEST_POSTGRES_URL` is set.
 
 ### V1.9.368 Graphic encounter map was empty (Pixi ESM side effects)
 
@@ -22,7 +26,7 @@ All notable changes to this project are documented here. Format follows
 
 - **Fix:** the graphic map drew nothing. `importPixi()` loaded Pixi as an ES module; the side-effect registration modules were dropped, so the renderer lacked the `graphics`, `mesh`, `text` and `tilingSprite` pipes and Graphics/Text drew nothing (only `clear`). The loader now imports `pixi.js/graphics` and `pixi.js/text` between the unsafe-eval polyfill and `pixi.js`. No accessibility, events or filters modules were added, so the privacy behaviour is unchanged. Found live on staging on 2026-12-12/13, measured on Linux/AMD and Mac/M5.
 - **Tests:** a new smoke test with the real `productionPixiLoader` (dynamic import) counts WebGL `drawElements` calls and asserts the renderer does not fail. Verified red against the old loader. The old `require` test could not see the defect.
-- **Honest limits:** client only, NOT released and not yet verified on Staging by hand after this fix. The test needs WebGL (software SwiftShader in Karma) and is skipped (`PIXI-SMOKE skipped`) without it. The `mesh` and `tilingSprite` pipes are still absent on purpose; they are not used.
+- **Honest limits:** client only; the fix was measured in a real Chrome (software WebGL) but is not yet verified on Staging by hand. The test needs WebGL (software SwiftShader in Karma) and is skipped (`PIXI-SMOKE skipped`) without it. The `mesh` and `tilingSprite` pipes are still absent on purpose; they are not used.
 
 ### V1.9.367 Archived encounter rooms in the room list
 
