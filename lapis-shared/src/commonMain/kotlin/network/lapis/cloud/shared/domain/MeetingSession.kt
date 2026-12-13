@@ -142,6 +142,8 @@ data class SessionMotionDto(
     val status: MotionStatus,
     val vote: SessionMotionVoteDto? = null,
     val resolution: SessionResolutionDto? = null,
+    /** V1.9.369 -- files attached to the motion; filled for active members only (the download is members-only), else empty. */
+    val attachments: List<MotionAttachmentDto> = emptyList(),
 )
 
 /** Welle V1.9.238 -- a motion that can still be attached to the current agenda item. */

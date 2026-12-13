@@ -173,6 +173,7 @@ private fun renderMotionCard(
             toggle.setAttribute("aria-expanded", expanded.toString())
         }
     }
+    renderMotionAttachmentLinksCompact(card, motion.attachments)
     motion.resolution?.let { renderResolutionCard(card, it) }
     val canOpen =
         manage && motion.status == MotionStatus.SCHEDULED && (motion.vote == null || motion.vote?.status == SessionMotionVoteStatus.ABORTED)

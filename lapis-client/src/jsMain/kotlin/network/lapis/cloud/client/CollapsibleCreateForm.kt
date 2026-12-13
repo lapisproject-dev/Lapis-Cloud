@@ -47,6 +47,9 @@ import org.w3c.dom.HTMLElement
 class FormSnapshot(
     val values: () -> List<String>,
 ) {
+    /** Run by the controller when the form really goes away (closed or replaced), never when the discard question is answered "keep editing". */
+    internal var onClosed: (() -> Unit)? = null
+
     /** Set by the controller; see [rebaseline]. */
     internal var onRebaseline: (() -> Unit)? = null
 
@@ -155,6 +158,7 @@ class CollapsibleCreateFormController<P> internal constructor(
     }
 
     private fun rebuild(prefill: P?) {
+        snapshot?.onClosed?.invoke()
         formHost.removeAll()
         val created = formHost.build(prefill) { saved -> close(force = saved) }
         snapshot = created
@@ -171,6 +175,7 @@ class CollapsibleCreateFormController<P> internal constructor(
     }
 
     private fun closeNow() {
+        snapshot?.onClosed?.invoke()
         formHost.removeAll()
         snapshot = null
         baseline = null

@@ -57,7 +57,7 @@ object AttachmentRules {
 /**
  * Fixed, machine-readable refusal codes of the attachment routes (JSON body `{"code":"..."}`); never free text. The wire names are
  * unchanged since V1.9.232. `NOT_DRAFT` is only sent by the mailing routes; `RECIPIENT_UNAVAILABLE` and `PENDING_LIMIT` only by the
- * direct-message routes (V1.9.233).
+ * direct-message routes (V1.9.233). The motion routes (V1.9.369) send `PENDING_LIMIT` but never `NOT_DRAFT` or `RECIPIENT_UNAVAILABLE`.
  */
 enum class AttachmentErrorCode {
     INVALID_ORIGIN,

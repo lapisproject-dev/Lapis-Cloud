@@ -607,3 +607,14 @@ count it as an ordinary seat.
   `transparenzregister_reminder_committee_role_check`, `election_target_role_check`). No data is converted; existing "Beisitz" seats stay until an
   administrator changes them. `election_seat_outcome.role` has no CHECK.
 * *Wire*: an older client that receives `TREASURER` cannot decode the governance DTOs (`SerializationException`); a reload fixes it.
+
+== Motion attachments (V1.9.369, schema V188)
+
+A motion can carry up to five files (PDF, images, Word, Excel, PowerPoint, OpenDocument, TXT, CSV; 10 MB per file, 20 MB together). They reuse the upload pipeline of the direct-message attachments (`classifyAttachmentUpload`, `AttachmentRules`).
+
+* *Table `motion_attachment`* (migration V188): `motion_id` is NULL while the upload is _pending_ and is set in the same transaction that inserts the motion. Files live at `motion/{uploaderId}/{attachmentId}.bin` below the storage root. No `ON DELETE CASCADE`: files are removed explicitly.
+* *Routes* (`MotionAttachmentRoutes`): `POST /api/motions/attachments`, `GET /pending`, `DELETE /{id}` (pending only), `GET /{id}/download`. Any active member may upload. Pending uploads belong to the member, not to a form; at most 5 files and 20 MB pending, and 50 files / 100 MiB per rolling 24 hours (pending and submitted together).
+* *Submit:* `IGovernanceService.submitMotionWithAttachments(input, attachmentIds)`. Lock order: member row, amended target motion, motion insert, attachment rows. Every problem with the attachment set (unknown, foreign, already used, too many) gives one uniform `ConflictException`, so the call is no oracle. `submitMotion` is unchanged.
+* *Visibility:* all active members who may read the motion, like the motion text. In the Sitzung panel `SessionMotionDto.attachments` is filled for active members only. REST, webhooks and the Protokoll PDF do not carry attachments.
+* *Lifecycle:* submitted attachments stay with withdrawn or rejected motions and cannot be changed or removed. Pending uploads older than 24 hours are purged hourly by `MotionAttachmentPendingPoller`.
+* *Not done:* no virus scanner; the client tests are DOM tests only.

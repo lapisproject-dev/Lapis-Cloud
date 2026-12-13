@@ -303,6 +303,9 @@ internal fun renderMotionSubmissionForm(
     amendableMotions: List<Pair<CommitteeDto, MotionDto>>,
     onSubmitted: () -> Unit,
     collapse: ((saved: Boolean) -> Unit)? = null,
+    attachmentHttp: PendingAttachmentHttp = MotionAttachmentHttp,
+    submitter: MotionSubmitter = RpcMotionSubmitter,
+    attachmentList: PendingAttachmentList = PendingAttachmentList(attachmentHttp, AttachmentContext.MOTION),
 ): FormSnapshot {
     // Formular-Grammatik (V1.4.29, W4b): Titel und Antragstext sind Pflicht, Begründung und der zu ändernde Antrag optional => Fall (a).
     val form = panel.lapisForm()
@@ -323,8 +326,25 @@ internal fun renderMotionSubmissionForm(
     val rationaleField = form.textField(label = tr("Begründung"))
     val textField = form.textAreaField(label = tr("Antragstext"), rows = 4, required = true)
 
+    // V1.9.369: attachments. Uploads are PENDING on the server until the motion is submitted; the submit waits for running uploads.
     val submitButton = newActionButton(ActionIcon.SEND, tr("Antrag einreichen"), style = ButtonStyle.PRIMARY)
-    form.buttons(primary = submitButton, cancel = collapse?.let { collapseCancelButton(it) })
+    val blockHint = form.panel.div(className = "text-muted small") { setAttribute("role", "status") }
+    val updateBlock = {
+        val hint = motionAttachmentBlockHint(attachmentList)
+        submitButton.disabled = hint != null || attachmentList.sending
+        val hintText = hint ?: ""
+        blockHint.content = hintText
+    }
+    MotionAttachmentsFormSection(host = form.panel, state = attachmentList, afterChange = updateBlock)
+    attachmentList.syncWithServer()
+    updateBlock()
+    val cancelButton =
+        collapse?.let { close ->
+            // The pending uploads are discarded by the controller once the form really closes (FormSnapshot.onClosed), so
+            // "Weiter bearbeiten" keeps them and Escape / Cancel behave the same.
+            collapseCancelButton { saved -> close(saved) }
+        }
+    form.buttons(primary = submitButton, cancel = cancelButton)
     submitButton.onClick {
         form.submit(submitButton) {
             val amendsId = amendsField.value.takeIf { it.isNotBlank() }
@@ -349,19 +369,22 @@ internal fun renderMotionSubmissionForm(
                 )
             // V1.9.54: the server refuses an amendment while the target's election, vote or consensus runs (same ConflictException type
             // as every other refusal), so an amendment gets a fixed text naming that likely cause; a new motion keeps the generic path.
+            // V1.9.369: with attachments the submit is its own RPC method; the list is frozen while it runs.
+            val attachmentIds = attachmentList.readyIds
+            attachmentList.setSending(true)
             val result =
-                if (amendsId != null) {
-                    electionGuarded(
-                        conflictMessage =
-                            tr(
-                                "Zu diesem Antrag läuft gerade eine Wahl, eine Abstimmung oder ein Konsensieren. " +
-                                    "Änderungsanträge sind erst danach wieder möglich.",
-                            ),
-                    ) { rpcService<IGovernanceService>().submitMotion(input) }
-                } else {
-                    guarded { rpcService<IGovernanceService>().submitMotion(input) }
+                try {
+                    if (attachmentIds.isNotEmpty()) {
+                        submitter.submitMotionWithAttachments(input, attachmentIds)
+                    } else {
+                        submitter.submitMotion(input)
+                    }
+                } finally {
+                    attachmentList.setSending(false)
                 }
+            if (result == null && attachmentIds.isNotEmpty()) attachmentList.syncWithServer()
             if (result != null) {
+                attachmentList.clearAfterSend(attachmentIds)
                 notifySuccess(gettext("Antrag \"%1\" wurde eingereicht.", title))
                 titleField.reset()
                 rationaleField.reset()
@@ -372,7 +395,10 @@ internal fun renderMotionSubmissionForm(
             }
         }
     }
-    return form.snapshot()
+    // The uploads count as form content: a form with only attachments asks before it closes.
+    return FormSnapshot { form.fields.map { it.value } + attachmentList.readyIds }.also { snapshot ->
+        if (collapse != null) snapshot.onClosed = { discardPendingAttachments(attachmentList) }
+    }
 }
 
 /**
@@ -524,6 +550,7 @@ private fun renderMotionMeta(
     ) { addCssClasses("text-muted small") }
     if (motion.rationale.isNotBlank()) panel.untrustedP(motion.rationale, className = "mb-0")
     panel.untrustedP(motion.effectiveText, className = "mb-0")
+    renderMotionAttachmentList(panel, motion)
     motion.reviewedByDisplayName?.let { reviewer ->
         panel.div(
             gettext(

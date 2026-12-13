@@ -450,4 +450,15 @@ interface IGovernanceService {
         secret: Boolean,
         electionBoardMemberIds: List<String>,
     ): ConferenceMeetingStateDto
+
+    /**
+     * V1.9.369 -- like [submitMotion] (same role rules), plus [attachmentIds]: the caller's own PENDING motion uploads
+     * (`POST /api/motions/attachments`), assigned to the new motion atomically. Any deviation (unknown, foreign or already used id,
+     * duplicate id, more than five, over the total size, duplicate file name, malformed id) is ONE uniform ConflictException and
+     * no motion is created. An empty list behaves exactly like [submitMotion].
+     */
+    suspend fun submitMotionWithAttachments(
+        input: MotionInput,
+        attachmentIds: List<String>,
+    ): MotionDto
 }

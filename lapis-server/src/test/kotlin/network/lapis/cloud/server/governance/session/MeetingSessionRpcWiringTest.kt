@@ -216,6 +216,8 @@ class MeetingSessionRpcWiringTest :
                 .findAll(iface)
                 .map { it.groupValues[1] }
                 .toList()
+                // V1.9.369: submitMotionWithAttachments is appended after them (new RPC methods go at the END).
+                .filterNot { it == "submitMotionWithAttachments" }
                 .takeLast(2) shouldBe
                 listOf("attachConferenceMotion", "openConferenceMotionVote")
             val app = readSource("lapis-server/src/main/kotlin/network/lapis/cloud/server/Application.kt")

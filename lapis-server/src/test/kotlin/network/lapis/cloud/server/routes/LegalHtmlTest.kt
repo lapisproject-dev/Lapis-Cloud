@@ -393,6 +393,10 @@ class LegalHtmlTest :
                     // settlement, which line a member received), covered by the accounting umbrella bullet and retained as booking evidence. The
                     // privacy page is a legal text and was NOT changed without review: if it should name the recognition, add a keyword entry above.
                     "meeting-reward",
+                    // V1.9.369: files attached to motions are content of the organisation's own governance processing (like the motion text
+                    // they belong to), covered by the governance umbrella bullet. The privacy page is a legal text and was NOT changed
+                    // without review: if it should name the attachments, add a keyword entry above instead.
+                    "motionAttachments",
                 )
 
             PersonalDataRegistry.contributors.forEach { contributor ->

@@ -35244,3 +35244,31 @@ msgstr "Стук у занятых столов"
 
 msgid "Wer sich an einen besetzten Tisch setzen möchte, fragt vorher. Die Personen am Tisch können hereinbitten oder ablehnen."
 msgstr "Кто хочет сесть за занятый стол, сначала спрашивает. Люди за столом могут впустить или отказать."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MotionAttachmentsUi.kt
+msgid "Anhänge sehen alle Mitglieder, wie den Antragstext. Lapis prüft Dateien nicht auf Viren."
+msgstr "Вложения видят все члены, как и текст заявки. Lapis не проверяет файлы на вирусы."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MotionAttachmentsUi.kt
+msgid "Nach dem Einreichen lassen sich Anhänge nicht mehr ändern oder entfernen."
+msgstr "После подачи заявки вложения нельзя изменить или удалить."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MotionAttachmentsUi.kt
+msgid "Bitte warten Sie, bis alle Anhänge hochgeladen sind, oder entfernen Sie fehlgeschlagene Dateien."
+msgstr "Подождите, пока все вложения будут загружены, или удалите файлы, которые не удалось загрузить."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MotionAttachmentsUi.kt
+msgid "Die Anhänge konnten nicht übernommen werden. Bitte laden Sie sie erneut hoch."
+msgstr "Не удалось принять вложения. Загрузите их ещё раз."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MotionAttachmentsUi.kt
+msgid "Der Antrag konnte nicht eingereicht werden. Zu dem geänderten Antrag läuft möglicherweise gerade eine Wahl, eine Abstimmung oder ein Konsensieren (Änderungsanträge sind erst danach wieder möglich), oder die Anhänge konnten nicht übernommen werden. Ihre hochgeladenen Dateien bleiben in der Liste erhalten."
+msgstr "Не удалось подать заявку. Возможно, по изменяемой заявке сейчас идут выборы, голосование или процесс консенсуса (поправки снова возможны только после этого), либо вложения не удалось принять. Загруженные файлы остаются в списке."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AttachmentPicker.kt
+msgid "Höchstens %1 Anhänge pro Antrag."
+msgstr "Не более %1 вложений на заявку."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MotionAttachmentsUi.kt
+msgid "„%1“ herunterladen, %2, %3"
+msgstr "Скачать «%1», %2, %3"

@@ -31,6 +31,7 @@ import network.lapis.cloud.server.economy.LedgerBackedLtrBalanceProvider
 import network.lapis.cloud.server.economy.LtrBalanceProvider
 import network.lapis.cloud.server.events.EventOnlineServices
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
+import network.lapis.cloud.server.governance.attachments.MotionAttachmentStore
 import network.lapis.cloud.server.governance.meetingevent.MeetingEventLinkOperations
 import network.lapis.cloud.server.governance.meetingevent.MeetingEventLinkStore
 import network.lapis.cloud.server.governance.session.AttendanceWriter
@@ -145,6 +146,9 @@ private val BOARD_ROLES = arrayOf(AccountRole.BOARD, AccountRole.ADMIN)
 
 /** V1.9.102 -- look-back window (days) and row cap of [GovernanceService.getCommitteeAutoEndNotice]. */
 private const val AUTO_END_NOTICE_DAYS = 30
+
+/** V1.9.369 -- the ONE message of every refused attachment set on submit (unknown, foreign, used, duplicate, too many/large ...). */
+private const val MOTION_ATTACHMENTS_UNAVAILABLE = "The attachments could not be taken over"
 private const val AUTO_END_NOTICE_LIMIT = 50
 
 /**
@@ -957,9 +961,36 @@ class GovernanceService(
 
     override suspend fun submitMotion(input: MotionInput): MotionDto {
         val current = resolveCurrentMember(call)
+        return transaction { submitMotionInTx(current = current, input = input, attachmentIds = emptyList()) }
+    }
+
+    override suspend fun submitMotionWithAttachments(
+        input: MotionInput,
+        attachmentIds: List<String>,
+    ): MotionDto {
+        val current = resolveCurrentMember(call)
+        // A malformed id is the same uniform failure as any other attachment problem (no oracle).
+        val ids = attachmentIds.map { raw -> runCatching { Uuid.parse(raw) }.getOrNull() ?: throw motionAttachmentsUnavailable() }
+        return transaction { submitMotionInTx(current = current, input = input, attachmentIds = ids) }
+    }
+
+    private fun motionAttachmentsUnavailable() = ConflictException(MOTION_ATTACHMENTS_UNAVAILABLE)
+
+    /**
+     * Body of [submitMotion] / [submitMotionWithAttachments], inside the caller's transaction. With an empty [attachmentIds] it is
+     * byte-identical to the historical flow (no member lock, nothing assigned). With attachments the lock order is: member row (this
+     * also serializes against the uploader's parallel uploads), the amended target motion FOR UPDATE, the INSERT, then the attachment
+     * rows FOR UPDATE. A rejected attachment set throws, so Exposed rolls the motion back with it.
+     */
+    private fun submitMotionInTx(
+        current: CurrentMember,
+        input: MotionInput,
+        attachmentIds: List<Uuid>,
+    ): MotionDto {
         val gId = input.targetCommitteeId.toCommitteeUuid()
         val amendsId = input.amendsMotionId?.toMotionUuid()
-        return transaction {
+        return run {
+            if (attachmentIds.isNotEmpty()) requireActiveMembership(memberId = current.memberId, forUpdate = true)
             CommitteeTable.selectAll().where { CommitteeTable.id eq gId }.singleOrNull()
                 ?: throw NotFoundException("Committee ${input.targetCommitteeId} not found")
             if (!current.canSubmitMotion(gId)) throw ForbiddenException()
@@ -1032,7 +1063,12 @@ class GovernanceService(
                 it[MotionTable.amendsMotionId] = amendsId
                 it[MotionTable.currentText] = null
             }
-            loadMotion(id)
+            if (attachmentIds.isNotEmpty() &&
+                MotionAttachmentStore.attachPendingInTx(ids = attachmentIds, uploader = current.memberId, motionId = id) == null
+            ) {
+                throw motionAttachmentsUnavailable()
+            }
+            loadMotion(id = id)
         }
     }
 
@@ -1041,18 +1077,22 @@ class GovernanceService(
         status: MotionStatus?,
         amendsMotionId: String?,
     ): List<MotionDto> {
-        resolveCurrentMember(call)
+        val current = resolveCurrentMember(call)
         val gId = targetCommitteeId?.toCommitteeUuid()
         val aId = amendsMotionId?.toMotionUuid()
         // V1.3.1 -- delegates to GovernanceReads, byte-identical behavior (allowedStatuses stays at
         // its default `null` -- no REST-only whitelist for this RPC call site).
-        return transaction { GovernanceReads.listMotions(targetCommitteeId = gId, status = status, amendsMotionId = aId) }
+        return transaction {
+            GovernanceReads
+                .listMotions(targetCommitteeId = gId, status = status, amendsMotionId = aId)
+                .withAttachments(includeAttachments = current.canSeeMotionAttachments())
+        }
     }
 
     override suspend fun getMotion(id: String): MotionDto {
-        resolveCurrentMember(call)
+        val current = resolveCurrentMember(call)
         val aId = id.toMotionUuid()
-        return transaction { loadMotion(aId) }
+        return transaction { loadMotion(id = aId, includeAttachments = current.canSeeMotionAttachments()) }
     }
 
     override suspend fun withdrawMotion(id: String): MotionDto {
@@ -1079,7 +1119,7 @@ class GovernanceService(
             // leaving them orphaned. Only for a MAIN motion (amendsMotionId == null); withdrawing
             // an amendment itself has no cascade of its own.
             if (row[MotionTable.amendsMotionId] == null) cascadeWithdrawPendingAmendments(motionId = aId, now = now)
-            loadMotion(aId)
+            loadMotion(id = aId)
         }
     }
 
@@ -1118,7 +1158,7 @@ class GovernanceService(
             if (newStatus == MotionStatus.REJECTED_PRELIMINARY && row[MotionTable.amendsMotionId] == null) {
                 cascadeWithdrawPendingAmendments(motionId = aId, now = now)
             }
-            loadMotion(aId)
+            loadMotion(id = aId)
         }
     }
 
@@ -1197,7 +1237,7 @@ class GovernanceService(
             // unmittelbar danach aus.
             check(MotionStatus.SCHEDULED in PUBLIC_API_MOTION_STATUSES)
             WebhookEventPublisher.publish(eventType = WebhookEventType.MOTION_SCHEDULED, entityId = aId, occurredAt = nowLocalDateTime())
-            loadMotion(aId)
+            loadMotion(id = aId)
         }
     }
 
@@ -1322,7 +1362,7 @@ class GovernanceService(
             // V0.5.3 GoBD audit log: called last, after MotionTable.update, so this satisfies
             // AuditLogRecorder's deadlock-avoidance contract -- see auditResolutionCreate KDoc.
             auditResolutionCreate(resolution = resolution, current = current)
-            loadMotion(aId)
+            loadMotion(id = aId)
         }
     }
 
@@ -2059,13 +2099,28 @@ class GovernanceService(
             .toList()
             .toResolutionDtos()
 
-    private fun loadMotion(id: Uuid): MotionDto =
+    /** V1.9.369 -- the download route is members-only, so only an active organization member gets attachment links (else they would be 404). */
+    private fun CurrentMember.canSeeMotionAttachments(): Boolean = status in MemberStatusSets.ORGANIZATION_MEMBER
+
+    private fun loadMotion(
+        id: Uuid,
+        includeAttachments: Boolean = true,
+    ): MotionDto =
         (MotionTable innerJoin CommitteeTable)
             .selectAll()
             .where { MotionTable.id eq id }
             .singleOrNull()
             ?.toMotionDto()
+            ?.let { listOf(it).withAttachments(includeAttachments).single() }
             ?: throw NotFoundException("Motion $id not found")
+
+    /** V1.9.369 -- adds the attachments (one query for the whole list). ONLY this service does; [toMotionDto] and REST/webhooks never. */
+    private fun List<MotionDto>.withAttachments(includeAttachments: Boolean = true): List<MotionDto> {
+        if (isEmpty() || !includeAttachments) return this
+        val byMotion = MotionAttachmentStore.listForMotions(map { Uuid.parse(it.id) })
+        if (byMotion.isEmpty()) return this
+        return map { dto -> byMotion[Uuid.parse(dto.id)]?.let { dto.copy(attachments = it) } ?: dto }
+    }
 
     private fun loadVote(id: Uuid): VoteDto =
         VoteTable

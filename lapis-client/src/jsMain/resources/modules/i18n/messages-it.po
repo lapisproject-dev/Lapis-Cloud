@@ -35272,3 +35272,31 @@ msgstr "Bussare ai tavoli occupati"
 
 msgid "Wer sich an einen besetzten Tisch setzen möchte, fragt vorher. Die Personen am Tisch können hereinbitten oder ablehnen."
 msgstr "Chi vuole sedersi a un tavolo occupato chiede prima. Le persone al tavolo possono farlo entrare o rifiutare."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MotionAttachmentsUi.kt
+msgid "Anhänge sehen alle Mitglieder, wie den Antragstext. Lapis prüft Dateien nicht auf Viren."
+msgstr "Tutti i membri possono vedere gli allegati, come il testo della mozione. Lapis non controlla i file alla ricerca di virus."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MotionAttachmentsUi.kt
+msgid "Nach dem Einreichen lassen sich Anhänge nicht mehr ändern oder entfernen."
+msgstr "Dopo la presentazione gli allegati non possono più essere modificati o rimossi."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MotionAttachmentsUi.kt
+msgid "Bitte warten Sie, bis alle Anhänge hochgeladen sind, oder entfernen Sie fehlgeschlagene Dateien."
+msgstr "Attendere che tutti gli allegati siano stati caricati oppure rimuovere i file non riusciti."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MotionAttachmentsUi.kt
+msgid "Die Anhänge konnten nicht übernommen werden. Bitte laden Sie sie erneut hoch."
+msgstr "Non è stato possibile acquisire gli allegati. Li carichi di nuovo."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MotionAttachmentsUi.kt
+msgid "Der Antrag konnte nicht eingereicht werden. Zu dem geänderten Antrag läuft möglicherweise gerade eine Wahl, eine Abstimmung oder ein Konsensieren (Änderungsanträge sind erst danach wieder möglich), oder die Anhänge konnten nicht übernommen werden. Ihre hochgeladenen Dateien bleiben in der Liste erhalten."
+msgstr "Non è stato possibile presentare la mozione. Potrebbe essere in corso un'elezione, una votazione o un processo di consenso sulla mozione da modificare (gli emendamenti sono di nuovo possibili solo dopo), oppure gli allegati non hanno potuto essere recepiti. I file caricati restano nell'elenco."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AttachmentPicker.kt
+msgid "Höchstens %1 Anhänge pro Antrag."
+msgstr "Al massimo %1 allegati per mozione."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MotionAttachmentsUi.kt
+msgid "„%1“ herunterladen, %2, %3"
+msgstr "Scarica «%1», %2, %3"

@@ -476,7 +476,7 @@ internal class MeetingSessionOperations(
                 establishedQuorum = established,
                 agenda = agenda,
                 currentAgendaItemId = currentItem,
-                agendaMotions = MeetingSessionMotionReads.agendaMotions(ctx = ctx, agenda = agenda),
+                agendaMotions = MeetingSessionMotionReads.agendaMotions(ctx = ctx, agenda = agenda, viewerMemberId = current.memberId),
                 runningMotionVote = MeetingSessionMotionReads.runningVote(ctx = ctx, current = current),
                 canManageMotions = manage,
                 attachableMotions = if (manage && currentItem != null) MeetingSessionMotionReads.attachable(ctx) else emptyList(),

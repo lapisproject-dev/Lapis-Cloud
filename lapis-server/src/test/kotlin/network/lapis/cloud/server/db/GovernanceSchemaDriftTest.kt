@@ -2,14 +2,17 @@ package network.lapis.cloud.server.db
 
 import dev.kuml.erm.model.ErmDataType
 import dev.kuml.erm.model.ErmModel
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import network.lapis.cloud.server.db.generated.AgendaItemTable
 import network.lapis.cloud.server.db.generated.AttendanceTable
 import network.lapis.cloud.server.db.generated.CommitteeMembershipTable
 import network.lapis.cloud.server.db.generated.CommitteeTable
 import network.lapis.cloud.server.db.generated.MeetingTable
+import network.lapis.cloud.server.db.generated.MotionAttachmentTable
 import network.lapis.cloud.server.db.generated.MotionTable
 import network.lapis.cloud.server.db.generated.ResolutionTable
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -67,6 +70,7 @@ class GovernanceSchemaDriftTest :
                     "protocol_version_confirmation",
                     "protocol_version_task",
                     "protocol_task_status",
+                    "motion_attachment",
                 )
         }
 
@@ -304,6 +308,58 @@ class GovernanceSchemaDriftTest :
             // document_folder.parent_folder_id's/member.reviewed_by's established precedent.
             real.foreignKeys["amends_motion_id"] shouldBe null
             entity.attributeByName("amends_motion_id")?.foreignKey shouldBe null
+        }
+
+        test("V1.9.369: motion_attachment table shape matches the real migrated schema, FKs included") {
+            val entity = model.entities.single { it.name == "motion_attachment" }
+            val real = transaction { introspectGovernanceTable("motion_attachment") }
+            entity.attributes.map { it.name }.toSet() shouldBe real.columns.keys
+            entity.attributes.forEach { attr ->
+                withClue(clue = "column '${attr.name}'") { real.columns.getValue(attr.name!!).nullable shouldBe attr.nullable }
+            }
+            real.foreignKeys["motion_id"] shouldBe "motion"
+            real.foreignKeys["uploader_id"] shouldBe "member"
+            model.entityNameOf(entity.attributeByName("motion_id")?.foreignKey?.targetEntityId ?: "") shouldBe "motion"
+            model.entityNameOf(entity.attributeByName("uploader_id")?.foreignKey?.targetEntityId ?: "") shouldBe "member"
+            // NULL motion_id == pending upload; text_charset only for txt/csv.
+            real.columns.filterValues { it.nullable }.keys shouldBe setOf("motion_id", "text_charset")
+        }
+
+        test("V1.9.369: motion_attachment entity column-name set matches the hand-written MotionAttachmentTable 1:1") {
+            model.entities
+                .single { it.name == "motion_attachment" }
+                .attributes
+                .map { it.name } shouldContainExactlyInAnyOrder MotionAttachmentTable.columns.map { it.name }
+        }
+
+        test("V1.9.369: the DB refuses a motion file over 10 MiB, an empty file, an unlisted MIME type and an unknown charset") {
+            fun attempt(
+                size: Long,
+                mime: String,
+                charset: String?,
+            ): String {
+                val memberId = java.util.UUID.randomUUID()
+                return runCatching {
+                    transaction {
+                        exec(
+                            "INSERT INTO member (id, display_name, email, status, joined_at) VALUES ('$memberId', 'X', 'x-$memberId@example.org', 'ACTIVE', DATE '2020-01-01')",
+                        )
+                        exec(
+                            "INSERT INTO motion_attachment (id, motion_id, uploader_id, storage_key, " +
+                                "original_filename, name_key, mime_type, text_charset, size_bytes, sha256, created_at) VALUES " +
+                                "('${java.util.UUID.randomUUID()}', NULL, '$memberId', 'k-$memberId', 'n', 'n', '$mime', " +
+                                "${charset?.let { "'$it'" } ?: "NULL"}, $size, 'h', CURRENT_TIMESTAMP)",
+                        )
+                        rollback()
+                    }
+                }.exceptionOrNull()?.message.orEmpty()
+            }
+            attempt(10_485_761L, "application/pdf", null) shouldContain "chk_mota_size"
+            attempt(0L, "application/pdf", null) shouldContain "chk_mota_size"
+            attempt(10L, "image/svg+xml", null) shouldContain "chk_mota_mime"
+            attempt(10L, "text/html", null) shouldContain "chk_mota_mime"
+            attempt(10L, "text/plain", "ISO-8859-1") shouldContain "chk_mota_charset"
+            attempt(10_485_760L, "text/plain", "windows-1252") shouldBe ""
         }
 
         // ── (2) Model vs. hand-written Exposed Table objects ────────────────────

@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.369 File attachments on motions
+
+**Migration V188** (`motion_attachment`).
+
+- **New:** a motion can carry up to 5 files (10 MB each, 20 MB together). Upload happens before submitting (pending, 24 h), `submitMotionWithAttachments` attaches them atomically with the motion. All active members who see the motion see the files; the motion page and the conference panel list download links. Submitted attachments are immutable. Withdrawn or rejected motions keep their files.
+- **Limits:** 5 pending files / 20 MB per member, 50 files / 100 MiB per rolling 24 hours, upload and download rate limits; an hourly poller purges stale pending uploads.
+- **Data protection:** new personal-data contributor (export, erasure), table added to the organisation export.
+- **Client:** shared `PendingAttachmentList` extracted from the direct-message composer (behaviour unchanged); new texts in all seven catalogs.
+- **Honest limits:** no virus scanner; not released; client behaviour is covered by DOM tests only (no real browser run against a server); the Postgres lane runs only where `LAPIS_TEST_POSTGRES_URL` is set.
+
 ### V1.9.368 Graphic encounter map was empty (Pixi ESM side effects)
 
 **No migration.** No RPC, DTO, schema or text change (client only).

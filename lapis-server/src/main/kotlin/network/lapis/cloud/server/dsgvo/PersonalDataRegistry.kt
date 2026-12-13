@@ -30,6 +30,7 @@ object PersonalDataRegistry {
             DocumentPersonalData,
             CommunicationPersonalData,
             GovernancePersonalData,
+            MotionAttachmentPersonalData,
             LtrPersonalData,
             ElectionPersonalData,
             SystemicConsensusPersonalData,

@@ -1026,6 +1026,7 @@ dto:LinkedEventRef.endsAt	B	copied unconverted from event.ends_at (class B, type
 col:MailingMessageAttachmentTable.uploadedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
 col:MailingMessageAttachmentTable.fileDeletedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
 col:DirectMessageAttachmentTable.createdAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+col:MotionAttachmentTable.createdAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
 col:MeetingTable.openedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.236 Sitzungsmodus
 col:MeetingTable.quorumEstablishedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.236 Sitzungsmodus
 dto:ConferenceMeetingStateDto.openedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.236 Sitzungsmodus

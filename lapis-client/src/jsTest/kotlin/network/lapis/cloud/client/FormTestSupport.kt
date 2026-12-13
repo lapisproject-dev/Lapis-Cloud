@@ -354,7 +354,11 @@ internal fun List<RecordedRequest>.toRoute(route: String): List<RecordedRequest>
 /** The parameters of the only request to [route]; fails when there was none or more than one. */
 internal fun List<RecordedRequest>.singleCall(route: String): RecordedRequest {
     val matching = toRoute(route)
-    assertEquals(1, matching.size, "expected exactly one request to $route, got ${matching.size} (all: ${map { it.rpcRoute }})")
+    assertEquals(
+        1,
+        matching.size,
+        "expected exactly one request to $route, got ${matching.size} (all: ${filter { it.isRpc }.map { it.rpcRoute }})",
+    )
     return matching.single()
 }
 

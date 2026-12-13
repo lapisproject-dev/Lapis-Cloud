@@ -579,6 +579,17 @@ data class MotionDto(
     // Convenience: currentText ?: text -- what resolveMotion/closeVote/ElectionService.tally/
     // SystemicConsensusService.evaluate actually copy into the resulting Resolution. Always populated.
     val effectiveText: String = text,
+    // V1.9.369 -- files attached when the motion was submitted, upload order; empty for every motion without. Always the LAST field.
+    val attachments: List<MotionAttachmentDto> = emptyList(),
+)
+
+/** V1.9.369 -- one file attached to a motion. Download via `GET /api/motions/attachments/{id}/download` (only the id travels). */
+@Serializable
+data class MotionAttachmentDto(
+    val id: String,
+    val fileName: String,
+    val mimeType: String,
+    val sizeBytes: Long,
 )
 
 @Serializable

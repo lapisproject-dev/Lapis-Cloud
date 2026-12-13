@@ -35343,3 +35343,31 @@ msgstr "Knocking at occupied tables"
 
 msgid "Wer sich an einen besetzten Tisch setzen möchte, fragt vorher. Die Personen am Tisch können hereinbitten oder ablehnen."
 msgstr "Anyone who wants to sit at an occupied table asks first. The people at the table can let them in or decline."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MotionAttachmentsUi.kt
+msgid "Anhänge sehen alle Mitglieder, wie den Antragstext. Lapis prüft Dateien nicht auf Viren."
+msgstr "All members can see attachments, just like the motion text. Lapis does not scan files for viruses."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MotionAttachmentsUi.kt
+msgid "Nach dem Einreichen lassen sich Anhänge nicht mehr ändern oder entfernen."
+msgstr "After submission, attachments can no longer be changed or removed."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MotionAttachmentsUi.kt
+msgid "Bitte warten Sie, bis alle Anhänge hochgeladen sind, oder entfernen Sie fehlgeschlagene Dateien."
+msgstr "Please wait until all attachments have been uploaded, or remove files that failed."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MotionAttachmentsUi.kt
+msgid "Die Anhänge konnten nicht übernommen werden. Bitte laden Sie sie erneut hoch."
+msgstr "The attachments could not be taken over. Please upload them again."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MotionAttachmentsUi.kt
+msgid "Der Antrag konnte nicht eingereicht werden. Zu dem geänderten Antrag läuft möglicherweise gerade eine Wahl, eine Abstimmung oder ein Konsensieren (Änderungsanträge sind erst danach wieder möglich), oder die Anhänge konnten nicht übernommen werden. Ihre hochgeladenen Dateien bleiben in der Liste erhalten."
+msgstr "The motion could not be submitted. An election, a vote or a consensus process may currently be running on the amended motion (amendments are only possible again afterwards), or the attachments could not be taken over. Your uploaded files stay in the list."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AttachmentPicker.kt
+msgid "Höchstens %1 Anhänge pro Antrag."
+msgstr "At most %1 attachments per motion."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MotionAttachmentsUi.kt
+msgid "„%1“ herunterladen, %2, %3"
+msgstr "Download “%1”, %2, %3"

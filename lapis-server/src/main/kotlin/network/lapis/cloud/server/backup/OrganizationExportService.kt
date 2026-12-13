@@ -34,6 +34,7 @@ private val BLOB_TABLES: Set<String> =
         "travel_expense_document",
         "mailing_message_attachment",
         "direct_message_attachment",
+        "motion_attachment",
     )
 private const val STORAGE_KEY_COLUMN = "storage_key"
 

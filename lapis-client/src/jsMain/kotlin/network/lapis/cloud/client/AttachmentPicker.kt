@@ -12,6 +12,9 @@ import network.lapis.cloud.shared.domain.AttachmentRules
 /** The two looks of the picker: the mailing section's table, or the direct-message composer's compact list. */
 internal enum class AttachmentPickerVariant { TABLE, COMPACT }
 
+/** V1.9.369: what the files are attached to; only the wording of the count refusal differs ("pro Nachricht" / "pro Antrag"). */
+internal enum class AttachmentContext { MESSAGE, MOTION }
+
 /**
  * Comfort pre-check of a chosen file (the server decides for real): `null` when it looks acceptable, otherwise a fixed German text.
  * Order: extension whitelist, 10 MB per file, total, count, duplicate name (case-insensitive). [existing] are the (name, size) of the
@@ -21,6 +24,7 @@ internal fun attachmentPrecheck(
     name: String,
     sizeBytes: Long,
     existing: List<Pair<String, Long>>,
+    context: AttachmentContext = AttachmentContext.MESSAGE,
 ): String? {
     val shown = sanitizeUntrustedI18nText(name)
     if (AttachmentRules.extensionOf(name) !in AttachmentRules.ALLOWED) {
@@ -37,7 +41,7 @@ internal fun attachmentPrecheck(
         return gettext("Mit „%1“ wären die Anhänge zusammen größer als 20 MB.", shown)
     }
     if (existing.size >= AttachmentRules.MAX_FILES) {
-        return gettext("Höchstens %1 Anhänge pro Nachricht.", AttachmentRules.MAX_FILES)
+        return tooManyText(context)
     }
     val key = name.lowercase()
     if (existing.any { it.first.lowercase() == key }) {
@@ -50,12 +54,13 @@ internal fun attachmentPrecheck(
 internal fun attachmentRefusalText(
     code: String,
     fileName: String,
+    context: AttachmentContext = AttachmentContext.MESSAGE,
 ): String {
     val name = sanitizeUntrustedI18nText(fileName)
     return when (code) {
         "FILE_TOO_LARGE" -> gettext("„%1“ ist zu groß (höchstens 10 MB pro Datei).", name)
         "TOTAL_TOO_LARGE" -> gettext("Mit „%1“ wären die Anhänge zusammen größer als 20 MB.", name)
-        "TOO_MANY" -> gettext("Höchstens %1 Anhänge pro Nachricht.", AttachmentRules.MAX_FILES)
+        "TOO_MANY" -> tooManyText(context)
         "TYPE_NOT_ALLOWED" ->
             gettext(
                 "„%1“ hat ein nicht unterstütztes Format. Erlaubt sind PDF, Bilder (PNG, JPEG, GIF, WebP), Word, Excel, PowerPoint, " +
@@ -74,3 +79,9 @@ internal fun attachmentRefusalText(
         else -> gettext("Hochladen fehlgeschlagen.")
     }
 }
+
+private fun tooManyText(context: AttachmentContext): String =
+    when (context) {
+        AttachmentContext.MESSAGE -> gettext("Höchstens %1 Anhänge pro Nachricht.", AttachmentRules.MAX_FILES)
+        AttachmentContext.MOTION -> gettext("Höchstens %1 Anhänge pro Antrag.", AttachmentRules.MAX_FILES)
+    }

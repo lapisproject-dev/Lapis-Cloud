@@ -957,4 +957,55 @@ classDiagram(name = "Governance") {
             stereotype("Column") { "columnName" to "updated_at" }
         }
     }
+
+    // V1.9.369 -- attachments on motions (V188). motion_id is NULL while the upload is pending (owned by uploader_id); it is assigned when the
+    // uploader submits the motion (submitMotionWithAttachments). FKs are plain «Column» attributes with fkEntity. No ON DELETE CASCADE
+    // (repo convention): rows and files are deleted in code. storage_key is 'motion/{uploaderId}/{attachmentId}.bin', fixed at upload.
+    val motionAttachment = classOf(name = "MotionAttachment") {
+        stereotype("Entity") { "tableName" to "motion_attachment"; "kotlinObjectName" to "MotionAttachmentTable" }
+        stereotype("Index") { "columns" to listOf("storage_key"); "unique" to true; "name" to "uq_mota_storage_key" }
+        stereotype("Index") { "columns" to listOf("motion_id", "created_at", "id"); "name" to "idx_mota_motion" }
+        stereotype("Index") { "columns" to listOf("uploader_id", "motion_id"); "name" to "idx_mota_uploader" }
+        stereotype("Index") { "columns" to listOf("created_at"); "name" to "idx_mota_created" }
+
+        attribute(name = "id", type = "UUID") {
+            stereotype("Id")
+            stereotype("Column") { "columnName" to "id" }
+        }
+        // NULL == pending upload.
+        attribute(name = "motionId", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "motion_id"; "fkEntity" to "Motion" }
+        }
+        attribute(name = "uploaderId", type = "UUID") {
+            stereotype("Column") { "columnName" to "uploader_id"; "fkEntity" to "Member" }
+        }
+        attribute(name = "storageKey", type = "String") {
+            stereotype("Column") { "columnName" to "storage_key"; "sqlType" to "VARCHAR(200)" }
+        }
+        attribute(name = "originalFilename", type = "String") {
+            stereotype("Column") { "columnName" to "original_filename"; "sqlType" to "VARCHAR(120)" }
+        }
+        attribute(name = "nameKey", type = "String") {
+            stereotype("Column") { "columnName" to "name_key"; "sqlType" to "VARCHAR(120)" }
+        }
+        attribute(name = "mimeType", type = "String") {
+            stereotype("Column") { "columnName" to "mime_type"; "sqlType" to "VARCHAR(100)" }
+        }
+        // Only txt/csv: 'UTF-8' | 'windows-1252'.
+        attribute(name = "textCharset", type = "String") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "text_charset"; "sqlType" to "VARCHAR(16)" }
+        }
+        attribute(name = "sizeBytes", type = "Long") {
+            stereotype("Column") { "columnName" to "size_bytes" }
+        }
+        attribute(name = "sha256", type = "String") {
+            stereotype("Column") { "columnName" to "sha256"; "sqlType" to "VARCHAR(64)" }
+        }
+        // Class A (server clock).
+        attribute(name = "createdAt", type = "LocalDateTime") {
+            stereotype("Column") { "columnName" to "created_at" }
+        }
+    }
 }

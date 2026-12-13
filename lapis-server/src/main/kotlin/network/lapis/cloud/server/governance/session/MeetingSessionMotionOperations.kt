@@ -6,10 +6,12 @@ import network.lapis.cloud.server.db.generated.ElectionEligibleVoterTable
 import network.lapis.cloud.server.db.generated.ElectionTable
 import network.lapis.cloud.server.db.generated.ElectionTallyApprovalTable
 import network.lapis.cloud.server.db.generated.MeetingTable
+import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.generated.MotionTable
 import network.lapis.cloud.server.db.generated.ResolutionTable
 import network.lapis.cloud.server.db.generated.SystemicConsensusTable
 import network.lapis.cloud.server.db.generated.VoteTable
+import network.lapis.cloud.server.governance.attachments.MotionAttachmentStore
 import network.lapis.cloud.server.rpc.MAX_ELECTION_BOARD_SIZE
 import network.lapis.cloud.server.rpc.MIN_ELECTION_BOARD_SIZE
 import network.lapis.cloud.server.rpc.MIN_TALLY_THRESHOLD
@@ -35,6 +37,7 @@ import network.lapis.cloud.shared.domain.ElectionType
 import network.lapis.cloud.shared.domain.MeetingSessionAuditKind
 import network.lapis.cloud.shared.domain.MeetingSessionAuditSnapshot
 import network.lapis.cloud.shared.domain.MeetingSessionRole
+import network.lapis.cloud.shared.domain.MemberStatusSets
 import network.lapis.cloud.shared.domain.MotionStatus
 import network.lapis.cloud.shared.domain.SessionAgendaItemDto
 import network.lapis.cloud.shared.domain.SessionMotionDto
@@ -58,6 +61,7 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
@@ -260,6 +264,7 @@ internal object MeetingSessionMotionReads {
     fun agendaMotions(
         ctx: SessionContext,
         agenda: List<SessionAgendaItemDto>,
+        viewerMemberId: Uuid,
     ): List<SessionMotionDto> {
         if (agenda.isEmpty()) return emptyList()
         val agendaIds = agenda.map { Uuid.parse(it.id) }
@@ -289,6 +294,13 @@ internal object MeetingSessionMotionReads {
                 }
         val resolutions = resolutionRows.toResolutionDtos().associateBy { it.id }
         val privileged = ctx.role != MeetingSessionRole.PARTICIPANT
+        // V1.9.369 -- the attachment download is members-only, so a seat holder who is no active member gets no links (they would be 404).
+        val attachments =
+            if (isActiveOrganizationMember(viewerMemberId)) {
+                MotionAttachmentStore.listForMotions(rows.map { it[MotionTable.id] })
+            } else {
+                emptyMap()
+            }
         return rows.map { row ->
             val vote = latestVote(ctx = ctx, motionRow = row, withCounters = privileged)
             val resolution =
@@ -316,9 +328,19 @@ internal object MeetingSessionMotionReads {
                 status = row[MotionTable.status],
                 vote = vote,
                 resolution = resolution,
+                attachments = attachments[row[MotionTable.id]].orEmpty(),
             )
         }
     }
+
+    /** Plain read (no lock): is [memberId] an active organization member right now? */
+    private fun isActiveOrganizationMember(memberId: Uuid): Boolean =
+        MemberTable
+            .select(MemberTable.status)
+            .where { MemberTable.id eq memberId }
+            .singleOrNull()
+            ?.get(MemberTable.status)
+            ?.let { it in MemberStatusSets.ORGANIZATION_MEMBER } == true
 
     /** The vote that holds the Sitzung right now (OPEN, or CLOSED and waiting for its tally); visible to every role as a banner. */
     fun runningVote(

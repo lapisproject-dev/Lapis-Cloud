@@ -40,7 +40,7 @@ class AttachmentRulesSingleSourceTripwireTest :
         }
 
         test("only the shared support file opens a ZIP/OOXML/ODF in the routes: the routes classify through classifyAttachmentUpload") {
-            listOf("MailingAttachmentRoutes.kt", "DirectMessageAttachmentRoutes.kt").forEach { name ->
+            listOf("MailingAttachmentRoutes.kt", "DirectMessageAttachmentRoutes.kt", "MotionAttachmentRoutes.kt").forEach { name ->
                 withClue("$name must call the shared classification") { code(name).contains("classifyAttachmentUpload(") shouldBe true }
                 withClue("$name must not talk to the sniffer or ZIP code itself") {
                     listOf("AttachmentSniffer", "AttachmentZip", "ZipFile", "ZipInputStream").none { code(name).contains(it) } shouldBe true
@@ -50,6 +50,9 @@ class AttachmentRulesSingleSourceTripwireTest :
 
         test("the direct-message routes never send NOT_DRAFT (a mailing-only code); the mailing routes never send the DM-only codes") {
             code("DirectMessageAttachmentRoutes.kt").contains("NOT_DRAFT") shouldBe false
+            // V1.9.369: the motion routes send PENDING_LIMIT, but neither NOT_DRAFT nor RECIPIENT_UNAVAILABLE.
+            code("MotionAttachmentRoutes.kt").contains("NOT_DRAFT") shouldBe false
+            code("MotionAttachmentRoutes.kt").contains("RECIPIENT_UNAVAILABLE") shouldBe false
             val mailing = code("MailingAttachmentRoutes.kt")
             listOf("RECIPIENT_UNAVAILABLE", "PENDING_LIMIT").forEach { mailing.contains(it) shouldBe false }
         }

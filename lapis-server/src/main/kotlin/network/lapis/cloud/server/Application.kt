@@ -194,6 +194,7 @@ import network.lapis.cloud.server.federation.TrustAnchorSigningKeyProvisioner
 import network.lapis.cloud.server.gallery.AttachedImageOrphanSweep
 import network.lapis.cloud.server.gallery.AttachedImageService
 import network.lapis.cloud.server.gallery.AttachedImageStorage
+import network.lapis.cloud.server.governance.attachments.MotionAttachmentPendingPoller
 import network.lapis.cloud.server.keycloak.KeycloakConfig
 import network.lapis.cloud.server.keycloak.KeycloakExternalIdSync
 import network.lapis.cloud.server.keycloak.KeycloakMemberProvisioner
@@ -335,6 +336,7 @@ import network.lapis.cloud.server.routes.registerMemberMapRoutes
 import network.lapis.cloud.server.routes.registerMemberPhotoRoutes
 import network.lapis.cloud.server.routes.registerMobileConferenceRoutes
 import network.lapis.cloud.server.routes.registerMobileWebviewSessionRoutes
+import network.lapis.cloud.server.routes.registerMotionAttachmentRoutes
 import network.lapis.cloud.server.routes.registerOidcRoutes
 import network.lapis.cloud.server.routes.registerPartgReportExportRoutes
 import network.lapis.cloud.server.routes.registerPartgReportRoutes
@@ -1721,6 +1723,8 @@ internal fun Application.module(
     // V1.9.233: upload and download budgets of the direct-message attachment routes (per member).
     val directMessageAttachmentUploadRateLimiter = FederationInboxRateLimiter(maxRequests = 20, window = 1.minutes)
     val directMessageAttachmentDownloadRateLimiter = FederationInboxRateLimiter(maxRequests = 120, window = 1.minutes)
+    val motionAttachmentUploadRateLimiter = FederationInboxRateLimiter(maxRequests = 20, window = 1.minutes)
+    val motionAttachmentDownloadRateLimiter = FederationInboxRateLimiter(maxRequests = 120, window = 1.minutes)
     // V1.9.199: ONE shared budget for the travel-expense contact-hint Markdown preview (the RPC service is created per call).
     val travelContactHintPreviewRateLimiter = FederationInboxRateLimiter(maxRequests = 30, window = 1.minutes)
     // V1.9.202: budget of ITenderService.previewTenderDescription, one shared instance (the service is created per call).
@@ -1912,6 +1916,9 @@ internal fun Application.module(
     val directMessageAttachmentPendingPoller = DirectMessageAttachmentPendingPoller(storageRoot = documentStorageRoot)
     directMessageAttachmentPendingPoller.start()
     monitor.subscribe(ApplicationStopping) { directMessageAttachmentPendingPoller.stop() }
+    val motionAttachmentPendingPoller = MotionAttachmentPendingPoller(storageRoot = documentStorageRoot)
+    motionAttachmentPendingPoller.start()
+    monitor.subscribe(ApplicationStopping) { motionAttachmentPendingPoller.stop() }
     val mailingTrackingRetentionPoller = MailingTrackingRetentionPoller(attachmentStorageRoot = documentStorageRoot)
     mailingTrackingRetentionPoller.start()
     monitor.subscribe(ApplicationStopping) { mailingTrackingRetentionPoller.stop() }
@@ -3481,6 +3488,13 @@ internal fun Application.module(
             storageRoot = documentStorageRoot,
             uploadLimiter = directMessageAttachmentUploadRateLimiter,
             downloadLimiter = directMessageAttachmentDownloadRateLimiter,
+            canonicalOrigin = FederationConfig.publicBaseUrl.trimEnd('/'),
+        )
+        // V1.9.369: attachments on motions (pending upload -> submitted with the motion); active members only.
+        registerMotionAttachmentRoutes(
+            storageRoot = documentStorageRoot,
+            uploadLimiter = motionAttachmentUploadRateLimiter,
+            downloadLimiter = motionAttachmentDownloadRateLimiter,
             canonicalOrigin = FederationConfig.publicBaseUrl.trimEnd('/'),
         )
         // V1.9.198: report-level attachments; deliberately the SAME limiter instance (one upload budget).
