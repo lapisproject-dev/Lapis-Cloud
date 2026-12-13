@@ -8,7 +8,7 @@ All notable changes to this project are documented here. Format follows
 
 ## [0.60.0] — 2026-12-13
 
-Feature release on `[0.59.0]` (waves V1.9.367 to V1.9.369; the database schema goes from `V187` to `V188`, one migration). **For operators:** backups made before `V188` cannot be restored (schema checksum). New without a switch: file attachments on motions (up to 5 files, 10 MiB each, 20 MiB together, attached when the motion is submitted, visible to all members), the fix for the empty graphic encounter map, and archived encounter rooms shown correctly in the room list. **Not verified:** the attachment screens and the fixed map were not tried by hand in real browsers against a server (DOM and Karma tests only); the Postgres test lane runs only where `LAPIS_TEST_POSTGRES_URL` is set; there is no virus scanner for uploads; translations are model-written.
+Feature release on `[0.59.0]` (waves V1.9.367 to V1.9.369; the database schema goes from `V187` to `V188`, one migration). **For operators:** backups made before `V188` cannot be restored (schema checksum). New without a switch: file attachments on motions (up to 5 files, 10 MiB each, 20 MiB together, attached when the motion is submitted, visible to all active members), the fix for the empty graphic encounter map, and archived encounter rooms shown correctly in the room list. **Not verified:** the attachment screens and the fixed map were not tried by hand in real browsers against a server (DOM and Karma tests only); the Postgres test lane runs only where `LAPIS_TEST_POSTGRES_URL` is set; there is no virus scanner for uploads; translations are model-written.
 
 ### V1.9.369 File attachments on motions
 
