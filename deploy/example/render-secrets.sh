@@ -18,6 +18,10 @@ set -a
 source .env
 set +a
 
+# Port of the egress-template service on loopback; older .env files do not have it.
+: "${LAPIS_EGRESS_TEMPLATE_PORT:=7990}"
+export LAPIS_EGRESS_TEMPLATE_PORT
+
 for var in LAPIS_PUBLIC_IP LAPIS_LIVEKIT_API_KEY LAPIS_LIVEKIT_API_SECRET LAPIS_TURN_SECRET LAPIS_TURN_REALM; do
   if [ -z "${!var:-}" ]; then
     echo "error: $var is not set in .env" >&2
@@ -47,7 +51,7 @@ envsubst '${LAPIS_PUBLIC_IP} ${LAPIS_LIVEKIT_API_KEY} ${LAPIS_LIVEKIT_API_SECRET
   < livekit.yaml.template > livekit.yaml
 envsubst '${LAPIS_PUBLIC_IP} ${LAPIS_TURN_SECRET} ${LAPIS_TURN_REALM}' \
   < turnserver.conf.template > turnserver.conf
-envsubst '${LAPIS_LIVEKIT_API_KEY} ${LAPIS_LIVEKIT_API_SECRET}' \
+envsubst '${LAPIS_LIVEKIT_API_KEY} ${LAPIS_LIVEKIT_API_SECRET} ${LAPIS_EGRESS_TEMPLATE_PORT}' \
   < egress.yaml.template > egress.yaml
 
 echo "Rendered livekit.yaml, turnserver.conf, and egress.yaml."

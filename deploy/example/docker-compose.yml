@@ -359,6 +359,41 @@ services:
     ports:
       - "127.0.0.1:6379:6379"
 
+  # Stream template server (Wave "Sprecher ohne Zuschnitt"). The egress service renders GRID/SPEAKER
+  # streams through a web page loaded by Chrome. Without `template_base` that page is the stock template
+  # embedded in the egress binary, whose speaker layout crops the camera picture (object-fit: cover in a
+  # tile stretched over the whole row). This service serves our fork of that template (stock
+  # livekit/egress v1.13.0 template-default plus one CSS file, see ../egress-template/NOTICE.adoc) and
+  # egress.yaml's `template_base` points at it. Built from the checkout (no published image yet).
+  # Port 7990 on loopback only (egress runs with `network_mode: host`): NOT 7980, the embedded
+  # template server of the egress binary listens on 7980 inside the host network. Override with
+  # LAPIS_EGRESS_TEMPLATE_PORT (also read by render-secrets.sh) if 7990 is taken on the host.
+  # NEW SINGLE POINT OF FAILURE: if this service is down, GRID and SPEAKER streams cannot start
+  # (SINGLE_PARTICIPANT and recordings do not use the template and are unaffected). Hence the
+  # healthcheck and `depends_on: condition: service_healthy` on `egress`.
+  egress-template:
+    build:
+      context: ../egress-template
+    image: lapis-cloud-egress-template:${LAPIS_IMAGE_TAG:?LAPIS_IMAGE_TAG must be set in .env (e.g. 0.60.0)}
+    container_name: lapis-cloud-egress-template
+    read_only: true
+    tmpfs:
+      - /tmp # nginx pid file and temp paths
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:${LAPIS_EGRESS_TEMPLATE_PORT:-7990}:8080"
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
   # V1.0 Videokonferenzen, Wave 2 "Aufzeichnung" + Wave 3 "Externes Streaming". Drives BOTH the raw
   # raw recording pipeline (Participant Egress by default since V1.9.116, Track Egress with LAPIS_RECORDING_EGRESS_MODE=track; ConferenceRecordingConfig on the lapis-server side)
   # and external RTMP streaming (Room/Participant Composite Egress, ConferenceStreamDestinationsScreen)
@@ -405,11 +440,17 @@ services:
     # egress uses for that path evidently tolerates/routes around this differently than Chrome's own
     # stack does -- not a coincidence worth re-investigating now that the actual cause is confirmed.
     network_mode: host
-    depends_on: [redis, livekit]
+    depends_on:
+      redis:
+        condition: service_started
+      livekit:
+        condition: service_started
+      egress-template:
+        condition: service_healthy
     restart: unless-stopped
     # No `ports:` mapping needed even under `network_mode: host` -- egress never listens for inbound
     # connections at all, it's driven entirely through Redis and makes only outbound connections
-    # (LiveKit, the RTMP destination, its own embedded template server on loopback). `host` networking
+    # (LiveKit, the RTMP destination, the `egress-template` service on loopback). `host` networking
     # here is about EGRESS reaching OUT past the hairpin-NAT boundary (see above), not about anything
     # reaching IN to egress -- its attack surface from the rest of the host's network is unchanged.
 

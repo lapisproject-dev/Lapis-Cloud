@@ -997,3 +997,8 @@ an accepted substitute for this sandbox.
   exercises the relevant code path but not the "different human" framing; D1's cross-layout-mode/
   fullscreen badge-survival checklist item and any manual QA involving two humans on camera at once
   remain open for a session with unrestricted browser/device access.
+
+== Stream template service
+
+`egress-template` (new with V1.9.370) serves our fork of the stock egress template (speaker layout without cropping, see `../egress-template/NOTICE.adoc`) on the compose network; `egress.yaml` sets `template_base: http://egress-template:8080/`. It publishes no port, and `egress` waits for it to be healthy. `docker compose up -d --build` builds it from `../egress-template`.
+The page is plain http on a non-localhost name (an insecure context for Chrome); the template only subscribes, which should work, but that was not verified here. If it does not, the fallback is to remove the `template_base` line.

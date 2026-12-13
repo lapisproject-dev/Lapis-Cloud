@@ -1,0 +1,32 @@
+= Notice: Lapis Cloud egress template
+
+This directory is a fork of the default room-composite template of LiveKit Egress.
+
+== Origin
+
+[cols="1,3"]
+|===
+| Repository | https://github.com/livekit/egress
+| Tag | `v1.13.0`
+| Commit | `7d3572a0bf1959cbbc452f5ba390b6a90b7dc249` (tag object `4299789092751d11789a0c2f1ea28a75fb5e3502`)
+| Path | `template-default`
+| Licence | Apache License 2.0, full text in `LICENSE` (copied from the upstream repository root). The copyright headers of the source files are unchanged.
+|===
+
+"LiveKit" is a trademark of its owner. The upstream logo files in `public/` are kept as they are; nothing here is endorsed by LiveKit.
+
+== Changes against upstream
+
+Only these:
+
+. `src/lapis-overrides.css` is new: it gives the focus tile of the speaker layout a 16:9 box, centred, with `object-fit: contain`, so the camera picture is no longer cropped. Every selector starts with `.roomContainer .lk-focus-layout`.
+. `src/App.tsx` has one added line, `import './lapis-overrides.css';`, directly after `import './App.css';`.
+. `Dockerfile`, `.dockerignore`, `nginx.conf`, `README.adoc`, `NOTICE.adoc` and `test/` are new. The upstream `README.md` was not copied.
+
+All other files are byte-identical to upstream. `EgressTemplateDeployTripwireTest` pins their SHA-256 values and the content of `App.tsx` without the import line, so any other change fails the build.
+
+== Updating
+
+The template is bound to the egress version in use (`livekit/egress:v1.13.0`). When the egress image is bumped, compare the upstream `template-default` of the new tag with this directory, copy the changed files, re-apply the two changes above, update the pinned hashes in `EgressTemplateDeployTripwireTest`, and update this notice.
+
+The participant name label stays hidden, as upstream (`.lk-participant-metadata { display: none; }` in `App.css`).

@@ -1,0 +1,33 @@
+= Lapis Cloud egress template
+:toc:
+
+The web page that the LiveKit egress service renders (with Chrome) for the room-composite stream layouts `GRID` and `SPEAKER`. It is a stock fork of `livekit/egress` `v1.13.0` `template-default` plus one CSS file, see `NOTICE.adoc`.
+
+== Why
+
+In the stock speaker layout the large tile is stretched over the whole row and the camera is drawn with `object-fit: cover`, so a 16:9 camera picture is cropped at the sides. This fork keeps a 16:9 box, centred, with `object-fit: contain`. The grid layout is not touched. A screen share in either layout is shown through the speaker layout (as upstream) and was already `contain`.
+
+NOTE: With exactly one remote participant (the person plus the egress bot) the stock template draws a bare video without the side column and without a focus layout. The focus layout, and with it this override, appears only with at least **three participants with a camera**. Test with three.
+
+== Build and test
+
+[source,shell]
+----
+corepack enable   # or: npm install -g pnpm@9.15.9
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm build        # output in build/
+node --test test/ # needs a Chrome binary for the geometry tests (CHROME_BIN); without one they are reported as skipped
+----
+
+The image is built from the `Dockerfile` (digest-pinned base images, nginx as the unprivileged `nginx` user on port 8080, read-only root filesystem with `/tmp` as tmpfs).
+
+== Use
+
+`deploy/example/docker-compose.yml` builds and runs it as the service `egress-template` (loopback port 7990, variable `LAPIS_EGRESS_TEMPLATE_PORT`), and `egress.yaml.template` sets `template_base: http://127.0.0.1:<port>/`. `deploy/local` uses the compose network. See `deploy/example/README.adoc`, section "Stream template".
+
+If the service is down, `GRID` and `SPEAKER` streams cannot start (`SINGLE_PARTICIPANT` and recordings are unaffected).
+
+== Verification state
+
+* Verified: the build, the static test of the bundle, the geometry of a static DOM fixture in headless Chrome at 1280x720 (focus tile 16:9, centred, `contain`; grid boxes identical with and without the override), the container starts read-only without capabilities and answers `200 text/html` on `/` and `/?layout=speaker`.
+* Not verified: the effect in a real egress Chrome with real participants, the start signal (code 412 behaviour) with `template_base` set, `UpdateLayout` on a running stream (the template reads `layout` once; unchanged against upstream), the insecure-context behaviour in `deploy/local`, X and YouTube.

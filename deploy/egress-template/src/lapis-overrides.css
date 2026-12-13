@@ -1,0 +1,28 @@
+/* Lapis Cloud override. Derived from livekit/egress v1.13.0 template-default (Apache-2.0), see NOTICE.adoc.
+ *
+ * Problem: in the stock speaker layout the focus tile is a grid item that stretches over the whole
+ * row (5fr wide, full height) and its camera video is drawn with object-fit: cover, so a 16:9 camera
+ * picture is cropped at the sides. Fix: the focus tile keeps a 16:9 box, is centred vertically and
+ * shows the whole picture (object-fit: contain, black bars if the box is not exactly 16:9).
+ *
+ * Every selector starts with `.roomContainer .lk-focus-layout`: the parent class beats the upstream
+ * rules regardless of stylesheet order, and the grid layout (`.lk-grid-layout`) is not touched.
+ * Screen shares already use object-fit: contain upstream and stay as they are.
+ * The participant name label stays hidden (upstream rule `.lk-participant-metadata`).
+ */
+.roomContainer .lk-focus-layout {
+  background: #000;
+}
+
+.roomContainer .lk-focus-layout > .lk-participant-tile {
+  align-self: center;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+
+.roomContainer .lk-focus-layout > .lk-participant-tile .lk-participant-media-video {
+  object-fit: contain;
+}

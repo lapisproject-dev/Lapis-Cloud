@@ -152,6 +152,22 @@ Refusals (`ConflictException`, the message never echoes the input): an identity 
 
 An administrator sets the default view under *Organisation > Aufzeichnung & Übertragung* (`organization_settings.conference_broadcast_view_default`, V138, `RASTER` unless changed; only `IOrganizationSettingsService.setConferenceBroadcastViewDefault`, one audit entry per change). It is copied into `conference_room.broadcast_view` **only when a room is created**; the room's own value wins from then on, in every case. `applyBroadcastViewDefaultToExistingRooms` sets the *stored* default on every room that is not ended and not an encounter-space room (one audit entry with value and count, no ids or titles; nothing to change writes nothing). Recordings freeze the view at their start as before, so a running recording is never touched, and the fallback to the grid without a speaker plan is unchanged. Lock order of the apply: organisation row (`FOR UPDATE`), rooms, audit chain.
 
+== Stream template: speaker large without cropping (V1.9.370)
+
+*Problem.* The `GRID` and `SPEAKER` stream layouts are rendered by Chrome inside the egress container from the template page. In the stock speaker layout (`SpeakerLayout`, class `lk-focus-layout`, columns `1fr 5fr`) the large tile is a grid item stretched over the whole row (about 1067 px wide and as high as the row on a 1280 x 720 canvas) and the camera is drawn with `object-fit: cover`, so a 16:9 camera picture is cropped.
+
+*Solution.* `deploy/egress-template/` is a fork of `livekit/egress` `v1.13.0` `template-default` (Apache-2.0, see its `NOTICE.adoc`) with exactly one added stylesheet and one import line. The focus tile gets a centred 16:9 box and the camera `object-fit: contain`. The column geometry, the grid layout, the single-person case and the hidden name label are unchanged. The egress is told about it by `template_base` in `egress.yaml` (production: `http://127.0.0.1:7990/`, `LAPIS_EGRESS_TEMPLATE_PORT`; local: `http://egress-template:8080/`). `LiveKitEgressClient` is not changed: the layout wire names `grid` and `speaker` stay, and `SINGLE_PARTICIPANT` still starts no Chrome. A screen share in the grid layout is shown by the speaker component (upstream behaviour) and is covered by the same CSS; it was already `contain`.
+
+*How many people.* The focus layout appears only with at least two remote participants besides the egress bot, i.e. **at least three people with a camera**. With one person the stock template draws a bare video (no side column), so a two-person test stream shows an empty side column or none and does not exercise this change.
+
+*Tests.* `EgressTemplateDeployTripwireTest` (wiring, hardening, pinned upstream hashes, scoped CSS), and the CI job `egress-template` (build, bundle check, geometry of a static DOM fixture in headless Chrome at 1280 x 720, container smoke test).
+
+*New single point of failure.* Before, `GRID`/`SPEAKER` used the template embedded in the egress binary. Now they need the `egress-template` service: if it is down, those two layouts cannot start (a start error, not a degraded picture); `SINGLE_PARTICIPANT` and all recordings are unaffected. Compose therefore makes `egress` wait for the healthy service.
+
+*Bound to v1.13.0.* The template belongs to the egress version in use; bumping `livekit/egress` means comparing the upstream template again.
+
+*Not verified:* the effect in a real egress Chrome with real participants, the start signal (code 412 behaviour) with `template_base` set, `UpdateLayout` on a running stream (the template reads `layout` once; unchanged against upstream, not verifiable from the template source), the insecure-context behaviour of `http://egress-template` in `deploy/local`, X and YouTube.
+
 == Speaker timeline (V1.9.115)
 
 *Where it comes from.* LiveKit reports speaker changes only to the browsers (there is no webhook and no server API for it), and a report from one person's browser could be forged. The server therefore derives the timeline when the recording is composed, from the *recorded microphone audio*: one `ffmpeg` run per audio file (`FfmpegSpeechActivityAnalyzer`: `aresample=16000`, `asetnsamples` windows of 100 ms, `astats` RMS, printed with `ametadata` to stdout; stdout is read with a line and byte cap and a hard timeout, nothing of it reaches a log or an exception). `SpeechActivity.detect` calls a window speech when its level is above `max(noise floor + 15 dB, -50 dBFS)` (noise floor = the 10th percentile of the file itself); the windows are placed on the wall clock with the *same* offset and `atempo` ratio as the composer uses for the sound (`AudioWallClock`, one function used by both -- pitfall: otherwise the large tile and the voice drift apart). `RecordingSpeakerTimeline.build` samples the people on a 100 ms grid (loudest first) and runs the *same* smoothing as the live view (`smoothSpeakerTimeline`: 800 ms claim, 2 s dwell, 1.5 s gap bridging, silence holds). The recording only has data for the time it was recorded, so there is nothing to ask for "during recording only".
@@ -190,7 +206,7 @@ In TRACK mode the audio inputs are the MICROPHONE tracks, in PARTICIPANT mode th
 
 |Privacy on failure |the failure mode is "no feed"; the room has *no path* into the feed |the egress still hangs on the room audio: a template or subscription fault sends the pause talk out live |the track lies *in* the room, music in the room audio is forbidden
 |Recording |untouched (the feed knows nothing of it) |the room-composite path would be shared |a track egress would record the pause participant
-|New parts |one process; `ffmpeg` and `FfmpegProcessRunner` already exist |template hosting, a web egress in `LiveKitEgressClient` (there is none) |a bot participant: token, publisher lifecycle
+|New parts |one process; `ffmpeg` and `FfmpegProcessRunner` already exist |template hosting (since V1.9.370 the stack hosts a fork of the stock template for `GRID`/`SPEAKER`, but the pause path does not use it), a web egress in `LiveKitEgressClient` (there is none) |a bot participant: token, publisher lifecycle
 |Platform gaps |two short ones (egress -> feed, feed -> egress) |none possible while the egress runs |none possible
 |===
 
@@ -204,7 +220,7 @@ In TRACK mode the audio inputs are the MICROPHONE tracks, in PARTICIPANT mode th
 
 *Media.* `PauseMediaStore` keeps `<uuid>.png` / `<uuid>.m4a` next to the documents; the keys live in six nullable columns of `organization_settings` (V135), written only by `PauseMediaDb` / `PauseMediaRoutes`. The picture re-uses `EventCoverImageProcessor.processDecoded` (header guards before any decode, metadata-free re-encode) and is letterboxed to 1280 x 720 on `#14171C`. The music is sniffed by magic bytes, probed with a *forced* demuxer, re-encoded (AAC 44.1 kHz stereo, `loudnorm` then `-ar`, fades, no metadata, `-fs` 12 MB) and probed again. A replaced file is deleted only when no feed runs (the image demuxer re-reads the picture per frame).
 
-Nothing else changes on the server for streams: `startStream` stores the layout it is given, as before. The start dialog pre-selects `GRID` for *Raster* and `SPEAKER` for *Sprecher groß*; every layout can still be chosen. LiveKit's own template (`grid` / `speaker`) does the arrangement and the switching, **not** our 2 s smoothing; whether that template shows a shared screen large is not verified (there is no test against a real LiveKit here). There is no "pinned person with a strip" in a stream (only `SINGLE_PARTICIPANT`, one person without a strip). The setting applies from the next stream start; pausing and resuming keep the layout of the row. The pre-selection keeps coming from the room's own value (a new room takes it from the organisation default, V1.9.262).
+Nothing else changes on the server for streams: `startStream` stores the layout it is given, as before. The start dialog pre-selects `GRID` for *Raster* and `SPEAKER` for *Sprecher groß*; every layout can still be chosen. Our fork of LiveKit's template (`grid` / `speaker`, see "Stream template" below) does the arrangement and the switching, **not** our 2 s smoothing; whether that template shows a shared screen large is not verified (there is no test against a real LiveKit here). There is no "pinned person with a strip" in a stream (only `SINGLE_PARTICIPANT`, one person without a strip). The setting applies from the next stream start; pausing and resuming keep the layout of the row. The pre-selection keeps coming from the room's own value (a new room takes it from the organisation default, V1.9.262).
 
 === X (V1.9.131)
 
@@ -213,7 +229,7 @@ Nothing else changes on the server for streams: `startStream` stores the layout 
 * *Where to get the data.* Server URL and stream key come from X's Media Studio, under "Producer".
 * *The key can change.* X may issue a new key for every broadcast. The edit dialog of an X destination says so; the key is entered again there (write-only, never shown).
 * *No prefilled URL.* The ingest address of X is not reliably known, so the field stays empty (placeholder `rtmps://...`) and the create dialog only shows a hint. Switching the platform in the create dialog replaces or clears a *preset* address of another platform, but never a value somebody typed.
-* *Tested with X on 2026-10-14 using the *Single person* layout only; other layouts, long-running streams and picture quality are untested.* The grid ("Galerie") and speaker ("Sprecher") layouts use the LiveKit web template and are not tested with X.
+* *Tested with X on 2026-10-14 using the *Single person* layout only; other layouts, long-running streams and picture quality are untested.* The grid ("Galerie") and speaker ("Sprecher") layouts use the LiveKit web template (our fork since V1.9.370) and are not tested with X.
 
 == Per-segment composition and A/V sync
 

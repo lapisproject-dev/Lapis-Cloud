@@ -30,28 +30,19 @@ redis:
 # Wave 3 "Externes Streaming" -- Room-Composite egress (ConferenceStreamLayout.GRID/SPEAKER) renders
 # through a web page loaded by Chrome INSIDE the egress container.
 #
-# CORRECTED 2026-08-15 (was wrong before): despite older assumptions about a hosted
-# `https://template.livekit.io` default, the actual v1.13.0 binary bundles the templates INSIDE
-# itself (`cmd/server/main.go`: `//go:embed templates` + `svc.StartTemplatesServer(rfs)`) -- the
-# `template-default` React app is compiled and embedded into the Go binary at build time, never
-# written to disk as loose `.html` files (which is why an earlier `find -name '*.html'` check in this
-# repo's history found nothing and wrongly concluded there was no local template). `pkg/config`:
-# `defaultTemplateBase = "http://localhost:%d/"`, `defaultTemplatePort = 7980` -- this embedded
-# server runs on :7980 inside the SAME container whenever `template_base` is unset, exactly as below.
-# Verified live: `curl localhost:7980/` inside the egress container returns 200. No external
-# reachability, no self-hosted mirror, and no `template_base` override are needed for the built-in
-# templates to work -- do NOT uncomment the line below on the assumption that fixes anything; it did
-# not, in either direction.
+# `template_base` points at the `egress-template` service of docker-compose.yml: our fork of the stock
+# livekit/egress v1.13.0 `template-default` page (one added CSS file, speaker layout without cropping,
+# see ../egress-template/NOTICE.adoc). The URL must end in `/`, the egress binary appends the query
+# string (?layout=...&url=...&token=...). The port must equal LAPIS_EGRESS_TEMPLATE_PORT of the
+# compose service (default 7990); it is filled in by render-secrets.sh. It is NOT 7980: that is where
+# the template server embedded in the egress binary listens (host network) when `template_base` is unset.
+# If the template service is down, GRID/SPEAKER streams cannot start; SINGLE_PARTICIPANT never launches
+# Chrome and is the immediate fallback. Removing this line returns to the embedded stock template.
+template_base: http://127.0.0.1:${LAPIS_EGRESS_TEMPLATE_PORT}/
 #
-# The REAL cause of "Start signal not received" (code 412) on GRID/SPEAKER, found the same day: this
-# service's default 64MB /dev/shm is too small for Chrome's renderer/GPU buffers -- Chrome loads the
-# (working, local) template page but the render pipeline never reaches a ready state, egress waits out
-# its own startup timeout and aborts. Fixed via this service's own `shm_size: 1gb` setting below, not
-# via anything in this file. ConferenceStreamLayout.SINGLE_PARTICIPANT (StartParticipantEgress) never
-# launches Chrome at all and was unaffected throughout -- useful as an immediate fallback if GRID/
-# SPEAKER ever regress again.
-#
-# `template_base` remains available for a genuinely CUSTOM template (different branding/layout, not a
-# reachability workaround) -- point it at a `livekit/egress-templates`-based mirror if/when that need
-# arises:
-# template_base: http://your-custom-template-server:PORT
+# History (kept because the symptom is easy to misdiagnose): "Start signal not received" (code 412) on
+# GRID/SPEAKER, found 2026-08-15, was NOT caused by the template at all. Causes were (1) this service's
+# default 64MB /dev/shm being too small for Chrome (fixed by `shm_size: 1gb`) and (2) hairpin NAT: Chrome
+# in the container could not reach the host's own public IP advertised by LiveKit (fixed by
+# `network_mode: host`, which is why every address in this file is 127.0.0.1). The embedded template
+# (`//go:embed templates`, served on :7980) worked throughout. Do not "fix" a 412 by editing template_base.

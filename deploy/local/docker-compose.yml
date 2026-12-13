@@ -80,6 +80,31 @@ services:
     # process on the dev machine for zero benefit -- a STRICTER posture than the audit-round-1
     # `127.0.0.1:`-bind fix above, not a looser one.
 
+  # Stream template server -- our fork of the stock egress template (speaker layout without cropping),
+  # see ../egress-template/NOTICE.adoc. Reached only from the egress container over the compose
+  # network (`template_base: http://egress-template:8080/` in egress.yaml), nothing is published.
+  # Note: that URL is plain http on a non-localhost host name, so Chrome treats the page as an insecure
+  # context; the template only subscribes, which should work, but this was NOT verified here.
+  egress-template:
+    build:
+      context: ../egress-template
+    image: lapis-conference-dev-egress-template:local
+    container_name: lapis-conference-dev-egress-template
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
   egress:
     # Pinned deliberately to the well-soaked v1.13.0 (Docker Hub, verified 2026-08-09) rather than
     # a newer line -- matches this repo's pin-exact-and-soaked posture (gradle/libs.versions.toml,
@@ -108,7 +133,13 @@ services:
     # docker-compose.yml's own comment on this same setting for the full diagnosis); mirrored here
     # so local dev doesn't hit the identical failure the first time someone tests GRID/SPEAKER.
     shm_size: '1gb'
-    depends_on: [redis, livekit]
+    depends_on:
+      redis:
+        condition: service_started
+      livekit:
+        condition: service_started
+      egress-template:
+        condition: service_healthy
     restart: unless-stopped
     # No published ports -- egress is driven entirely through Redis; nothing outside the compose
     # network ever talks to it directly.

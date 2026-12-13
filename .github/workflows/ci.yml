@@ -215,6 +215,50 @@ jobs:
       - name: Test the load-test tool
         run: node --test scripts/loadtest/test/*.test.mjs
 
+  # V1.9.370: the stream template (deploy/egress-template, a fork of the stock livekit/egress template). Builds it with pnpm from the
+  # upstream lockfile, runs the node tests (bundle check and the geometry of a static DOM fixture in headless Chrome, which the hosted runner
+  # has), then builds the image and starts it under the same restrictions as the compose service. The geometry tests must not be skipped here.
+  egress-template:
+    name: Egress template (build, geometry, image)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Build and test the template
+        working-directory: deploy/egress-template
+        run: |
+          npm install -g pnpm@9.15.9
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm build
+          set -o pipefail
+          CHROME_BIN=google-chrome node --test --test-reporter=spec test/ 2>&1 | tee /tmp/template-test.log
+          grep -q '^ℹ fail 0' /tmp/template-test.log
+          if ! grep -q '^ℹ skipped 0' /tmp/template-test.log; then
+            echo "::error::the geometry tests were skipped (no Chrome?), that is not a pass"
+            exit 1
+          fi
+
+      - name: Build the image and smoke-test it
+        run: |
+          registry="$(scripts/ci-pick-base-registry.sh deploy/egress-template/Dockerfile)"
+          docker build --build-arg "BASE_REGISTRY=$registry" -t egress-template-ci deploy/egress-template
+          docker run -d --name egress-template-ci --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
+            -p 127.0.0.1:7990:8080 egress-template-ci
+          for i in $(seq 1 20); do curl -sf -o /dev/null http://127.0.0.1:7990/ && break; sleep 1; done
+          for path in "/" "/?layout=speaker"; do
+            out="$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "http://127.0.0.1:7990$path")"
+            echo "$path -> $out"
+            case "$out" in "200 text/html"*) ;; *) docker logs egress-template-ci; exit 1 ;; esac
+          done
+          docker rm -f egress-template-ci
+
   # V1.9.93: builds the release image and runs the same content check the release workflow runs, so a broken check or
   # Dockerfile shows up on the pull request and not for the first time on a release tag. Not part of the tag pipeline
   # (release-image.yml builds and checks the candidate itself), hence the event condition: workflow_call inherits the

@@ -597,8 +597,8 @@ Wave 3 "Externes Streaming" -- `redis`/`egress` join `livekit`/`coturn` in this 
 and external RTMP streaming (`ConferenceStreamDestinationsScreen`) both work, not just live calls.
 
 Unlike everything else in this stack, LiveKit and coturn need **real public exposure** -- WebRTC
-media does not go through the reverse proxy, browsers connect to them directly. `redis` and
-`egress` stay compose-internal only (no published ports) -- nothing outside the stack ever talks to
+media does not go through the reverse proxy, browsers connect to them directly. `redis`,
+`egress` and `egress-template` publish nothing beyond loopback (`redis` 127.0.0.1:6379, `egress-template` 127.0.0.1:7990; `egress` itself has no ports) -- nothing outside the stack ever talks to
 either directly, same posture `deploy/local/docker-compose.yml` already establishes:
 
 * **Signaling** (LiveKit's HTTP/Twirp/WebSocket port, 7880) stays loopback-only and goes through
@@ -666,7 +666,7 @@ video.PROD_HOST {
 `systemctl reload caddy` picks it up and obtains its own Let's Encrypt certificate, independent of
 the main app's vhost.
 . Open the firewall for the public media ports listed above, then
-  `docker compose up -d livekit coturn redis egress`.
+  `docker compose up -d --build livekit coturn redis egress-template egress`.
 . Verify Wave 1 with a real two-participant call in a browser (see `deploy/local/README.adoc` "Live
   verification results" for the same manual recipe against the dev stack). Verify Wave 2 by
   starting a recording, ending the call, and confirming a composed recording lands in the org's
@@ -680,6 +680,20 @@ the main app's vhost.
   `template.livekit.io`-reachability issue despite older assumptions in this repo's history). If
   `GRID`/`SPEAKER` still fail after that, `docker exec <egress-container> sh -c 'df -h /dev/shm'`
   first before assuming a template/network problem again.
+
+**Stream template (speaker layout without cropping, V1.9.370).** `GRID`/`SPEAKER` streams are rendered by Chrome inside `egress` from a web page. The stack now serves our fork of the stock template
+(`deploy/egress-template/`, licence and changes in its `NOTICE.adoc`; one added CSS file so the large speaker picture is no longer cropped) from the service `egress-template`, and `egress.yaml`
+points at it with `template_base: http://127.0.0.1:${LAPIS_EGRESS_TEMPLATE_PORT}/` (default port 7990, loopback only; NOT 7980, which the egress binary's embedded template server uses).
+
+* The image is built from the checkout (`build: ../egress-template`; the whole directory comes with the usual file sync). There is no published image yet.
+* The template is bound to `livekit/egress:v1.13.0`; when you bump the egress image, compare the upstream template again.
+* Rollout per instance: check the port (`ss -ltn | grep 7990`; set `LAPIS_EGRESS_TEMPLATE_PORT` in `.env` if taken, one port per instance on a shared host), `./render-secrets.sh` (renders `egress.yaml` with the port; an `.env` without the variable gets the default),
+  `docker compose up -d --build egress-template egress`. Recreating `egress` ends every running stream and recording: do it between conferences.
+* The `egress-template` service is a new single point of failure for `GRID` and `SPEAKER`: if it is down they cannot start (`egress` waits for it to be healthy; `SINGLE_PARTICIPANT` and recordings do not use the template).
+  Quick fallback: remove the `template_base` line, re-run `./render-secrets.sh` and recreate `egress`; it then uses the stock embedded template again.
+* The file `egress.yaml` of a real instance lives in the operations repository; it must get the same `template_base` line and the service before this is rolled out there.
+* The focus layout (and so this change) appears only with at least three people with a camera.
+* Not verified: the effect in a real stream (cropping gone, start signal, `UpdateLayout` on a running stream, X and YouTube). Try it on staging first.
 
 `ffmpeg` (needed to compose Wave 2's raw per-track recordings into one gallery video) is baked into
 the `lapis-server` image itself (see repo-root `Dockerfile`) -- nothing extra to install on the
