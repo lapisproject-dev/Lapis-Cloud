@@ -106,4 +106,59 @@ class EncounterCanvasPixiSmokeTest {
             println("PIXI-SMOKE production loader: ${if (scene != null) "loaded" else "failed: $error"}")
             assertTrue(scene != null, "the dynamic import of pixi.js failed: $error")
         }
+
+    /**
+     * V1.9.368 -- the production loader (dynamic ESM `import()`, NOT `require`) with the real renderer must really draw: WebGL `drawElements`
+     * is called at least once after the first picture. The `require` tests above cannot see missing Graphics/Text pipes.
+     */
+    @Test
+    fun theProductionLoader_realRenderer_issuesDrawElements_andDoesNotFail(): Promise<Unit> =
+        formTest {
+            if (!probeWebGl()) {
+                println("PIXI-SMOKE skipped: no WebGL in this browser")
+                return@formTest
+            }
+            val board = mountedBoard(384)
+            var ready = false
+            var failed = false
+            var drawCalls = 0
+            var hookError: String? = null
+            val hook: dynamic =
+                js(
+                    "(function(gl, cb){ var o = gl.drawElements; gl.drawElements = function(){ cb(); return o.apply(gl, arguments); }; })",
+                )
+            val renderer =
+                EncounterCanvasRenderer(
+                    host = board,
+                    template = hall,
+                    loader = productionPixiLoader,
+                    onReady = {
+                        val canvas = board.firstElementChild as org.w3c.dom.HTMLCanvasElement
+                        val gl: dynamic = canvas.getContext("webgl2") ?: canvas.getContext("webgl")
+                        if (gl == null) {
+                            hookError = "no webgl2/webgl context on the renderer canvas"
+                        } else {
+                            hook(gl, { drawCalls++ })
+                        }
+                        ready = true
+                    },
+                    onFailed = { failed = true },
+                )
+            try {
+                renderer.render(canvasModel(hall, canvasPerson("me", 3, 3), canvasPerson("c2", 5, 5, initials = "CD")))
+                renderer.start()
+                awaitUntil("the production renderer is ready (or failed)", timeoutMs = 30_000) { ready || failed }
+                assertFalse(failed, "the production renderer must not fall into the failed state (ESM side-effect pipes missing?)")
+                assertFalse(renderer.isFailedForTest)
+                assertNull(hookError, hookError)
+                renderer.render(canvasModel(hall, canvasPerson("me", 4, 3), canvasPerson("c2", 5, 5, initials = "CD")))
+                delay(600)
+                println("PIXI-SMOKE production ran: drawElements=$drawCalls")
+                assertTrue(drawCalls >= 1, "expected at least one drawElements; Graphics/Text pipes are missing (ESM pruning)")
+                assertTrue(renderer.drawCountForTest >= 2)
+            } finally {
+                renderer.dispose()
+                unmount(board)
+            }
+        }
 }

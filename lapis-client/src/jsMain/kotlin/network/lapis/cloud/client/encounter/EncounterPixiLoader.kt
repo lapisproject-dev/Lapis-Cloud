@@ -22,4 +22,16 @@ internal val productionPixiLoader =
         importPixi().then<EncounterPixiScene> { module -> PixiJsScene(module) }
     }
 
-private fun importPixi(): Promise<dynamic> = js("import('pixi.js/unsafe-eval').then(function () { return import('pixi.js'); })")
+/**
+ * V1.9.368 -- with the ESM build, `import('pixi.js')` does not run Pixi's side-effect registration modules. Under tree-shaking and
+ * `sideEffects: false` they are dropped, so `renderer.renderPipes` lacks `graphics`, `mesh`, `text` and `tilingSprite`. Graphics and Text then
+ * draw nothing (0 drawElements, only `clear`) and the map stays empty. `pixi.js/graphics` and `pixi.js/text` register those pipes; they must be
+ * imported explicitly, after `unsafe-eval` and before the main import. With `require('pixi.js')` (CommonJS) the pipes are present, which is why
+ * the old `require`-based smoke test was blind to this. No accessibility, events or filters modules are added on purpose (privacy).
+ */
+private fun importPixi(): Promise<dynamic> =
+    js(
+        "import('pixi.js/unsafe-eval')" +
+            ".then(function () { return Promise.all([import('pixi.js/graphics'), import('pixi.js/text')]); })" +
+            ".then(function () { return import('pixi.js'); })",
+    )

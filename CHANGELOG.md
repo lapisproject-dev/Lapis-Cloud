@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.368 Graphic encounter map was empty (Pixi ESM side effects)
+
+**No migration.** No RPC, DTO, schema or text change (client only).
+
+- **Fix:** the graphic map drew nothing. `importPixi()` loaded Pixi as an ES module; the side-effect registration modules were dropped, so the renderer lacked the `graphics`, `mesh`, `text` and `tilingSprite` pipes and Graphics/Text drew nothing (only `clear`). The loader now imports `pixi.js/graphics` and `pixi.js/text` between the unsafe-eval polyfill and `pixi.js`. No accessibility, events or filters modules were added, so the privacy behaviour is unchanged. Found live on staging on 2026-12-12/13, measured on Linux/AMD and Mac/M5.
+- **Tests:** a new smoke test with the real `productionPixiLoader` (dynamic import) counts WebGL `drawElements` calls and asserts the renderer does not fail. Verified red against the old loader. The old `require` test could not see the defect.
+- **Honest limits:** client only, NOT released and not yet verified on Staging by hand after this fix. The test needs WebGL (software SwiftShader in Karma) and is skipped (`PIXI-SMOKE skipped`) without it. The `mesh` and `tilingSprite` pipes are still absent on purpose; they are not used.
+
 ### V1.9.367 Archived encounter rooms in the room list
 
 **No migration.** No RPC, DTO or schema change (client only).
