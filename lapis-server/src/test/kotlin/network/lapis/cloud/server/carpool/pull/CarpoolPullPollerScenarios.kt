@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -322,7 +323,9 @@ abstract class CarpoolPullPollerScenarios(
                 )
                 CarpoolFederationStore.setSettings(enabled = false, hopLimit = 2)
             }
-            nowRef = plus(PULL_NOW, 30.days)
+            // Ten days after the departure, counted from the wall-clock day the departure is anchored to (a fixed offset from
+            // PULL_NOW sat exactly on the departure's expiry boundary on one calendar day and made this scenario fail).
+            nowRef = departure.plus(DatePeriod(days = 10)).atTime(hour = 10, minute = 0)
             poller.tick()
             net.requests.get() shouldBe 1
             copies() shouldBe 0L
