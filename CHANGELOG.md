@@ -6,6 +6,13 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Chore: version strings, handbook for 0.60.0 to 0.61.1
+
+**No migration, no behaviour change.**
+
+- `MCP_SERVER_VERSION` and the example texts in `deploy/example` said `0.61.0` in `0.61.1`; now `0.61.1`. New source-scan test `McpServerVersionTripwireTest` fails when `MCP_SERVER_VERSION` differs from the project version in the root `build.gradle.kts`.
+- Handbook: new page `docs/features/motion-attachments.adoc` (0.60.0), new section "Stream layout Sprecher groß" in `docs/features/video-conferencing.adoc` (0.61.0, 0.61.1, new `egress-template` service), index updated.
+
 ## [0.61.1] — 2026-12-14
 
 Patch release on `[0.61.0]` (wave V1.9.371; **no migration**, the schema stays `V188`). **For operators:** only the `egress-template` image changes (`docker compose up -d --build egress-template`, no `egress` restart needed); no new service, no `egress.yaml` change beyond what `0.61.0` already required. Not verified with real participants and a real stream.

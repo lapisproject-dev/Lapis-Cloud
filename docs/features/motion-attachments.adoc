@@ -1,0 +1,45 @@
+= File attachments on motions (V1.9.369, release 0.60.0)
+:toc:
+
+A motion ("Antrag") can carry files, for example a draft text, a budget sheet or a picture. The files are attached when the motion is submitted and cannot be
+changed afterwards. Architecture and data model: `docs/architecture/governance-committees.adoc`, section "Motion attachments"; personal data:
+`docs/architecture/dsgvo.adoc`, section "Motion attachments".
+
+== What a member can do
+
+* **Attach files while submitting.** In the form that submits a motion, any active member can add files before pressing the submit button. The files are
+  uploaded first and stay *pending* (for at most 24 hours); `submitMotionWithAttachments` then stores the motion and links the files in one transaction, so a
+  motion never exists with half of its files. An hourly poller (`MotionAttachmentPendingPoller`) deletes pending uploads that were never submitted. A pending
+  file can be removed again before submitting.
+* **Limits per motion.** Up to 5 files, 10 MiB per file, 20 MiB together. The accepted file types are the ones of the direct-message attachments (PDF,
+  images, Word, Excel, PowerPoint, OpenDocument, TXT, CSV); the same upload checks (`classifyAttachmentUpload`, `AttachmentRules`) apply.
+* **Limits per member.** At most 5 pending files and 20 MiB pending at a time, and 50 files / 100 MiB per rolling 24 hours (pending and submitted together).
+  Uploads and downloads are rate-limited.
+* **Amendments** are motions as well and carry their own files; they do not inherit the files of the main motion.
+
+== Who sees the files
+
+All active members who may read the motion see its files, like the motion text. The motion page and the "Sitzung" panel of the conference room list them as
+download links. In the "Sitzung" panel the files are filled in for active members only. Who else can read a motion is decided by the motion's
+own read rule; no separate rule for files exists (not tested beyond that for guests).
+
+== After submitting
+
+* Submitted attachments are **immutable**: they have no change or remove operation in the application (the only delete route works on pending files).
+* A withdrawn or rejected motion keeps its files.
+* **Not carried along:** the public REST API, webhooks and the Protokoll PDF do not contain attachments.
+
+== Data protection
+
+The files are a personal-data source of their own (`MotionAttachmentPersonalData`). The export (Art. 15) lists per file the state (pending or submitted), the
+motion, file name, type, size and date, never the file itself. Erasure: pending uploads are always deleted; under `HARD_DELETE_WHERE_UNCONSTRAINED` all
+uploads of the person are deleted; in the default mode submitted files stay with the motion, like its text, and the outcome names the retention reason. The
+table is part of the organisation export.
+
+== What is not there or not verified
+
+* There is **no virus scanner** for uploads. Files are stored and served as they arrive (type and size are checked, the content is not scanned).
+* The attachment screens were covered by DOM and Karma tests only; they were **not tried by hand in real browsers against a running server**.
+* The Postgres test lane that covers the migration `V188` runs only where `LAPIS_TEST_POSTGRES_URL` is set.
+* Backups made before `V188` cannot be restored (schema checksum).
+* The translations of the new texts were written by the model, not reviewed by native speakers.
