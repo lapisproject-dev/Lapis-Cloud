@@ -6,6 +6,10 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.61.0] — 2026-12-14
+
+Feature release on `[0.60.0]` (wave V1.9.370; **no migration**, the schema stays `V188`). **For operators:** a new compose service `egress-template` and a `template_base` line in `egress.yaml` per instance, see the entry below and `deploy/example/README.adoc` ("Upgrading from `v0.60.0` to `v0.61.0`"). Also: the date-dependent test `CarpoolPullPollerTest` (expiry scenario) no longer fails on the day the departure falls on the expiry boundary (test change only).
+
 ### V1.9.370 Stream layout "Speaker": own egress template
 
 **No migration** (the schema stays `V188`). No server code, RPC, DTO or text change.

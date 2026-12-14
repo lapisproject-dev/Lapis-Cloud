@@ -147,7 +147,7 @@ still wrong.
 [source,bash]
 ----
 cd deploy/example
-cp .env.example .env   # fill in LAPIS_IMAGE_TAG (e.g. 0.60.0) / LAPIS_DB_PASSWORD / LAPIS_PUBLIC_BASE_URL
+cp .env.example .env   # fill in LAPIS_IMAGE_TAG (e.g. 0.61.0) / LAPIS_DB_PASSWORD / LAPIS_PUBLIC_BASE_URL
 docker compose pull
 docker compose up -d
 docker compose logs -f lapis-server
@@ -344,7 +344,7 @@ on 2026-10-10 (the tag `v0.31.0` has no image: its first build ran out of heap, 
 (GitHub package settings; an organisation must allow public packages first). Check
 `docker buildx imagetools inspect ghcr.io/lapisproject-dev/lapis-cloud:0.31.1` before switching an instance; an instance on the old server-side build
 keeps working until it is switched (see "Switching a real instance from server-side builds to the published image" below). Example:
-`LAPIS_IMAGE_TAG=0.60.0` (no `v`; the git tag is `v0.60.0`, the image tag is `0.60.0`).
+`LAPIS_IMAGE_TAG=0.61.0` (no `v`; the git tag is `v0.61.0`, the image tag is `0.61.0`).
 ====
 
 Since V1.9.93 the server is **not built on the host any more**: CI builds the image once per release tag and publishes it, the host sets
@@ -363,6 +363,8 @@ any instance: that wave edited 16 already-applied Flyway migration files in plac
 to run at all on any of these three already-migrated instances until `flywayRepair` has run against
 each of them -- see the CHANGELOG "Operator notes" entry for this wave for the full mechanism and
 the exact command. Run it once per instance before rebuilding that instance below.
+
+Upgrading from `v0.60.0` to `v0.61.0` adds **no migration** (the schema stays `V188`) and needs no `flywayRepair`. It adds one **new service**, `egress-template`, which serves a fork of the LiveKit egress template so that the `SPEAKER` stream layout no longer crops the speaker's picture (details: `deploy/egress-template/README.adoc`). Per instance: back up, set `LAPIS_IMAGE_TAG=0.61.0`, check that port `7990` (or your own `LAPIS_EGRESS_TEMPLATE_PORT`) is free on the host (`ss -ltn | grep 7990`; instances that share a host need different ports), re-run `./render-secrets.sh` (it writes `template_base` into `egress.yaml`), then `docker compose pull lapis-server`, `docker compose up -d --build egress-template egress lapis-server`. **Recreating `egress` ends running streams and recordings: do it between conferences.** If you run your own compose and `egress.yaml` (an operations repository), copy the new service and the `template_base` line over first. The service is a new single point of failure for `GRID` and `SPEAKER` streams (they cannot start while it is down; `SINGLE_PARTICIPANT` and recordings are unaffected); fallback: remove the `template_base` line and recreate `egress`. Not verified: the cropping fix was not seen with real participants against a running egress. No new environment variable is required (`LAPIS_EGRESS_TEMPLATE_PORT` is optional).
 
 Upgrading from `v0.59.0` to `v0.60.0` adds **one migration** (`V188`; the schema goes from `V187` to `V188`) and needs no `flywayRepair`. It adds the table for motion attachments. **Take a backup before upgrading and keep it:** backups made before `V188` are refused on restore (schema checksum). No new environment variable. Changed at once without a switch: a motion can carry up to 5 attached files (stored under the existing document storage root, which must stay writable and be part of your backups), the graphic encounter map draws again, archived encounter rooms are shown correctly in the room list. Set `LAPIS_IMAGE_TAG=0.60.0`, `docker compose pull lapis-server`, `docker compose up -d lapis-server`.
 
