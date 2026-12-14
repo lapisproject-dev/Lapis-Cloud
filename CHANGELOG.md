@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.371 Stream layout "Speaker": thumbnails as overlay
+
+**No migration.** CSS, tests and documentation only; `src/` of the template is otherwise unchanged (upstream hashes and `EgressTemplateDeployTripwireTest` untouched).
+
+- **New:** in `deploy/egress-template/src/lapis-overrides.css` the speaker fills the whole frame (`object-fit: contain`). Up to four other participants are small 16:9 overlay tiles on the left edge, the fifth to eighth on the right edge, more than eight are not shown; the centre band stays free. Names stay hidden.
+- **Tests:** geometry tests in headless Chrome at 1920x1080 and 1280x720 with 2, 6 and 12 thumbnails (position, size, overlap, stacking via `elementFromPoint`, at most eight visible).
+- **For operators:** rebuild the image (`docker compose up -d --build egress-template`); no other step.
+- **Not verified:** real participants and a real stream, the order of the thumbnails in the real carousel, other camera ratios, the speaking indicator at full frame.
+
 ## [0.61.0] — 2026-12-14
 
 Feature release on `[0.60.0]` (wave V1.9.370; **no migration**, the schema stays `V188`). **For operators:** a new compose service `egress-template` and a `template_base` line in `egress.yaml` per instance, see the entry below and `deploy/example/README.adoc` ("Upgrading from `v0.60.0` to `v0.61.0`"). Also: the date-dependent test `CarpoolPullPollerTest` (expiry scenario) no longer fails on the day the departure falls on the expiry boundary (test change only).

@@ -1,9 +1,12 @@
 /* Lapis Cloud override. Derived from livekit/egress v1.13.0 template-default (Apache-2.0), see NOTICE.adoc.
  *
- * Problem: in the stock speaker layout the focus tile is a grid item that stretches over the whole
- * row (5fr wide, full height) and its camera video is drawn with object-fit: cover, so a 16:9 camera
- * picture is cropped at the sides. Fix: the focus tile keeps a 16:9 box, is centred vertically and
- * shows the whole picture (object-fit: contain, black bars if the box is not exactly 16:9).
+ * Speaker layout: the active speaker fills the whole frame and shows the complete picture
+ * (object-fit: contain, black bars when the camera is not exactly the frame ratio). The other
+ * participants become small 16:9 thumbnails that lie on top of the speaker at the edges: up to four in
+ * a column on the left edge, the fifth to eighth in a column on the right edge, everything beyond eight
+ * is not shown. The centre band of the frame stays free of thumbnails. Sizes follow the frame width
+ * (container query units), so 1920x1080 and 1280x720 look the same. The carousel box is lifted above
+ * the speaker tile with z-index and lets pointer events through; its children are placed by position.
  *
  * Every selector starts with `.roomContainer .lk-focus-layout`: the parent class beats the upstream
  * rules regardless of stylesheet order, and the grid layout (`.lk-grid-layout`) is not touched.
@@ -11,18 +14,75 @@
  * The participant name label stays hidden (upstream rule `.lk-participant-metadata`).
  */
 .roomContainer .lk-focus-layout {
+  position: relative;
+  container-type: size;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
   background: #000;
+  --lapis-edge: 1.5cqw;
+  --lapis-gap: 0.75cqw;
+  --lapis-tile-w: 13cqw;
+  --lapis-tile-h: calc(13cqw * 9 / 16);
 }
 
 .roomContainer .lk-focus-layout > .lk-participant-tile {
-  align-self: center;
+  grid-column: 1;
+  grid-row: 1;
+  align-self: stretch;
   width: 100%;
-  height: auto;
+  height: 100%;
   max-height: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: auto;
+  border-radius: 0;
   background: #000;
 }
 
 .roomContainer .lk-focus-layout > .lk-participant-tile .lk-participant-media-video {
   object-fit: contain;
+}
+
+.roomContainer .lk-focus-layout > .lk-carousel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 16cqw;
+  height: 100%;
+  max-height: none;
+  overflow: visible;
+  scroll-snap-type: none;
+  pointer-events: none;
+}
+
+.roomContainer .lk-focus-layout > .lk-carousel > * {
+  position: absolute;
+  left: var(--lapis-edge);
+  top: calc(var(--lapis-edge) + var(--lapis-row, 0) * (var(--lapis-tile-h) + var(--lapis-gap)));
+  width: var(--lapis-tile-w);
+  height: var(--lapis-tile-h);
+  margin: 0;
+  background-color: rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.24);
+}
+
+.roomContainer .lk-focus-layout > .lk-carousel > :nth-child(4n + 2) {
+  --lapis-row: 1;
+}
+
+.roomContainer .lk-focus-layout > .lk-carousel > :nth-child(4n + 3) {
+  --lapis-row: 2;
+}
+
+.roomContainer .lk-focus-layout > .lk-carousel > :nth-child(4n + 4) {
+  --lapis-row: 3;
+}
+
+.roomContainer .lk-focus-layout > .lk-carousel > :nth-child(n + 5) {
+  left: calc(100cqw - var(--lapis-edge) - var(--lapis-tile-w));
+}
+
+.roomContainer .lk-focus-layout > .lk-carousel > :nth-child(n + 9) {
+  visibility: hidden;
 }

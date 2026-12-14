@@ -19,7 +19,7 @@ This directory is a fork of the default room-composite template of LiveKit Egres
 
 Only these:
 
-. `src/lapis-overrides.css` is new: it gives the focus tile of the speaker layout a 16:9 box, centred, with `object-fit: contain`, so the camera picture is no longer cropped. Every selector starts with `.roomContainer .lk-focus-layout`.
+. `src/lapis-overrides.css` is new: it lets the focus tile of the speaker layout fill the frame with `object-fit: contain`, so the camera picture is no longer cropped, and places the other participants as overlay thumbnails (four on the left edge, five to eight on the right edge, more are hidden). Every selector starts with `.roomContainer .lk-focus-layout`.
 . `src/App.tsx` has one added line, `import './lapis-overrides.css';`, directly after `import './App.css';`.
 . `Dockerfile`, `.dockerignore`, `nginx.conf`, `README.adoc`, `NOTICE.adoc` and `test/` are new. The upstream `README.md` was not copied.
 

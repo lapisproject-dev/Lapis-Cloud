@@ -684,7 +684,7 @@ the main app's vhost.
   first before assuming a template/network problem again.
 
 **Stream template (speaker layout without cropping, V1.9.370).** `GRID`/`SPEAKER` streams are rendered by Chrome inside `egress` from a web page. The stack now serves our fork of the stock template
-(`deploy/egress-template/`, licence and changes in its `NOTICE.adoc`; one added CSS file so the large speaker picture is no longer cropped) from the service `egress-template`, and `egress.yaml`
+(`deploy/egress-template/`, licence and changes in its `NOTICE.adoc`; one added CSS file so the large speaker picture is no longer cropped; since V1.9.371 the speaker fills the frame and up to eight other participants are overlay thumbnails on the left and right edges, no new operator step, rebuild the image with `docker compose up -d --build egress-template`) from the service `egress-template`, and `egress.yaml`
 points at it with `template_base: http://127.0.0.1:${LAPIS_EGRESS_TEMPLATE_PORT}/` (default port 7990, loopback only; NOT 7980, which the egress binary's embedded template server uses).
 
 * The image is built from the checkout (`build: ../egress-template`; the whole directory comes with the usual file sync). There is no published image yet.

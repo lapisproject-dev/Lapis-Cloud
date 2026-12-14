@@ -5,7 +5,7 @@ The web page that the LiveKit egress service renders (with Chrome) for the room-
 
 == Why
 
-In the stock speaker layout the large tile is stretched over the whole row and the camera is drawn with `object-fit: cover`, so a 16:9 camera picture is cropped at the sides. This fork keeps a 16:9 box, centred, with `object-fit: contain`. The grid layout is not touched. A screen share in either layout is shown through the speaker layout (as upstream) and was already `contain`.
+In the stock speaker layout the large tile is stretched over the whole row and the camera is drawn with `object-fit: cover`, so a 16:9 camera picture is cropped at the sides. This fork lets the speaker fill the whole frame with `object-fit: contain` (black bars if the camera is not exactly the frame ratio). The other participants become small 16:9 thumbnails on top of the speaker (V1.9.371): up to four in a column on the left edge, the fifth to eighth in a column on the right edge, more than eight are not shown, the centre band stays free. Thumbnail sizes follow the frame width. Participant names stay hidden as upstream. The grid layout is not touched. A screen share in either layout is shown through the speaker layout (as upstream) and was already `contain`.
 
 NOTE: With exactly one remote participant (the person plus the egress bot) the stock template draws a bare video without the side column and without a focus layout. The focus layout, and with it this override, appears only with at least **three participants with a camera**. Test with three.
 
@@ -29,5 +29,6 @@ If the service is down, `GRID` and `SPEAKER` streams cannot start (`SINGLE_PARTI
 
 == Verification state
 
-* Verified: the build, the static test of the bundle, the geometry of a static DOM fixture in headless Chrome at 1280x720 (focus tile 16:9, centred, `contain`; grid boxes identical with and without the override), the container starts read-only without capabilities and answers `200 text/html` on `/` and `/?layout=speaker`.
+* Not verified: real participants, a real stream on staging, the order of the thumbnails in the real carousel when people join or speak, camera ratios other than 16:9, the look of the speaking indicator at full frame, a real egress started with the rebuilt image.
+* Verified: the build, the static test of the bundle, the geometry of a static DOM fixture in headless Chrome at 1920x1080 and 1280x720 (focus tile fills the frame, `contain`; 2, 6 and 12 thumbnails: positions, sizes, no overlap, on top of the speaker, at most eight visible, centre band free; grid boxes identical with and without the override), the container starts read-only without capabilities and answers `200 text/html` on `/` and `/?layout=speaker`.
 * Not verified: the effect in a real egress Chrome with real participants, the start signal (code 412 behaviour) with `template_base` set, `UpdateLayout` on a running stream (the template reads `layout` once; unchanged against upstream), the insecure-context behaviour in `deploy/local`, X and YouTube.
