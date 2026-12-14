@@ -16,7 +16,7 @@ NOTE: With exactly one remote participant (the person plus the egress bot) the s
 corepack enable   # or: npm install -g pnpm@9.15.9
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm build        # output in build/
-node --test test/ # needs a Chrome binary for the geometry tests (CHROME_BIN); without one they are reported as skipped
+node --test test/*.test.mjs # needs a Chrome binary for the geometry tests (CHROME_BIN); without one they are reported as skipped
 ----
 
 The image is built from the `Dockerfile` (digest-pinned base images, nginx as the unprivileged `nginx` user on port 8080, read-only root filesystem with `/tmp` as tmpfs).

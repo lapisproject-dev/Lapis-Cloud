@@ -1,4 +1,4 @@
-// Run after `pnpm build`:  node --test test/
+// Run after `pnpm build`:  node --test test/*.test.mjs
 // Checks the built template (build/) and, when a Chrome binary is available, the layout geometry of the
 // speaker and grid layouts in a 1280x720 viewport. No LiveKit server is involved: the DOM is a static
 // fixture shaped like what SpeakerLayout / GridLayout render.
