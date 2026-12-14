@@ -6,6 +6,10 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.61.1] — 2026-12-14
+
+Patch release on `[0.61.0]` (wave V1.9.371; **no migration**, the schema stays `V188`). **For operators:** only the `egress-template` image changes (`docker compose up -d --build egress-template`, no `egress` restart needed); no new service, no `egress.yaml` change beyond what `0.61.0` already required. Not verified with real participants and a real stream.
+
 ### V1.9.371 Stream layout "Speaker": thumbnails as overlay
 
 **No migration.** CSS, tests and documentation only; `src/` of the template is otherwise unchanged (upstream hashes and `EgressTemplateDeployTripwireTest` untouched).
