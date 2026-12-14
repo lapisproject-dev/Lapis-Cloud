@@ -236,6 +236,8 @@ internal fun renderMeetingTable(
         )
     val table = host.masterTable(tr("Sitzungen"), headers)
     val (upcoming, past) = orderMeetings(meetings, now)
+    val showSeriesInfo = AppState.hasRole(AccountRole.BOARD, AccountRole.ADMIN)
+    val today = now.date
 
     fun meetingRow(meeting: MeetingDto) {
         table.row {
@@ -249,7 +251,14 @@ internal fun renderMeetingTable(
             textCell(trusted(meetingFormatLabel(meeting.format))) {
                 meeting.location?.takeIf { it.isNotBlank() }?.let { location -> untrustedDiv(location, className = "small text-muted") }
             }
-            cell { statusBadge(meetingStatusLabel(meeting.status), meetingStatusColor(meeting.status)) }
+            cell {
+                statusBadge(meetingStatusLabel(meeting.status), meetingStatusColor(meeting.status))
+                // V1.9.373: origin and invitation deadline, for those who may see the series (the list carries no roster: BOARD/ADMIN only).
+                if (showSeriesInfo) {
+                    if (meeting.seriesId != null) statusBadge(tr("aus Reihe"), "info").addCssClass("ms-1")
+                    invitationDeadlineBadge(meeting, today)?.addCssClass("ms-1")
+                }
+            }
         }
     }
     upcoming.forEach(::meetingRow)
@@ -442,8 +451,11 @@ private suspend fun buildMeetingDetail(
             }
 
         renderMeetingMeta(panel, detail.meeting, canManage, onChanged)
+        renderMeetingSeriesMeta(panel, detail.meeting, canManage)
+        renderMeetingEditSection(panel, detail.meeting, canManage, onChanged)
         renderMeetingEventLink(panel, detail.meeting, canManage, onChanged)
         renderEinladungSection(panel, detail.meeting, canManage, isBoardOrAdmin, audience)
+        if (canManage) renderInvitationRecordSection(panel, detail.meeting, onChanged)
         renderAgendaSection(panel, detail, canManage, audience, onChanged)
         renderAttendanceSection(panel, detail, canManage, audience, onChanged)
         renderResolutionSection(panel, detail, canManage, onChanged)

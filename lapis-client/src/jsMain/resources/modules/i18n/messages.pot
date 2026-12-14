@@ -34781,3 +34781,443 @@ msgstr ""
 #: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
 msgid "Sitzungsreihe"
 msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesRulePicker.kt:111
+msgid "Turnus"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesRulePicker.kt:113
+msgid "Wählen Sie zuerst den ersten Termin."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesRulePicker.kt:175
+msgid "Alle 2 Wochen am %1"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesRulePicker.kt:182
+msgid "Bitte geben Sie ein Intervall an."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesRulePicker.kt:190
+msgid "Benutzerdefiniert: alle %1 %2"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:105
+msgid "Einladung vermerkt"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:106
+msgid "Einladung überfällig seit %1"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:107
+msgid "Einladung bis %1"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:108
+msgid "Ladungsfrist: %1"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:114
+msgid "Die Titelvorlage muss 1 bis %1 Zeichen lang sein."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:115
+msgid "Bitte geben Sie den ersten Termin an."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:116
+msgid "Der erste Termin muss in der Zukunft liegen."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:117
+msgid "Bitte wählen Sie einen Turnus."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:118
+msgid "Das Ende der Reihe darf nicht vor dem ersten Termin liegen."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:120
+msgid "Der Vorlauf muss %1 bis %2 Tage betragen."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:121
+msgid "Die Ladungsfrist muss 0 bis %1 Tage betragen."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:122
+msgid "Die Ladungsfrist darf nicht länger sein als der Vorlauf."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:123
+msgid "Die Erinnerung muss 0 bis %1 Tage betragen."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:124
+msgid "Die Erinnerung darf nicht früher liegen als der Vorlauf."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:125
+msgid "Der Ort darf höchstens %1 Zeichen lang sein."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:144
+msgid "Bitte öffnen Sie die Einrichtung über die Seite des Gremiums."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:156
+msgid "Neue Sitzungsreihe: %1"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:162
+msgid "Nur die Leitung des Gremiums, der Vorstand und die Administration können eine Sitzungsreihe einrichten."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:167
+msgid "Für dieses Gremium gibt es bereits eine Sitzungsreihe. Pro Gremium ist nur eine nicht beendete Reihe möglich."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:169
+msgid "Zur Sitzungsreihe"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:196
+msgid "Diese Sitzungsreihe wurde nicht gefunden."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:211
+msgid "Die Sitzungsreihen sind in dieser Organisation ausgeschaltet. Bestehende Reihen planen keine neuen Sitzungen, und Änderungen sind nicht möglich."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:215
+msgid "Zu den Organisationseinstellungen"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:236
+msgid "Sitzungsreihe: %1"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:239
+msgid "Planung ausgeschaltet"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:260
+msgid "Turnus: %1"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:264
+msgid "Nächste Sitzung: %1"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:264
+msgid "Nächste Sitzung: noch kein Termin im Planungszeitraum"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:267
+msgid "Reihe endet am: %1"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:268
+msgid "Vorlauf: %1 Tage"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:269
+msgid "Ladungsfrist: %1 Tage"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:270
+msgid "Erinnerung: %1 Tage vor der Ladungsfrist"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:294
+msgid "Titelvorlage"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:297
+msgid "Bei jeder Sitzung wird das Datum an den Titel angehängt."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:300
+msgid "Erster Termin"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:308
+msgid "Ende der Reihe (optional)"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:311
+msgid "Vorlauf in Tagen"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:314
+msgid "So viele Tage vor dem Termin legt das System die Sitzung an."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:318
+msgid "Ladungsfrist in Tagen (optional)"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:320
+msgid "Spätestens so viele Tage vor der Sitzung muss die Einladung versandt sein. Leer lassen, wenn es keine Frist gibt."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:324
+msgid "Erinnerung in Tagen"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:327
+msgid "So viele Tage vor der Ladungsfrist erinnert das System die Leitung."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:340
+msgid "Bisher gewählte Person"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:352
+msgid "Beispiel: %1"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:362
+msgid "Sitzungsreihe anlegen"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:362
+msgid "Einstellungen speichern"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:419
+msgid "Die Sitzungsreihe wurde angelegt."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:419
+msgid "Die Einstellungen wurden gespeichert."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:438
+msgid "Vorlagepunkte"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:439
+msgid "Diese Tagesordnungspunkte stehen in jeder Sitzung der Reihe von Anfang an."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:448
+msgid "%1 von %2 Vorlagepunkten"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:462
+msgid "Noch keine Vorlagepunkte."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:485
+msgid "„%1“ nach oben"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:486
+msgid "„%1“ nach unten"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:506
+msgid "Vorlagepunkte speichern"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:512
+msgid "Die Vorlagepunkte wurden gespeichert."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:523
+msgid "Vorlagepunkt hinzufügen"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:525
+msgid "Titel des Punkts"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:534
+msgid "Höchstens %1 Vorlagepunkte sind möglich."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:535
+msgid "Der Titel muss 1 bis 300 Zeichen lang sein."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:555
+msgid "Status der Reihe"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:572
+msgid "Die Sitzungsreihe ist pausiert."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:576
+msgid "Die Sitzungsreihe läuft wieder."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:580
+msgid "Reihe beenden"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:582
+msgid "Sitzungsreihe beenden"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:583
+msgid "Nach dem Beenden plant die Reihe keine Sitzungen mehr. Bereits angelegte Sitzungen bleiben bestehen."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:586
+msgid "Das Beenden ist endgültig und kann nicht rückgängig gemacht werden."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:588
+msgid "Die Sitzungsreihe wurde beendet."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:597
+msgid "Reihe löschen"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:599
+msgid "Sitzungsreihe löschen"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:600
+msgid "Die Sitzungsreihe und ihre Vorlagepunkte werden gelöscht. Es gibt noch keine Sitzung dieser Reihe."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:606
+msgid "Die Sitzungsreihe wurde gelöscht."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:621
+msgid "Sitzungen dieser Reihe"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:630
+msgid "Noch keine Sitzung aus dieser Reihe."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:678
+msgid "Die Sitzungsreihen sind in dieser Organisation ausgeschaltet."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:692
+msgid "Für dieses Gremium ist noch keine Sitzungsreihe eingerichtet."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:693
+msgid "Sitzungsreihe einrichten"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:697
+msgid "Für dieses Gremium ist keine Sitzungsreihe eingerichtet."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:700
+msgid "Frühere Sitzungsreihen"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt:31
+msgid "Post"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt:48
+msgid "Aus der Reihe:"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt:66
+msgid "Sitzung bearbeiten"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt:79
+msgid "Ändern Sie den Termin, verschiebt sich die Ladungsfrist um dieselbe Zahl von Tagen."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt:83
+msgid "Sitzung speichern"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt:104
+msgid "Die Sitzung wurde gespeichert."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt:106
+msgid "Die verknüpfte Veranstaltung weicht jetzt von der Sitzung ab. Bitte gleichen Sie sie ab."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt:125
+msgid "Versand vermerken"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt:127
+msgid "Hier halten Sie fest, dass Sie die Einladung selbst versandt haben. Das System verschickt dabei nichts."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt:134
+msgid "Versand vermerkt: %1 am %2"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt:135
+msgid "Vermerk löschen"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt:139
+msgid "Der Vermerk über den Versand der Einladung wird gelöscht."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt:145
+msgid "Der Vermerk wurde gelöscht."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt:154
+msgid "Vermerk ändern"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt:160
+msgid "Versandart"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt:168
+msgid "Versandt am"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt:172
+msgid "Der Tag darf nicht in der Zukunft liegen."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt:174
+msgid "Vermerk speichern"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt:187
+msgid "Der Versand wurde vermerkt."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesSettings.kt:48
+msgid "Sitzungsreihen planen"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesSettings.kt:58
+msgid "Wenn eingeschaltet, legt der Server für jede aktive Sitzungsreihe die kommenden Sitzungen rechtzeitig an und erinnert an die Ladungsfrist. Ausgeschaltet bleiben bestehende Reihen und Sitzungen unverändert, es werden aber keine neuen Sitzungen angelegt, und Reihen lassen sich nicht ändern. Der Planer selbst läuft nur, wenn er beim Betrieb des Servers freigegeben ist (LAPIS_MEETING_SERIES_POLLER_ENABLED)."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesSettings.kt:74
+msgid "Die Sitzungsreihen sind eingeschaltet."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesSettings.kt:74
+msgid "Die Sitzungsreihen sind ausgeschaltet."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingsScreen.kt:258
+msgid "aus Reihe"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationScreen.kt:172
+msgid "Sitzungsreihen"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationScreen.kt:173
+msgid "Sitzungsreihen: %1"
+msgstr ""

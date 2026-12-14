@@ -6,7 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
-### V1.9.372 Meeting series (server)
+### V1.9.373 Meeting series (client)
+
+**No migration.** Client screens for the V1.9.372 server wave, plus two small additive server changes.
+
+- **New (server, additive):** `SessionInfoDto.meetingSeriesEnabled` (every caller, so the client can hide write actions while the instance switch is off) and `MeetingSeriesDto.ruleSentence` (server-built rhythm sentence, for example "Wöchentlich am Dienstag, 19:00 Uhr").
+- **New (client):** routes `/meeting-series/:id` and `/meeting-series/new?committee=<uuid>` (the id is checked to be UUID-shaped); a short card "Sitzungsreihe" on the committee page; the series page with settings form, rhythm picker, template items, status actions (pause, resume, end, delete) and the table of its Sitzungen; on the Sitzung page the series link, notice deadline badge, form "Sitzung bearbeiten" and block "Versand vermerken"; badges "aus Reihe" and deadline in the Sitzung list (BOARD/ADMIN); section "Sitzungsreihen" with the switch on the page Organisation. 110 new texts in all seven catalogs (machine-written, not reviewed by native speakers).
+- **Changed:** `canManageCommittee` (client mirror of the server rule); `EventSeriesEditor` helpers made `internal` for reuse (behaviour unchanged); three action icons (`PAUSE`, `RESUME`, `END_SERIES`).
+- **Tests:** logic tests (deadline states and boundaries, form validation, template items, presets, query id), authorization mirror tests, server tests for the two additions, organisation section list.
+- **Not verified:** the screens in a real browser (layout, keyboard and screen-reader behaviour), live operation, real mail delivery. The Sitzung list shows series badges only to BOARD/ADMIN. README and website were not checked.
+
+### V1.9.372 Meeting series (server; client in V1.9.373)
 
 **Migration V189** (additive). Server only: no client screens, no generated invitation text. **For operators:** off by default; the instance switch `organization_settings.meeting_series_enabled` (ADMIN, `updateMeetingSeriesEnabled`) and the env `LAPIS_MEETING_SERIES_POLLER_ENABLED=true` (on at most one instance; `LAPIS_MEETING_SERIES_POLL_INTERVAL_SECONDS`, `LAPIS_MEETING_SERIES_MAX_PER_TICK`) must both be on.
 

@@ -802,7 +802,9 @@ Details: Abschnitt "Stage 3 wave 7" in `docs/architecture/encounter-space.adoc`.
 - RPCs `knock`, `answerKnock`, `withdrawKnock`, `knockState` stehen am Ende von `IEncounterSpaceService` (Index 38 bis 41); `routes.json` und Fakes mitziehen.
 - Proximity-Paket trägt `g` (Generation); der Client ignoriert niedrigere Generationen.
 
-## Sitzungsreihen (V1.9.372, V189)
+## Sitzungsreihen (V1.9.372, V189; Client V1.9.373)
+
+- Client: Routen `/meeting-series/:id` und `/meeting-series/new?committee=<uuid>` (ID per `committeeIdFromQuery` auf UUID geprüft), Karte auf der Gremiumsseite, Reihenseite `MeetingSeriesScreen.kt`, Sitzungsteile `MeetingSeriesMeetingParts.kt`, Schalter `MeetingSeriesSettings.kt`. Schreiben zeigt der Client nur bei `canManageCommittee` und `SessionInfoDto.meetingSeriesEnabled`; entscheiden tut der Server (Kilua RPC überträgt keine Server-Texte, nur den Ausnahmetyp).
 
 - Schalter `organization_settings.meeting_series_enabled` hat genau einen Schreiber: `MeetingSeriesSwitch` (Tripwire-Test `MeetingSeriesInvariantsTest`); ein Restore schaltet ihn aus. Der Poller braucht zusätzlich `LAPIS_MEETING_SERIES_POLLER_ENABLED=true` (höchstens eine Instanz).
 - `meeting_series.rrule` ist der Regelkörper OHNE COUNT/UNTIL, das Ende ist `ends_on`; jede Auswertung hängt ein temporäres UNTIL an (`RecurrenceRuleBuilder.withUntil`). `dtstart` ist Wanduhrzeit der Instanzzone.

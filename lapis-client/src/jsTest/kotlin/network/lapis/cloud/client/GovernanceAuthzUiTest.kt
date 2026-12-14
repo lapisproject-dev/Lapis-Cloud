@@ -111,4 +111,49 @@ class GovernanceAuthzUiTest {
             ),
         )
     }
+
+    private fun canManage(
+        role: CommitteeRole?,
+        isBoardOrAdmin: Boolean = false,
+        membershipCommitteeId: String = committeeId,
+        membershipMemberId: String = currentMemberId,
+    ) = GovernanceAuthzUi.canManageCommittee(
+        isBoardOrAdmin = isBoardOrAdmin,
+        currentMemberId = currentMemberId,
+        committeeId = committeeId,
+        activeCommitteeMemberships = listOfNotNull(role?.let { membership(membershipCommitteeId, membershipMemberId, it) }),
+    )
+
+    @Test
+    fun canManageCommittee_boardOrAdmin_isAllowedWithoutAnySeat() {
+        assertTrue(canManage(role = null, isBoardOrAdmin = true))
+    }
+
+    @Test
+    fun canManageCommittee_onlyTheLeadershipSeatsQualify() {
+        val allowed = setOf(CommitteeRole.CHAIR, CommitteeRole.DEPUTY_CHAIR, CommitteeRole.GENERAL_SECRETARY)
+        CommitteeRole.entries.forEach { role ->
+            assertTrue(canManage(role) == (role in allowed), "role $role")
+        }
+    }
+
+    @Test
+    fun canManageCommittee_secretaryMayRecordButNotManage() {
+        assertFalse(canManage(CommitteeRole.SECRETARY))
+        assertTrue(
+            GovernanceAuthzUi.canRecordForMeeting(
+                isBoardOrAdmin = false,
+                currentMemberId = currentMemberId,
+                committeeId = committeeId,
+                activeCommitteeMemberships = listOf(membership(committeeId, currentMemberId, CommitteeRole.SECRETARY)),
+            ),
+        )
+    }
+
+    @Test
+    fun canManageCommittee_aSeatOnAnotherCommitteeOrOfAnotherMemberDoesNotCount() {
+        assertFalse(canManage(CommitteeRole.CHAIR, membershipCommitteeId = otherCommitteeId))
+        assertFalse(canManage(CommitteeRole.CHAIR, membershipMemberId = "member-2"))
+        assertFalse(canManage(role = null))
+    }
 }

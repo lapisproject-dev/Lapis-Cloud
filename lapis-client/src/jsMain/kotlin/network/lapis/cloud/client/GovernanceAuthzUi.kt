@@ -1,5 +1,6 @@
 package network.lapis.cloud.client
 
+import network.lapis.cloud.shared.domain.COMMITTEE_LEADERSHIP_ROLES
 import network.lapis.cloud.shared.domain.COMMITTEE_RECORDING_ROLES
 import network.lapis.cloud.shared.domain.CommitteeMembershipDto
 
@@ -44,6 +45,24 @@ object GovernanceAuthzUi {
         if (isBoardOrAdmin) return true
         return activeCommitteeMemberships.any {
             it.committeeId == committeeId && it.memberId == currentMemberId && it.role in COMMITTEE_RECORDING_ROLES
+        }
+    }
+
+    /**
+     * V1.9.373 -- mirrors `GovernanceAuthorization.canManageCommittee(committeeId): Boolean =
+     * isPrivileged || hasCommitteeRole(committeeId, *COMMITTEE_LEADERSHIP_ROLES)` (chair, deputy chair, general secretary; the
+     * secretary and the managing director only record). Decides who is OFFERED the meeting-series setup; the server enforces it again on every write. [activeCommitteeMemberships]
+     * follows the same contract as in [canRecordForMeeting].
+     */
+    fun canManageCommittee(
+        isBoardOrAdmin: Boolean,
+        currentMemberId: String,
+        committeeId: String,
+        activeCommitteeMemberships: List<CommitteeMembershipDto>,
+    ): Boolean {
+        if (isBoardOrAdmin) return true
+        return activeCommitteeMemberships.any {
+            it.committeeId == committeeId && it.memberId == currentMemberId && it.role in COMMITTEE_LEADERSHIP_ROLES
         }
     }
 }

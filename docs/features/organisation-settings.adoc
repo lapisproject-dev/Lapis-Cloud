@@ -51,6 +51,10 @@ The public start page is cached for up to a few minutes (page cache of 30 s, `Ca
 visible for a while. The server refuses meanwhile. The single-page app shell reads the switch on every page load. A backup made before `V163` cannot be restored,
 as after any schema change.
 
+== Meeting series (V1.9.373)
+
+Section "Sitzungsreihen": one switch, "Sitzungsreihen planen" (ADMIN, `updateMeetingSeriesEnabled`). Off by default. While it is off, the committee page and the series page show a note and offer no write action, and the server refuses writes. After a change the session is refreshed, because the other pages read `SessionInfoDto.meetingSeriesEnabled`. The planner that creates the Sitzungen runs only if the server operator also sets `LAPIS_MEETING_SERIES_POLLER_ENABLED=true` (on at most one instance); the page says so, but cannot show whether it is set.
+
 == Country of the organization (V1.9.357)
 
 Section *Allgemein*, heading "Land der Organisation". A self-declaration that is sent to partner servers and shown there with name and flag (see link:partner-servers.adoc[partner servers]). Default "Keine Angabe"; nothing is derived from the postal address. RPC `IOrganizationSettingsService.updateOrganizationCountryCode(code)` (ADMIN; `null` clears; only selectable codes; audit entry only on a change). `updateOrganizationSettings` does not touch the column. It sits in *Allgemein* because the page has no address section.

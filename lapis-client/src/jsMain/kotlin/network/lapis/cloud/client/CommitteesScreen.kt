@@ -343,6 +343,14 @@ fun renderCommitteeDetail(
                 addMemberCollapsed = true,
             )
         }
+        // V1.9.373: the short card of the committee's meeting series (only for those who may record for its Sitzungen).
+        val activeRoster =
+            if (isDerivedCommittee(committee)) {
+                emptyList()
+            } else {
+                guarded { rpcService<IGovernanceService>().listCommitteeMembers(id, activeOnly = true) }.orEmpty()
+            }
+        renderMeetingSeriesSummary(root.vPanel(spacing = 6), committee, activeRoster)
         if (canManage) {
             val editRequested = PendingCommitteeEdit.consume(id)
             val editHost = root.vPanel(spacing = 6)

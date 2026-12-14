@@ -35420,3 +35420,443 @@ msgstr "„%1” downloaden, %2, %3"
 #: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
 msgid "Sitzungsreihe"
 msgstr "Vergaderreeks"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesRulePicker.kt
+msgid "Turnus"
+msgstr "Ritme"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesRulePicker.kt
+msgid "Wählen Sie zuerst den ersten Termin."
+msgstr "Kies eerst de eerste datum."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesRulePicker.kt
+msgid "Alle 2 Wochen am %1"
+msgstr "Elke 2 weken op %1"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesRulePicker.kt
+msgid "Bitte geben Sie ein Intervall an."
+msgstr "Geef een interval op."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesRulePicker.kt
+msgid "Benutzerdefiniert: alle %1 %2"
+msgstr "Aangepast: elke %1 %2"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Einladung vermerkt"
+msgstr "Uitnodiging vastgelegd"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Einladung überfällig seit %1"
+msgstr "Uitnodiging te laat sinds %1"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Einladung bis %1"
+msgstr "Uitnodiging uiterlijk %1"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Ladungsfrist: %1"
+msgstr "Oproeptermijn: %1"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Die Titelvorlage muss 1 bis %1 Zeichen lang sein."
+msgstr "De titelsjabloon moet 1 tot %1 tekens lang zijn."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Bitte geben Sie den ersten Termin an."
+msgstr "Geef de eerste datum op."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Der erste Termin muss in der Zukunft liegen."
+msgstr "De eerste datum moet in de toekomst liggen."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Bitte wählen Sie einen Turnus."
+msgstr "Kies een ritme."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Das Ende der Reihe darf nicht vor dem ersten Termin liegen."
+msgstr "Het einde van de reeks mag niet voor de eerste datum liggen."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Der Vorlauf muss %1 bis %2 Tage betragen."
+msgstr "De voorlooptijd moet %1 tot %2 dagen zijn."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Die Ladungsfrist muss 0 bis %1 Tage betragen."
+msgstr "De oproeptermijn moet 0 tot %1 dagen zijn."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Die Ladungsfrist darf nicht länger sein als der Vorlauf."
+msgstr "De oproeptermijn mag niet langer zijn dan de voorlooptijd."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Die Erinnerung muss 0 bis %1 Tage betragen."
+msgstr "De herinnering moet 0 tot %1 dagen zijn."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Die Erinnerung darf nicht früher liegen als der Vorlauf."
+msgstr "De herinnering mag niet eerder liggen dan de voorlooptijd."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Der Ort darf höchstens %1 Zeichen lang sein."
+msgstr "De plaats mag maximaal %1 tekens lang zijn."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Bitte öffnen Sie die Einrichtung über die Seite des Gremiums."
+msgstr "Open de instelling via de pagina van het orgaan."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Neue Sitzungsreihe: %1"
+msgstr "Nieuwe vergaderreeks: %1"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Nur die Leitung des Gremiums, der Vorstand und die Administration können eine Sitzungsreihe einrichten."
+msgstr "Alleen de leiding van het orgaan, het bestuur en de beheerders kunnen een vergaderreeks instellen."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Für dieses Gremium gibt es bereits eine Sitzungsreihe. Pro Gremium ist nur eine nicht beendete Reihe möglich."
+msgstr "Dit orgaan heeft al een vergaderreeks. Per orgaan is slechts één niet-beëindigde reeks mogelijk."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Zur Sitzungsreihe"
+msgstr "Naar de vergaderreeks"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Diese Sitzungsreihe wurde nicht gefunden."
+msgstr "Deze vergaderreeks is niet gevonden."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Die Sitzungsreihen sind in dieser Organisation ausgeschaltet. Bestehende Reihen planen keine neuen Sitzungen, und Änderungen sind nicht möglich."
+msgstr "Vergaderreeksen zijn in deze organisatie uitgeschakeld. Bestaande reeksen plannen geen nieuwe vergaderingen en wijzigen is niet mogelijk."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Zu den Organisationseinstellungen"
+msgstr "Naar de organisatie-instellingen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Sitzungsreihe: %1"
+msgstr "Vergaderreeks: %1"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Planung ausgeschaltet"
+msgstr "Planning uitgeschakeld"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Turnus: %1"
+msgstr "Ritme: %1"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Nächste Sitzung: %1"
+msgstr "Volgende vergadering: %1"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Nächste Sitzung: noch kein Termin im Planungszeitraum"
+msgstr "Volgende vergadering: nog geen datum in de planningsperiode"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Reihe endet am: %1"
+msgstr "Reeks eindigt op: %1"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Vorlauf: %1 Tage"
+msgstr "Voorlooptijd: %1 dagen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Ladungsfrist: %1 Tage"
+msgstr "Oproeptermijn: %1 dagen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Erinnerung: %1 Tage vor der Ladungsfrist"
+msgstr "Herinnering: %1 dagen voor de oproeptermijn"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Titelvorlage"
+msgstr "Titelsjabloon"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Bei jeder Sitzung wird das Datum an den Titel angehängt."
+msgstr "Bij elke vergadering wordt de datum aan de titel toegevoegd."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Erster Termin"
+msgstr "Eerste datum"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Ende der Reihe (optional)"
+msgstr "Einde van de reeks (optioneel)"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Vorlauf in Tagen"
+msgstr "Voorlooptijd in dagen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "So viele Tage vor dem Termin legt das System die Sitzung an."
+msgstr "Het systeem maakt de vergadering zoveel dagen voor de datum aan."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Ladungsfrist in Tagen (optional)"
+msgstr "Oproeptermijn in dagen (optioneel)"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Spätestens so viele Tage vor der Sitzung muss die Einladung versandt sein. Leer lassen, wenn es keine Frist gibt."
+msgstr "De uitnodiging moet uiterlijk zoveel dagen voor de vergadering zijn verstuurd. Laat leeg als er geen termijn is."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Erinnerung in Tagen"
+msgstr "Herinnering in dagen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "So viele Tage vor der Ladungsfrist erinnert das System die Leitung."
+msgstr "Het systeem herinnert de leiding zoveel dagen voor de oproeptermijn."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Bisher gewählte Person"
+msgstr "Eerder gekozen persoon"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Beispiel: %1"
+msgstr "Voorbeeld: %1"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Sitzungsreihe anlegen"
+msgstr "Vergaderreeks aanmaken"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Einstellungen speichern"
+msgstr "Instellingen opslaan"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Die Sitzungsreihe wurde angelegt."
+msgstr "De vergaderreeks is aangemaakt."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Die Einstellungen wurden gespeichert."
+msgstr "De instellingen zijn opgeslagen."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Vorlagepunkte"
+msgstr "Sjabloonpunten"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Diese Tagesordnungspunkte stehen in jeder Sitzung der Reihe von Anfang an."
+msgstr "Deze agendapunten staan vanaf het begin in elke vergadering van de reeks."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "%1 von %2 Vorlagepunkten"
+msgstr "%1 van %2 sjabloonpunten"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Noch keine Vorlagepunkte."
+msgstr "Nog geen sjabloonpunten."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "„%1“ nach oben"
+msgstr "\"%1\" omhoog"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "„%1“ nach unten"
+msgstr "\"%1\" omlaag"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Vorlagepunkte speichern"
+msgstr "Sjabloonpunten opslaan"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Die Vorlagepunkte wurden gespeichert."
+msgstr "De sjabloonpunten zijn opgeslagen."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Vorlagepunkt hinzufügen"
+msgstr "Sjabloonpunt toevoegen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Titel des Punkts"
+msgstr "Titel van het punt"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Höchstens %1 Vorlagepunkte sind möglich."
+msgstr "Maximaal %1 sjabloonpunten zijn mogelijk."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Der Titel muss 1 bis 300 Zeichen lang sein."
+msgstr "De titel moet 1 tot 300 tekens lang zijn."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Status der Reihe"
+msgstr "Status van de reeks"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Die Sitzungsreihe ist pausiert."
+msgstr "De vergaderreeks is gepauzeerd."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Die Sitzungsreihe läuft wieder."
+msgstr "De vergaderreeks loopt weer."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Reihe beenden"
+msgstr "Reeks beëindigen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Sitzungsreihe beenden"
+msgstr "Vergaderreeks beëindigen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Nach dem Beenden plant die Reihe keine Sitzungen mehr. Bereits angelegte Sitzungen bleiben bestehen."
+msgstr "Na het beëindigen plant de reeks geen vergaderingen meer. Reeds aangemaakte vergaderingen blijven bestaan."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Das Beenden ist endgültig und kann nicht rückgängig gemacht werden."
+msgstr "Beëindigen is definitief en kan niet ongedaan worden gemaakt."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Die Sitzungsreihe wurde beendet."
+msgstr "De vergaderreeks is beëindigd."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Reihe löschen"
+msgstr "Reeks verwijderen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Sitzungsreihe löschen"
+msgstr "Vergaderreeks verwijderen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Die Sitzungsreihe und ihre Vorlagepunkte werden gelöscht. Es gibt noch keine Sitzung dieser Reihe."
+msgstr "De vergaderreeks en haar sjabloonpunten worden verwijderd. Er is nog geen vergadering van deze reeks."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Die Sitzungsreihe wurde gelöscht."
+msgstr "De vergaderreeks is verwijderd."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Sitzungen dieser Reihe"
+msgstr "Vergaderingen van deze reeks"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Noch keine Sitzung aus dieser Reihe."
+msgstr "Nog geen vergadering uit deze reeks."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Die Sitzungsreihen sind in dieser Organisation ausgeschaltet."
+msgstr "Vergaderreeksen zijn in deze organisatie uitgeschakeld."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Für dieses Gremium ist noch keine Sitzungsreihe eingerichtet."
+msgstr "Voor dit orgaan is nog geen vergaderreeks ingesteld."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Sitzungsreihe einrichten"
+msgstr "Vergaderreeks instellen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Für dieses Gremium ist keine Sitzungsreihe eingerichtet."
+msgstr "Voor dit orgaan is geen vergaderreeks ingesteld."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Frühere Sitzungsreihen"
+msgstr "Eerdere vergaderreeksen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "Post"
+msgstr "Post"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "Aus der Reihe:"
+msgstr "Uit de reeks:"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "Sitzung bearbeiten"
+msgstr "Vergadering bewerken"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "Ändern Sie den Termin, verschiebt sich die Ladungsfrist um dieselbe Zahl von Tagen."
+msgstr "Als u de datum wijzigt, verschuift de oproeptermijn met hetzelfde aantal dagen."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "Sitzung speichern"
+msgstr "Vergadering opslaan"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "Die Sitzung wurde gespeichert."
+msgstr "De vergadering is opgeslagen."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "Die verknüpfte Veranstaltung weicht jetzt von der Sitzung ab. Bitte gleichen Sie sie ab."
+msgstr "Het gekoppelde evenement wijkt nu af van de vergadering. Stem het alstublieft af."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "Versand vermerken"
+msgstr "Verzending vastleggen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "Hier halten Sie fest, dass Sie die Einladung selbst versandt haben. Das System verschickt dabei nichts."
+msgstr "Hier legt u vast dat u de uitnodiging zelf hebt verstuurd. Het systeem verstuurt hierbij niets."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "Versand vermerkt: %1 am %2"
+msgstr "Verzending vastgelegd: %1 op %2"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "Vermerk löschen"
+msgstr "Notitie verwijderen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "Der Vermerk über den Versand der Einladung wird gelöscht."
+msgstr "De notitie over het versturen van de uitnodiging wordt verwijderd."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "Der Vermerk wurde gelöscht."
+msgstr "De notitie is verwijderd."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "Vermerk ändern"
+msgstr "Notitie wijzigen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "Versandart"
+msgstr "Verzendwijze"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "Versandt am"
+msgstr "Verstuurd op"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "Der Tag darf nicht in der Zukunft liegen."
+msgstr "De dag mag niet in de toekomst liggen."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "Vermerk speichern"
+msgstr "Notitie opslaan"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "Der Versand wurde vermerkt."
+msgstr "De verzending is vastgelegd."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesSettings.kt
+msgid "Sitzungsreihen planen"
+msgstr "Vergaderreeksen plannen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesSettings.kt
+msgid "Wenn eingeschaltet, legt der Server für jede aktive Sitzungsreihe die kommenden Sitzungen rechtzeitig an und erinnert an die Ladungsfrist. Ausgeschaltet bleiben bestehende Reihen und Sitzungen unverändert, es werden aber keine neuen Sitzungen angelegt, und Reihen lassen sich nicht ändern. Der Planer selbst läuft nur, wenn er beim Betrieb des Servers freigegeben ist (LAPIS_MEETING_SERIES_POLLER_ENABLED)."
+msgstr "Indien ingeschakeld maakt de server de komende vergaderingen van elke actieve reeks tijdig aan en herinnert aan de oproeptermijn. Uitgeschakeld blijven bestaande reeksen en vergaderingen ongewijzigd, maar worden geen nieuwe vergaderingen aangemaakt en kunnen reeksen niet worden gewijzigd. De planner zelf draait alleen als hij bij het serverbeheer is vrijgegeven (LAPIS_MEETING_SERIES_POLLER_ENABLED)."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesSettings.kt
+msgid "Die Sitzungsreihen sind eingeschaltet."
+msgstr "Vergaderreeksen zijn ingeschakeld."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesSettings.kt
+msgid "Die Sitzungsreihen sind ausgeschaltet."
+msgstr "Vergaderreeksen zijn uitgeschakeld."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingsScreen.kt
+msgid "aus Reihe"
+msgstr "uit reeks"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationScreen.kt
+msgid "Sitzungsreihen"
+msgstr "Vergaderreeksen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationScreen.kt
+msgid "Sitzungsreihen: %1"
+msgstr "Vergaderreeksen: %1"

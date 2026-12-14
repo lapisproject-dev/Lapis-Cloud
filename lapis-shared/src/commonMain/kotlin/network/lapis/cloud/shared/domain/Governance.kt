@@ -798,6 +798,8 @@ data class MeetingSeriesDto(
     val nextSlot: LocalDateTime? = null,
     val createdAt: LocalDateTime,
     val updatedAt: LocalDateTime,
+    /** V1.9.373 -- the German rhythm sentence incl. the time of day ("Monatlich am ersten Dienstag, 19:00 Uhr"), built by the server; `""` from an older server. */
+    val ruleSentence: String = "",
 )
 
 @Serializable

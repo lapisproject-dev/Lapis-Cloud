@@ -35,7 +35,16 @@ import org.w3c.dom.HTMLElement
 
 /** The keys of the sections, in page order. They are also the `section` values of a deep link and the ids (`org-<key>`) of the sections. */
 internal val ORGANIZATION_SECTION_KEYS =
-    listOf("allgemein", "videokonferenz", "aufzeichnung", "mitglieder-finder", "ausschreibungen", "partnerserver", "aktionen")
+    listOf(
+        "allgemein",
+        "videokonferenz",
+        "aufzeichnung",
+        "mitglieder-finder",
+        "ausschreibungen",
+        "sitzungsreihen",
+        "partnerserver",
+        "aktionen",
+    )
 
 /** Names under which a single setting is linked to; each resolves to the section that holds it. */
 internal val ORGANIZATION_SECTION_ALIASES =
@@ -164,6 +173,14 @@ private fun organizationSections(): List<OrganizationSection> =
             title = tr("Anerkennung für Sitzungen"),
             summary = { _ -> tr("LTR als Anerkennung für die Teilnahme an Sitzungen") },
             build = { panel, _ -> renderMeetingAttendanceRecognitionSettings(panel) },
+        ),
+        // V1.9.373: the instance switch of the meeting series (the summary reads the settings DTO).
+        OrganizationSection(
+            key = "sitzungsreihen",
+            icon = "fas fa-repeat",
+            title = tr("Sitzungsreihen"),
+            summary = { state -> state.settings?.let { gettext("Sitzungsreihen: %1", onOff(it.meetingSeriesEnabled)) } ?: "" },
+            build = { panel, refresh -> renderMeetingSeriesSettings(panel) { refresh() } },
         ),
         // V1.9.244: static summary (no RPC on load); the content is one button to the page of its own.
         OrganizationSection(

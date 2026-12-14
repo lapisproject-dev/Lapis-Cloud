@@ -58,6 +58,7 @@ private val PAGE_HEADER_CALLS_PER_FILE: Map<String, Pair<Int, String>> =
         "OpenItemsScreen.kt" to (2 to "master-detail (V1.9.355): the list page and the item page are separate routes"),
         "DocumentsScreen.kt" to (2 to "master-detail (V1.9.355): the list page and the document page are separate routes"),
         "LedgerScreen.kt" to (3 to "master-detail (V1.9.355): the ledger, the account page and the journal entry page are separate routes"),
+        "MeetingSeriesScreen.kt" to (2 to "master-detail (V1.9.373): creating a series and one series are separate routes"),
         "BankStatementImportScreen.kt" to (3 to "master-detail (V1.9.355): the imports, one import and one line are separate routes"),
     )
 

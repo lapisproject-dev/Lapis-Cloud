@@ -12,6 +12,7 @@ import network.lapis.cloud.server.db.generated.MeetingSeriesTable
 import network.lapis.cloud.server.db.generated.MeetingSeriesTemplateItemTable
 import network.lapis.cloud.server.db.generated.MeetingTable
 import network.lapis.cloud.server.db.generated.MemberTable
+import network.lapis.cloud.server.events.series.RecurrenceSentence
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.governance.meetingevent.MeetingEventLinkStore
 import network.lapis.cloud.server.governance.series.MeetingAudit
@@ -660,13 +661,15 @@ class MeetingSeriesService(
                         description = it[MeetingSeriesTemplateItemTable.description],
                     )
                 }
+        val rule = MeetingSeriesRule.readBack(row[MeetingSeriesTable.rrule])
+        val start = row[MeetingSeriesTable.dtstart]
         return MeetingSeriesDto(
             id = id.toString(),
             committeeId = row[MeetingSeriesTable.committeeId].toString(),
             kind = row[MeetingSeriesTable.kind],
             titleTemplate = row[MeetingSeriesTable.titleTemplate],
-            rule = MeetingSeriesRule.readBack(row[MeetingSeriesTable.rrule]),
-            dtstart = row[MeetingSeriesTable.dtstart],
+            rule = rule,
+            dtstart = start,
             endsOn = row[MeetingSeriesTable.endsOn],
             leadDays = row[MeetingSeriesTable.leadDays],
             noticeDays = row[MeetingSeriesTable.noticeDays],
@@ -680,6 +683,7 @@ class MeetingSeriesService(
             nextSlot = if (row[MeetingSeriesTable.status] == MeetingSeriesStatus.ACTIVE) nextSlotOf(row) else null,
             createdAt = row[MeetingSeriesTable.createdAt],
             updatedAt = row[MeetingSeriesTable.updatedAt],
+            ruleSentence = "${RecurrenceSentence.frequencyOnly(rule)}, ${"%02d:%02d".format(start.hour, start.minute)} Uhr",
         )
     }
 

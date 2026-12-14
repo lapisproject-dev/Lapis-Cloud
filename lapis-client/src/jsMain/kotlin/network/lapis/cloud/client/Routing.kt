@@ -71,6 +71,14 @@ object Routes {
     /** V1.9.192 master-detail: one committee / one meeting as its own page (deep link). The id in the path is not a secret. */
     const val COMMITTEE_DETAIL = "/committees/:id"
     const val MEETING_DETAIL = "/meetings/:id"
+
+    /**
+     * V1.9.373 meeting series: the page of one series ([MEETING_SERIES_DETAIL]) and the setup page ([MEETING_SERIES_NEW], query
+     * `committee=<uuid>`). No menu entry and no list of their own: they are reached from the committee page. [MEETING_SERIES] alone leads there.
+     */
+    const val MEETING_SERIES = "/meeting-series"
+    const val MEETING_SERIES_NEW = "/meeting-series/new"
+    const val MEETING_SERIES_DETAIL = "/meeting-series/:id"
     const val MOTIONS = "/motions"
 
     /**
@@ -836,6 +844,7 @@ private val MASTER_DETAIL_ROUTES =
         Routes.COMMITTEE_DETAIL,
         Routes.MEETINGS,
         Routes.MEETING_DETAIL,
+        Routes.MEETING_SERIES_DETAIL,
         Routes.MOTIONS,
         Routes.MOTION_DETAIL,
         Routes.AGREEMENT_TEXTS,
@@ -1065,6 +1074,21 @@ fun initRouting(pageContainer: SimplePanel) {
                 show(Routes.MEETING_DETAIL) { container -> renderMeetingDetailScreen(container, id) }
             }
         }
+    }
+    routing.kvOn(Routes.MEETING_SERIES) {
+        requireAuth(routing) { routing.navigate(Routes.COMMITTEES) }
+    }
+    // Registered before the id route: the literal "new" is never taken for an id.
+    routing.kvOn(Routes.MEETING_SERIES_NEW) { params ->
+        val hash = routeHashOfMatch(Routes.MEETING_SERIES_NEW, params.asDynamic().queryString as? String)
+        val committeeId = parseHashQueryParam(hash, "committee")
+        requireAuth(routing) {
+            show(Routes.MEETING_SERIES_NEW) { container -> renderMeetingSeriesNewPage(container, committeeId) }
+        }
+    }
+    routing.kvOn(Routes.MEETING_SERIES_DETAIL) { params ->
+        val id = params.asDynamic().data.id as? String
+        requireAuth(routing) { showRecord(Routes.MEETING_SERIES_DETAIL, Routes.COMMITTEES, id, ::renderMeetingSeriesDetailPage) }
     }
     routing.kvOn(Routes.TENDERS) {
         requireAuth(routing) { show(Routes.TENDERS) { container -> renderTendersScreen(container) } }

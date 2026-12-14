@@ -61,7 +61,7 @@ import network.lapis.cloud.shared.rpc.IEventService
  */
 private const val CLIENT_MAX_INSTANCES_PER_SERIES = 104
 private const val CLIENT_MAX_HORIZON_MONTHS = 24
-private const val CLIENT_MAX_INTERVAL = 12
+internal const val CLIENT_MAX_INTERVAL = 12
 private const val PREVIEW_DEBOUNCE_MS = 400
 
 private enum class RecurrencePreset { DAILY, WEEKLY_ON_START_DAY, MONTHLY, YEARLY, CUSTOM }
@@ -392,7 +392,7 @@ internal fun renderRecurrenceEditor(
     return RecurrenceEditor(enabledCheck = enabledCheck, ruleSupplier = ::currentRule, fingerprint = ::stateFingerprint)
 }
 
-private fun monthlyPresetLabel(date: LocalDate): String {
+internal fun monthlyPresetLabel(date: LocalDate): String {
     val rule = monthlyWeekdayRuleFor(date)
     return if (rule.ordinal == -1) {
         gettext("Monatlich am letzten %1", recurrenceWeekdayLabel(rule.weekday))
@@ -402,7 +402,7 @@ private fun monthlyPresetLabel(date: LocalDate): String {
 }
 
 /** Mirrors `RecurrenceSentence.monthlyPhrase`'s "nth weekday" derivation, computed from a concrete calendar date instead of a stored rule. */
-private fun monthlyWeekdayRuleFor(date: LocalDate): MonthlyWeekdayRule {
+internal fun monthlyWeekdayRuleFor(date: LocalDate): MonthlyWeekdayRule {
     val occurrenceIndex = (date.dayOfMonth - 1) / 7 + 1
     val isLastOccurrence = date.dayOfMonth + 7 > daysInMonth(date.year, date.monthNumber)
     val ordinal = if (occurrenceIndex >= 5 || isLastOccurrence) -1 else occurrenceIndex
@@ -429,7 +429,7 @@ private fun ordinalWord(ordinal: Int): String =
         else -> "$ordinal."
     }
 
-private fun DayOfWeek.toRecurrenceWeekday(): RecurrenceWeekday =
+internal fun DayOfWeek.toRecurrenceWeekday(): RecurrenceWeekday =
     when (this) {
         DayOfWeek.MONDAY -> RecurrenceWeekday.MO
         DayOfWeek.TUESDAY -> RecurrenceWeekday.TU
@@ -440,7 +440,7 @@ private fun DayOfWeek.toRecurrenceWeekday(): RecurrenceWeekday =
         DayOfWeek.SUNDAY -> RecurrenceWeekday.SU
     }
 
-private fun recurrenceWeekdayLabel(weekday: RecurrenceWeekday): String =
+internal fun recurrenceWeekdayLabel(weekday: RecurrenceWeekday): String =
     when (weekday) {
         RecurrenceWeekday.MO -> tr("Montag")
         RecurrenceWeekday.TU -> tr("Dienstag")
@@ -451,7 +451,7 @@ private fun recurrenceWeekdayLabel(weekday: RecurrenceWeekday): String =
         RecurrenceWeekday.SU -> tr("Sonntag")
     }
 
-private fun recurrenceWeekdayShortLabel(weekday: RecurrenceWeekday): String =
+internal fun recurrenceWeekdayShortLabel(weekday: RecurrenceWeekday): String =
     when (weekday) {
         RecurrenceWeekday.MO -> tr("Mo")
         RecurrenceWeekday.TU -> tr("Di")

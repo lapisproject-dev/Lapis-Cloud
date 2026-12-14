@@ -348,4 +348,13 @@ enum class ActionIcon(
 
     /** V1.9.304 -- "Umfrage beenden" in the room-poll panel. Used for that purpose only. */
     ROOM_POLL_END("fas fa-flag-checkered"),
+
+    /** V1.9.373 "Sitzungsreihen": "Pausieren" of a meeting series (it plans no new Sitzung until resumed). Used for that purpose only. */
+    PAUSE("fas fa-circle-pause"),
+
+    /** V1.9.373: "Fortsetzen" of a paused meeting series. Used for that purpose only. */
+    RESUME("fas fa-circle-play"),
+
+    /** V1.9.373: "Reihe beenden" -- the final end of a meeting series. Used for that purpose only (NOT [END_FOR_ALL], which ends a conference room). */
+    END_SERIES("fas fa-stop"),
 }

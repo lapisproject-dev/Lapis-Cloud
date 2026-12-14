@@ -33,6 +33,7 @@ import network.lapis.cloud.server.db.generated.RegionalChapterTable
 import network.lapis.cloud.server.db.generated.SessionTable
 import network.lapis.cloud.server.federation.OidcGuestClaims
 import network.lapis.cloud.server.federation.OidcGuestMemberStore
+import network.lapis.cloud.server.governance.series.MeetingSeriesSwitch
 import network.lapis.cloud.server.keycloak.KeycloakConfig
 import network.lapis.cloud.server.member.VotingRightPolicy
 import network.lapis.cloud.server.security.PasswordHasher
@@ -392,6 +393,30 @@ class AuthServiceTest :
             }
         }
 
+        test("getSessionInfo: meetingSeriesEnabled follows the instance switch for every caller") {
+            testApplication {
+                application {
+                    install(StatusPages) { installAuthServiceExceptionHandlers() }
+                    routing { registerAuthServiceMeetingSeriesTestRoutes() }
+                }
+
+                val member = createTestMember("auth-service-meeting-series@example.org")
+                val issued = SessionStore.createSession(member)
+                val original = transaction { MeetingSeriesSwitch.load() }
+                try {
+                    transaction { MeetingSeriesSwitch.set(true) }
+                    val on = client.get("/test/session-info-meeting-series") { header("Authorization", "Bearer ${issued.rawToken}") }
+                    on.bodyAsText() shouldBe "meetingSeriesEnabled=true"
+
+                    transaction { MeetingSeriesSwitch.set(false) }
+                    val off = client.get("/test/session-info-meeting-series") { header("Authorization", "Bearer ${issued.rawToken}") }
+                    off.bodyAsText() shouldBe "meetingSeriesEnabled=false"
+                } finally {
+                    transaction { MeetingSeriesSwitch.set(original) }
+                }
+            }
+        }
+
         // ── Welle V1.9.13 "Gliederungsverwaltung (Landesverbände)" ─────────────────────────────
         // Review-fix test-coverage gap: getSessionInfo's regionalChaptersExist/ownRegionalChapter/
         // chapterScope fields had no test at all.
@@ -526,5 +551,12 @@ private fun Route.registerAuthServiceVotingPolicyTestRoutes() {
         val info =
             AuthService(call = call, votingRightPolicy = VotingRightPolicy(requireExternalMemberId = true)).getSessionInfo()
         call.respondText("votingRight=${info.votingRight}:suspended=${info.votingSuspendedForMissingExternalId}")
+    }
+}
+
+/** V1.9.373 -- the meeting-series switch as the session carries it. */
+private fun Route.registerAuthServiceMeetingSeriesTestRoutes() {
+    get("/test/session-info-meeting-series") {
+        call.respondText("meetingSeriesEnabled=${AuthService(call = call).getSessionInfo().meetingSeriesEnabled}")
     }
 }

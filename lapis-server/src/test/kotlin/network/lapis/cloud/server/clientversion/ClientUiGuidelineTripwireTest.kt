@@ -757,8 +757,10 @@ private val R24_JUSTIFIED: Map<String, List<String>> =
  * file's counterpart on `MemberAdministrationScreen.kt`. 120 after V1.9.137 "Datum und Uhrzeit überall im Locale": 24 labelled
  * raw `text(` date/time fields (the event form's three, the shift forms, the CRM, GDPR, contribution, honor and filter dates)
  * became `localDateInput`/`localDateTimeInput`/`dateRangeFilter` calls, which are not `text(` calls any more. Only ever lowered.
+ * 137 after V1.9.373 "Sitzungsreihen, Oberfläche": `MeetingSeriesRulePicker.kt` is the same small embedded recurrence-rule editor as
+ * `EventSeriesEditor.kt` (see 143 above); its "Intervall" `text(` call is a genuine field of the series form. 136 -> 137.
  */
-private const val R24_REMAINING_MAX = 136
+private const val R24_REMAINING_MAX = 137
 
 // +4 V1.9.324 (reference-date conversion form: amount, note, price and evidence text of the manual-rate dialog; each answered by its own button),
 // +1 V1.9.321 (the price field of the offer dialog, answered by its own send button),
@@ -984,8 +986,11 @@ private val R24B_JUSTIFIED: Map<String, List<String>> =
  * 91 after V1.9.348 (T5b, auction translation): `AuctionTranslationConsentBox` (`AuctionTranslationUi.kt`) holds ONE labelled checkbox "Übersetzung erlauben", used in
  * the create-offer form and on the seller's own open auctions. It is a genuine field (it feeds `createListing`/`setAuctionTranslationConsent`), not a filter, and neither
  * host is built with `lapisForm` (the create form is raw KVision), so it cannot use `checkField`. 90 -> 91.
+ * 94 after V1.9.373 "Sitzungsreihen, Oberfläche": `MeetingSeriesRulePicker.kt`, the embedded recurrence-rule editor of the series form (sibling of
+ * `EventSeriesEditor.kt`, see above), holds three labelled selects ("Turnus", the custom unit, the monthly variant), all genuine fields feeding the
+ * series RPC. 91 -> 94.
  */
-private const val R24B_REMAINING_MAX = 91
+private const val R24B_REMAINING_MAX = 94
 
 // +1 V1.9.344 (the consent tick "Automatische Übersetzung anbieten" of the event form, `TranslationConsentUi.kt`: a genuine field that feeds
 // `createEvent`/`updateEvent`, not a filter, so it cannot be justified; 89 -> 90).

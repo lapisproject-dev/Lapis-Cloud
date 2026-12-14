@@ -200,7 +200,7 @@ private fun readsOutsideStateRegions(files: List<File>): Map<String, Int> =
  * V1.9.351 (T5c, partner auction titles) adds ONE read in `AuctionScreen.kt` (228 -> 229, files unchanged): `listPartnerAuctionHintsInLanguage(`, the translated
  * twin of `listPartnerAuctionHints(` behind the same section states (its single follow-up reload is quiet and keeps the original on failure).
  */
-private const val READ_OUTSIDE_STATE_REGION_MAX = 229
+private const val READ_OUTSIDE_STATE_REGION_MAX = 233
 
 // +1 V1.9.327 (bank payment of the reference-date conversion), in the (already counted) `PriceOracleReferenceDateForm.kt`: `listDonationPaymentCandidates(` is the one-shot
 // read behind the member choice (a request counter drops answers of a member that was left meanwhile; a failure toasts through `guarded` and leaves the choice
@@ -215,6 +215,11 @@ private const val READ_OUTSIDE_STATE_REGION_MAX = 229
 // the sentence "Der Hinweistext konnte nicht geladen werden ..." (plus the toast of `guarded`), so there is no section of its own with loading/empty/error
 // states to present. 221 -> 222, no new file.
 
+// V1.9.373 (meeting series, client) adds ONE file, `MeetingSeriesScreen.kt` (76 -> 77 files), with 7 reads (total now measured at 233). Its reads are one-shot steps around
+// a page that is itself held by `detailPage` (which owns loading/empty/error): the committee context (`listCommittees(`, `listCommitteeMembers(`, a failure toasts
+// through `guarded` and the page shows its "not found" sentence), the "one running series" probe of the create page (`listMeetingSeries(`), the Sitzungen the series
+// created (`listMeetings(`, a supplementary list whose failure leaves the section empty) and a second `listMeetingSeries(` for the committee page. Same accepted shape as `CommitteesScreen.kt`.
+
 // +2 V1.9.322 (auction hints, step c3), both in the (already counted) `AuctionScreen.kt`: `getAuctionFederationAvailability(` (asked once after the list loaded; a
 // failed call or "not visible" simply leaves the section out -- nothing the person did failed) and `listPartnerAuctionHints(` (the section's own loading / error with
 // "Erneut versuchen" / empty states live in `PartnerAuctionHintsSection`, which has the shape of the carpool hint list). 219 -> 221, no new file.
@@ -224,7 +229,7 @@ private const val READ_OUTSIDE_STATE_REGION_MAX = 229
 
 // +4 V1.9.321 (price offers: list reads on the auction card, its offer panels and the screen)
 // +2 V1.9.322: `AuctionFederationUi.kt` and `AuctionHintScreen.kt`. 73 -> 75.
-private const val FILES_OUTSIDE_STATE_REGION_MAX = 76
+private const val FILES_OUTSIDE_STATE_REGION_MAX = 77
 
 /**
  * A `when` branch that returns a raw German label (`X -> "Geplant"`) shows German in every language: a label goes through

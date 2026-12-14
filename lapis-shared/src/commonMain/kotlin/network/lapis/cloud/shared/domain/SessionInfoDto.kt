@@ -115,4 +115,10 @@ data class SessionInfoDto(
     val baseRole: AccountRole? = null,
     /** V156 -- `votingRight` is `false` only because `LAPIS_REQUIRE_EXTERNAL_ID_FOR_VOTING` is on and no external member id is stored. Drives the wording of the notice. */
     val votingSuspendedForMissingExternalId: Boolean = false,
+    /**
+     * V1.9.373 -- the instance switch `organization_settings.meeting_series_enabled` (meeting series). Only decides whether the client OFFERS the
+     * series setup; the server refuses every series write while it is off. Carried here because the committee leadership and the minute takers
+     * may not read the organisation settings. Defaulted for old/new client and server compatibility.
+     */
+    val meetingSeriesEnabled: Boolean = false,
 )

@@ -25,6 +25,7 @@ import network.lapis.cloud.shared.domain.MeetingSeriesTemplateItemInput
 import network.lapis.cloud.shared.domain.MeetingStatus
 import network.lapis.cloud.shared.domain.MeetingUpdateInput
 import network.lapis.cloud.shared.domain.MemberStatus
+import network.lapis.cloud.shared.domain.MonthlyWeekdayRule
 import network.lapis.cloud.shared.domain.RecurrenceFrequency
 import network.lapis.cloud.shared.domain.RecurrenceRuleInput
 import network.lapis.cloud.shared.domain.RecurrenceWeekday
@@ -96,6 +97,7 @@ class MeetingSeriesServiceTest :
             created.status shouldBe MeetingSeriesStatus.ACTIVE
             created.rule.frequency shouldBe RecurrenceFrequency.WEEKLY
             created.nextSlot shouldBe start
+            created.ruleSentence shouldBe "Wöchentlich am Dienstag, 19:00 Uhr"
             service(s.secretary).getMeetingSeries(created.id).id shouldBe created.id
             service(s.secretary).listMeetingSeries(s.committee.toString()) shouldHaveSize 1
             shouldThrow<ForbiddenException> { service(s.secretary).pauseMeetingSeries(created.id) }
@@ -111,6 +113,39 @@ class MeetingSeriesServiceTest :
             audit shouldHaveSize 1
             audit.single() shouldNotContain "Vorstandssitzung"
             f.seriesIds += Uuid.parse(created.id)
+        }
+
+        test("ruleSentence: monthly rule (first Tuesday) and biweekly rule come out as the German sentence with the time of day") {
+            on()
+            val monthly = Scene()
+            val m =
+                service(monthly.lead).createMeetingSeries(
+                    input(monthly.committee).copy(
+                        rule =
+                            RecurrenceRuleInput(
+                                frequency = RecurrenceFrequency.MONTHLY,
+                                byMonthlyWeekday = MonthlyWeekdayRule(ordinal = 1, weekday = RecurrenceWeekday.TU),
+                            ),
+                        noticeDays = null,
+                    ),
+                )
+            f.seriesIds += Uuid.parse(m.id)
+            m.ruleSentence shouldBe "Monatlich am ersten Dienstag, 19:00 Uhr"
+            val biweekly = Scene()
+            val b =
+                service(biweekly.lead).createMeetingSeries(
+                    input(biweekly.committee).copy(
+                        rule =
+                            RecurrenceRuleInput(
+                                frequency = RecurrenceFrequency.WEEKLY,
+                                interval = 2,
+                                byWeekdays = setOf(RecurrenceWeekday.TU),
+                            ),
+                        noticeDays = null,
+                    ),
+                )
+            f.seriesIds += Uuid.parse(b.id)
+            b.ruleSentence shouldBe "Alle 2 Wochen am Dienstag, 19:00 Uhr"
         }
 
         test("only one non-ended series per committee; after the end a new one is allowed") {
