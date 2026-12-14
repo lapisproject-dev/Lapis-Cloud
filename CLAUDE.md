@@ -801,3 +801,10 @@ Details: Abschnitt "Stage 3 wave 7" in `docs/architecture/encounter-space.adoc`.
 - Absage und Zeitablauf sehen für die anklopfende Person gleich aus; fremde oder unbekannte Anfrage-IDs antworten `GONE`.
 - RPCs `knock`, `answerKnock`, `withdrawKnock`, `knockState` stehen am Ende von `IEncounterSpaceService` (Index 38 bis 41); `routes.json` und Fakes mitziehen.
 - Proximity-Paket trägt `g` (Generation); der Client ignoriert niedrigere Generationen.
+
+## Sitzungsreihen (V1.9.372, V189)
+
+- Schalter `organization_settings.meeting_series_enabled` hat genau einen Schreiber: `MeetingSeriesSwitch` (Tripwire-Test `MeetingSeriesInvariantsTest`); ein Restore schaltet ihn aus. Der Poller braucht zusätzlich `LAPIS_MEETING_SERIES_POLLER_ENABLED=true` (höchstens eine Instanz).
+- `meeting_series.rrule` ist der Regelkörper OHNE COUNT/UNTIL, das Ende ist `ends_on`; jede Auswertung hängt ein temporäres UNTIL an (`RecurrenceRuleBuilder.withUntil`). `dtstart` ist Wanduhrzeit der Instanzzone.
+- Sperrreihenfolge: Gremium, Reihe, Sitzungszeilen, übrige Zeilen, Audit-Eintrag ZULETZT. Unique-Einfügungen in einen Savepoint (Postgres bricht die Transaktion bei Verletzung ab).
+- Erinnerungsmail nur nach dem Commit, höchstens einmal je Sitzung, ohne Namen im Audit.

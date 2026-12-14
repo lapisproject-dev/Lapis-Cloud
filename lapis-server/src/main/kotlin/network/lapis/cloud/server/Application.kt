@@ -185,6 +185,7 @@ import network.lapis.cloud.server.events.EventNoticeMailLimiter
 import network.lapis.cloud.server.events.EventOnlineServices
 import network.lapis.cloud.server.events.EventRegistrationMessageNotifier
 import network.lapis.cloud.server.events.EventRegistrationSubmission
+import network.lapis.cloud.server.events.series.EventSeriesLimits
 import network.lapis.cloud.server.federation.FederationActorKeyProvisioner
 import network.lapis.cloud.server.federation.FederationConfig
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
@@ -195,6 +196,8 @@ import network.lapis.cloud.server.gallery.AttachedImageOrphanSweep
 import network.lapis.cloud.server.gallery.AttachedImageService
 import network.lapis.cloud.server.gallery.AttachedImageStorage
 import network.lapis.cloud.server.governance.attachments.MotionAttachmentPendingPoller
+import network.lapis.cloud.server.governance.series.MeetingSeriesConfig
+import network.lapis.cloud.server.governance.series.MeetingSeriesPoller
 import network.lapis.cloud.server.keycloak.KeycloakConfig
 import network.lapis.cloud.server.keycloak.KeycloakExternalIdSync
 import network.lapis.cloud.server.keycloak.KeycloakMemberProvisioner
@@ -217,6 +220,7 @@ import network.lapis.cloud.server.mail.MailProviderConfig
 import network.lapis.cloud.server.mail.MailStartupCheck
 import network.lapis.cloud.server.mail.MailTemplates
 import network.lapis.cloud.server.mail.MailTransport
+import network.lapis.cloud.server.mail.MeetingInvitationReminderMailer
 import network.lapis.cloud.server.mail.MembershipDecisionMailer
 import network.lapis.cloud.server.mail.NoOpMembershipDecisionMailer
 import network.lapis.cloud.server.mail.PARTG_REVIEWER_CODE_PURPOSE
@@ -229,6 +233,7 @@ import network.lapis.cloud.server.mail.SmtpFinTsReauthNotificationMailer
 import network.lapis.cloud.server.mail.SmtpFriendVerificationMailer
 import network.lapis.cloud.server.mail.SmtpKeycloakLinkNotificationMailer
 import network.lapis.cloud.server.mail.SmtpKeycloakProvisioningMailer
+import network.lapis.cloud.server.mail.SmtpMeetingInvitationReminderMailer
 import network.lapis.cloud.server.mail.SmtpMembershipDecisionMailer
 import network.lapis.cloud.server.mail.SmtpPasswordResetMailer
 import network.lapis.cloud.server.mail.SmtpPeerNotificationMailer
@@ -421,6 +426,7 @@ import network.lapis.cloud.server.rpc.MailingService
 import network.lapis.cloud.server.rpc.McpAccessService
 import network.lapis.cloud.server.rpc.MeetingProtocolService
 import network.lapis.cloud.server.rpc.MeetingRewardService
+import network.lapis.cloud.server.rpc.MeetingSeriesService
 import network.lapis.cloud.server.rpc.MemberAnniversaryService
 import network.lapis.cloud.server.rpc.MemberEmailChangeService
 import network.lapis.cloud.server.rpc.MemberFamilyService
@@ -549,6 +555,7 @@ import network.lapis.cloud.shared.rpc.IMailingService
 import network.lapis.cloud.shared.rpc.IMcpAccessService
 import network.lapis.cloud.shared.rpc.IMeetingProtocolService
 import network.lapis.cloud.shared.rpc.IMeetingRewardService
+import network.lapis.cloud.shared.rpc.IMeetingSeriesService
 import network.lapis.cloud.shared.rpc.IMemberAnniversaryService
 import network.lapis.cloud.shared.rpc.IMemberEmailChangeService
 import network.lapis.cloud.shared.rpc.IMemberFamilyService
@@ -986,6 +993,14 @@ internal fun Application.module(
     // own KDoc documents (Q3: kept plaintext+HTML, sender stays mailBranding.fromDisplayName).
     val tenderPayoutNotificationMailer: TenderPayoutNotificationMailer =
         SmtpTenderPayoutNotificationMailer(
+            dispatcher = mailDispatcher,
+            branding = mailBranding,
+            mailConfigured = mailProviderState.isConfigured,
+            brandTitle = resolvedBranding.title,
+            mailLanguage = { MailLanguageStore.loadOrDefault() },
+        )
+    val meetingInvitationReminderMailer: MeetingInvitationReminderMailer =
+        SmtpMeetingInvitationReminderMailer(
             dispatcher = mailDispatcher,
             branding = mailBranding,
             mailConfigured = mailProviderState.isConfigured,
@@ -1760,6 +1775,15 @@ internal fun Application.module(
         receivableDunningPoller.start()
     }
     monitor.subscribe(ApplicationStopping) { receivableDunningPoller.stop() }
+    // V1.9.372 -- meeting series: constructed unconditionally, `.start()` gated on LAPIS_MEETING_SERIES_POLLER_ENABLED (enable on exactly ONE
+    // instance); the DB switch organization_settings.meeting_series_enabled is the second gate.
+    val meetingSeriesRateLimiter = FederationInboxRateLimiter(maxRequests = EventSeriesLimits.WRITE_RATE_PER_MINUTE, window = 1.minutes)
+    val meetingSeriesConfig = MeetingSeriesConfig.load()
+    val meetingSeriesPoller = MeetingSeriesPoller(config = meetingSeriesConfig, mailer = meetingInvitationReminderMailer)
+    if (meetingSeriesConfig.pollerEnabled) {
+        meetingSeriesPoller.start()
+    }
+    monitor.subscribe(ApplicationStopping) { meetingSeriesPoller.stop() }
     val dunningIssueRateLimiter = FederationInboxRateLimiter(maxRequests = 10, window = 1.minutes)
     // Security review LOW finding -- `POST /api/dunning/contributions/{id}/preview.pdf` had no rate
     // limit at all (see registerDunningRoutes' own `previewRateLimiter` KDoc). Own instance, same
@@ -3442,6 +3466,11 @@ internal fun Application.module(
         // interface go to its end, never in between.
         registerService(IMeetingRewardService::class) { call ->
             MeetingRewardService(call = call)
+        }
+        // V1.9.372 Sitzungsreihen. THIS is the LAST registerService (after IMeetingRewardService). New methods of the interface go to its end,
+        // never in between. ONE limiter for the whole process (every write of every caller draws from the per-member key).
+        registerService(IMeetingSeriesService::class) { call ->
+            MeetingSeriesService(call = call, rateLimiter = meetingSeriesRateLimiter)
         }
     }
 

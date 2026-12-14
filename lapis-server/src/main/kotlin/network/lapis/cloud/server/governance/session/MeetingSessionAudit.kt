@@ -16,13 +16,21 @@ import kotlin.uuid.Uuid
  * Must be the LAST lock-taking step of the caller's transaction ([AuditLogRecorder.record] locks the chain-state row).
  */
 internal object MeetingSessionAudit {
+    /** V1.9.372 -- an entry written by the system itself (the series planner): no actor. */
+    fun recordSystem(snapshot: MeetingSessionAuditSnapshot) = write(actor = null, snapshot = snapshot)
+
     fun record(
         actor: CurrentMember,
         snapshot: MeetingSessionAuditSnapshot,
+    ) = write(actor = actor, snapshot = snapshot)
+
+    private fun write(
+        actor: CurrentMember?,
+        snapshot: MeetingSessionAuditSnapshot,
     ) {
         AuditLogRecorder.record(
-            actorMemberId = actor.memberId,
-            actorRole = actor.role,
+            actorMemberId = actor?.memberId,
+            actorRole = actor?.role,
             entityType = AuditEntityType.MEETING_SESSION,
             entityId = Uuid.parse(snapshot.meetingId),
             action =

@@ -117,6 +117,8 @@ public object OrganizationSettingsTable : Table("organization_settings") {
     public val auctionTranslationEnabled: Column<Boolean> = bool("auction_translation_enabled").default(false)
     // Welle V1.9.347 -- hand-edited, see 11-organization-settings.kuml.kts.
     public val carpoolTranslationEnabled: Column<Boolean> = bool("carpool_translation_enabled").default(false)
+    // Welle V1.9.372 -- hand-edited, see 11-organization-settings.kuml.kts.
+    public val meetingSeriesEnabled: Column<Boolean> = bool("meeting_series_enabled").default(false)
     // Welle V1.9.143 -- hand-edited, see 11-organization-settings.kuml.kts.
     public val pulpitRecordingEnabled: Column<Boolean> = bool("pulpit_recording_enabled").default(false)
     public val pulpitRecordingNoticeVersion: Column<String?> = varchar("pulpit_recording_notice_version", 16).nullable()

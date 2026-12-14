@@ -4,10 +4,14 @@ package network.lapis.cloud.server.db.generated
 
 import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalDate
+import network.lapis.cloud.shared.domain.MeetingCreationTrigger
 import network.lapis.cloud.shared.domain.MeetingFormat
+import network.lapis.cloud.shared.domain.MeetingInvitationChannel
 import network.lapis.cloud.shared.domain.MeetingStatus
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.datetime.date
 import org.jetbrains.exposed.v1.datetime.datetime
 
 public object MeetingTable : Table("meeting") {
@@ -34,6 +38,17 @@ public object MeetingTable : Table("meeting") {
     public val currentAgendaItemId: Column<Uuid?> = uuid("current_agenda_item_id").nullable()
     // Welle V1.9.240 -- hand-edited (V130__meeting_protocol_versions.sql). Tombstone: the Protokoll of that Sitzung was already put on this Sitzung's agenda. No DB foreign key (meeting -> meeting is a cycle the backup cannot restore).
     public val protocolApprovalSourceMeetingId: Column<Uuid?> = uuid("protocol_approval_source_meeting_id").nullable()
+    // V1.9.372 -- hand-edited (V189__meeting_series.sql), see 05-governance.kuml.kts. `previousMeetingId` has no DB foreign key (meeting -> meeting is a cycle the backup cannot restore).
+    public val seriesId: Column<Uuid?> = optReference("series_id", MeetingSeriesTable.id)
+    public val seriesSlot: Column<LocalDateTime?> = datetime("series_slot").nullable()
+    public val previousMeetingId: Column<Uuid?> = uuid("previous_meeting_id").nullable()
+    public val trigger: Column<MeetingCreationTrigger?> = enumerationByName<MeetingCreationTrigger>("trigger", 24).nullable()
+    public val noticeDeadline: Column<LocalDate?> = date("notice_deadline").nullable()
+    public val invitationReminderSentAt: Column<LocalDateTime?> = datetime("invitation_reminder_sent_at").nullable()
+    public val invitationConfirmedAt: Column<LocalDateTime?> = datetime("invitation_confirmed_at").nullable()
+    public val invitationConfirmedBy: Column<Uuid?> = optReference("invitation_confirmed_by", MemberTable.id)
+    public val invitationChannel: Column<MeetingInvitationChannel?> = enumerationByName<MeetingInvitationChannel>("invitation_channel", 10).nullable()
+    public val invitationSentOn: Column<LocalDate?> = date("invitation_sent_on").nullable()
 
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 

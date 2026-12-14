@@ -152,3 +152,8 @@ This is a simple electronic confirmation in Lapis Cloud, **not** a qualified sig
 
 Member counts need one request per committee (a server batch RPC would be the honest fix); the "more than half" quorum option is a later server wave;
 the other "back" buttons of the client are audited in V1.9.193; contract texts are not part of these waves.
+
+== Meeting series (V1.9.372, server only)
+
+An administrator switches the feature on for the instance (`updateMeetingSeriesEnabled`). Committee leadership then creates one recurring series per committee (for example every first Tuesday at 19:00), with a lead time, a notice period (at most the shortest distance between two Sitzungen of the rule), default location, format, chair and minute taker, and an agenda template. The server creates the next Sitzung automatically once the lead time begins, and only after the previous one is held or cancelled. Three days before the notice deadline (default, adjustable) the leadership receives a reminder mail if nobody recorded that the invitation was sent. A series can be paused, resumed and ended; a Sitzung can be moved with `updateMeeting`, and the deadline moves with it.
+*Not verified:* live operation, real mail delivery in the eight languages (texts are machine-written and not reviewed by native speakers), and any client screen: this wave has none.

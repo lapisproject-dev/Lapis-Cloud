@@ -253,6 +253,8 @@ fun auditEntityTypeLabel(entityType: AuditEntityType): String =
         AuditEntityType.DONATION -> gettext("Spende")
         // V1.9.347 -- the author of a trip gave or withdrew the consent to the machine translation of the note; the entry never carries a text.
         AuditEntityType.CARPOOL_TRANSLATION_CONSENT -> gettext("Mitfahrzentrale: automatische Übersetzung der Notiz")
+        AuditEntityType.MEETING -> gettext("Sitzung")
+        AuditEntityType.MEETING_SERIES -> gettext("Sitzungsreihe")
     }
 
 fun auditEntityTypeColor(entityType: AuditEntityType): String =
@@ -425,6 +427,8 @@ fun auditEntityTypeColor(entityType: AuditEntityType): String =
         AuditEntityType.TRAVEL_EXPENSE_LTR_PAYOUT -> "warning"
         AuditEntityType.DONATION -> "warning"
         AuditEntityType.CARPOOL_TRANSLATION_CONSENT -> "secondary"
+        AuditEntityType.MEETING -> "secondary"
+        AuditEntityType.MEETING_SERIES -> "secondary"
     }
 
 // ------------------------------------------------------------------------------------------------

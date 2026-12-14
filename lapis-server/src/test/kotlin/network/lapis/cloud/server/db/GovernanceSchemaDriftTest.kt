@@ -63,6 +63,8 @@ class GovernanceSchemaDriftTest :
                     "resolution",
                     "motion",
                     "protocol_draft",
+                    "meeting_series",
+                    "meeting_series_template_item",
                     "protocol_draft_block",
                     "protocol_draft_task",
                     "document_version",

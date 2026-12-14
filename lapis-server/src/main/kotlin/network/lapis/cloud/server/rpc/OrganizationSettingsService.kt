@@ -15,6 +15,7 @@ import network.lapis.cloud.server.encounter.PulpitStopReason
 import network.lapis.cloud.server.events.EventCaptureLock
 import network.lapis.cloud.server.events.EventCaptureNotice
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
+import network.lapis.cloud.server.governance.series.MeetingSeriesSwitch
 import network.lapis.cloud.server.mail.MembershipDecisionTexts
 import network.lapis.cloud.server.memberfinder.MemberFinderLifecycle
 import network.lapis.cloud.server.memberfinder.MemberFinderNotice
@@ -503,6 +504,33 @@ class OrganizationSettingsService(
                 loadOrganizationSettings().withInfrastructure() to (before != enabled)
             }
         if (result.second) logger.info { "translation switch set to $enabled by ${current.memberId}" }
+        return result.first
+    }
+
+    /**
+     * V1.9.372 -- the ONLY way to change [OrganizationSettingsDto.meetingSeriesEnabled] (ADMIN): the instance switch of the meeting series. One audit
+     * entry on a real change, none when the value is unchanged; the generic [updateOrganizationSettings] never touches the column.
+     */
+    override suspend fun updateMeetingSeriesEnabled(enabled: Boolean): OrganizationSettingsDto {
+        val current = resolveCurrentMember(call)
+        current.requireRole(AccountRole.ADMIN)
+        val result =
+            transaction {
+                val before = MeetingSeriesSwitch.set(enabled)
+                if (before != enabled) {
+                    AuditLogRecorder.record(
+                        actorMemberId = current.memberId,
+                        actorRole = current.role,
+                        entityType = AuditEntityType.ORGANIZATION_SETTINGS,
+                        entityId = ORGANIZATION_SETTINGS_ID,
+                        action = AuditAction.UPDATE,
+                        before = "{\"meetingSeriesEnabled\":$before}",
+                        after = "{\"meetingSeriesEnabled\":$enabled}",
+                    )
+                }
+                loadOrganizationSettings().withInfrastructure() to (before != enabled)
+            }
+        if (result.second) logger.info { "meeting series switch set to $enabled by ${current.memberId}" }
         return result.first
     }
 
@@ -1207,6 +1235,8 @@ fun ResultRow.toOrganizationSettingsDto(): OrganizationSettingsDto =
         translationEnabled = this[OrganizationSettingsTable.translationEnabled],
         // V1.9.347 -- read-only here, set only through updateCarpoolTranslationEnabled.
         carpoolTranslationEnabled = this[OrganizationSettingsTable.carpoolTranslationEnabled],
+        // V1.9.372 -- read-only here, set only through updateMeetingSeriesEnabled.
+        meetingSeriesEnabled = this[OrganizationSettingsTable.meetingSeriesEnabled],
         // V1.9.348 -- read-only here, set only through updateAuctionTranslationEnabled.
         auctionTranslationEnabled = this[OrganizationSettingsTable.auctionTranslationEnabled],
         // V1.9.357 -- read-only here, set only through updateOrganizationCountryCode.

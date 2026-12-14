@@ -298,6 +298,11 @@ data class OrganizationSettingsDto(
      * and a stale browser tab would clear it); changes only through `updateOrganizationCountryCode`.
      */
     val countryCode: String? = null,
+    /**
+     * V1.9.372 -- instance switch of the meeting series (Sitzungsreihen). **Read-only here**: changes only through
+     * [network.lapis.cloud.shared.rpc.IOrganizationSettingsService.updateMeetingSeriesEnabled] (ADMIN, audited).
+     */
+    val meetingSeriesEnabled: Boolean = false,
 )
 
 /** Replaces every field of the single [OrganizationSettingsDto] row wholesale (no partial update). */

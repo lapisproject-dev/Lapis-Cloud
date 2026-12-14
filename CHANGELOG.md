@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.372 Meeting series (server)
+
+**Migration V189** (additive). Server only: no client screens, no generated invitation text. **For operators:** off by default; the instance switch `organization_settings.meeting_series_enabled` (ADMIN, `updateMeetingSeriesEnabled`) and the env `LAPIS_MEETING_SERIES_POLLER_ENABLED=true` (on at most one instance; `LAPIS_MEETING_SERIES_POLL_INTERVAL_SECONDS`, `LAPIS_MEETING_SERIES_MAX_PER_TICK`) must both be on.
+
+- **New:** tables `meeting_series` and `meeting_series_template_item`; `meeting` gains series link, slot (UNIQUE per series), previous Sitzung, trigger, notice deadline, reminder mark and the invitation record. New service `IMeetingSeriesService` (12 methods) and `updateMeeting` / invitation record RPCs; `MeetingSeriesPlanner` creates at most one open Sitzung per series from the rule slots; `MeetingSeriesPoller` plans and sends the invitation reminder once (8 languages, after the commit, recipient cascade chair, leadership seats, BOARD).
+- **Changed:** `createMeeting` and `updateMeetingStatus` go through the shared `MeetingCreation` / lock order and now write `MEETING` audit entries; moving a Sitzung back to PLANNED is refused while a later series slot exists. New audit entity types `MEETING` and `MEETING_SERIES`. DSGVO export/erasure and the backup restore cover the new tables; a restore forces the switch off.
+- **Tests:** rule, planner, poller, service, migration (H2 and PostgreSQL scenarios), tripwire for the single switch writer, mail text scan.
+- **Not verified:** live operation, real mail delivery and the machine-written texts of the seven non-German languages, any client.
+
 ### Chore: version strings, handbook for 0.60.0 to 0.61.1
 
 **No migration, no behaviour change.**

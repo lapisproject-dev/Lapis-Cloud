@@ -630,7 +630,8 @@ class DomainModelMergerTest :
             // 85-content-translation.kuml.kts (V1.9.342) adds ONE real table (content_translation), no stubs, 297 -> 298.
             // V1.9.356: event_series_extra_date (298 -> 299).
             // 05-governance.kuml.kts (V1.9.369) adds ONE real table (motion_attachment); its Motion and Member references dedup, 299 -> 300.
-            val distinctTableNames = 300
+            // 05-governance.kuml.kts (V1.9.372) adds TWO real tables (meeting_series, meeting_series_template_item), 300 -> 302.
+            val distinctTableNames = 302
 
             val result =
                 UmlToExposedViaErmScriptTransformer().transform(
@@ -669,6 +670,8 @@ class DomainModelMergerTest :
                     "MailingMessageAttachmentTable.kt",
                     "DirectMessageAttachmentTable.kt",
                     "MotionAttachmentTable.kt",
+                    "MeetingSeriesTable.kt",
+                    "MeetingSeriesTemplateItemTable.kt",
                     "MailingLinkClickTable.kt",
                     "DirectMessageTable.kt",
                     "ErasureRequestTable.kt",

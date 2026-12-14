@@ -180,6 +180,28 @@ classDiagram(name = "Governance") {
         literal(name = "CANCELLED")
     }
 
+    val meetingSeriesKind = enumOf(name = "MeetingSeriesKind") {
+        literal(name = "ORDINARY")
+    }
+
+    val meetingSeriesStatus = enumOf(name = "MeetingSeriesStatus") {
+        literal(name = "ACTIVE")
+        literal(name = "PAUSED")
+        literal(name = "ENDED")
+    }
+
+    val meetingCreationTrigger = enumOf(name = "MeetingCreationTrigger") {
+        literal(name = "MANUAL")
+        literal(name = "TURNUS")
+    }
+
+    val meetingInvitationChannel = enumOf(name = "MeetingInvitationChannel") {
+        literal(name = "PDF")
+        literal(name = "POST")
+        literal(name = "EMAIL")
+        literal(name = "OTHER")
+    }
+
     val attendanceStatus = enumOf(name = "AttendanceStatus") {
         literal(name = "PRESENT")
         literal(name = "EXCUSED")
@@ -303,6 +325,107 @@ classDiagram(name = "Governance") {
         target { multiplicity("0..*"); role = "memberId" }
     }
 
+    // V1.9.372 (V189__meeting_series.sql): recurring ordinary Sitzungen of a committee. The rrule is the rule BODY (no COUNT/UNTIL, the end is
+    // ends_on). Plain «Column» UUID attributes for the member FKs (same naming gap as meeting's).
+    val meetingSeries = classOf(name = "MeetingSeries") {
+        stereotype("Entity") { "tableName" to "meeting_series"; "kotlinObjectName" to "MeetingSeriesTable" }
+        stereotype("Index") { "columns" to listOf("committee_id"); "name" to "idx_meeting_series_committee" }
+
+        attribute(name = "id", type = "UUID") {
+            stereotype("Id")
+            stereotype("Column") { "columnName" to "id" }
+        }
+        attribute(name = "kind", type = meetingSeriesKind) {
+            stereotype("Column") { "columnName" to "kind"; "enumType" to "network.lapis.cloud.shared.domain.MeetingSeriesKind" }
+        }
+        attribute(name = "titleTemplate", type = "String") {
+            stereotype("Column") { "columnName" to "title_template"; "sqlType" to "VARCHAR(280)" }
+        }
+        attribute(name = "rrule", type = "String") {
+            stereotype("Column") { "columnName" to "rrule"; "sqlType" to "VARCHAR(255)" }
+        }
+        attribute(name = "dtstart", type = "LocalDateTime") {
+            stereotype("Column") { "columnName" to "dtstart" }
+        }
+        attribute(name = "endsOn", type = "LocalDate") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "ends_on" }
+        }
+        attribute(name = "leadDays", type = "Int") {
+            stereotype("Column") { "columnName" to "lead_days" }
+        }
+        attribute(name = "noticeDays", type = "Int") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "notice_days" }
+        }
+        attribute(name = "reminderDays", type = "Int") {
+            defaultValue = "3"
+            stereotype("Column") { "columnName" to "reminder_days" }
+        }
+        attribute(name = "defaultLocation", type = "String") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "default_location"; "sqlType" to "VARCHAR(300)" }
+        }
+        attribute(name = "defaultFormat", type = meetingsFormat) {
+            stereotype("Column") { "columnName" to "default_format"; "enumType" to "network.lapis.cloud.shared.domain.MeetingFormat" }
+        }
+        attribute(name = "defaultChairMemberId", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "default_chair_member_id"; "fkEntity" to "Member" }
+        }
+        attribute(name = "defaultMinuteTakerMemberId", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "default_minute_taker_member_id"; "fkEntity" to "Member" }
+        }
+        attribute(name = "status", type = meetingSeriesStatus) {
+            stereotype("Column") { "columnName" to "status"; "enumType" to "network.lapis.cloud.shared.domain.MeetingSeriesStatus" }
+        }
+        attribute(name = "createdBy", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "created_by"; "fkEntity" to "Member" }
+        }
+        attribute(name = "createdAt", type = "LocalDateTime") {
+            stereotype("Column") { "columnName" to "created_at" }
+        }
+        attribute(name = "updatedAt", type = "LocalDateTime") {
+            stereotype("Column") { "columnName" to "updated_at" }
+        }
+    }
+
+    // meeting_series.committee_id -> committee (id): association-derived default matches.
+    association(source = committee, target = meetingSeries, id = "assoc-committee-meeting-series") {
+        source { multiplicity("1") }
+        target { multiplicity("0..*"); role = "committeeId" }
+    }
+
+    val meetingSeriesTemplateItem = classOf(name = "MeetingSeriesTemplateItem") {
+        stereotype("Entity") { "tableName" to "meeting_series_template_item"; "kotlinObjectName" to "MeetingSeriesTemplateItemTable" }
+        stereotype("Index") {
+            "columns" to listOf("series_id", "position")
+            "unique" to true
+            "name" to "uq_meeting_series_template_position"
+        }
+
+        attribute(name = "id", type = "UUID") {
+            stereotype("Id")
+            stereotype("Column") { "columnName" to "id" }
+        }
+        attribute(name = "position", type = "Int") {
+            stereotype("Column") { "columnName" to "position" }
+        }
+        attribute(name = "title", type = "String") {
+            stereotype("Column") { "columnName" to "title"; "sqlType" to "VARCHAR(300)" }
+        }
+        attribute(name = "description", type = "String") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "description"; "sqlType" to "VARCHAR(4000)" }
+        }
+        // Real FK -> meeting_series (id). Plain «Column» attribute: the association-derived default would be "meeting_series_id".
+        attribute(name = "seriesId", type = "UUID") {
+            stereotype("Column") { "columnName" to "series_id"; "fkEntity" to "MeetingSeries" }
+        }
+    }
+
     val meeting = classOf(name = "Meeting") {
         stereotype("Entity") { "tableName" to "meeting"; "kotlinObjectName" to "MeetingTable" }
         stereotype("Index") { "columns" to listOf("committee_id"); "name" to "idx_meeting_committee" }
@@ -399,6 +522,52 @@ classDiagram(name = "Governance") {
         attribute(name = "protocolApprovalSourceMeetingId", type = "UUID") {
             multiplicity = Multiplicity(0, 1)
             stereotype("Column") { "columnName" to "protocol_approval_source_meeting_id" }
+        }
+        // V1.9.372 (V189): series membership (series_id is a real FK, plain «Column» attribute), the slot (wall clock of the instance zone), the
+        // predecessor (NO foreign key: meeting -> meeting is a cycle the backup cannot restore, like protocolApprovalSourceMeetingId), the way the
+        // Sitzung came into being, the invitation deadline and the invitation record.
+        attribute(name = "seriesId", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "series_id"; "fkEntity" to "MeetingSeries" }
+        }
+        attribute(name = "seriesSlot", type = "LocalDateTime") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "series_slot" }
+        }
+        attribute(name = "previousMeetingId", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "previous_meeting_id" }
+        }
+        attribute(name = "trigger", type = meetingCreationTrigger) {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "trigger"; "enumType" to "network.lapis.cloud.shared.domain.MeetingCreationTrigger" }
+        }
+        attribute(name = "noticeDeadline", type = "LocalDate") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "notice_deadline" }
+        }
+        attribute(name = "invitationReminderSentAt", type = "LocalDateTime") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "invitation_reminder_sent_at" }
+        }
+        attribute(name = "invitationConfirmedAt", type = "LocalDateTime") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "invitation_confirmed_at" }
+        }
+        attribute(name = "invitationConfirmedBy", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "invitation_confirmed_by"; "fkEntity" to "Member" }
+        }
+        attribute(name = "invitationChannel", type = meetingInvitationChannel) {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") {
+                "columnName" to "invitation_channel"
+                "enumType" to "network.lapis.cloud.shared.domain.MeetingInvitationChannel"
+            }
+        }
+        attribute(name = "invitationSentOn", type = "LocalDate") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "invitation_sent_on" }
         }
     }
 

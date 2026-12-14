@@ -111,6 +111,22 @@ enum class MeetingFormat { IN_PERSON, ONLINE, HYBRID }
 @Serializable
 enum class MeetingStatus { PLANNED, HELD, CANCELLED }
 
+/** V1.9.372 -- kind of a meeting series. Only the ordinary Sitzung exists for now. */
+@Serializable
+enum class MeetingSeriesKind { ORDINARY, }
+
+/** V1.9.372 -- ACTIVE plans new Sitzungen, PAUSED does not, ENDED is final. */
+@Serializable
+enum class MeetingSeriesStatus { ACTIVE, PAUSED, ENDED }
+
+/** V1.9.372 -- how a Sitzung came into being: by hand or by the series planner. */
+@Serializable
+enum class MeetingCreationTrigger { MANUAL, TURNUS }
+
+/** V1.9.372 -- how the invitation of a Sitzung was sent (recorded by hand). */
+@Serializable
+enum class MeetingInvitationChannel { PDF, POST, EMAIL, OTHER }
+
 @Serializable
 enum class AttendanceStatus {
     PRESENT,
@@ -318,6 +334,18 @@ data class MeetingDto(
     val createdAt: LocalDateTime,
     /** V1.9.227 -- the Veranstaltung announcing this Sitzung (1:1, optional). Filled only by the authenticated governance RPC, never by the public API. */
     val linkedEvent: LinkedEventRef? = null,
+    /** V1.9.372 -- the meeting series this Sitzung belongs to (null for a manual single Sitzung) and its slot (wall clock of the instance zone). */
+    val seriesId: String? = null,
+    val seriesSlot: LocalDateTime? = null,
+    val creationTrigger: MeetingCreationTrigger? = null,
+    val previousMeetingId: String? = null,
+    /** V1.9.372 -- last day on which the invitation has to be sent (series Sitzungen with a notice period). */
+    val noticeDeadline: LocalDate? = null,
+    val invitationReminderSentAt: LocalDateTime? = null,
+    val invitationConfirmedAt: LocalDateTime? = null,
+    val invitationConfirmedById: String? = null,
+    val invitationChannel: MeetingInvitationChannel? = null,
+    val invitationSentOn: LocalDate? = null,
 )
 
 /**
@@ -732,3 +760,81 @@ const val MAX_POSTAL_INVITATION_RECIPIENTS = 50
 /** V1.9.101 -- who an invitation goes to: an explicit selection, or all active members resolved server-side. */
 @Serializable
 enum class InvitationAudience { SELECTED, ALL_ACTIVE }
+
+/** V1.9.372 -- one agenda item every Sitzung generated from a series starts with. */
+@Serializable
+data class MeetingSeriesTemplateItemDto(
+    val position: Int,
+    val title: String,
+    val description: String? = null,
+)
+
+@Serializable
+data class MeetingSeriesTemplateItemInput(
+    val title: String,
+    val description: String? = null,
+)
+
+/** V1.9.372 -- a series of ordinary Sitzungen of one committee. [rule] is the rule body (never a COUNT/UNTIL; the end is [endsOn]). */
+@Serializable
+data class MeetingSeriesDto(
+    val id: String,
+    val committeeId: String,
+    val kind: MeetingSeriesKind,
+    val titleTemplate: String,
+    val rule: RecurrenceRuleInput,
+    val dtstart: LocalDateTime,
+    val endsOn: LocalDate? = null,
+    val leadDays: Int,
+    val noticeDays: Int? = null,
+    val reminderDays: Int,
+    val defaultLocation: String? = null,
+    val defaultFormat: MeetingFormat,
+    val defaultChairMemberId: String? = null,
+    val defaultMinuteTakerMemberId: String? = null,
+    val status: MeetingSeriesStatus,
+    val templateItems: List<MeetingSeriesTemplateItemDto> = emptyList(),
+    /** The next slot the planner will turn into a Sitzung (computed; null when the series has no further slot). */
+    val nextSlot: LocalDateTime? = null,
+    val createdAt: LocalDateTime,
+    val updatedAt: LocalDateTime,
+)
+
+@Serializable
+data class MeetingSeriesInput(
+    val committeeId: String,
+    val titleTemplate: String,
+    val rule: RecurrenceRuleInput,
+    val dtstart: LocalDateTime,
+    val endsOn: LocalDate? = null,
+    val leadDays: Int,
+    val noticeDays: Int? = null,
+    val reminderDays: Int = 3,
+    val defaultLocation: String? = null,
+    val defaultFormat: MeetingFormat = MeetingFormat.IN_PERSON,
+    val defaultChairMemberId: String? = null,
+    val defaultMinuteTakerMemberId: String? = null,
+)
+
+/** V1.9.372 -- change of the basic data of a PLANNED Sitzung that has not been opened (title, date, place, format). */
+@Serializable
+data class MeetingUpdateInput(
+    val title: String,
+    val scheduledAt: LocalDateTime,
+    val location: String? = null,
+    val format: MeetingFormat,
+)
+
+/** [linkedEventDiffers]: the Veranstaltung announcing this Sitzung no longer matches it (the alignment stays with the existing function). */
+@Serializable
+data class MeetingUpdateResultDto(
+    val meeting: MeetingDto,
+    val linkedEventDiffers: Boolean = false,
+)
+
+/** V1.9.372 -- the record that the invitation of a Sitzung was sent (by whom and when is taken from the caller and the clock). */
+@Serializable
+data class MeetingInvitationRecordInput(
+    val channel: MeetingInvitationChannel,
+    val sentOn: LocalDate,
+)

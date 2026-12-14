@@ -599,6 +599,12 @@ classDiagram(name = "OrganizationSettings") {
             defaultValue = "FALSE"
             stereotype("Column") { "columnName" to "carpool_translation_enabled" }
         }
+        // Welle V1.9.372 (V189__meeting_series.sql). Instance switch of the meeting series (default off). NOT part of the generic write-set: settable ONLY
+        // through IOrganizationSettingsService.updateMeetingSeriesEnabled (ADMIN, audited); forced to FALSE on every restore.
+        attribute(name = "meetingSeriesEnabled", type = "Boolean") {
+            defaultValue = "FALSE"
+            stereotype("Column") { "columnName" to "meeting_series_enabled" }
+        }
         // Welle V1.9.143 (V106__pulpit_recording.sql). The instance switch of the optional pulpit recording in the encounter space (NOT NULL,
         // FALSE = off), the version of the operator notice the admin acknowledged when switching it on (NULL until then) and whether the
         // pulpit has to confirm before a recording starts (NOT NULL, TRUE). All three are NOT part of the generic updateOrganizationSettings

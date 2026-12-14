@@ -35280,3 +35280,7 @@ msgstr "Najwyżej %1 załączników na wniosek."
 #: src/jsMain/kotlin/network/lapis/cloud/client/MotionAttachmentsUi.kt
 msgid "„%1“ herunterladen, %2, %3"
 msgstr "Pobierz „%1”, %2, %3"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
+msgid "Sitzungsreihe"
+msgstr "Seria posiedzeń"

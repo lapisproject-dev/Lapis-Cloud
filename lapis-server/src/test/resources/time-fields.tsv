@@ -1275,3 +1275,32 @@ dto:SeriesExtensionPreviewDto.minDate	D	calendar date (LocalDate); never convert
 dto:SeriesExtensionPreviewDto.maxDate	D	calendar date (LocalDate); never converted
 col:EventSeriesExtraDateTable.localStart	B	additional date of a series, wall-clock in event_series.timezone
 col:EventSeriesExtraDateTable.createdAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:MeetingDto.seriesSlot	B	the series slot: a wall-clock occurrence of the series rule in the organization zone, shown as stored; V1.9.372 Sitzungsreihen
+dto:MeetingDto.noticeDeadline	D	calendar date (LocalDate); never converted; V1.9.372
+dto:MeetingDto.invitationReminderSentAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.372
+dto:MeetingDto.invitationConfirmedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.372
+dto:MeetingDto.invitationSentOn	D	calendar date (LocalDate); never converted; V1.9.372
+dto:MeetingSeriesDto.dtstart	B	wall-clock typed in by the manager (phase anchor of the rule), organization zone, shown as stored; V1.9.372
+dto:MeetingSeriesDto.endsOn	D	calendar date (LocalDate); never converted; V1.9.372
+dto:MeetingSeriesDto.nextSlot	B	derived from the rule and dtstart (wall clock of the organization zone); V1.9.372
+dto:MeetingSeriesDto.createdAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.372
+dto:MeetingSeriesDto.updatedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.372
+dto:MeetingSeriesInput.dtstart	B	wall-clock typed in by the manager (phase anchor of the rule), organization zone; V1.9.372
+dto:MeetingSeriesInput.endsOn	D	calendar date (LocalDate); never converted; V1.9.372
+dto:MeetingUpdateInput.scheduledAt	B	wall-clock typed in the meeting form (MeetingSeriesService.updateMeeting); V1.9.372
+dto:MeetingInvitationRecordInput.sentOn	D	calendar date (LocalDate) the invitation was sent; never converted; V1.9.372
+dto:MeetingAuditSnapshot.scheduledAtBefore	B	audit snapshot of MeetingTable.scheduledAt (wall clock), shown as stored; V1.9.372
+dto:MeetingAuditSnapshot.scheduledAtAfter	B	audit snapshot of MeetingTable.scheduledAt (wall clock), shown as stored; V1.9.372
+dto:MeetingAuditSnapshot.invitationSentOn	D	calendar date (LocalDate); never converted; V1.9.372
+dto:MeetingSeriesAuditSnapshot.dtstart	B	audit snapshot of MeetingSeriesTable.dtstart (wall clock), shown as stored; V1.9.372
+dto:MeetingSeriesAuditSnapshot.endsOn	D	calendar date (LocalDate); never converted; V1.9.372
+dto:MeetingSeriesAuditSnapshot.seriesSlot	B	audit snapshot of the slot (wall clock), shown as stored; V1.9.372
+col:MeetingSeriesTable.dtstart	B	MeetingSeriesService.createMeetingSeries: wall-clock typed in by the manager (phase anchor of the rule); V1.9.372
+col:MeetingSeriesTable.endsOn	D	calendar date (LocalDate); never converted; V1.9.372
+col:MeetingSeriesTable.createdAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.372
+col:MeetingSeriesTable.updatedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.372
+col:MeetingTable.seriesSlot	B	MeetingSeriesPlanner: the wall-clock occurrence of the series rule in the organization zone; V1.9.372
+col:MeetingTable.noticeDeadline	D	calendar date (LocalDate); never converted; V1.9.372
+col:MeetingTable.invitationReminderSentAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.372
+col:MeetingTable.invitationConfirmedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.372
+col:MeetingTable.invitationSentOn	D	calendar date (LocalDate); never converted; V1.9.372

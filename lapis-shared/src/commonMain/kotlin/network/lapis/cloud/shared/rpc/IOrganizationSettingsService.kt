@@ -140,4 +140,10 @@ interface IOrganizationSettingsService {
      * [code] must be exactly an upper-case code of the selectable list, otherwise [ConflictException]. A change writes one audit entry.
      */
     suspend fun updateOrganizationCountryCode(code: String?): OrganizationSettingsDto
+
+    /**
+     * V1.9.372. Role: ADMIN only. Switches the meeting series (Sitzungsreihen) of this instance on or off (default off). While off, no series can
+     * be created or changed and the planner does nothing. A change writes one audit entry; setting the value it already has writes nothing.
+     */
+    suspend fun updateMeetingSeriesEnabled(enabled: Boolean): OrganizationSettingsDto
 }

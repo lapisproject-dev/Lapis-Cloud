@@ -521,6 +521,64 @@ object MailTemplates {
         return RenderedMail(subject = subject, plainText = plainText, html = html)
     }
 
+    /**
+     * V1.9.372 -- the reminder that the invitation to a Sitzung of a series is due. One language ([language], the instance mail language). The
+     * subject is fixed (instance name only); the committee name appears sanitised and shortened in the body only. No agenda, no person.
+     */
+    fun meetingInvitationReminder(
+        notification: MeetingInvitationReminderNotification,
+        brandTitle: String,
+        branding: MailBranding,
+        language: String = "de",
+    ): RenderedMail {
+        val texts = MeetingInvitationReminderTexts.forLanguage(language)
+        val subject = fillMeetingSeries(template = texts.subject, values = mapOf("brand" to sanitizeSubjectFragment(brandTitle)))
+
+        fun date(d: kotlinx.datetime.LocalDate) =
+            if (MembershipDecisionTexts.normalize(language) ==
+                "de"
+            ) {
+                "%02d.%02d.%04d".format(d.day, d.month.ordinal + 1, d.year)
+            } else {
+                d.toString()
+            }
+        val scheduled = notification.scheduledAt
+        val whenText = "${date(scheduled.date)} %02d:%02d".format(scheduled.hour, scheduled.minute)
+        val values =
+            mapOf(
+                "committee" to safeTenderTitle(notification.committeeName),
+                "when" to whenText,
+                "deadline" to date(notification.noticeDeadline),
+            )
+        val deadlineTemplate = if (notification.noticeDeadline < notification.today) texts.deadlinePast else texts.deadlineFuture
+        val link = "${branding.publicBaseUrl}/app#/meetings/${notification.meetingId}"
+        val heading = texts.heading
+        val paragraphs =
+            listOf(
+                fillMeetingSeries(template = texts.p1, values = values),
+                fillMeetingSeries(template = deadlineTemplate, values = values),
+                texts.p3,
+            )
+        val plainText =
+            buildString {
+                append(heading).append("\n\n")
+                paragraphs.forEach { append(it).append("\n\n") }
+                append(texts.linkLabel).append(":\n").append(link).append("\n\n")
+                append(footer(branding = branding, language = language))
+            }
+        val html =
+            createHTML().html {
+                head { title { +subject } }
+                body {
+                    h1 { +heading }
+                    paragraphs.forEach { paragraph -> p { +paragraph } }
+                    p { a(href = link) { +texts.linkLabel } }
+                    p { +footer(branding = branding, language = language) }
+                }
+            }
+        return RenderedMail(subject = subject, plainText = plainText, html = html)
+    }
+
     /** Tender title for a mail BODY: control characters and line breaks flattened, whitespace collapsed, at most 120 characters. */
     private fun safeTenderTitle(title: String): String {
         val clean = sanitizeSubjectFragment(title).replace(Regex("\\s+"), " ")

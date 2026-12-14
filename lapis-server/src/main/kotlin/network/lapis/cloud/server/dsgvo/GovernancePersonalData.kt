@@ -7,6 +7,7 @@ import network.lapis.cloud.server.db.generated.AgendaItemTable
 import network.lapis.cloud.server.db.generated.AttendanceTable
 import network.lapis.cloud.server.db.generated.CommitteeMembershipTable
 import network.lapis.cloud.server.db.generated.CommitteeTable
+import network.lapis.cloud.server.db.generated.MeetingSeriesTable
 import network.lapis.cloud.server.db.generated.MeetingTable
 import network.lapis.cloud.server.db.generated.MotionTable
 import network.lapis.cloud.server.db.generated.ProtocolDraftTaskTable
@@ -57,6 +58,8 @@ object GovernancePersonalData : MemberPersonalDataContributor {
         setOf(
             CommitteeMembershipTable,
             MeetingTable,
+            // V1.9.372 -- meeting series: default chair / minute taker, creator; a Sitzung's invitation record (meeting.invitation_confirmed_by).
+            MeetingSeriesTable,
             AgendaItemTable,
             AttendanceTable,
             ResolutionTable,
@@ -172,6 +175,30 @@ object GovernancePersonalData : MemberPersonalDataContributor {
                 MeetingTable
                     .selectAll()
                     .where { MeetingTable.minuteTakerMemberId eq memberId }
+                    .forEach { row -> add(meetingSummaryJson(row)) }
+            }
+            // V1.9.372 -- ids and status only (no title, no rule text).
+            putJsonArray("meetingSeriesInvolved") {
+                MeetingSeriesTable
+                    .selectAll()
+                    .where {
+                        (MeetingSeriesTable.defaultChairMemberId eq memberId) or
+                            (MeetingSeriesTable.defaultMinuteTakerMemberId eq memberId) or
+                            (MeetingSeriesTable.createdBy eq memberId)
+                    }.forEach { row ->
+                        add(
+                            buildJsonObject {
+                                put("id", row[MeetingSeriesTable.id].toString())
+                                put("committeeId", row[MeetingSeriesTable.committeeId].toString())
+                                put("status", row[MeetingSeriesTable.status].name)
+                            },
+                        )
+                    }
+            }
+            putJsonArray("meetingInvitationsRecorded") {
+                MeetingTable
+                    .selectAll()
+                    .where { MeetingTable.invitationConfirmedBy eq memberId }
                     .forEach { row -> add(meetingSummaryJson(row)) }
             }
             putJsonArray("agendaItemsPresented") {
@@ -307,8 +334,19 @@ object GovernancePersonalData : MemberPersonalDataContributor {
                 .where {
                     (MeetingTable.calledBy eq memberId) or
                         (MeetingTable.chairMemberId eq memberId) or
-                        (MeetingTable.minuteTakerMemberId eq memberId)
+                        (MeetingTable.minuteTakerMemberId eq memberId) or
+                        (MeetingTable.invitationConfirmedBy eq memberId)
                 }.count()
+
+        // V1.9.372 -- the series defaults name a person as the future chair / minute taker: that is a forward-looking default, not a record, so it is
+        // cleared. `created_by` and `meeting.invitation_confirmed_by` stay as part of the committee's records (counted like `called_by`).
+        val seriesDefaultCondition =
+            (MeetingSeriesTable.defaultChairMemberId eq memberId) or (MeetingSeriesTable.defaultMinuteTakerMemberId eq memberId)
+        val seriesDefaultCount = MeetingSeriesTable.selectAll().where { seriesDefaultCondition }.count()
+        MeetingSeriesTable.update({ MeetingSeriesTable.defaultChairMemberId eq memberId }) { it[defaultChairMemberId] = null }
+        MeetingSeriesTable.update({ MeetingSeriesTable.defaultMinuteTakerMemberId eq memberId }) { it[defaultMinuteTakerMemberId] = null }
+        val seriesCreatedCount = MeetingSeriesTable.selectAll().where { MeetingSeriesTable.createdBy eq memberId }.count()
+        val invitationRecordCount = MeetingTable.selectAll().where { MeetingTable.invitationConfirmedBy eq memberId }.count()
 
         val agendaItemCount =
             AgendaItemTable.selectAll().where { AgendaItemTable.presenterMemberId eq memberId }.count()
@@ -374,6 +412,14 @@ object GovernancePersonalData : MemberPersonalDataContributor {
                 table = "meeting",
                 rowsRetained = meetingCount.toInt(),
                 retentionReason = "Meeting metadata is an organizational record, not purely personal data.",
+            ),
+            TableErasureOutcome(
+                table = "meeting_series",
+                rowsAnonymized = seriesDefaultCount.toInt(),
+                rowsRetained = seriesCreatedCount.toInt(),
+                retentionReason =
+                    "The default chair / minute taker is cleared; the creator of a series stays as part of the committee's records " +
+                        "(like called_by); the member row it points to is anonymised. $invitationRecordCount invitation record(s) on Sitzungen stay.",
             ),
             TableErasureOutcome(
                 table = "agenda_item",

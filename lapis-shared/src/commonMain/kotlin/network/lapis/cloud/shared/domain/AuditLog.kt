@@ -748,6 +748,12 @@ enum class AuditEntityType {
      * `{"translationConsent":<bool>}` only: never a note, a place or a date. Doubles as the proof of consent (Art. 7 (1) GDPR). 27 chars. Appended LAST.
      */
     CARPOOL_TRANSLATION_CONSENT,
+
+    /** V1.9.372 -- a Sitzung: created, changed, status changed, invitation record. Snapshot: [MeetingAuditSnapshot] (ids/enums/dates, never a text). Appended LAST. */
+    MEETING,
+
+    /** V1.9.372 -- a meeting series (Sitzungsreihe). Snapshot: [MeetingSeriesAuditSnapshot]. Appended LAST. */
+    MEETING_SERIES,
 }
 
 /** V1.9.322 -- after-snapshot of an [AuditEntityType.AUCTION_FEDERATION_FEED] entry: numbers only, never a title, price or id. */
@@ -1821,4 +1827,67 @@ data class MeetingSessionAuditSnapshot(
     val documentId: String? = null,
     val sourceMeetingId: String? = null,
     val taskDone: Boolean? = null,
+)
+
+/** V1.9.372 -- what happened to a Sitzung (the `kind` of a [MeetingAuditSnapshot]). */
+@Serializable
+enum class MeetingAuditKind {
+    CREATED,
+    UPDATED,
+    STATUS_CHANGED,
+    INVITATION_RECORDED,
+    INVITATION_RECORD_CLEARED,
+    INVITATION_REMINDER_SENT,
+}
+
+/** V1.9.372 -- snapshot of an [AuditEntityType.MEETING] entry. Ids, enums, dates and counts only: never a title, a place or a name. */
+@Serializable
+data class MeetingAuditSnapshot(
+    val kind: MeetingAuditKind,
+    val meetingId: String,
+    val committeeId: String,
+    val seriesId: String? = null,
+    val trigger: MeetingCreationTrigger? = null,
+    val statusBefore: MeetingStatus? = null,
+    val statusAfter: MeetingStatus? = null,
+    val scheduledAtBefore: LocalDateTime? = null,
+    val scheduledAtAfter: LocalDateTime? = null,
+    val changedFields: List<String> = emptyList(),
+    val invitationChannel: MeetingInvitationChannel? = null,
+    val invitationSentOn: LocalDate? = null,
+    val recipientCount: Int? = null,
+)
+
+/** V1.9.372 -- what happened to a meeting series (the `kind` of a [MeetingSeriesAuditSnapshot]). */
+@Serializable
+enum class MeetingSeriesAuditKind {
+    CREATED,
+    UPDATED,
+    PAUSED,
+    RESUMED,
+    ENDED,
+    DELETED,
+    TEMPLATE_UPDATED,
+    MEETING_CREATED_BY_SYSTEM,
+}
+
+/** V1.9.372 -- snapshot of an [AuditEntityType.MEETING_SERIES] entry. Ids, enums, dates and numbers only: never a title, a place or a name. */
+@Serializable
+data class MeetingSeriesAuditSnapshot(
+    val kind: MeetingSeriesAuditKind,
+    val seriesId: String,
+    val committeeId: String,
+    val status: MeetingSeriesStatus,
+    val rrule: String? = null,
+    val dtstart: LocalDateTime? = null,
+    val endsOn: LocalDate? = null,
+    val leadDays: Int,
+    val noticeDays: Int? = null,
+    val reminderDays: Int,
+    val defaultFormat: MeetingFormat,
+    val defaultChairMemberId: String? = null,
+    val defaultMinuteTakerMemberId: String? = null,
+    val templateItemCount: Int,
+    val createdMeetingId: String? = null,
+    val seriesSlot: LocalDateTime? = null,
 )

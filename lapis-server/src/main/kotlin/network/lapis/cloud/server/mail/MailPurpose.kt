@@ -72,6 +72,7 @@ object MailPurpose {
             EVENT_REGISTRATION_MESSAGE_PURPOSE,
             TENDER_PAYOUT_PAID_PURPOSE,
             TENDER_PAYOUT_FAILED_PURPOSE,
+            MEETING_INVITATION_REMINDER_PURPOSE,
         )
 
     /** Priority 1, lane BULK. */
@@ -127,6 +128,12 @@ const val TENDER_PAYOUT_PAID_PURPOSE = "tender-payout-paid"
  * The mail names neither an amount nor the winner nor the paying member.
  */
 const val TENDER_PAYOUT_FAILED_PURPOSE = "tender-payout-failed"
+
+/**
+ * V1.9.372 -- the registry string of the reminder to the leadership that the invitation to a Sitzung of a series is due. Priority 1, lane SYSTEM,
+ * no TTL. The mail names the committee, the date and the deadline; no agenda, no person.
+ */
+const val MEETING_INVITATION_REMINDER_PURPOSE = "meeting-invitation-reminder"
 
 /**
  * V1.9.310 (R6b) -- the registry string of the mail that carries the 6-digit code of an auditor's read access to kept versions of the party

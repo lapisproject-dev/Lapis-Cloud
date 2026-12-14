@@ -618,3 +618,32 @@ A motion can carry up to five files (PDF, images, Word, Excel, PowerPoint, OpenD
 * *Visibility:* all active members who may read the motion, like the motion text. In the Sitzung panel `SessionMotionDto.attachments` is filled for active members only. REST, webhooks and the Protokoll PDF do not carry attachments.
 * *Lifecycle:* submitted attachments stay with withdrawn or rejected motions and cannot be changed or removed. Pending uploads older than 24 hours are purged hourly by `MotionAttachmentPendingPoller`.
 * *Not done:* no virus scanner; the client tests are DOM tests only.
+
+== Meeting series (V1.9.372, schema V189)
+
+A committee can have one recurring series of ordinary Sitzungen. The server plans the next Sitzung ahead of time; clients and the invitation text are later waves.
+
+[kuml, meeting-series-planning, svg]
+----
+sequenceDiagram(name = "Planning of the next Sitzung of a series (V1.9.372)") {
+    val poller = participant(name = "MeetingSeriesPoller (env switch)")
+    val planner = participant(name = "MeetingSeriesPlanner")
+    val db = participant(name = "Committee, series and Sitzung rows")
+    val audit = participant(name = "Audit log (last)")
+    val mail = participant(name = "Reminder mailer")
+
+    message(from = poller, to = planner, text = "instance switch on? then one series per transaction")
+    message(from = planner, to = db, text = "lock the series row, then the Sitzung rows; one open Sitzung at most")
+    message(from = planner, to = db, text = "insert the Sitzung of the next rule slot inside the lead time (savepoint, UNIQUE slot)")
+    message(from = planner, to = audit, text = "MEETING_SERIES entry MEETING_CREATED_BY_SYSTEM, ids and dates only")
+    message(from = poller, to = mail, text = "after the commit: invitation reminder, at most once per Sitzung")
+}
+----
+
+* *Rule.* `meeting_series.rrule` stores the rule body without `COUNT`/`UNTIL`; the end of a series is `ends_on`. The planner appends a temporary `UNTIL` for each expansion (`RecurrenceRuleBuilder.withUntil`). `dtstart` is a wall clock in the instance zone, so a 19:00 Sitzung stays at 19:00 across clock changes.
+* *Invariant.* At most one open (PLANNED) Sitzung per series. The next one is created only after the previous one is HELD or CANCELLED. A series that stood still for months creates only the next future slot. Moving a Sitzung back to PLANNED is refused (`ConflictException`) while a later slot exists.
+* *Notice deadline.* `notice_deadline` = Sitzung date minus `notice_days`; it moves with the date in `updateMeeting`. The reminder (`reminder_days` before the deadline) goes to the leadership of the Sitzung, else the leadership seats, else the BOARD accounts, exactly once (`invitation_reminder_sent_at`), after the commit and never inside a transaction. For committees with a rule membership and for the general assembly the reminder goes to the BOARD accounts (ADMIN as fallback). A notice period longer than the shortest distance between two slots of the rule is refused when the series is saved: the next Sitzung only appears after the previous one is held or cancelled, so its deadline would already have passed at creation.
+* *Invitation record.* A secretary or leadership member records that the invitation was sent (channel, day); the server does not send invitations. Overwriting and clearing are audited.
+* *Instance switch.* `organization_settings.meeting_series_enabled` (default off) has one writer, `MeetingSeriesSwitch`; a restore forces it off. The poller additionally needs `LAPIS_MEETING_SERIES_POLLER_ENABLED=true` on at most one instance.
+* *Lock order.* Committee row, series row, Sitzung rows, other rows, audit entry last.
+* *Not done:* no client screens, no generated invitation text, no extraordinary series, no iCal feed of the series.

@@ -16,6 +16,7 @@ import network.lapis.cloud.server.db.generated.BoardMembershipTable
 import network.lapis.cloud.server.db.generated.CommitteeMembershipTable
 import network.lapis.cloud.server.db.generated.CommitteeTable
 import network.lapis.cloud.server.db.generated.LtrLedgerEntryTable
+import network.lapis.cloud.server.db.generated.MeetingSeriesTable
 import network.lapis.cloud.server.db.generated.MeetingTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.generated.MotionTable
@@ -34,6 +35,8 @@ import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.governance.attachments.MotionAttachmentStore
 import network.lapis.cloud.server.governance.meetingevent.MeetingEventLinkOperations
 import network.lapis.cloud.server.governance.meetingevent.MeetingEventLinkStore
+import network.lapis.cloud.server.governance.series.MeetingAudit
+import network.lapis.cloud.server.governance.series.MeetingCreation
 import network.lapis.cloud.server.governance.session.AttendanceWriter
 import network.lapis.cloud.server.governance.session.MeetingAttendanceVisibility
 import network.lapis.cloud.server.governance.session.MeetingSessionAudit
@@ -78,6 +81,9 @@ import network.lapis.cloud.shared.domain.ConferenceMeetingStateDto
 import network.lapis.cloud.shared.domain.LinkedEventRef
 import network.lapis.cloud.shared.domain.LtrLedgerEntryType
 import network.lapis.cloud.shared.domain.LtrLedgerReferenceType
+import network.lapis.cloud.shared.domain.MeetingAuditKind
+import network.lapis.cloud.shared.domain.MeetingAuditSnapshot
+import network.lapis.cloud.shared.domain.MeetingCreationTrigger
 import network.lapis.cloud.shared.domain.MeetingDetailDto
 import network.lapis.cloud.shared.domain.MeetingDto
 import network.lapis.cloud.shared.domain.MeetingInput
@@ -122,6 +128,7 @@ import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
@@ -715,27 +722,35 @@ class GovernanceService(
             CommitteeTable.selectAll().where { CommitteeTable.id eq gId }.singleOrNull()
                 ?: throw NotFoundException("Committee ${input.committeeId} not found")
             if (!current.canRecordForMeeting(gId)) throw ForbiddenException()
-            val id = Uuid.random()
             val now = nowLocalDateTime()
-            MeetingTable.insert {
-                it[MeetingTable.id] = id
-                it[MeetingTable.committeeId] = gId
-                it[title] = input.title
-                it[scheduledAt] = input.scheduledAt
-                it[location] = input.location
-                it[format] = input.format
-                it[status] = MeetingStatus.PLANNED
-                it[calledBy] = current.memberId
-                it[calledAt] = now
-                it[chairMemberId] = input.chairMemberId?.let(Uuid::parse)
-                it[minuteTakerMemberId] = input.minuteTakerMemberId?.let(Uuid::parse)
-                it[protocolDocumentId] = null
-                it[createdAt] = now
-            }
-            WebhookEventPublisher.publish(eventType = WebhookEventType.MEETING_CREATED, entityId = id, occurredAt = now)
+            // V1.9.372: the ONE insert path shared with the series planner (row + MEETING_CREATED webhook).
+            val id =
+                MeetingCreation.insert(
+                    committeeId = gId,
+                    title = input.title,
+                    scheduledAt = input.scheduledAt,
+                    location = input.location,
+                    format = input.format,
+                    calledBy = current.memberId,
+                    chair = input.chairMemberId?.let(Uuid::parse),
+                    minuteTaker = input.minuteTakerMemberId?.let(Uuid::parse),
+                    trigger = MeetingCreationTrigger.MANUAL,
+                    now = now,
+                )
             // V1.9.240: when the committee has a confirmed Protokoll nobody approved yet, the new Sitzung gets the approval item. The audit
             // entries come LAST (the chain lock).
             ProtocolApprovalItems.onMeetingCreated(id).forEach { MeetingSessionAudit.record(actor = current, snapshot = it) }
+            MeetingAudit.record(
+                actor = current,
+                snapshot =
+                    MeetingAuditSnapshot(
+                        kind = MeetingAuditKind.CREATED,
+                        meetingId = id.toString(),
+                        committeeId = gId.toString(),
+                        trigger = MeetingCreationTrigger.MANUAL,
+                        scheduledAtAfter = input.scheduledAt,
+                    ),
+            )
             loadMeeting(id)
         }
     }
@@ -749,10 +764,40 @@ class GovernanceService(
         return transaction {
             val committeeId = requireMeetingCommitteeId(sId)
             if (!current.canRecordForMeeting(committeeId)) throw ForbiddenException()
-            // Welle V1.3.2 "Webhooks" (ausgehend), S3 -- this method previously never read the
-            // meeting's pre-update status; a dedicated read is needed so `meeting.held` fires only
-            // on a REAL transition into HELD, not on a redundant HELD -> HELD call.
-            val previousStatus = MeetingTable.select(MeetingTable.status).where { MeetingTable.id eq sId }.single()[MeetingTable.status]
+            // V1.9.372 lock order: series row (when the Sitzung belongs to one) -> Sitzung row -> everything else -> audit LAST. The status and the
+            // slot are read from the LOCKED Sitzung row, so the planner and this call cannot decide on a stale picture of each other.
+            val seriesIdOfMeeting =
+                MeetingTable.select(MeetingTable.seriesId).where { MeetingTable.id eq sId }.single()[MeetingTable.seriesId]
+            if (seriesIdOfMeeting != null) {
+                MeetingSeriesTable
+                    .select(MeetingSeriesTable.id)
+                    .where { MeetingSeriesTable.id eq seriesIdOfMeeting }
+                    .forUpdate()
+                    .toList()
+            }
+            val lockedRow =
+                MeetingTable
+                    .selectAll()
+                    .where { MeetingTable.id eq sId }
+                    .forUpdate()
+                    .single()
+            // Welle V1.3.2 "Webhooks" (ausgehend), S3 -- the pre-update status is needed so `meeting.held` fires only on a REAL transition
+            // into HELD, not on a redundant HELD -> HELD call.
+            val previousStatus = lockedRow[MeetingTable.status]
+            val slot = lockedRow[MeetingTable.seriesSlot]
+            if (status == MeetingStatus.PLANNED && previousStatus != MeetingStatus.PLANNED && seriesIdOfMeeting != null && slot != null) {
+                val hasSuccessor =
+                    MeetingTable
+                        .select(MeetingTable.id)
+                        .where { (MeetingTable.seriesId eq seriesIdOfMeeting) and (MeetingTable.seriesSlot greater slot) }
+                        .limit(1)
+                        .count() > 0
+                if (hasSuccessor) {
+                    throw ConflictException(
+                        "Zu dieser Sitzung der Reihe gibt es schon eine Folgesitzung; sie kann nicht wieder angesetzt werden.",
+                    )
+                }
+            }
             MeetingTable.update({ MeetingTable.id eq sId }) { it[MeetingTable.status] = status }
             if (status == MeetingStatus.HELD && previousStatus != MeetingStatus.HELD) {
                 WebhookEventPublisher.publish(eventType = WebhookEventType.MEETING_HELD, entityId = sId, occurredAt = nowLocalDateTime())
@@ -764,6 +809,20 @@ class GovernanceService(
                 // V1.9.227: a cancelled Sitzung no longer announces anything -- the link is dissolved in the same transaction (the event stays).
                 MeetingEventLinkOperations.Lifecycle.onMeetingCancelled(actor = current, meetingId = sId)
                 approvalAudits.forEach { MeetingSessionAudit.record(actor = current, snapshot = it) }
+            }
+            if (previousStatus != status) {
+                MeetingAudit.record(
+                    actor = current,
+                    snapshot =
+                        MeetingAuditSnapshot(
+                            kind = MeetingAuditKind.STATUS_CHANGED,
+                            meetingId = sId.toString(),
+                            committeeId = committeeId.toString(),
+                            seriesId = seriesIdOfMeeting?.toString(),
+                            statusBefore = previousStatus,
+                            statusAfter = status,
+                        ),
+                )
             }
             withLinkedEvents(current = current, meetings = listOf(loadMeeting(sId))).single()
         }
@@ -2316,6 +2375,16 @@ internal fun ResultRow.toMeetingDto(resolveMemberNames: Boolean = true): Meeting
         minuteTakerDisplayName = if (resolveMemberNames) memberDisplayName(this[MeetingTable.minuteTakerMemberId]) else null,
         protocolDocumentId = this[MeetingTable.protocolDocumentId]?.toString(),
         createdAt = this[MeetingTable.createdAt],
+        seriesId = this[MeetingTable.seriesId]?.toString(),
+        seriesSlot = this[MeetingTable.seriesSlot],
+        creationTrigger = this[MeetingTable.trigger],
+        previousMeetingId = this[MeetingTable.previousMeetingId]?.toString(),
+        noticeDeadline = this[MeetingTable.noticeDeadline],
+        invitationReminderSentAt = this[MeetingTable.invitationReminderSentAt],
+        invitationConfirmedAt = this[MeetingTable.invitationConfirmedAt],
+        invitationConfirmedById = this[MeetingTable.invitationConfirmedBy]?.toString(),
+        invitationChannel = this[MeetingTable.invitationChannel],
+        invitationSentOn = this[MeetingTable.invitationSentOn],
     )
 
 /** V1.3.1 -- hoisted to top-level, `internal`, see [memberDisplayName] KDoc for the reasoning. */
