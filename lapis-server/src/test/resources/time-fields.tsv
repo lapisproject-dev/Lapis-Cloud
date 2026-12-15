@@ -1304,3 +1304,11 @@ col:MeetingTable.noticeDeadline	D	calendar date (LocalDate); never converted; V1
 col:MeetingTable.invitationReminderSentAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.372
 col:MeetingTable.invitationConfirmedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.372
 col:MeetingTable.invitationSentOn	D	calendar date (LocalDate); never converted; V1.9.372
+col:MeetingInvitationDispatchTable.snapshotScheduledAt	B	frozen copy of MeetingTable.scheduledAt (wall clock of the organization zone), shown as stored; V1.9.374
+col:MeetingInvitationDispatchTable.createdAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.374
+col:MeetingInvitationDispatchTable.startedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.374
+col:MeetingInvitationDispatchTable.finishedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.374
+col:MeetingInvitationDeliveryTable.nextAttemptAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.374
+col:MeetingInvitationDeliveryTable.claimedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.374
+col:MeetingInvitationDeliveryTable.sentAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.374
+col:OrganizationSettingsTable.meetingInvitationStatuteAckAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.374

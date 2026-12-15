@@ -34932,6 +34932,10 @@ msgstr "Descargar «%1», %2, %3"
 msgid "Sitzungsreihe"
 msgstr "Serie de reuniones"
 
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
+msgid "Sitzungseinladung"
+msgstr "Convocatoria de reunión"
+
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesRulePicker.kt
 msgid "Turnus"
 msgstr "Periodicidad"

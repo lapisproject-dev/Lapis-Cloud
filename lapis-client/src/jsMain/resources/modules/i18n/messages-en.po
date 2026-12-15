@@ -35376,6 +35376,10 @@ msgstr "Download “%1”, %2, %3"
 msgid "Sitzungsreihe"
 msgstr "Meeting series"
 
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
+msgid "Sitzungseinladung"
+msgstr "Meeting invitation"
+
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesRulePicker.kt
 msgid "Turnus"
 msgstr "Rhythm"

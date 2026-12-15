@@ -19,6 +19,8 @@ import network.lapis.cloud.server.db.generated.ResolutionTable
 import network.lapis.cloud.server.db.generated.VoteBallotTable
 import network.lapis.cloud.server.db.generated.VoteEligibleVoterTable
 import network.lapis.cloud.server.db.generated.VoteTable
+import network.lapis.cloud.server.governance.invitation.MeetingInvitationDeliveryTable
+import network.lapis.cloud.server.governance.invitation.MeetingInvitationDispatchTable
 import network.lapis.cloud.shared.domain.ErasureMode
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq
@@ -60,6 +62,9 @@ object GovernancePersonalData : MemberPersonalDataContributor {
             MeetingTable,
             // V1.9.372 -- meeting series: default chair / minute taker, creator; a Sitzung's invitation record (meeting.invitation_confirmed_by).
             MeetingSeriesTable,
+            // V1.9.374 -- invitation mail: one delivery row per recipient (status only, no address), the dispatches a member started.
+            MeetingInvitationDispatchTable,
+            MeetingInvitationDeliveryTable,
             AgendaItemTable,
             AttendanceTable,
             ResolutionTable,
@@ -200,6 +205,35 @@ object GovernancePersonalData : MemberPersonalDataContributor {
                     .selectAll()
                     .where { MeetingTable.invitationConfirmedBy eq memberId }
                     .forEach { row -> add(meetingSummaryJson(row)) }
+            }
+            // V1.9.374 -- ids and states only: no subject, no address.
+            putJsonArray("meetingInvitationMailsReceived") {
+                MeetingInvitationDeliveryTable
+                    .selectAll()
+                    .where { MeetingInvitationDeliveryTable.memberId eq memberId }
+                    .forEach { row ->
+                        add(
+                            buildJsonObject {
+                                put("dispatchId", row[MeetingInvitationDeliveryTable.dispatchId].toString())
+                                put("status", row[MeetingInvitationDeliveryTable.status].name)
+                            },
+                        )
+                    }
+            }
+            putJsonArray("meetingInvitationMailsDispatched") {
+                MeetingInvitationDispatchTable
+                    .selectAll()
+                    .where { MeetingInvitationDispatchTable.createdBy eq memberId }
+                    .forEach { row ->
+                        add(
+                            buildJsonObject {
+                                put("id", row[MeetingInvitationDispatchTable.id].toString())
+                                put("meetingId", row[MeetingInvitationDispatchTable.meetingId].toString())
+                                put("kind", row[MeetingInvitationDispatchTable.kind].name)
+                                put("status", row[MeetingInvitationDispatchTable.status].name)
+                            },
+                        )
+                    }
             }
             putJsonArray("agendaItemsPresented") {
                 AgendaItemTable
@@ -348,6 +382,11 @@ object GovernancePersonalData : MemberPersonalDataContributor {
         val seriesCreatedCount = MeetingSeriesTable.selectAll().where { MeetingSeriesTable.createdBy eq memberId }.count()
         val invitationRecordCount = MeetingTable.selectAll().where { MeetingTable.invitationConfirmedBy eq memberId }.count()
 
+        val invitationDeliveryCount =
+            MeetingInvitationDeliveryTable.selectAll().where { MeetingInvitationDeliveryTable.memberId eq memberId }.count()
+        val invitationDispatchCount =
+            MeetingInvitationDispatchTable.selectAll().where { MeetingInvitationDispatchTable.createdBy eq memberId }.count()
+
         val agendaItemCount =
             AgendaItemTable.selectAll().where { AgendaItemTable.presenterMemberId eq memberId }.count()
 
@@ -384,6 +423,19 @@ object GovernancePersonalData : MemberPersonalDataContributor {
                 "anonymised. The names inside the stored snapshot and the PDF are text and are NOT anonymised."
 
         return listOf(
+            TableErasureOutcome(
+                table = "meeting_invitation_delivery",
+                rowsRetained = invitationDeliveryCount.toInt(),
+                retentionReason =
+                    "The delivery row holds a member id and a state only (no address, no text). It stays as the proof of whom the " +
+                        "committee invited; the member row it points to is anonymised.",
+            ),
+            TableErasureOutcome(
+                table = "meeting_invitation_dispatch",
+                rowsRetained = invitationDispatchCount.toInt(),
+                retentionReason =
+                    "The dispatch stays as part of the committee's records (like called_by); the member row it points to is anonymised.",
+            ),
             TableErasureOutcome(
                 table = "protocol_version",
                 rowsRetained = finalisedCount.toInt(),

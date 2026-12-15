@@ -147,9 +147,10 @@ class RoomPollTripwireTest :
         ) {
             val app = SourceScan.blank(EncounterSourceScan.mainFile("Application.kt").readText())
             val registrations = Regex("""registerService\(""").findAll(app).map { it.range.first }.toList()
-            registrations[registrations.size - 3] shouldBe app.indexOf("registerService(IConferenceRoomPollService::class)")
-            registrations[registrations.size - 2] shouldBe app.indexOf("registerService(IMeetingRewardService::class)")
-            registrations.last() shouldBe app.indexOf("registerService(IMeetingSeriesService::class)")
+            registrations[registrations.size - 4] shouldBe app.indexOf("registerService(IConferenceRoomPollService::class)")
+            registrations[registrations.size - 3] shouldBe app.indexOf("registerService(IMeetingRewardService::class)")
+            registrations[registrations.size - 2] shouldBe app.indexOf("registerService(IMeetingSeriesService::class)")
+            registrations.last() shouldBe app.indexOf("registerService(IMeetingInvitationMailService::class)")
             listOf("roomPollWriteLimiter", "roomPollAnswerLimiter", "roomPollStateLimiter", "roomPollVersionLimiter").forEach {
                 Regex("""val $it = FederationInboxRateLimiter\(""").containsMatchIn(app) shouldBe true
             }

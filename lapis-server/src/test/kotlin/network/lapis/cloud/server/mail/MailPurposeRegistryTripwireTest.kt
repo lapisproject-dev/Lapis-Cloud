@@ -78,10 +78,10 @@ class MailPurposeRegistryTripwireTest :
         }
 
         test(
-            "only event-cancelled and carpool-notice draw from the BULK lane; article-review-* and unknown purposes are priority 1, lane SYSTEM",
+            "only event-cancelled, carpool-notice and meeting-invitation draw from the BULK lane; article-review-* and unknown purposes are priority 1, lane SYSTEM",
         ) {
             MailPurpose.KNOWN_PURPOSES.filter { MailPurpose.policyFor(it).lane == MailLane.BULK } shouldBe
-                listOf("event-cancelled", "carpool-notice")
+                listOf("event-cancelled", "carpool-notice", "meeting-invitation")
             MailPurpose.policyFor("article-review-approved").let {
                 it.priority shouldBe 1
                 it.lane shouldBe MailLane.SYSTEM

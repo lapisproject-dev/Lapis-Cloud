@@ -76,7 +76,7 @@ object MailPurpose {
         )
 
     /** Priority 1, lane BULK. */
-    private val bulkPurposes = setOf(EVENT_CANCELLED_PURPOSE, CARPOOL_NOTICE_PURPOSE)
+    private val bulkPurposes = setOf(EVENT_CANCELLED_PURPOSE, CARPOOL_NOTICE_PURPOSE, MEETING_INVITATION_PURPOSE)
 
     private val prefixes = listOf("article-review-")
 
@@ -134,6 +134,12 @@ const val TENDER_PAYOUT_FAILED_PURPOSE = "tender-payout-failed"
  * no TTL. The mail names the committee, the date and the deadline; no agenda, no person.
  */
 const val MEETING_INVITATION_REMINDER_PURPOSE = "meeting-invitation-reminder"
+
+/**
+ * V1.9.374 -- the registry string of the invitation to a Sitzung (one mail per recipient of the committee's audience). Priority 1, lane BULK
+ * (a General Assembly invitation can reach every member at once and must never starve a password reset of the reserve), no TTL.
+ */
+const val MEETING_INVITATION_PURPOSE = "meeting-invitation"
 
 /**
  * V1.9.310 (R6b) -- the registry string of the mail that carries the 6-digit code of an auditor's read access to kept versions of the party

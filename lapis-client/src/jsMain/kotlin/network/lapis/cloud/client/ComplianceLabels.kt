@@ -255,6 +255,7 @@ fun auditEntityTypeLabel(entityType: AuditEntityType): String =
         AuditEntityType.CARPOOL_TRANSLATION_CONSENT -> gettext("Mitfahrzentrale: automatische Übersetzung der Notiz")
         AuditEntityType.MEETING -> gettext("Sitzung")
         AuditEntityType.MEETING_SERIES -> gettext("Sitzungsreihe")
+        AuditEntityType.MEETING_INVITATION -> gettext("Sitzungseinladung")
     }
 
 fun auditEntityTypeColor(entityType: AuditEntityType): String =
@@ -429,6 +430,7 @@ fun auditEntityTypeColor(entityType: AuditEntityType): String =
         AuditEntityType.CARPOOL_TRANSLATION_CONSENT -> "secondary"
         AuditEntityType.MEETING -> "secondary"
         AuditEntityType.MEETING_SERIES -> "secondary"
+        AuditEntityType.MEETING_INVITATION -> "secondary"
     }
 
 // ------------------------------------------------------------------------------------------------

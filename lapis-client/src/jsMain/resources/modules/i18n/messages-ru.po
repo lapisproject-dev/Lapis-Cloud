@@ -35277,6 +35277,10 @@ msgstr "Скачать «%1», %2, %3"
 msgid "Sitzungsreihe"
 msgstr "Серия заседаний"
 
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
+msgid "Sitzungseinladung"
+msgstr "Приглашение на заседание"
+
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesRulePicker.kt
 msgid "Turnus"
 msgstr "Периодичность"

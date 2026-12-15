@@ -124,23 +124,24 @@ class ConferenceTimerServiceEventGuardTripwireTest :
             // last, the online counts eighth to last, the image gallery seventh to last, the dashboard sixth to last, the party report fifth
             // to last, the LupaBB sync fourth to last, the Protokoll draft third to last, the Protokoll finalising second to last, the
             // partner servers, V1.9.246: the activism module, V1.9.297: the bulletin board last
-            registrations[registrations.size - 18] shouldBe timer
-            registrations[registrations.size - 17] shouldBe agreementTexts
-            registrations[registrations.size - 16] shouldBe pulpitRecording
-            registrations[registrations.size - 15] shouldBe memberFinder
-            registrations[registrations.size - 14] shouldBe tenders
-            registrations[registrations.size - 13] shouldBe onlineCounts
-            registrations[registrations.size - 12] shouldBe attachedImages
-            registrations[registrations.size - 11] shouldBe dashboard
-            registrations[registrations.size - 10] shouldBe partyReport
-            registrations[registrations.size - 9] shouldBe lupaBbSync
-            registrations[registrations.size - 8] shouldBe protocolDraft
-            registrations[registrations.size - 7] shouldBe meetingProtocol
-            registrations[registrations.size - 6] shouldBe partnerServers
-            registrations[registrations.size - 5] shouldBe activism
-            registrations[registrations.size - 4] shouldBe noticeBoard
-            registrations[registrations.size - 3] shouldBe roomPoll
-            registrations[registrations.size - 2] shouldBe meetingReward
-            registrations.last() shouldBe code.indexOf("registerService(IMeetingSeriesService::class)")
+            registrations[registrations.size - 19] shouldBe timer
+            registrations[registrations.size - 18] shouldBe agreementTexts
+            registrations[registrations.size - 17] shouldBe pulpitRecording
+            registrations[registrations.size - 16] shouldBe memberFinder
+            registrations[registrations.size - 15] shouldBe tenders
+            registrations[registrations.size - 14] shouldBe onlineCounts
+            registrations[registrations.size - 13] shouldBe attachedImages
+            registrations[registrations.size - 12] shouldBe dashboard
+            registrations[registrations.size - 11] shouldBe partyReport
+            registrations[registrations.size - 10] shouldBe lupaBbSync
+            registrations[registrations.size - 9] shouldBe protocolDraft
+            registrations[registrations.size - 8] shouldBe meetingProtocol
+            registrations[registrations.size - 7] shouldBe partnerServers
+            registrations[registrations.size - 6] shouldBe activism
+            registrations[registrations.size - 5] shouldBe noticeBoard
+            registrations[registrations.size - 4] shouldBe roomPoll
+            registrations[registrations.size - 3] shouldBe meetingReward
+            registrations[registrations.size - 2] shouldBe code.indexOf("registerService(IMeetingSeriesService::class)")
+            registrations.last() shouldBe code.indexOf("registerService(IMeetingInvitationMailService::class)")
         }
     })

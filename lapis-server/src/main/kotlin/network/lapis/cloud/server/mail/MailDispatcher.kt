@@ -184,6 +184,16 @@ class MailDispatcher(
         outbox.persistAll(mails)
     }
 
+    /** `true` when mails are written to the durable (encrypted, persisted, retried) outbox instead of the in-memory queue. */
+    val hasDurableOutbox: Boolean get() = outbox != null
+
+    /**
+     * Writes ONE mail synchronously into the durable outbox and reports whether the row was REALLY inserted -- unlike [enqueue], whose `true`
+     * only means "handed to the in-memory hand-off channel". `false` when there is no durable outbox, the payload is too large or the outbox
+     * is full; throws if the database write fails. For callers whose own record is evidence (the invitation mail's delivery rows).
+     */
+    suspend fun enqueueDurable(mail: OutboundMail): Boolean = outbox != null && outbox.persistAll(listOf(mail)) == 1
+
     private suspend fun sendOne(mail: QueuedMail) {
         try {
             val outcome =

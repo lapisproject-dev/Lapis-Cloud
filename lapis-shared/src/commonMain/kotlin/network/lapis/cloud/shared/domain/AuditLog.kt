@@ -754,6 +754,9 @@ enum class AuditEntityType {
 
     /** V1.9.372 -- a meeting series (Sitzungsreihe). Snapshot: [MeetingSeriesAuditSnapshot]. Appended LAST. */
     MEETING_SERIES,
+
+    /** V1.9.374 -- an e-mail invitation dispatch of a Sitzung. Snapshot: ids, enums and counts only. Appended LAST. */
+    MEETING_INVITATION,
 }
 
 /** V1.9.322 -- after-snapshot of an [AuditEntityType.AUCTION_FEDERATION_FEED] entry: numbers only, never a title, price or id. */

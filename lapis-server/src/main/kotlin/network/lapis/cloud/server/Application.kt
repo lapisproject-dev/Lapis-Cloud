@@ -196,6 +196,10 @@ import network.lapis.cloud.server.gallery.AttachedImageOrphanSweep
 import network.lapis.cloud.server.gallery.AttachedImageService
 import network.lapis.cloud.server.gallery.AttachedImageStorage
 import network.lapis.cloud.server.governance.attachments.MotionAttachmentPendingPoller
+import network.lapis.cloud.server.governance.invitation.MailDispatcherInvitationSender
+import network.lapis.cloud.server.governance.invitation.MeetingInvitationMailConfig
+import network.lapis.cloud.server.governance.invitation.MeetingInvitationMailWorker
+import network.lapis.cloud.server.governance.invitation.NoMailConfiguredInvitationSender
 import network.lapis.cloud.server.governance.series.MeetingSeriesConfig
 import network.lapis.cloud.server.governance.series.MeetingSeriesPoller
 import network.lapis.cloud.server.keycloak.KeycloakConfig
@@ -424,6 +428,7 @@ import network.lapis.cloud.server.rpc.MailDeliveryStatusService
 import network.lapis.cloud.server.rpc.MailLanguageStore
 import network.lapis.cloud.server.rpc.MailingService
 import network.lapis.cloud.server.rpc.McpAccessService
+import network.lapis.cloud.server.rpc.MeetingInvitationMailService
 import network.lapis.cloud.server.rpc.MeetingProtocolService
 import network.lapis.cloud.server.rpc.MeetingRewardService
 import network.lapis.cloud.server.rpc.MeetingSeriesService
@@ -553,6 +558,7 @@ import network.lapis.cloud.shared.rpc.ILupaBbSyncService
 import network.lapis.cloud.shared.rpc.IMailDeliveryStatusService
 import network.lapis.cloud.shared.rpc.IMailingService
 import network.lapis.cloud.shared.rpc.IMcpAccessService
+import network.lapis.cloud.shared.rpc.IMeetingInvitationMailService
 import network.lapis.cloud.shared.rpc.IMeetingProtocolService
 import network.lapis.cloud.shared.rpc.IMeetingRewardService
 import network.lapis.cloud.shared.rpc.IMeetingSeriesService
@@ -1778,12 +1784,30 @@ internal fun Application.module(
     // V1.9.372 -- meeting series: constructed unconditionally, `.start()` gated on LAPIS_MEETING_SERIES_POLLER_ENABLED (enable on exactly ONE
     // instance); the DB switch organization_settings.meeting_series_enabled is the second gate.
     val meetingSeriesRateLimiter = FederationInboxRateLimiter(maxRequests = EventSeriesLimits.WRITE_RATE_PER_MINUTE, window = 1.minutes)
+    val meetingInvitationRateLimiter = FederationInboxRateLimiter(maxRequests = EventSeriesLimits.WRITE_RATE_PER_MINUTE, window = 1.minutes)
     val meetingSeriesConfig = MeetingSeriesConfig.load()
     val meetingSeriesPoller = MeetingSeriesPoller(config = meetingSeriesConfig, mailer = meetingInvitationReminderMailer)
     if (meetingSeriesConfig.pollerEnabled) {
         meetingSeriesPoller.start()
     }
     monitor.subscribe(ApplicationStopping) { meetingSeriesPoller.stop() }
+    // V1.9.374 -- invitation mail worker: constructed unconditionally, `.start()` gated on LAPIS_MEETING_INVITATION_WORKER_ENABLED (enable on exactly
+    // ONE instance); the DB switch organization_settings.meeting_invitation_mail_enabled (ADMIN + statute acknowledgement) is the second gate.
+    val meetingInvitationMailConfig = MeetingInvitationMailConfig.load()
+    val meetingInvitationMailWorker =
+        MeetingInvitationMailWorker(
+            config = meetingInvitationMailConfig,
+            sender =
+                if (mailProviderState.isConfigured && mailDispatcher.hasDurableOutbox) {
+                    MailDispatcherInvitationSender(mailDispatcher)
+                } else {
+                    NoMailConfiguredInvitationSender
+                },
+        )
+    if (meetingInvitationMailConfig.workerEnabled) {
+        meetingInvitationMailWorker.start()
+    }
+    monitor.subscribe(ApplicationStopping) { meetingInvitationMailWorker.stop() }
     val dunningIssueRateLimiter = FederationInboxRateLimiter(maxRequests = 10, window = 1.minutes)
     // Security review LOW finding -- `POST /api/dunning/contributions/{id}/preview.pdf` had no rate
     // limit at all (see registerDunningRoutes' own `previewRateLimiter` KDoc). Own instance, same
@@ -3471,6 +3495,15 @@ internal fun Application.module(
         // never in between. ONE limiter for the whole process (every write of every caller draws from the per-member key).
         registerService(IMeetingSeriesService::class) { call ->
             MeetingSeriesService(call = call, rateLimiter = meetingSeriesRateLimiter)
+        }
+        // V1.9.374 Einladung per E-Mail. THIS is the LAST registerService (after IMeetingSeriesService). New methods of the interface go to its end,
+        // never in between. Its own limiter: preview, dispatch and list draw from the per-member key.
+        registerService(IMeetingInvitationMailService::class) { call ->
+            MeetingInvitationMailService(
+                call = call,
+                rateLimiter = meetingInvitationRateLimiter,
+                durableOutbox = { mailProviderState.isConfigured && mailDispatcher.hasDurableOutbox },
+            )
         }
     }
 

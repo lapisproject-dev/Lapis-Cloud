@@ -26,6 +26,8 @@ class CommitteeElectorateTripwireTest :
                     (1 to "the recipients of a group message: whoever sits in the committee TODAY (a message, not a decision)"),
                 "network/lapis/cloud/server/routes/MailmergeRoutes.kt" to
                     (1 to "the invitation audience of a rule committee (a letter list, not a decision)"),
+                "network/lapis/cloud/server/governance/invitation/MeetingInvitationDispatcher.kt" to
+                    (1 to "the recipients of the invitation mail of a Sitzung (an announcement, not a decision)"),
             )
         // V1.9.298: the ELECTORATE (membership AND voting right) -- every freeze path, the live fallback and the own-participation helper
         val electorateAllowed =

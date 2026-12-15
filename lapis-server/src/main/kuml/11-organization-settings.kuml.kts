@@ -605,6 +605,21 @@ classDiagram(name = "OrganizationSettings") {
             defaultValue = "FALSE"
             stereotype("Column") { "columnName" to "meeting_series_enabled" }
         }
+        // Welle V1.9.374 (V190__meeting_invitation_mail.sql). Instance switch of the invitation mail (default off) plus the acknowledgement that the statute
+        // allows an invitation by e-mail (time, member). NOT part of the generic write-set: written ONLY by MeetingInvitationMailSwitch; a restore forces
+        // the switch to FALSE. The member reference is a plain UUID column (no Member stub in this model).
+        attribute(name = "meetingInvitationMailEnabled", type = "Boolean") {
+            defaultValue = "FALSE"
+            stereotype("Column") { "columnName" to "meeting_invitation_mail_enabled" }
+        }
+        attribute(name = "meetingInvitationStatuteAckAt", type = "LocalDateTime") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "meeting_invitation_statute_ack_at" }
+        }
+        attribute(name = "meetingInvitationStatuteAckBy", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "meeting_invitation_statute_ack_by" }
+        }
         // Welle V1.9.143 (V106__pulpit_recording.sql). The instance switch of the optional pulpit recording in the encounter space (NOT NULL,
         // FALSE = off), the version of the operator notice the admin acknowledged when switching it on (NULL until then) and whether the
         // pulpit has to confirm before a recording starts (NOT NULL, TRUE). All three are NOT part of the generic updateOrganizationSettings

@@ -192,6 +192,25 @@ internal fun withMeetingSeriesSwitchOff(row: JsonObject): JsonObject {
 }
 
 /**
+ * V1.9.374 -- the `meeting_invitation_mail_enabled` switch of a restored `organization_settings` row is ALWAYS written off: a restore must never
+ * start mailing invitations on its own. The statute acknowledgement columns are kept as they are (the CHECK only demands one when the switch is on).
+ */
+internal fun withMeetingInvitationMailSwitchOff(row: JsonObject): JsonObject {
+    val value = row["meeting_invitation_mail_enabled"]
+    if (value != null && value != JsonNull) {
+        val text = (value as? JsonPrimitive)?.takeIf { !it.isString }?.content
+        if (text != "true" && text != "false") {
+            throw RestoreIncompleteException(
+                "Column 'meeting_invitation_mail_enabled' of table 'organization_settings' does not hold a boolean -- " +
+                    "the bundle is invalid " +
+                    "or comes from an incompatible version. The target instance now holds a partial restore and should be discarded.",
+            )
+        }
+    }
+    return JsonObject(row + ("meeting_invitation_mail_enabled" to JsonPrimitive(false)))
+}
+
+/**
  * V1.9.347 (T6) -- the `translation_consent` value of a restored `carpool_posting` row, like [withDefaultAuctionTranslationConsent]: absent or NULL
  * means "no consent" (decider and time are then absent as well, which the CHECK allows), a non-boolean is refused, a given boolean is kept (the
  * author's documented decision; the outflow additionally depends on the two switches, which are forced off, and the stored translations are not backed up).
@@ -760,6 +779,7 @@ class OrganizationRestoreService(
                 result = withAuctionTranslationSwitchOff(result)
                 result = withCarpoolTranslationSwitchOff(result)
                 result = withMeetingSeriesSwitchOff(result)
+                result = withMeetingInvitationMailSwitchOff(result)
                 if ((result["carpool_federation_enabled"] as? JsonPrimitive)?.contentOrNull == "true") {
                     counter.incrementAndGet()
                     result = JsonObject(result + ("carpool_federation_enabled" to JsonPrimitive(false)))

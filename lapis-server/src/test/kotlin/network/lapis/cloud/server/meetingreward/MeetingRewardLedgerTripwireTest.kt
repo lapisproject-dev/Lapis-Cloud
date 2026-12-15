@@ -122,8 +122,9 @@ class MeetingRewardLedgerTripwireTest :
         test("the service is the SECOND TO LAST registerService of Application.kt (the meeting series follows)") {
             val code = SourceScan.blank(java.io.File(SourceScan.mainRoot(), "network/lapis/cloud/server/Application.kt").readText())
             val registrations = Regex("""registerService\(""").findAll(code).map { it.range.first }.toList()
-            registrations[registrations.size - 2] shouldBe code.indexOf("registerService(IMeetingRewardService::class)")
-            registrations.last() shouldBe code.indexOf("registerService(IMeetingSeriesService::class)")
+            registrations[registrations.size - 3] shouldBe code.indexOf("registerService(IMeetingRewardService::class)")
+            registrations[registrations.size - 2] shouldBe code.indexOf("registerService(IMeetingSeriesService::class)")
+            registrations.last() shouldBe code.indexOf("registerService(IMeetingInvitationMailService::class)")
         }
 
         test("no log line of the recognition code carries a name, an amount or a text") {

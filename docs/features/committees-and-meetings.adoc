@@ -165,3 +165,11 @@ An administrator switches the feature on for the instance (section "Sitzungsreih
 * The client only displays and offers; the server decides every write. A refusal arrives as a generic toast, because Kilua RPC does not transmit server texts.
 
 *Not verified:* live operation, real mail delivery in the eight languages (texts are machine-written and not reviewed by native speakers), and the screens in a real browser (no rendered or screen-reader check was done; the DOM tests assert structure only).
+
+== Invitation by e-mail (V1.9.374, server only)
+
+Off by default. An administrator switches it on (`setMeetingInvitationMailSwitch`) and must confirm that the statute allows an invitation by e-mail; the confirmation is stored with the member and time. Committee leadership then calls `previewMeetingInvitation` for a planned Sitzung: the server shows subject, text, how many members will receive it, how many have no usable address and how many addresses are unverified, and returns a hash of exactly that. `dispatchMeetingInvitation` freezes this preview (a stale preview is refused) and queues one delivery per member. A retried click with the same request id never mails twice; two simultaneous dispatches for one Sitzung cannot both succeed. A later dispatch is an update and needs a real change (title, time, place, format or agenda).
+
+A worker (`LAPIS_MEETING_INVITATION_WORKER_ENABLED`, one instance only) sends the mails outside any database transaction through the durable mail outbox, retries temporary failures with growing delays (four attempts), fails refusals and invalid addresses at once, and marks a delivery whose outcome is unknown as interrupted and uncertain: it is never resent automatically. Switching the mail off cancels everything still open. The audit log records counts only, never text or addresses.
+
+*Not verified:* real mail delivery, the PostgreSQL migration variant and any client screen. The text exists in German and English; other languages fall back to English.

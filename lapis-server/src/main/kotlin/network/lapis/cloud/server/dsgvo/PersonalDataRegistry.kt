@@ -217,6 +217,10 @@ object PersonalDataRegistry {
     val noPersonalDataAllowlist: Map<String, String> =
         mapOf(
             "membership_tier" to "Pure product definition (fee amount/interval), no personal data.",
+            "organization_settings" to
+                "One row of instance settings. Its only link to a member is `meeting_invitation_statute_ack_by` (V1.9.374): the " +
+                "administrator who confirmed that the statute allows an invitation by e-mail -- a compliance record of the organisation " +
+                "(id and time, no other data), kept while the switch can be on.",
             "carpool_teaser_tombstone" to
                 "A withdrawn carpool hint: only the keyed HMAC pseudonym of the hint (not derivable or linkable without the " +
                 "server key), the partner scope and a life of at most 14 days. No member id, no trip id, no place, no text. " +

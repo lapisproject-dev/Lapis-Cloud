@@ -810,3 +810,8 @@ Details: Abschnitt "Stage 3 wave 7" in `docs/architecture/encounter-space.adoc`.
 - `meeting_series.rrule` ist der Regelkörper OHNE COUNT/UNTIL, das Ende ist `ends_on`; jede Auswertung hängt ein temporäres UNTIL an (`RecurrenceRuleBuilder.withUntil`). `dtstart` ist Wanduhrzeit der Instanzzone.
 - Sperrreihenfolge: Gremium, Reihe, Sitzungszeilen, übrige Zeilen, Audit-Eintrag ZULETZT. Unique-Einfügungen in einen Savepoint (Postgres bricht die Transaktion bei Verletzung ab).
 - Erinnerungsmail nur nach dem Commit, höchstens einmal je Sitzung, ohne Namen im Audit.
+
+## Einladung per E-Mail (V1.9.374, V190)
+
+- Die Schalter-Spalten `organization_settings.meeting_invitation_*` hat genau einen Schreiber: `MeetingInvitationMailSwitch` (Tripwire `MeetingInvitationInvariantsTest`); Einschalten nur mit Satzungsbestätigung (auch als DB-CHECK); ein Restore schaltet aus. Der Worker braucht zusätzlich `LAPIS_MEETING_INVITATION_WORKER_ENABLED=true` (höchstens eine Instanz).
+- Versand: Vorschau-Hash bindet Text und Empfängerkreis; `client_request_id` macht den Klick idempotent; Sperre auf der Sitzungszeile serialisiert gleichzeitige Versände; `active_slot`/`initial_slot` sind die UNIQUE-Ersatzspalten für Teilindizes. Die Mail geht NIE aus einer Transaktion heraus (Worker: Claim, Senden, Ergebnis). Nach unbekanntem Ausgang (`DELIVERY_UNCERTAIN`) wird nie automatisch erneut gesendet.

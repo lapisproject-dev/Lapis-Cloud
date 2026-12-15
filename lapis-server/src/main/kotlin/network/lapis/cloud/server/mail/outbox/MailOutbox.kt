@@ -160,15 +160,18 @@ class MailOutbox(
      * Writes all [mails] in ONE transaction, bypassing the hand-off channel -- for callers that send many mails at once and have no
      * timing side channel to protect (e.g. an event cancellation to hundreds of registrants), where the 256-slot channel would otherwise
      * drop the overflow. NEVER for the password-reset / registration paths (a tripwire guards that). Throws if the database write fails.
+     * Returns how many mails were REALLY inserted (fewer than [mails] when the payload was too large or the outbox is full) -- callers that
+     * must not claim an acceptance they cannot prove (the invitation mail's delivery record) use this number.
      */
-    suspend fun persistAll(mails: List<OutboundMail>) {
-        if (mails.isEmpty()) return
+    suspend fun persistAll(mails: List<OutboundMail>): Int {
+        if (mails.isEmpty()) return 0
         val sealed = mails.filter { payloadSize(it) <= maxPayloadBytes }.map(::seal)
         val dropped = mails.size - sealed.size
         if (dropped > 0) logger.error { "$dropped mail(s) dropped, payload too large" }
         val inserted = insertRows(rows = sealed, now = clock())
         if (inserted < sealed.size) logger.error { "${sealed.size - inserted} mail(s) dropped, outbox full ($maxQueued queued)" }
         wake.trySend(Unit)
+        return inserted
     }
 
     fun start() {

@@ -35421,6 +35421,10 @@ msgstr "„%1” downloaden, %2, %3"
 msgid "Sitzungsreihe"
 msgstr "Vergaderreeks"
 
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
+msgid "Sitzungseinladung"
+msgstr "Vergaderuitnodiging"
+
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesRulePicker.kt
 msgid "Turnus"
 msgstr "Ritme"

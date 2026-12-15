@@ -665,7 +665,7 @@ fun decodeAuditSnapshot(
             AuditEntityType.DONATION -> null
             // V1.9.347 -- {"translationConsent":<bool>} only, raw-text display.
             AuditEntityType.CARPOOL_TRANSLATION_CONSENT -> null
-            AuditEntityType.MEETING, AuditEntityType.MEETING_SERIES -> null
+            AuditEntityType.MEETING, AuditEntityType.MEETING_SERIES, AuditEntityType.MEETING_INVITATION -> null
             // V1.9.225 -- PartgValueAuditSnapshot / PartgImportAuditSnapshot / PartgPositionHintSnapshot (year, unit key, position code, cents;
             // never a file name beyond the shortened import entry), raw-text display like the other backend-written snapshots.
             AuditEntityType.PARTG_REPORT_SHEET -> null
