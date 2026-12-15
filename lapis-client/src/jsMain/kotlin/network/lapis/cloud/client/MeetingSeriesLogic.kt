@@ -95,6 +95,11 @@ internal data class MeetingSeriesFormState(
     val format: MeetingFormat = MeetingFormat.IN_PERSON,
     val chairMemberId: String? = null,
     val minuteTakerMemberId: String? = null,
+    // V1.9.375: settings without a form field yet; carried through unchanged so that saving the form never resets them.
+    val minorityQuorumPercent: Int? = null,
+    val minorityDeadlineDays: Int? = null,
+    val termElectionLeadDays: Int? = null,
+    val quorumReliefOnRepeat: Boolean = false,
 )
 
 private fun String.wholeNumberOrNull(): Int? = trim().toIntOrNull()
@@ -181,6 +186,10 @@ internal fun buildMeetingSeriesInput(
         defaultFormat = form.format,
         defaultChairMemberId = form.chairMemberId?.takeIf { it.isNotBlank() },
         defaultMinuteTakerMemberId = form.minuteTakerMemberId?.takeIf { it.isNotBlank() },
+        minorityQuorumPercent = form.minorityQuorumPercent,
+        minorityDeadlineDays = form.minorityDeadlineDays,
+        termElectionLeadDays = form.termElectionLeadDays,
+        quorumReliefOnRepeat = form.quorumReliefOnRepeat,
     )
 }
 

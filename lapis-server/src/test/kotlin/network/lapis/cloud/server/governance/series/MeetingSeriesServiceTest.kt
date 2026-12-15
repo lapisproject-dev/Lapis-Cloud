@@ -115,6 +115,50 @@ class MeetingSeriesServiceTest :
             f.seriesIds += Uuid.parse(created.id)
         }
 
+        test("wave-3 settings: create persists them into the DTO, update replaces them, and the ranges are validated") {
+            on()
+            val s = Scene()
+            val full =
+                input(
+                    s.committee,
+                ).copy(minorityQuorumPercent = 30, minorityDeadlineDays = 14, termElectionLeadDays = 60, quorumReliefOnRepeat = true)
+            val created = service(s.lead).createMeetingSeries(full)
+            f.seriesIds += Uuid.parse(created.id)
+            created.minorityQuorumPercent shouldBe 30
+            created.minorityDeadlineDays shouldBe 14
+            created.termElectionLeadDays shouldBe 60
+            created.quorumReliefOnRepeat shouldBe true
+            service(s.lead).getMeetingSeries(created.id).termElectionLeadDays shouldBe 60
+            // a save that carries the values through keeps them; one that omits them resets them (the client must carry them)
+            service(
+                s.lead,
+            ).updateMeetingSeries(seriesId = created.id, input = full.copy(defaultLocation = "Raum 2")).minorityQuorumPercent shouldBe
+                30
+            val reset = service(s.lead).updateMeetingSeries(seriesId = created.id, input = input(s.committee))
+            reset.minorityQuorumPercent shouldBe null
+            reset.quorumReliefOnRepeat shouldBe false
+            val other = Scene()
+
+            suspend fun refused(change: MeetingSeriesInput) =
+                shouldThrow<BadRequestException> { service(other.lead).createMeetingSeries(change) }
+            val base = input(other.committee)
+            refused(base.copy(minorityQuorumPercent = 30))
+            refused(base.copy(minorityDeadlineDays = 14))
+            refused(base.copy(minorityQuorumPercent = 0, minorityDeadlineDays = 14))
+            refused(base.copy(minorityQuorumPercent = 101, minorityDeadlineDays = 14))
+            refused(base.copy(minorityQuorumPercent = 30, minorityDeadlineDays = 0))
+            refused(base.copy(minorityQuorumPercent = 30, minorityDeadlineDays = 181))
+            refused(base.copy(termElectionLeadDays = 6))
+            refused(base.copy(termElectionLeadDays = 366))
+            val edge =
+                service(other.lead).createMeetingSeries(
+                    base.copy(minorityQuorumPercent = 100, minorityDeadlineDays = 180, termElectionLeadDays = 7),
+                )
+            f.seriesIds += Uuid.parse(edge.id)
+            edge.minorityQuorumPercent shouldBe 100
+            edge.termElectionLeadDays shouldBe 7
+        }
+
         test("ruleSentence: monthly rule (first Tuesday) and biweekly rule come out as the German sentence with the time of day") {
             on()
             val monthly = Scene()

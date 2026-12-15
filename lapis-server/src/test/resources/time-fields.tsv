@@ -1312,3 +1312,22 @@ col:MeetingInvitationDeliveryTable.nextAttemptAt	A	stamped by the server clock (
 col:MeetingInvitationDeliveryTable.claimedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.374
 col:MeetingInvitationDeliveryTable.sentAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.374
 col:OrganizationSettingsTable.meetingInvitationStatuteAckAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.374
+col:AgendaItemTable.nextMeetingAt	B	wall-clock typed in by a person (next meeting decision), compared with the org-zone wall clock; V1.9.375
+col:MeetingTable.quorumReliefNoticeConfirmedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.375
+col:MeetingMinorityRequestTable.createdAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.375
+col:MeetingMinorityRequestTable.reachedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.375
+col:MeetingMinorityRequestTable.reminderSentAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.375
+col:MeetingMinorityRequestTable.expiresOn	D	calendar date (LocalDate); never converted; V1.9.375
+col:MeetingMinorityRequestTable.conveneDeadline	D	calendar date (LocalDate); never converted; V1.9.375
+col:MeetingMinoritySupportTable.createdAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.375
+col:MeetingSeriesTermNoticeTable.termEnd	D	calendar date (LocalDate); never converted; V1.9.375
+col:MeetingSeriesTermNoticeTable.reminderSentAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.375
+col:MeetingSeriesTermNoticeTable.createdAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.375
+dto:MeetingDto.quorumReliefNoticeConfirmedAt	A	stamped by the server clock (DbClock/ServerClock); stored and sent as UTC; V1.9.375
+dto:MeetingReplacementInput.scheduledAt	B	wall-clock typed in by the leadership for the replacement Sitzung, organization zone, shown as stored; V1.9.375
+dto:NextMeetingItemInput.nextSittingAt	B	wall-clock date proposed for the next Sitzung, organization zone, shown as stored; V1.9.375
+dto:MinorityConveneInput.scheduledAt	B	wall-clock typed in by the leadership for the demanded Sitzung, organization zone, shown as stored; V1.9.375
+dto:MinorityRequestDto.createdAt	A	stamped by the server clock (DbClock/ServerClock); stored and sent as UTC; V1.9.375
+dto:MinorityRequestDto.expiresOn	D	calendar date (LocalDate); never converted; V1.9.375
+dto:MinorityRequestDto.reachedAt	A	stamped by the server clock (DbClock/ServerClock); stored and sent as UTC; V1.9.375
+dto:MinorityRequestDto.conveneDeadline	D	calendar date (LocalDate); never converted; V1.9.375

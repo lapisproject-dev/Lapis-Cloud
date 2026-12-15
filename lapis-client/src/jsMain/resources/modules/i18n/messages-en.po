@@ -35380,6 +35380,10 @@ msgstr "Meeting series"
 msgid "Sitzungseinladung"
 msgstr "Meeting invitation"
 
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
+msgid "Minderheitsverlangen"
+msgstr "Minority request"
+
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesRulePicker.kt
 msgid "Turnus"
 msgstr "Rhythm"

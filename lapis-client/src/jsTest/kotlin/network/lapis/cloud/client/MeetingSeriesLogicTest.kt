@@ -147,6 +147,19 @@ class MeetingSeriesLogicTest {
     }
 
     @Test
+    fun buildInput_carriesTheWave3SettingsThrough() {
+        val input =
+            buildMeetingSeriesInput(
+                "c1",
+                form().copy(minorityQuorumPercent = 30, minorityDeadlineDays = 14, termElectionLeadDays = 60, quorumReliefOnRepeat = true),
+            )!!
+        assertEquals(30, input.minorityQuorumPercent)
+        assertEquals(14, input.minorityDeadlineDays)
+        assertEquals(60, input.termElectionLeadDays)
+        assertTrue(input.quorumReliefOnRepeat)
+    }
+
+    @Test
     fun moveListItem_movesAndIgnoresEdges() {
         val list = listOf("a", "b", "c")
         assertEquals(listOf("b", "a", "c"), moveListItem(list, 1, -1))

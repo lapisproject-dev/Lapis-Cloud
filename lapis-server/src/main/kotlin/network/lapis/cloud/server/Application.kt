@@ -3494,7 +3494,11 @@ internal fun Application.module(
         // V1.9.372 Sitzungsreihen. THIS is the LAST registerService (after IMeetingRewardService). New methods of the interface go to its end,
         // never in between. ONE limiter for the whole process (every write of every caller draws from the per-member key).
         registerService(IMeetingSeriesService::class) { call ->
-            MeetingSeriesService(call = call, rateLimiter = meetingSeriesRateLimiter)
+            MeetingSeriesService(
+                call = call,
+                rateLimiter = meetingSeriesRateLimiter,
+                votingPolicy = { externalMemberIdConfig.votingPolicy() },
+            )
         }
         // V1.9.374 Einladung per E-Mail. THIS is the LAST registerService (after IMeetingSeriesService). New methods of the interface go to its end,
         // never in between. Its own limiter: preview, dispatch and list draw from the per-member key.

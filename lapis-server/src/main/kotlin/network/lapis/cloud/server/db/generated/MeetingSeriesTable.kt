@@ -31,6 +31,11 @@ public object MeetingSeriesTable : Table("meeting_series") {
     public val createdBy: Column<Uuid?> = optReference("created_by", MemberTable.id)
     public val createdAt: Column<LocalDateTime> = datetime("created_at")
     public val updatedAt: Column<LocalDateTime> = datetime("updated_at")
+    // V1.9.375 -- hand-edited (V191__meeting_series_triggers.sql). No defaults: the statute decides.
+    public val minorityQuorumPercent: Column<Int?> = integer("minority_quorum_percent").nullable()
+    public val minorityDeadlineDays: Column<Int?> = integer("minority_deadline_days").nullable()
+    public val termElectionLeadDays: Column<Int?> = integer("term_election_lead_days").nullable()
+    public val quorumReliefOnRepeat: Column<Boolean> = bool("quorum_relief_on_repeat").default(false)
     public val committeeId: Column<Uuid> = reference("committee_id", CommitteeTable.id)
 
     override val primaryKey: PrimaryKey = PrimaryKey(id)

@@ -397,6 +397,10 @@ class LegalHtmlTest :
                     // they belong to), covered by the governance umbrella bullet. The privacy page is a legal text and was NOT changed
                     // without review: if it should name the attachments, add a keyword entry above instead.
                     "motionAttachments",
+                    // V1.9.375: minority requests to convene a meeting are content of the organisation's own governance processing (like the
+                    // meeting they lead to), covered by the governance umbrella bullet. The privacy page is a legal text and was NOT changed
+                    // without review: if it should name them, add a keyword entry above instead.
+                    "meetingMinorityRequests",
                 )
 
             PersonalDataRegistry.contributors.forEach { contributor ->

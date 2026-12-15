@@ -423,6 +423,10 @@ private fun buildSeriesForm(
                     format = MeetingFormat.valueOf(format.value),
                     chairMemberId = chair.value.takeIf { it.isNotBlank() },
                     minuteTakerMemberId = minuteTaker.value.takeIf { it.isNotBlank() },
+                    minorityQuorumPercent = existing?.minorityQuorumPercent,
+                    minorityDeadlineDays = existing?.minorityDeadlineDays,
+                    termElectionLeadDays = existing?.termElectionLeadDays,
+                    quorumReliefOnRepeat = existing?.quorumReliefOnRepeat ?: false,
                 )
             val errors = validateMeetingSeriesForm(state, organizationNow(), requireFutureStart = existing == null)
             if (errors.isNotEmpty()) {

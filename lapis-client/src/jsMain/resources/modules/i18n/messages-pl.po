@@ -35289,6 +35289,10 @@ msgstr "Seria posiedzeń"
 msgid "Sitzungseinladung"
 msgstr "Zaproszenie na posiedzenie"
 
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
+msgid "Minderheitsverlangen"
+msgstr "Wniosek mniejszości"
+
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesRulePicker.kt
 msgid "Turnus"
 msgstr "Cykl"

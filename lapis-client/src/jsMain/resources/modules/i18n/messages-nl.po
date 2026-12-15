@@ -35425,6 +35425,10 @@ msgstr "Vergaderreeks"
 msgid "Sitzungseinladung"
 msgstr "Vergaderuitnodiging"
 
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
+msgid "Minderheitsverlangen"
+msgstr "Minderheidsverzoek"
+
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesRulePicker.kt
 msgid "Turnus"
 msgstr "Ritme"

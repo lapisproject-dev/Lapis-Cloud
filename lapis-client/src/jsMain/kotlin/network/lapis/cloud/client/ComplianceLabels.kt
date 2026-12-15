@@ -256,6 +256,7 @@ fun auditEntityTypeLabel(entityType: AuditEntityType): String =
         AuditEntityType.MEETING -> gettext("Sitzung")
         AuditEntityType.MEETING_SERIES -> gettext("Sitzungsreihe")
         AuditEntityType.MEETING_INVITATION -> gettext("Sitzungseinladung")
+        AuditEntityType.MEETING_MINORITY_REQUEST -> gettext("Minderheitsverlangen")
     }
 
 fun auditEntityTypeColor(entityType: AuditEntityType): String =
@@ -431,6 +432,7 @@ fun auditEntityTypeColor(entityType: AuditEntityType): String =
         AuditEntityType.MEETING -> "secondary"
         AuditEntityType.MEETING_SERIES -> "secondary"
         AuditEntityType.MEETING_INVITATION -> "secondary"
+        AuditEntityType.MEETING_MINORITY_REQUEST -> "secondary"
     }
 
 // ------------------------------------------------------------------------------------------------

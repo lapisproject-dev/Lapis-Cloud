@@ -35309,6 +35309,10 @@ msgstr "Serie di riunioni"
 msgid "Sitzungseinladung"
 msgstr "Convocazione della riunione"
 
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
+msgid "Minderheitsverlangen"
+msgstr "Richiesta della minoranza"
+
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesRulePicker.kt
 msgid "Turnus"
 msgstr "Cadenza"

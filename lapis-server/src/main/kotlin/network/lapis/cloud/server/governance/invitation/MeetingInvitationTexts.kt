@@ -22,6 +22,8 @@ internal object MeetingInvitationTexts {
         val format: MeetingFormat,
         val agenda: List<String>,
         val link: String,
+        /** V1.9.375 -- repeat Sitzung after a failed quorum: the invitation states the lowered quorum the statute allows. */
+        val quorumRelief: Boolean = false,
     )
 
     fun clean(
@@ -107,6 +109,18 @@ internal object MeetingInvitationTexts {
                 content.agenda.take(MAX_AGENDA_ITEMS).forEachIndexed { index, item ->
                     append(index + 1).append(". ").append(clean(value = item, max = 200)).append('\n')
                 }
+            }
+            if (content.quorumRelief) {
+                append('\n')
+                append(
+                    if (german) {
+                        "Hinweis: Dies ist die Wiederholung einer nicht beschlussfähigen Sitzung. " +
+                            "Die Sitzung ist nach Maßgabe der Satzung ohne Rücksicht auf die Zahl der Erschienenen beschlussfähig."
+                    } else {
+                        "Note: This is the repeat of a meeting that lacked a quorum. " +
+                            "As provided by the statutes, this meeting has a quorum regardless of the number of attendees."
+                    },
+                ).append('\n')
             }
             append('\n').append(if (german) "Zur Sitzung: " else "To the meeting: ").append(content.link).append('\n')
         }

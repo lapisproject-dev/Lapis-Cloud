@@ -43,6 +43,11 @@ public object MeetingTable : Table("meeting") {
     public val seriesSlot: Column<LocalDateTime?> = datetime("series_slot").nullable()
     public val previousMeetingId: Column<Uuid?> = uuid("previous_meeting_id").nullable()
     public val trigger: Column<MeetingCreationTrigger?> = enumerationByName<MeetingCreationTrigger>("trigger", 24).nullable()
+    // V1.9.375 -- hand-edited (V191__meeting_series_triggers.sql). replaces/trigger source have NO foreign key (meeting -> meeting cycle), UNIQUE instead.
+    public val replacesMeetingId: Column<Uuid?> = uuid("replaces_meeting_id").nullable()
+    public val triggerSourceId: Column<Uuid?> = uuid("trigger_source_id").nullable()
+    public val quorumRelief: Column<Boolean> = bool("quorum_relief").default(false)
+    public val quorumReliefNoticeConfirmedAt: Column<LocalDateTime?> = datetime("quorum_relief_notice_confirmed_at").nullable()
     public val noticeDeadline: Column<LocalDate?> = date("notice_deadline").nullable()
     public val invitationReminderSentAt: Column<LocalDateTime?> = datetime("invitation_reminder_sent_at").nullable()
     public val invitationConfirmedAt: Column<LocalDateTime?> = datetime("invitation_confirmed_at").nullable()

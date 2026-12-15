@@ -193,6 +193,23 @@ classDiagram(name = "Governance") {
     val meetingCreationTrigger = enumOf(name = "MeetingCreationTrigger") {
         literal(name = "MANUAL")
         literal(name = "TURNUS")
+        literal(name = "NEXT_MEETING_DECISION")
+        literal(name = "POSTPONEMENT")
+        literal(name = "QUORUM_FAILED")
+        literal(name = "REPLACEMENT")
+        literal(name = "MINORITY_REQUEST")
+    }
+
+    val agendaItemKind = enumOf(name = "AgendaItemKind") {
+        literal(name = "REGULAR")
+        literal(name = "NEXT_MEETING")
+        literal(name = "ELECTION_PREP")
+    }
+
+    val nextMeetingOutcome = enumOf(name = "NextMeetingOutcome") {
+        literal(name = "CREATED")
+        literal(name = "MOVED")
+        literal(name = "SKIPPED_INVITED")
     }
 
     val meetingInvitationChannel = enumOf(name = "MeetingInvitationChannel") {
@@ -390,6 +407,22 @@ classDiagram(name = "Governance") {
         attribute(name = "updatedAt", type = "LocalDateTime") {
             stereotype("Column") { "columnName" to "updated_at" }
         }
+        attribute(name = "minorityQuorumPercent", type = "Int") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "minority_quorum_percent" }
+        }
+        attribute(name = "minorityDeadlineDays", type = "Int") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "minority_deadline_days" }
+        }
+        attribute(name = "termElectionLeadDays", type = "Int") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "term_election_lead_days" }
+        }
+        attribute(name = "quorumReliefOnRepeat", type = "Boolean") {
+            defaultValue = "false"
+            stereotype("Column") { "columnName" to "quorum_relief_on_repeat" }
+        }
     }
 
     // meeting_series.committee_id -> committee (id): association-derived default matches.
@@ -569,6 +602,22 @@ classDiagram(name = "Governance") {
             multiplicity = Multiplicity(0, 1)
             stereotype("Column") { "columnName" to "invitation_sent_on" }
         }
+        attribute(name = "replacesMeetingId", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "replaces_meeting_id" }
+        }
+        attribute(name = "triggerSourceId", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "trigger_source_id" }
+        }
+        attribute(name = "quorumRelief", type = "Boolean") {
+            defaultValue = "false"
+            stereotype("Column") { "columnName" to "quorum_relief" }
+        }
+        attribute(name = "quorumReliefNoticeConfirmedAt", type = "LocalDateTime") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "quorum_relief_notice_confirmed_at" }
+        }
     }
 
     // meeting.committee_id -> committee (id): association-derived default matches.
@@ -632,6 +681,22 @@ classDiagram(name = "Governance") {
         attribute(name = "approvalRecordedAt", type = "LocalDateTime") {
             multiplicity = Multiplicity(0, 1)
             stereotype("Column") { "columnName" to "approval_recorded_at" }
+        }
+        attribute(name = "kind", type = agendaItemKind) {
+            defaultValue = "REGULAR"
+            stereotype("Column") { "columnName" to "kind"; "enumType" to "network.lapis.cloud.shared.domain.AgendaItemKind" }
+        }
+        attribute(name = "nextMeetingAt", type = "LocalDateTime") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "next_meeting_at" }
+        }
+        attribute(name = "nextMeetingOutcome", type = nextMeetingOutcome) {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "next_meeting_outcome"; "enumType" to "network.lapis.cloud.shared.domain.NextMeetingOutcome" }
+        }
+        attribute(name = "nextMeetingResultId", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "next_meeting_result_id" }
         }
     }
 

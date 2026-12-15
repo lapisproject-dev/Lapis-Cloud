@@ -60,6 +60,9 @@ class MeetingSeriesPoller(
     /** Fairness cursor of phase A: the last series id of the previous batch (`null` = start over). Only an ordering aid, safe to lose on restart. */
     @Volatile private var phaseACursor: Uuid? = null
 
+    /** Same fairness cursor for phase D (series with a term election lead). */
+    @Volatile private var phaseDCursor: Uuid? = null
+
     /** Idempotent -- a second call while already running is a no-op. */
     fun start() {
         if (loopJob != null) return
@@ -85,6 +88,8 @@ class MeetingSeriesPoller(
             val systemNow = clock()
             runPhaseA(systemNow)
             runPhaseB(systemNow)
+            runPhaseC(systemNow)
+            runPhaseD(systemNow)
         } catch (e: Exception) {
             logger.warn { "meeting series tick failed: ${e::class.simpleName}" }
         }
@@ -113,6 +118,62 @@ class MeetingSeriesPoller(
             } catch (e: Exception) {
                 // One broken series (e.g. a tampered rule) never stops the others. Ids only: no rule text, no names.
                 logger.warn { "meeting series $id: planning failed: ${e::class.simpleName}" }
+            }
+        }
+    }
+
+    /** Phase C (V1.9.375): minority requests -- expire the old OPEN ones, mark the REACHED ones whose convene deadline is near. One transaction each. */
+    private fun runPhaseC(systemNow: LocalDateTime) {
+        val today = OrganizationTimeZone.dateOf(systemNow)
+        val ids =
+            try {
+                transaction { MeetingMinorityOperations.housekeepingCandidates(today = today, limit = config.maxPerTick) }
+            } catch (e: Exception) {
+                logger.warn { "minority housekeeping scan failed: ${e::class.simpleName}" }
+                return
+            }
+        for (id in ids) {
+            try {
+                transaction { MeetingMinorityOperations.housekeeping(requestId = id, now = systemNow) }
+            } catch (e: Exception) {
+                logger.warn { "minority request $id: housekeeping failed: ${e::class.simpleName}" }
+            }
+        }
+    }
+
+    /** Phase D (V1.9.375): term-election preparation item for series with `term_election_lead_days`. */
+    private fun runPhaseD(systemNow: LocalDateTime) {
+        val cursor = phaseDCursor
+        val ids =
+            try {
+                transaction {
+                    MeetingSeriesTable
+                        .select(MeetingSeriesTable.id)
+                        .where {
+                            val base =
+                                (MeetingSeriesTable.status eq network.lapis.cloud.shared.domain.MeetingSeriesStatus.ACTIVE) and
+                                    MeetingSeriesTable.termElectionLeadDays.isNotNull()
+                            if (cursor == null) base else base and (MeetingSeriesTable.id greater cursor)
+                        }.orderBy(MeetingSeriesTable.id to SortOrder.ASC)
+                        .limit(config.maxPerTick)
+                        .map { it[MeetingSeriesTable.id] }
+                }
+            } catch (e: Exception) {
+                logger.warn { "term election scan failed: ${e::class.simpleName}" }
+                return
+            }
+        phaseDCursor = if (ids.size < config.maxPerTick) null else ids.last()
+        for (id in ids) {
+            try {
+                if (MeetingTermElection.runOne(
+                        seriesId = id,
+                        systemNow = systemNow,
+                    )
+                ) {
+                    logger.info { "meeting series $id: election preparation item added" }
+                }
+            } catch (e: Exception) {
+                logger.warn { "meeting series $id: term election failed: ${e::class.simpleName}" }
             }
         }
     }

@@ -37,6 +37,7 @@ import network.lapis.cloud.server.governance.meetingevent.MeetingEventLinkOperat
 import network.lapis.cloud.server.governance.meetingevent.MeetingEventLinkStore
 import network.lapis.cloud.server.governance.series.MeetingAudit
 import network.lapis.cloud.server.governance.series.MeetingCreation
+import network.lapis.cloud.server.governance.series.MeetingMinorityOperations
 import network.lapis.cloud.server.governance.session.AttendanceWriter
 import network.lapis.cloud.server.governance.session.MeetingAttendanceVisibility
 import network.lapis.cloud.server.governance.session.MeetingSessionAudit
@@ -797,6 +798,12 @@ class GovernanceService(
                         "Zu dieser Sitzung der Reihe gibt es schon eine Folgesitzung; sie kann nicht wieder angesetzt werden.",
                     )
                 }
+            }
+            if (status == MeetingStatus.CANCELLED && previousStatus != MeetingStatus.CANCELLED) {
+                MeetingMinorityOperations.assertNotCancellable(lockedRow)
+            }
+            if (status == MeetingStatus.HELD && previousStatus == MeetingStatus.PLANNED) {
+                MeetingMinorityOperations.assertNotMarkedHeldUnopened(lockedRow)
             }
             MeetingTable.update({ MeetingTable.id eq sId }) { it[MeetingTable.status] = status }
             if (status == MeetingStatus.HELD && previousStatus != MeetingStatus.HELD) {
@@ -2385,6 +2392,9 @@ internal fun ResultRow.toMeetingDto(resolveMemberNames: Boolean = true): Meeting
         invitationConfirmedById = this[MeetingTable.invitationConfirmedBy]?.toString(),
         invitationChannel = this[MeetingTable.invitationChannel],
         invitationSentOn = this[MeetingTable.invitationSentOn],
+        replacesMeetingId = this[MeetingTable.replacesMeetingId]?.toString(),
+        quorumRelief = this[MeetingTable.quorumRelief],
+        quorumReliefNoticeConfirmedAt = this[MeetingTable.quorumReliefNoticeConfirmedAt],
     )
 
 /** V1.3.1 -- hoisted to top-level, `internal`, see [memberDisplayName] KDoc for the reasoning. */

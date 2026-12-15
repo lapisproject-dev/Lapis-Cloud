@@ -35,6 +35,9 @@ object MeetingInvitationDispatchTable : Table("meeting_invitation_dispatch") {
     val snapshotFormat: Column<MeetingFormat> = enumerationByName("snapshot_format", 9)
     val snapshotAgendaHash: Column<String> = varchar("snapshot_agenda_hash", 64)
     val changedFields: Column<String?> = varchar("changed_fields", 60).nullable()
+
+    /** V1.9.375 -- the quorum-relief sentence is part of the frozen snapshot. */
+    val snapshotQuorumRelief: Column<Boolean> = bool("snapshot_quorum_relief").default(false)
     val recipientCount: Column<Int> = integer("recipient_count")
     val skippedNoAddress: Column<Int> = integer("skipped_no_address")
     val unverifiedCount: Column<Int> = integer("unverified_count")

@@ -9,7 +9,9 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import kotlinx.coroutines.runBlocking
 import network.lapis.cloud.server.db.DatabaseConfig
+import network.lapis.cloud.server.db.generated.MeetingTable
 import network.lapis.cloud.shared.domain.AuditEntityType
+import network.lapis.cloud.shared.domain.MeetingCreationTrigger
 import network.lapis.cloud.shared.domain.MeetingInvitationDeliveryStatus
 import network.lapis.cloud.shared.domain.MeetingInvitationDispatchInput
 import network.lapis.cloud.shared.domain.MeetingInvitationDispatchKind
@@ -19,6 +21,10 @@ import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.ForbiddenException
 import network.lapis.cloud.shared.rpc.NotFoundException
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.update
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -100,6 +106,41 @@ class MeetingInvitationDispatchTest :
             p.subject shouldContain "Einladung"
             p.bodyText shouldContain "TOP 1"
             p.bodyText shouldContain "https://lapis.example/app#/meetings/${s.meetingId}"
+        }
+
+        test(
+            "a repeat Sitzung with a lowered quorum is not invited before the notice is confirmed; the mail carries the note and the snapshot",
+        ) {
+            val s = InvitationScene(f)
+            on(s)
+
+            fun setRelief(confirmed: Boolean) =
+                transaction {
+                    MeetingTable.update({ MeetingTable.id eq s.meetingId }) {
+                        it[replacesMeetingId] = Uuid.random()
+                        it[trigger] = MeetingCreationTrigger.QUORUM_FAILED
+                        it[quorumRelief] = true
+                        it[quorumReliefNoticeConfirmedAt] = if (confirmed) INVITATION_NOW else null
+                    }
+                }
+            setRelief(confirmed = false)
+            shouldThrow<ConflictException> { runBlocking { f.service(who = s.chair).previewMeetingInvitation(s.meetingId.toString()) } }
+                .message shouldContain "abgesenkten Beschlussfähigkeit"
+            shouldThrow<ConflictException> {
+                runBlocking { f.service(who = s.chair).dispatchMeetingInvitation(input(s, "x".repeat(64))) }
+            }
+            setRelief(confirmed = true)
+            val p = runBlocking { f.service(who = s.chair).previewMeetingInvitation(s.meetingId.toString()) }
+            p.bodyText shouldContain "nicht beschlussfähigen Sitzung"
+            runBlocking { f.service(who = s.chair).dispatchMeetingInvitation(input(s, p.previewHash)) }
+            val snapshot =
+                transaction {
+                    MeetingInvitationDispatchTable
+                        .select(MeetingInvitationDispatchTable.snapshotQuorumRelief)
+                        .where { MeetingInvitationDispatchTable.meetingId eq s.meetingId }
+                        .map { it[MeetingInvitationDispatchTable.snapshotQuorumRelief] }
+                }
+            snapshot shouldBe listOf(true)
         }
 
         test("dispatch freezes audience and text, creates one delivery per member and audits without any text") {

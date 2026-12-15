@@ -35323,6 +35323,10 @@ msgstr "Série de réunions"
 msgid "Sitzungseinladung"
 msgstr "Convocation à une réunion"
 
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
+msgid "Minderheitsverlangen"
+msgstr "Demande de la minorité"
+
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesRulePicker.kt
 msgid "Turnus"
 msgstr "Rythme"

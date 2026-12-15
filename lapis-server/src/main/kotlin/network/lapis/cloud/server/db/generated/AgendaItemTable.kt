@@ -4,6 +4,8 @@ package network.lapis.cloud.server.db.generated
 
 import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDateTime
+import network.lapis.cloud.shared.domain.AgendaItemKind
+import network.lapis.cloud.shared.domain.NextMeetingOutcome
 import network.lapis.cloud.shared.domain.ProtocolApprovalResult
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Table
@@ -23,6 +25,11 @@ public object AgendaItemTable : Table("agenda_item") {
     public val protocolApprovalVersionNo: Column<Int?> = integer("protocol_approval_version_no").nullable()
     public val approvalRecordedBy: Column<Uuid?> = optReference("approval_recorded_by", MemberTable.id)
     public val approvalRecordedAt: Column<LocalDateTime?> = datetime("approval_recorded_at").nullable()
+    // V1.9.375 -- hand-edited (V191__meeting_series_triggers.sql). next_meeting_result_id has no foreign key (meeting cycle).
+    public val kind: Column<AgendaItemKind> = enumerationByName<AgendaItemKind>("kind", 16).default(AgendaItemKind.REGULAR)
+    public val nextMeetingAt: Column<LocalDateTime?> = datetime("next_meeting_at").nullable()
+    public val nextMeetingOutcome: Column<NextMeetingOutcome?> = enumerationByName<NextMeetingOutcome>("next_meeting_outcome", 16).nullable()
+    public val nextMeetingResultId: Column<Uuid?> = uuid("next_meeting_result_id").nullable()
 
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 

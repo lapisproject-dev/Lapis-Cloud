@@ -98,6 +98,8 @@ object PersonalDataRegistry {
             RoomPollPersonalData,
             // V1.9.316: the LTR recognition for attending a Sitzung (proposals, confirmations, settlements, lines; all retained as booking evidence).
             MeetingRewardPersonalData,
+            // V1.9.375: minority requests to convene a Sitzung (creator and supporters; links cut on erasure, rows kept as committee record).
+            MeetingMinorityPersonalData,
         )
 
     /**

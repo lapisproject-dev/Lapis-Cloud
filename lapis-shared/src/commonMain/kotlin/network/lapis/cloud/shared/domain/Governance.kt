@@ -121,7 +121,31 @@ enum class MeetingSeriesStatus { ACTIVE, PAUSED, ENDED }
 
 /** V1.9.372 -- how a Sitzung came into being: by hand or by the series planner. */
 @Serializable
-enum class MeetingCreationTrigger { MANUAL, TURNUS }
+enum class MeetingCreationTrigger {
+    MANUAL,
+    TURNUS,
+    NEXT_MEETING_DECISION,
+    POSTPONEMENT,
+    QUORUM_FAILED,
+    REPLACEMENT,
+    MINORITY_REQUEST,
+}
+
+/** V1.9.375 -- kind of an agenda item: a normal one, the "next meeting" decision, or the system-created term election preparation. */
+@Serializable
+enum class AgendaItemKind { REGULAR, NEXT_MEETING, ELECTION_PREP }
+
+/** V1.9.375 -- what an adopted NEXT_MEETING decision did. */
+@Serializable
+enum class NextMeetingOutcome { CREATED, MOVED, SKIPPED_INVITED }
+
+/** V1.9.375 -- why a Sitzung is replaced by a new one (maps onto the creation trigger of the new Sitzung). */
+@Serializable
+enum class MeetingReplacementReason { REPLACEMENT, POSTPONEMENT, QUORUM_FAILED }
+
+/** V1.9.375 -- lifecycle of a minority request to convene a Sitzung. */
+@Serializable
+enum class MinorityRequestStatus { OPEN, REACHED, FULFILLED, EXPIRED, WITHDRAWN }
 
 /** V1.9.372 -- how the invitation of a Sitzung was sent (recorded by hand). */
 @Serializable
@@ -346,6 +370,11 @@ data class MeetingDto(
     val invitationConfirmedById: String? = null,
     val invitationChannel: MeetingInvitationChannel? = null,
     val invitationSentOn: LocalDate? = null,
+    /** V1.9.375 -- the Sitzung this one replaces (postponement, failed quorum, replacement); `null` otherwise. */
+    val replacesMeetingId: String? = null,
+    /** V1.9.375 -- a repeat Sitzung after a failed quorum with the statute's lowered quorum; the notice must be confirmed before it is invited. */
+    val quorumRelief: Boolean = false,
+    val quorumReliefNoticeConfirmedAt: LocalDateTime? = null,
 )
 
 /**
@@ -800,6 +829,13 @@ data class MeetingSeriesDto(
     val updatedAt: LocalDateTime,
     /** V1.9.373 -- the German rhythm sentence incl. the time of day ("Monatlich am ersten Dienstag, 19:00 Uhr"), built by the server; `""` from an older server. */
     val ruleSentence: String = "",
+    /** V1.9.375 -- minority request: share of the electorate (1..100) and days within which the Sitzung must be held; both `null` = feature off. */
+    val minorityQuorumPercent: Int? = null,
+    val minorityDeadlineDays: Int? = null,
+    /** V1.9.375 -- days before a seat term ends on which the election preparation item is put on the agenda; `null` = off. */
+    val termElectionLeadDays: Int? = null,
+    /** V1.9.375 -- the statute allows a lowered quorum for the repeat Sitzung after a failed quorum. */
+    val quorumReliefOnRepeat: Boolean = false,
 )
 
 @Serializable
@@ -816,6 +852,10 @@ data class MeetingSeriesInput(
     val defaultFormat: MeetingFormat = MeetingFormat.IN_PERSON,
     val defaultChairMemberId: String? = null,
     val defaultMinuteTakerMemberId: String? = null,
+    val minorityQuorumPercent: Int? = null,
+    val minorityDeadlineDays: Int? = null,
+    val termElectionLeadDays: Int? = null,
+    val quorumReliefOnRepeat: Boolean = false,
 )
 
 /** V1.9.372 -- change of the basic data of a PLANNED Sitzung that has not been opened (title, date, place, format). */
@@ -839,4 +879,66 @@ data class MeetingUpdateResultDto(
 data class MeetingInvitationRecordInput(
     val channel: MeetingInvitationChannel,
     val sentOn: LocalDate,
+)
+
+/** V1.9.375 -- replace a PLANNED Sitzung (or, for [MeetingReplacementReason.QUORUM_FAILED], a PLANNED/HELD one) by a new Sitzung at [scheduledAt]. */
+@Serializable
+data class MeetingReplacementInput(
+    val reason: MeetingReplacementReason,
+    val scheduledAt: LocalDateTime,
+    val title: String? = null,
+    val location: String? = null,
+    val format: MeetingFormat? = null,
+)
+
+/** V1.9.375 -- the "next meeting" agenda item of a Sitzung: the date proposed to the body. */
+@Serializable
+data class NextMeetingItemInput(
+    val nextSittingAt: LocalDateTime,
+)
+
+/** V1.9.375 -- the effect of an applied "next meeting" decision. [meetingId] = the created or moved Sitzung; `null` for [NextMeetingOutcome.SKIPPED_INVITED]. */
+@Serializable
+data class NextMeetingDecisionResultDto(
+    val agendaItemId: String,
+    val outcome: NextMeetingOutcome,
+    val meetingId: String? = null,
+)
+
+/** V1.9.375 -- a member's request to convene a Sitzung of a committee. */
+@Serializable
+data class MinorityRequestInput(
+    val committeeId: String,
+    val title: String,
+    val reason: String? = null,
+)
+
+/** V1.9.375 -- the date the leadership sets for the Sitzung a reached minority request demands. */
+@Serializable
+data class MinorityConveneInput(
+    val scheduledAt: LocalDateTime,
+    val location: String? = null,
+    val format: MeetingFormat? = null,
+)
+
+@Serializable
+data class MinorityRequestDto(
+    val id: String,
+    val committeeId: String,
+    val seriesId: String,
+    val title: String,
+    /** Only the creator and the committee's recorders see the reason; `null` for everybody else. */
+    val reason: String? = null,
+    val status: MinorityRequestStatus,
+    val requiredCount: Int,
+    val electorateCount: Int,
+    val supportCount: Int,
+    val createdByMe: Boolean,
+    val supportedByMe: Boolean,
+    val createdAt: LocalDateTime,
+    val expiresOn: LocalDate,
+    val reachedAt: LocalDateTime? = null,
+    /** Last day on which the demanded Sitzung may take place (set when the quorum is reached). */
+    val conveneDeadline: LocalDate? = null,
+    val fulfilledMeetingId: String? = null,
 )

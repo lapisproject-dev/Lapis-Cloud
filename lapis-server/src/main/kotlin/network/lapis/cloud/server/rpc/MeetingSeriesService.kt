@@ -16,9 +16,14 @@ import network.lapis.cloud.server.events.series.RecurrenceSentence
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.governance.meetingevent.MeetingEventLinkStore
 import network.lapis.cloud.server.governance.series.MeetingAudit
+import network.lapis.cloud.server.governance.series.MeetingMinorityOperations
+import network.lapis.cloud.server.governance.series.MeetingMinorityRequestTable
 import network.lapis.cloud.server.governance.series.MeetingSeriesAudit
 import network.lapis.cloud.server.governance.series.MeetingSeriesRule
 import network.lapis.cloud.server.governance.series.MeetingSeriesSwitch
+import network.lapis.cloud.server.governance.series.MeetingSeriesTermNoticeTable
+import network.lapis.cloud.server.governance.series.MeetingTriggerOperations
+import network.lapis.cloud.server.member.VotingRightPolicy
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.canManageCommittee
 import network.lapis.cloud.server.security.canRecordForMeeting
@@ -28,6 +33,7 @@ import network.lapis.cloud.shared.domain.MeetingAuditKind
 import network.lapis.cloud.shared.domain.MeetingAuditSnapshot
 import network.lapis.cloud.shared.domain.MeetingDto
 import network.lapis.cloud.shared.domain.MeetingInvitationRecordInput
+import network.lapis.cloud.shared.domain.MeetingReplacementInput
 import network.lapis.cloud.shared.domain.MeetingSeriesAuditKind
 import network.lapis.cloud.shared.domain.MeetingSeriesAuditSnapshot
 import network.lapis.cloud.shared.domain.MeetingSeriesDto
@@ -40,6 +46,11 @@ import network.lapis.cloud.shared.domain.MeetingStatus
 import network.lapis.cloud.shared.domain.MeetingUpdateInput
 import network.lapis.cloud.shared.domain.MeetingUpdateResultDto
 import network.lapis.cloud.shared.domain.MemberStatus
+import network.lapis.cloud.shared.domain.MinorityConveneInput
+import network.lapis.cloud.shared.domain.MinorityRequestDto
+import network.lapis.cloud.shared.domain.MinorityRequestInput
+import network.lapis.cloud.shared.domain.NextMeetingDecisionResultDto
+import network.lapis.cloud.shared.domain.NextMeetingItemInput
 import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.ForbiddenException
@@ -75,12 +86,15 @@ class MeetingSeriesService(
     private val memberSource: () -> CurrentMember,
     private val rateLimiter: FederationInboxRateLimiter,
     private val clock: () -> LocalDateTime = { DbClock.nowLocalDateTime() },
+    /** V1.9.375 -- who counts as a voter for a minority request (the instance's external-id policy). */
+    private val votingPolicy: () -> VotingRightPolicy = { VotingRightPolicy.LEGACY },
 ) : IMeetingSeriesService {
     constructor(
         call: ApplicationCall,
         rateLimiter: FederationInboxRateLimiter,
         clock: () -> LocalDateTime = { DbClock.nowLocalDateTime() },
-    ) : this(memberSource = { resolveCurrentMember(call) }, rateLimiter = rateLimiter, clock = clock)
+        votingPolicy: () -> VotingRightPolicy = { VotingRightPolicy.LEGACY },
+    ) : this(memberSource = { resolveCurrentMember(call) }, rateLimiter = rateLimiter, clock = clock, votingPolicy = votingPolicy)
 
     private fun member(): CurrentMember = memberSource()
 
@@ -169,6 +183,10 @@ class MeetingSeriesService(
                 it[defaultFormat] = input.defaultFormat
                 it[defaultChairMemberId] = valid.chair
                 it[defaultMinuteTakerMemberId] = valid.minuteTaker
+                it[minorityQuorumPercent] = input.minorityQuorumPercent
+                it[minorityDeadlineDays] = input.minorityDeadlineDays
+                it[termElectionLeadDays] = input.termElectionLeadDays
+                it[quorumReliefOnRepeat] = input.quorumReliefOnRepeat
                 it[status] = MeetingSeriesStatus.ACTIVE
                 it[createdBy] = current.memberId
                 it[createdAt] = now
@@ -211,6 +229,10 @@ class MeetingSeriesService(
                 it[defaultFormat] = input.defaultFormat
                 it[defaultChairMemberId] = valid.chair
                 it[defaultMinuteTakerMemberId] = valid.minuteTaker
+                it[minorityQuorumPercent] = input.minorityQuorumPercent
+                it[minorityDeadlineDays] = input.minorityDeadlineDays
+                it[termElectionLeadDays] = input.termElectionLeadDays
+                it[quorumReliefOnRepeat] = input.quorumReliefOnRepeat
                 it[updatedAt] = clock()
             }
             audit(current = current, kind = MeetingSeriesAuditKind.UPDATED, id = id)
@@ -272,7 +294,22 @@ class MeetingSeriesService(
                     .where { MeetingTable.seriesId eq id }
                     .limit(1)
                     .count() > 0
-            if (hasMeetings) throw ConflictException("Zu dieser Reihe gibt es Sitzungen. Beenden Sie die Reihe, statt sie zu löschen.")
+            val hasTriggerRows =
+                MeetingMinorityRequestTable
+                    .select(MeetingMinorityRequestTable.id)
+                    .where { MeetingMinorityRequestTable.seriesId eq id }
+                    .limit(1)
+                    .count() > 0 ||
+                    MeetingSeriesTermNoticeTable
+                        .select(MeetingSeriesTermNoticeTable.id)
+                        .where { MeetingSeriesTermNoticeTable.seriesId eq id }
+                        .limit(1)
+                        .count() > 0
+            if (hasMeetings ||
+                hasTriggerRows
+            ) {
+                throw ConflictException("Zu dieser Reihe gibt es Sitzungen. Beenden Sie die Reihe, statt sie zu löschen.")
+            }
             // The snapshot is taken BEFORE the rows go; the audit entry is the last write.
             val snapshot = snapshotOf(kind = MeetingSeriesAuditKind.DELETED, row = row)
             MeetingSeriesTemplateItemTable.deleteWhere { MeetingSeriesTemplateItemTable.seriesId eq id }
@@ -342,6 +379,7 @@ class MeetingSeriesService(
             }
             if (title.isEmpty() || title.length > 300) throw BadRequestException("Der Titel muss 1 bis 300 Zeichen lang sein.")
             if (location != null && location.length > 300) throw BadRequestException("Der Ort darf höchstens 300 Zeichen lang sein.")
+            MeetingMinorityOperations.assertWithinDeadline(meeting = locked, at = input.scheduledAt)
             val sourceId = locked[MeetingTable.protocolApprovalSourceMeetingId]
             if (sourceId != null) {
                 val sourceAt =
@@ -426,6 +464,12 @@ class MeetingSeriesService(
             ) {
                 throw BadRequestException("Das Versanddatum darf nicht in der Zukunft liegen.")
             }
+            // Same gate as the mail dispatcher: no invitation (manual or mailed) before the lead confirmed the lowered-quorum notice.
+            if (locked[MeetingTable.quorumRelief] && locked[MeetingTable.quorumReliefNoticeConfirmedAt] == null) {
+                throw ConflictException(
+                    "Bitte bestätigen Sie zuerst den Hinweis zur abgesenkten Beschlussfähigkeit dieser Wiederholungssitzung.",
+                )
+            }
             MeetingTable.update({ MeetingTable.id eq id }) {
                 it[invitationConfirmedAt] = clock()
                 it[invitationConfirmedBy] = current.memberId
@@ -478,6 +522,115 @@ class MeetingSeriesService(
                 )
             }
             withLink(current = current, meeting = loadMeetingDto(id))
+        }
+    }
+
+    // ---------------------------------------------------------------- wave 3: triggers
+
+    override suspend fun replaceMeeting(
+        meetingId: String,
+        input: MeetingReplacementInput,
+    ): MeetingDto {
+        val current = member()
+        throttle(current)
+        val id = parseId(raw = meetingId, notFound = MEETING_NOT_FOUND)
+        return transaction {
+            val newId = MeetingTriggerOperations.replace(actor = current, sourceId = id, input = input, now = clock())
+            withLink(current = current, meeting = loadMeetingDto(newId))
+        }
+    }
+
+    override suspend fun confirmQuorumReliefNotice(meetingId: String): MeetingDto {
+        val current = member()
+        throttle(current)
+        val id = parseId(raw = meetingId, notFound = MEETING_NOT_FOUND)
+        return transaction {
+            MeetingTriggerOperations.confirmQuorumReliefNotice(actor = current, meetingId = id, now = clock())
+            withLink(current = current, meeting = loadMeetingDto(id))
+        }
+    }
+
+    override suspend fun addNextMeetingItem(
+        meetingId: String,
+        input: NextMeetingItemInput,
+    ): String {
+        val current = member()
+        throttle(current)
+        val id = parseId(raw = meetingId, notFound = MEETING_NOT_FOUND)
+        return transaction {
+            MeetingTriggerOperations
+                .addNextMeetingItem(
+                    actor = current,
+                    meetingId = id,
+                    proposedAt = input.nextSittingAt,
+                    now = clock(),
+                ).toString()
+        }
+    }
+
+    override suspend fun applyNextMeetingDecision(agendaItemId: String): NextMeetingDecisionResultDto {
+        val current = member()
+        throttle(current)
+        val id = parseId(raw = agendaItemId, notFound = MEETING_NOT_FOUND)
+        return transaction { MeetingTriggerOperations.applyNextMeetingDecision(actor = current, itemId = id, now = clock()) }
+    }
+
+    override suspend fun listMinorityRequests(committeeId: String): List<MinorityRequestDto> {
+        val current = member()
+        val cId = parseId(raw = committeeId, notFound = SERIES_NOT_FOUND)
+        return transaction { MeetingMinorityOperations.list(actor = current, committeeId = cId, now = clock()) }
+    }
+
+    override suspend fun createMinorityRequest(input: MinorityRequestInput): MinorityRequestDto {
+        val current = member()
+        throttle(current)
+        val cId = parseId(raw = input.committeeId, notFound = SERIES_NOT_FOUND)
+        return transaction {
+            requireSwitchOn()
+            val id =
+                MeetingMinorityOperations.create(
+                    actor = current,
+                    input = input,
+                    committeeId = cId,
+                    policy = votingPolicy(),
+                    now = clock(),
+                )
+            MeetingMinorityOperations.dto(actor = current, requestId = id)
+        }
+    }
+
+    override suspend fun supportMinorityRequest(requestId: String): MinorityRequestDto {
+        val current = member()
+        throttle(current)
+        val id = parseId(raw = requestId, notFound = SERIES_NOT_FOUND)
+        return transaction {
+            requireSwitchOn()
+            MeetingMinorityOperations.support(actor = current, requestId = id, policy = votingPolicy(), now = clock())
+            MeetingMinorityOperations.dto(actor = current, requestId = id)
+        }
+    }
+
+    override suspend fun withdrawMinorityRequest(requestId: String): MinorityRequestDto {
+        val current = member()
+        throttle(current)
+        val id = parseId(raw = requestId, notFound = SERIES_NOT_FOUND)
+        return transaction {
+            MeetingMinorityOperations.withdraw(actor = current, requestId = id)
+            MeetingMinorityOperations.dto(actor = current, requestId = id)
+        }
+    }
+
+    override suspend fun conveneMinorityRequest(
+        requestId: String,
+        input: MinorityConveneInput,
+    ): MinorityRequestDto {
+        val current = member()
+        throttle(current)
+        val id = parseId(raw = requestId, notFound = SERIES_NOT_FOUND)
+        return transaction {
+            requireSwitchOn()
+            MeetingMinorityOperations.convene(actor = current, requestId = id, input = input, now = clock())
+            MeetingMinorityOperations.dto(actor = current, requestId = id)
         }
     }
 
@@ -596,6 +749,19 @@ class MeetingSeriesService(
                 )
             }
         }
+        val percent = input.minorityQuorumPercent
+        val days = input.minorityDeadlineDays
+        if ((percent == null) != (days == null)) {
+            throw BadRequestException("Quorum und Frist des Minderheitsverlangens gehören zusammen.")
+        }
+        if (percent != null &&
+            percent !in 1..100
+        ) {
+            throw BadRequestException("Das Quorum des Minderheitsverlangens muss 1 bis 100 Prozent betragen.")
+        }
+        if (days != null && days !in 1..180) throw BadRequestException("Die Frist des Minderheitsverlangens muss 1 bis 180 Tage betragen.")
+        val termLead = input.termElectionLeadDays
+        if (termLead != null && termLead !in 7..365) throw BadRequestException("Der Wahlvorlauf muss 7 bis 365 Tage betragen.")
         val chair = input.defaultChairMemberId?.let { requireActiveMember(it) }
         val minuteTaker = input.defaultMinuteTakerMemberId?.let { requireActiveMember(it) }
         return Validated(title = title, body = body, location = location, chair = chair, minuteTaker = minuteTaker)
@@ -636,6 +802,10 @@ class MeetingSeriesService(
             defaultFormat = row[MeetingSeriesTable.defaultFormat],
             defaultChairMemberId = row[MeetingSeriesTable.defaultChairMemberId]?.toString(),
             defaultMinuteTakerMemberId = row[MeetingSeriesTable.defaultMinuteTakerMemberId]?.toString(),
+            minorityQuorumPercent = row[MeetingSeriesTable.minorityQuorumPercent],
+            minorityDeadlineDays = row[MeetingSeriesTable.minorityDeadlineDays],
+            termElectionLeadDays = row[MeetingSeriesTable.termElectionLeadDays],
+            quorumReliefOnRepeat = row[MeetingSeriesTable.quorumReliefOnRepeat],
             templateItemCount =
                 MeetingSeriesTemplateItemTable
                     .select(MeetingSeriesTemplateItemTable.id)
@@ -683,6 +853,10 @@ class MeetingSeriesService(
             nextSlot = if (row[MeetingSeriesTable.status] == MeetingSeriesStatus.ACTIVE) nextSlotOf(row) else null,
             createdAt = row[MeetingSeriesTable.createdAt],
             updatedAt = row[MeetingSeriesTable.updatedAt],
+            minorityQuorumPercent = row[MeetingSeriesTable.minorityQuorumPercent],
+            minorityDeadlineDays = row[MeetingSeriesTable.minorityDeadlineDays],
+            termElectionLeadDays = row[MeetingSeriesTable.termElectionLeadDays],
+            quorumReliefOnRepeat = row[MeetingSeriesTable.quorumReliefOnRepeat],
             ruleSentence = "${RecurrenceSentence.frequencyOnly(rule)}, ${"%02d:%02d".format(start.hour, start.minute)} Uhr",
         )
     }

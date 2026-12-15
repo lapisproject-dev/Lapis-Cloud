@@ -149,6 +149,7 @@ internal class MeetingInvitationDispatcher(
                     it[snapshotLocation] = meeting[MeetingTable.location]
                     it[snapshotFormat] = meeting[MeetingTable.format]
                     it[snapshotAgendaHash] = c.agendaHash
+                    it[snapshotQuorumRelief] = meeting[MeetingTable.quorumRelief]
                     it[changedFields] = c.changed.takeIf { list -> list.isNotEmpty() }?.joinToString(",")
                     it[recipientCount] = c.recipients.count { r -> r.hasAddress }
                     it[skippedNoAddress] = c.recipients.count { r -> !r.hasAddress }
@@ -224,6 +225,11 @@ internal class MeetingInvitationDispatcher(
 
     private fun compute(meeting: ResultRow): Computed {
         val meetingId = meeting[MeetingTable.id]
+        if (meeting[MeetingTable.quorumRelief] && meeting[MeetingTable.quorumReliefNoticeConfirmedAt] == null) {
+            throw ConflictException(
+                "Bitte bestätigen Sie zuerst den Hinweis zur abgesenkten Beschlussfähigkeit dieser Wiederholungssitzung.",
+            )
+        }
         val committee =
             CommitteeTable.selectAll().where { CommitteeTable.id eq meeting[MeetingTable.committeeId] }.single()
         val agenda =
@@ -297,6 +303,7 @@ internal class MeetingInvitationDispatcher(
                 format = meeting[MeetingTable.format],
                 agenda = agenda,
                 link = "${publicBaseUrl().trimEnd('/')}/app#/meetings/$meetingId",
+                quorumRelief = meeting[MeetingTable.quorumRelief],
             )
         val lang = language()
         val subject = MeetingInvitationTexts.subject(kind = textKind, content = content, language = lang)

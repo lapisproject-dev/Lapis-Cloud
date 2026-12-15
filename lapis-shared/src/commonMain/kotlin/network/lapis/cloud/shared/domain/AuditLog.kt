@@ -757,6 +757,9 @@ enum class AuditEntityType {
 
     /** V1.9.374 -- an e-mail invitation dispatch of a Sitzung. Snapshot: ids, enums and counts only. Appended LAST. */
     MEETING_INVITATION,
+
+    /** V1.9.375 -- a minority request to convene a Sitzung (created, supported, withdrawn, reached, fulfilled, expired). Ids, enums and counts only. Appended LAST. */
+    MEETING_MINORITY_REQUEST,
 }
 
 /** V1.9.322 -- after-snapshot of an [AuditEntityType.AUCTION_FEDERATION_FEED] entry: numbers only, never a title, price or id. */
@@ -1841,6 +1844,21 @@ enum class MeetingAuditKind {
     INVITATION_RECORDED,
     INVITATION_RECORD_CLEARED,
     INVITATION_REMINDER_SENT,
+
+    /** V1.9.375 -- a replacement / postponed / repeat Sitzung was created for [MeetingAuditSnapshot.replacesMeetingId]. */
+    REPLACEMENT_CREATED,
+
+    /** V1.9.375 -- an adopted "next meeting" decision was applied ([MeetingAuditSnapshot.nextMeetingOutcome]). */
+    NEXT_MEETING_APPLIED,
+
+    /** V1.9.375 -- a Sitzung was convened because a minority request reached its quorum. */
+    MINORITY_CONVENED,
+
+    /** V1.9.375 -- the term-election preparation item was put on the agenda. */
+    ELECTION_PREP_ADDED,
+
+    /** V1.9.375 -- the notice about the lowered quorum of a repeat Sitzung was confirmed. */
+    QUORUM_RELIEF_NOTICE_CONFIRMED,
 }
 
 /** V1.9.372 -- snapshot of an [AuditEntityType.MEETING] entry. Ids, enums, dates and counts only: never a title, a place or a name. */
@@ -1859,6 +1877,29 @@ data class MeetingAuditSnapshot(
     val invitationChannel: MeetingInvitationChannel? = null,
     val invitationSentOn: LocalDate? = null,
     val recipientCount: Int? = null,
+    /** V1.9.375 -- the Sitzung this one replaces (postponement, failed quorum, replacement). */
+    val replacesMeetingId: String? = null,
+    /** V1.9.375 -- the agenda item of a "next meeting" decision / the minority request that caused the Sitzung. */
+    val triggerSourceId: String? = null,
+    val nextMeetingOutcome: NextMeetingOutcome? = null,
+)
+
+/** V1.9.375 -- what happened to a minority request (the `kind` of a [MinorityRequestAuditSnapshot]). */
+@Serializable
+enum class MinorityRequestAuditKind { CREATED, SUPPORTED, WITHDRAWN, REACHED, CONVENED, EXPIRED, REMINDER_MARKED }
+
+/** V1.9.375 -- snapshot of an [AuditEntityType.MEETING_MINORITY_REQUEST] entry. Ids, enums and counts only: never a title, a reason or a name. */
+@Serializable
+data class MinorityRequestAuditSnapshot(
+    val kind: MinorityRequestAuditKind,
+    val requestId: String,
+    val committeeId: String,
+    val seriesId: String,
+    val status: MinorityRequestStatus,
+    val requiredCount: Int,
+    val supportCount: Int,
+    val electorateCount: Int,
+    val meetingId: String? = null,
 )
 
 /** V1.9.372 -- what happened to a meeting series (the `kind` of a [MeetingSeriesAuditSnapshot]). */
@@ -1893,4 +1934,8 @@ data class MeetingSeriesAuditSnapshot(
     val templateItemCount: Int,
     val createdMeetingId: String? = null,
     val seriesSlot: LocalDateTime? = null,
+    val minorityQuorumPercent: Int? = null,
+    val minorityDeadlineDays: Int? = null,
+    val termElectionLeadDays: Int? = null,
+    val quorumReliefOnRepeat: Boolean = false,
 )

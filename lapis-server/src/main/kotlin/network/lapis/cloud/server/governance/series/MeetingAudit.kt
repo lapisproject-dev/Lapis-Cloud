@@ -26,12 +26,15 @@ internal object MeetingAudit {
             entityId = Uuid.parse(snapshot.meetingId),
             action =
                 when (snapshot.kind) {
-                    MeetingAuditKind.CREATED -> AuditAction.CREATE
+                    MeetingAuditKind.CREATED, MeetingAuditKind.REPLACEMENT_CREATED, MeetingAuditKind.MINORITY_CONVENED -> AuditAction.CREATE
                     MeetingAuditKind.INVITATION_RECORD_CLEARED -> AuditAction.VOID
                     MeetingAuditKind.UPDATED,
                     MeetingAuditKind.STATUS_CHANGED,
                     MeetingAuditKind.INVITATION_RECORDED,
                     MeetingAuditKind.INVITATION_REMINDER_SENT,
+                    MeetingAuditKind.NEXT_MEETING_APPLIED,
+                    MeetingAuditKind.ELECTION_PREP_ADDED,
+                    MeetingAuditKind.QUORUM_RELIEF_NOTICE_CONFIRMED,
                     -> AuditAction.UPDATE
                 },
             after = Json.encodeToString(snapshot),

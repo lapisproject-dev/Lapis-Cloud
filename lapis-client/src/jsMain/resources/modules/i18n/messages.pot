@@ -34786,6 +34786,10 @@ msgstr ""
 msgid "Sitzungseinladung"
 msgstr ""
 
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
+msgid "Minderheitsverlangen"
+msgstr ""
+
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesRulePicker.kt:111
 msgid "Turnus"
 msgstr ""

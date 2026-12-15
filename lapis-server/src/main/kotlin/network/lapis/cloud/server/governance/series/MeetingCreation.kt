@@ -30,6 +30,9 @@ internal object MeetingCreation {
         seriesSlot: LocalDateTime? = null,
         previousMeetingId: Uuid? = null,
         noticeDeadline: LocalDate? = null,
+        replacesMeetingId: Uuid? = null,
+        triggerSourceId: Uuid? = null,
+        quorumRelief: Boolean = false,
         now: LocalDateTime,
     ): Uuid {
         val id = Uuid.random()
@@ -52,6 +55,9 @@ internal object MeetingCreation {
             it[MeetingTable.seriesSlot] = seriesSlot
             it[MeetingTable.previousMeetingId] = previousMeetingId
             it[MeetingTable.noticeDeadline] = noticeDeadline
+            it[MeetingTable.replacesMeetingId] = replacesMeetingId
+            it[MeetingTable.triggerSourceId] = triggerSourceId
+            it[MeetingTable.quorumRelief] = quorumRelief
         }
         WebhookEventPublisher.publish(eventType = WebhookEventType.MEETING_CREATED, entityId = id, occurredAt = now)
         return id
