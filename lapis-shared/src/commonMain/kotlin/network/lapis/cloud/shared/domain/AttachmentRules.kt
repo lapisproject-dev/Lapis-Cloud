@@ -58,6 +58,7 @@ object AttachmentRules {
  * Fixed, machine-readable refusal codes of the attachment routes (JSON body `{"code":"..."}`); never free text. The wire names are
  * unchanged since V1.9.232. `NOT_DRAFT` is only sent by the mailing routes; `RECIPIENT_UNAVAILABLE` and `PENDING_LIMIT` only by the
  * direct-message routes (V1.9.233). The motion routes (V1.9.369) send `PENDING_LIMIT` but never `NOT_DRAFT` or `RECIPIENT_UNAVAILABLE`.
+ * `LOCKED` (V1.9.377) is only sent by the agenda-item routes: the Sitzung is held or its Protokoll established, so its attachments are frozen.
  */
 enum class AttachmentErrorCode {
     INVALID_ORIGIN,
@@ -77,4 +78,13 @@ enum class AttachmentErrorCode {
     RATE_LIMITED,
     RECIPIENT_UNAVAILABLE,
     PENDING_LIMIT,
+    LOCKED,
+}
+
+/** V1.9.377 -- what the client needs to list and link a stored attachment, whatever it hangs on (motion, agenda item). */
+interface AttachmentFileView {
+    val id: String
+    val fileName: String
+    val mimeType: String
+    val sizeBytes: Long
 }

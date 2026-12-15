@@ -27,7 +27,8 @@ internal object MeetingAudit {
             action =
                 when (snapshot.kind) {
                     MeetingAuditKind.CREATED, MeetingAuditKind.REPLACEMENT_CREATED, MeetingAuditKind.MINORITY_CONVENED -> AuditAction.CREATE
-                    MeetingAuditKind.INVITATION_RECORD_CLEARED -> AuditAction.VOID
+                    MeetingAuditKind.AGENDA_ATTACHMENT_ADDED -> AuditAction.CREATE
+                    MeetingAuditKind.INVITATION_RECORD_CLEARED, MeetingAuditKind.AGENDA_ATTACHMENT_REMOVED -> AuditAction.VOID
                     MeetingAuditKind.UPDATED,
                     MeetingAuditKind.STATUS_CHANGED,
                     MeetingAuditKind.INVITATION_RECORDED,

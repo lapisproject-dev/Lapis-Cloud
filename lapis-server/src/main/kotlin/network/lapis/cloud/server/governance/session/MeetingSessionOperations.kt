@@ -11,6 +11,7 @@ import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.isUniqueViolation
 import network.lapis.cloud.server.db.withSavepoint
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
+import network.lapis.cloud.server.governance.attachments.AgendaItemAttachmentStore
 import network.lapis.cloud.server.member.VotingRightPolicy
 import network.lapis.cloud.server.rpc.computeQuorum
 import network.lapis.cloud.server.security.CurrentMember
@@ -24,6 +25,7 @@ import network.lapis.cloud.shared.domain.MeetingSessionAuditSnapshot
 import network.lapis.cloud.shared.domain.MeetingSessionNextStep
 import network.lapis.cloud.shared.domain.MeetingSessionPhase
 import network.lapis.cloud.shared.domain.MeetingSessionRole
+import network.lapis.cloud.shared.domain.MemberStatusSets
 import network.lapis.cloud.shared.domain.SessionAgendaItemDto
 import network.lapis.cloud.shared.domain.SessionAttendanceInput
 import network.lapis.cloud.shared.domain.SessionRosterEntryDto
@@ -451,7 +453,7 @@ internal class MeetingSessionOperations(
                         position = it[AgendaItemTable.position],
                         title = it[AgendaItemTable.title],
                     )
-                }
+                }.withAttachments(viewerIsMember = current.status in MemberStatusSets.ORGANIZATION_MEMBER)
         val currentItem = meeting[MeetingTable.currentAgendaItemId]?.toString()?.takeIf { marker -> agenda.any { it.id == marker } }
         val established =
             meeting[MeetingTable.quorumEstablishedAt]?.let { at ->
@@ -550,6 +552,13 @@ internal class MeetingSessionOperations(
             adoptableCount = adoptable,
             extraConnectedCount = extra,
         )
+    }
+
+    /** V1.9.377 -- the download route is members-only: a seat holder who is no active organization member gets no links (they would be 404). */
+    private fun List<SessionAgendaItemDto>.withAttachments(viewerIsMember: Boolean): List<SessionAgendaItemDto> {
+        if (!viewerIsMember || isEmpty()) return this
+        val attachments = AgendaItemAttachmentStore.listForItems(map { Uuid.parse(it.id) })
+        return map { it.copy(attachments = attachments[Uuid.parse(it.id)].orEmpty()) }
     }
 
     private fun nextStep(

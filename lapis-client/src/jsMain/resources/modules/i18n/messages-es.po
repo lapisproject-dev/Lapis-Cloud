@@ -35535,3 +35535,57 @@ msgstr "%1 – plazo para mociones vencido"
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
 msgid "Versand der Sitzungseinladung per E-Mail, nur mit Bestätigung der Satzung"
 msgstr "Envío de la invitación a la reunión por correo electrónico, solo con confirmación del estatuto"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Anhänge zu „%1“"
+msgstr "Archivos adjuntos de «%1»"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "„%1“ von Punkt %2 entfernen"
+msgstr "Quitar «%1» del punto %2"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Anhang entfernen"
+msgstr "Quitar archivo adjunto"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "„%1“ entfernen? Alle Mitglieder sehen die Datei danach nicht mehr."
+msgstr "¿Quitar «%1»? Ningún miembro verá el archivo después."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Anhang entfernt."
+msgstr "Archivo adjunto eliminado."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "„%1“ wird hochgeladen…"
+msgstr "Subiendo «%1»…"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "„%1“ fehlgeschlagen: %2"
+msgstr "«%1» ha fallado: %2"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Meldung schließen"
+msgstr "Cerrar mensaje"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Die Sitzung ist abgeschlossen. Anhänge lassen sich nicht mehr ändern."
+msgstr "La reunión está cerrada. Los archivos adjuntos ya no se pueden modificar."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Anhänge je Punkt: bis zu 5 Dateien, je höchstens 10 MB, zusammen höchstens 20 MB. Alle Mitglieder sehen sie. Lapis prüft Dateien nicht auf Viren."
+msgstr "Archivos adjuntos por punto: hasta 5 archivos, de 10 MB como máximo cada uno y 20 MB en total. Todos los miembros los ven. Lapis no analiza los archivos en busca de virus."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Datei an „%1“ anhängen"
+msgstr "Adjuntar archivo a «%1»"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Ein Tagesordnungspunkt kann höchstens %1 Anhänge haben."
+msgstr "Un punto del orden del día puede tener como máximo %1 archivos adjuntos."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "%1 Anhang"
+msgid_plural "%1 Anhänge"
+msgstr[0] "%1 archivo adjunto"
+msgstr[1] "%1 archivos adjuntos"

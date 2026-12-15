@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.377 Agenda item attachments
+
+**Migration V193** (additive: table `agenda_item_attachment`).
+
+- **New:** up to 5 files per agenda item (10 MiB each, 20 MiB together), uploaded and removed by those who may record for the Sitzung (and are active organization members), readable by every active organization member. Routes `POST /api/meetings/agenda-items/{itemId}/attachments`, `DELETE /api/meetings/agenda-attachments/{id}`, `GET .../download`; shared upload pipeline; per member 100 files / 500 MiB per rolling 24 hours. No new RPC method.
+- **New:** freeze once the Sitzung is HELD, a Protokoll version exists or the draft phase is LOCKED (`AgendaAttachmentLock`, new error code `LOCKED` = 409); `removeAgendaItem` removes the files (audited per file) only while the attachments are not frozen; a frozen Sitzung refuses to remove an item that still has files (409), same rule as the DELETE route. The client shows the attachment controls only to active organization members. Audit kinds `AGENDA_ATTACHMENT_ADDED` / `_REMOVED` with size and SHA-256, never the file name. DSGVO contributor `agendaItemAttachments`; table in the organisation export.
+- **New (client):** file list under the title in the agenda table, "Datei anhängen" and per-file remove buttons, status lines with `role=status` / `role=alert`, hint and lock text, compact links in the conference panel; read-side helpers extracted to `AttachmentLinksUi.kt`. 13 new texts in all seven catalogs (machine-written).
+- **Tests:** schema drift and CHECK constraints, 16 route scenarios (H2 and PostgreSQL variants), tripwires for the single store, lock and shared classification, backup and DSGVO tests, DOM tests for list, permissions, lock, pre-check and removal.
+- **Not verified:** the screens in a real browser; the PostgreSQL scenarios only where a local PostgreSQL is configured; no virus scanner.
+
 ### V1.9.376 Meeting series: motion deadline and automatic invitation
 
 **Migration V192** (additive). **For operators:** the automatic invitation needs the series poller (`LAPIS_MEETING_SERIES_POLLER_ENABLED`) and the invitation worker (`LAPIS_MEETING_INVITATION_WORKER_ENABLED`) on the same instance, the invitation mail switch with the statute confirmation (Organisation page), and the setting on the series. Off by default everywhere.

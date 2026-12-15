@@ -69,6 +69,7 @@ internal fun attachmentStatusFor(code: AttachmentErrorCode): HttpStatusCode =
         AttachmentErrorCode.DUPLICATE_NAME,
         AttachmentErrorCode.RECIPIENT_UNAVAILABLE,
         AttachmentErrorCode.PENDING_LIMIT,
+        AttachmentErrorCode.LOCKED,
         -> HttpStatusCode.Conflict
         AttachmentErrorCode.FILE_TOO_LARGE -> HttpStatusCode.PayloadTooLarge
         AttachmentErrorCode.TYPE_NOT_ALLOWED,

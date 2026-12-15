@@ -411,8 +411,20 @@ internal fun renderConferenceMeetingPanel(
                 }
             }
             li.untrustedSpan(item.title)
-            if (!isCurrent) {
+            if (isCurrent) {
+                // V1.9.377: the files of the point under discussion (compact: name only); active organization members only (the server leaves it empty).
+                renderAttachmentLinksCompact(
+                    card = li,
+                    attachments = item.attachments,
+                    url = AgendaItemAttachmentHttp::downloadUrl,
+                    className = "conference-meeting-agenda-attachments",
+                )
+            } else {
                 motionCountsText(state, item.id)?.let { li.div(it) { addCssClasses("small text-muted") } }
+                if (item.attachments.isNotEmpty()) {
+                    val count = item.attachments.size
+                    li.div(ngettext("%1 Anhang", "%1 Anhänge", count, count)) { addCssClasses("small text-muted") }
+                }
             }
         }
         if (state.callerRole == MeetingSessionRole.LEAD && state.phase == MeetingSessionPhase.OPEN) {

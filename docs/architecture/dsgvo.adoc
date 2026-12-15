@@ -715,6 +715,14 @@ settings. Audio is not recorded. Because everyone nearby hears along, the room i
 
 V1.9.363 adds only operational state, still in memory: backoff timers per session and listener, counters (calls, failures, rate limits, timeouts, removals, tick duration) and one statistics line per minute in the log. None of it names a person, a room, a position or a pair. The load-test tool for this function (scenario P) uses test accounts only, keeps positions in memory for the run and writes the listener's index and a duration, nothing else.
 
+== Agenda item attachments (`agenda_item_attachment`, Welle V1.9.377)
+
+`AgendaItemAttachmentPersonalData` (section `agendaItemAttachments`) covers the files a member uploaded to agenda items.
+
+* *Export (Art. 15):* per file `agendaItemId`, `fileName`, `mimeType`, `sizeBytes` and `createdAt`; never the file, the `storage_key` or the hash.
+* *Erasure:* in the default mode the rows stay (they belong to the meeting record) and the outcome names the retention reason. Under `HARD_DELETE_WHERE_UNCONSTRAINED` the uploads of the subject are deleted (row and file) inside the erasure transaction.
+* The table is part of the organisation export (`BLOB_TABLES`). The audit log never stores file names.
+
 == Motion attachments (`motion_attachment`, Welle V1.9.369)
 
 `MotionAttachmentPersonalData` (section `motionAttachments`) covers the files a member uploaded for motions.

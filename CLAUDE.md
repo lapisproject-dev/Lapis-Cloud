@@ -755,6 +755,17 @@ Kern der Just-in-Time-Übersetzung, nur Veranstaltungen, standardmäßig aus (`L
 - `V188` ist mit 0.60.0 released; Änderungen nur noch per neuer Migration.
 - Details: `docs/architecture/event-series.adoc`.
 
+## Tagesordnungspunkt-Anhänge (V1.9.377, V193)
+
+Details: `docs/architecture/governance-committees.adoc`, Abschnitt "Agenda item attachments". Kurzregeln:
+
+- `AgendaItemAttachmentStore` ist der einzige Leser/Schreiber von `agenda_item_attachment`; die Freeze-Regel (HELD, oder `protocol_version`-Zeile, oder Entwurfsphase LOCKED) steht nur in `AgendaAttachmentLock`. CANCELLED friert nicht ein.
+- Sperrreihenfolge beim Schreiben: Sitzungszeile `FOR UPDATE`, Punkt neu lesen, Recht, Freeze, Zähler, Zeile, Audit zuletzt. Dateien erst nach dem Commit löschen.
+- Schreiben: `canRecordForMeeting` UND aktives Organisationsmitglied; Lesen: aktive Organisationsmitglieder. Unbekannt/fremd/unberechtigt antwortet identisch mit `NOT_FOUND`; `LOCKED` ist 409.
+- Hochladen-Klassifikation und Fehlertexte kommen aus `AttachmentRules`/`classifyAttachmentUpload` (Tripwire); die Agenda-Routen senden nie `NOT_DRAFT`/`RECIPIENT_UNAVAILABLE`/`PENDING_LIMIT`.
+- Anhänge nie in `ProtocolAgendaItemDto`, Snapshot-Hash, REST, Teasern oder Einladungsmail; Audit speichert nie den Dateinamen.
+- `V193` ist neu; nach dem Release nur noch per neuer Migration ändern.
+
 ## Begegnungsraum: Videoblase am Tisch (V1.9.365)
 
 Details: Abschnitt "Stage 3 wave 6" in `docs/architecture/encounter-space.adoc`. Kurzregeln:

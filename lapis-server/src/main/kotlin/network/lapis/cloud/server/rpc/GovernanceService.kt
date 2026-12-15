@@ -8,6 +8,7 @@ import kotlinx.datetime.plus
 import network.lapis.cloud.server.conference.ConferenceConnectedMembers
 import network.lapis.cloud.server.conference.DisabledConferenceConnectedMembers
 import network.lapis.cloud.server.conference.SecretBallotStreamGuard
+import network.lapis.cloud.server.config.SecretEnv
 import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.containsLikePattern
 import network.lapis.cloud.server.db.generated.AgendaItemTable
@@ -32,6 +33,8 @@ import network.lapis.cloud.server.economy.LedgerBackedLtrBalanceProvider
 import network.lapis.cloud.server.economy.LtrBalanceProvider
 import network.lapis.cloud.server.events.EventOnlineServices
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
+import network.lapis.cloud.server.governance.attachments.AgendaAttachmentLock
+import network.lapis.cloud.server.governance.attachments.AgendaItemAttachmentStore
 import network.lapis.cloud.server.governance.attachments.MotionAttachmentStore
 import network.lapis.cloud.server.governance.meetingevent.MeetingEventLinkOperations
 import network.lapis.cloud.server.governance.meetingevent.MeetingEventLinkStore
@@ -58,6 +61,7 @@ import network.lapis.cloud.server.tender.tenderConflictedMemberIdsForMotion
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.server.webhook.WebhookEventPublisher
 import network.lapis.cloud.shared.domain.AccountRole
+import network.lapis.cloud.shared.domain.AgendaAttachmentRemovalCause
 import network.lapis.cloud.shared.domain.AgendaItemDto
 import network.lapis.cloud.shared.domain.AgendaItemInput
 import network.lapis.cloud.shared.domain.AttendanceDto
@@ -146,6 +150,7 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
+import java.io.File
 import java.math.BigDecimal
 import java.math.RoundingMode
 import kotlin.time.Duration.Companion.minutes
@@ -237,6 +242,8 @@ class GovernanceService(
     private val votingRightPolicy: VotingRightPolicy = VotingRightPolicy.LEGACY,
     // V1.9.376 -- the (system) clock of the motion deadline check; the default is the database clock. Injected by tests only.
     private val clock: () -> LocalDateTime = { DbClock.nowLocalDateTime() },
+    // V1.9.377 -- where agenda attachment files live (removed after the commit when an agenda item is removed). Same root as the upload routes.
+    private val documentStorageRoot: File = File(SecretEnv.get("LAPIS_DOCUMENT_STORAGE_ROOT") ?: "build/document-storage"),
 ) : IGovernanceService {
     private val meetingEventLinks =
         MeetingEventLinkOperations(conferencesEnabled = { eventOnline.conferencesEnabled }, rateLimiter = meetingEventLinkRateLimiter)
@@ -702,7 +709,7 @@ class GovernanceService(
             val visible = MeetingAttendanceVisibility.canSeeAttendance(current = current, meeting = row)
             MeetingDetailDto(
                 meeting = meeting,
-                agenda = loadAgenda(sId),
+                agenda = loadAgenda(meetingId = sId, withAttachments = current.canSeeMotionAttachments()),
                 attendance = if (visible) loadAttendance(sId) else emptyList(),
                 resolutions = loadResolutions(sId),
                 quorum =
@@ -717,6 +724,7 @@ class GovernanceService(
                         null
                     },
                 attendanceVisible = visible,
+                attachmentsLocked = AgendaAttachmentLock.isLocked(row),
             )
         }
     }
@@ -856,6 +864,17 @@ class GovernanceService(
     override suspend fun removeAgendaItem(id: String) {
         val current = resolveCurrentMember(call)
         val topId = id.toAgendaItemUuid()
+        // V1.9.377 -- the attachment files are deleted only AFTER the commit (a transaction may be retried; a file cannot be rolled back).
+        val removedFiles =
+            removeAgendaItemInTx(current = current, topId = topId, id = id)
+        AgendaItemAttachmentStore.deleteFiles(root = documentStorageRoot, keys = removedFiles)
+    }
+
+    private fun removeAgendaItemInTx(
+        current: CurrentMember,
+        topId: Uuid,
+        id: String,
+    ): List<String> =
         transaction {
             val row =
                 AgendaItemTable.selectAll().where { AgendaItemTable.id eq topId }.singleOrNull()
@@ -870,6 +889,15 @@ class GovernanceService(
                     .where { MeetingTable.id eq row[AgendaItemTable.meetingId] }
                     .forUpdate()
                     .single()
+            // V1.9.377 -- the item was read before the Sitzung lock; a parallel removal may have won in between.
+            if (AgendaItemTable
+                    .select(AgendaItemTable.id)
+                    .where { AgendaItemTable.id eq topId }
+                    .limit(1)
+                    .none()
+            ) {
+                throw NotFoundException("AgendaItem $id not found")
+            }
             if (ProtocolDraftTable
                     .selectAll()
                     .where {
@@ -881,6 +909,13 @@ class GovernanceService(
             }
             if (ProtocolApprovalItems.isProtected(item = row, meeting = meetingRow)) {
                 throw ConflictException("Zu diesem Punkt gibt es schon ein Ergebnis oder die Sitzung wurde eröffnet.")
+            }
+            // V1.9.377 -- the attachments are frozen with the Sitzung (HELD, an established Protokoll version, or a LOCKED draft): removing the item
+            // would delete them through the back door, so it is refused while the item still has files (same rule as the DELETE route).
+            if (AgendaAttachmentLock.isLocked(meetingRow) && AgendaItemAttachmentStore.statsForItem(topId).first > 0) {
+                throw ConflictException(
+                    "Die Anhänge sind eingefroren; der Tagesordnungspunkt mit Anhängen kann nicht mehr entfernt werden.",
+                )
             }
             // V1.9.236: meeting.current_agenda_item_id has no foreign key (it would close a cycle the backup cannot restore) -- clear it here.
             MeetingTable.update({ MeetingTable.currentAgendaItemId eq topId }) { it[currentAgendaItemId] = null }
@@ -896,9 +931,28 @@ class GovernanceService(
             // Only EMPTY blocks: a text saved between the check above and this delete (READ COMMITTED) is never deleted silently -- the
             // foreign key refuses the item delete instead and the whole transaction fails.
             ProtocolDraftBlockTable.deleteWhere { (ProtocolDraftBlockTable.agendaItemId eq topId) and (ProtocolDraftBlockTable.body eq "") }
+            // V1.9.377 -- the attachment rows go with the item (no ON DELETE CASCADE); all conflict checks above have passed.
+            val removedAttachments = AgendaItemAttachmentStore.deleteAllForItemInTx(topId)
             AgendaItemTable.deleteWhere { AgendaItemTable.id eq topId }
+            // Audit LAST (global chain lock), one entry per removed file; ids, size and hash only -- never the file name.
+            removedAttachments.forEach { attachment ->
+                MeetingAudit.record(
+                    actor = current,
+                    snapshot =
+                        MeetingAuditSnapshot(
+                            kind = MeetingAuditKind.AGENDA_ATTACHMENT_REMOVED,
+                            meetingId = row[AgendaItemTable.meetingId].toString(),
+                            committeeId = committeeId.toString(),
+                            agendaItemId = topId.toString(),
+                            attachmentId = attachment.id.toString(),
+                            attachmentSizeBytes = attachment.sizeBytes,
+                            attachmentSha256 = attachment.sha256,
+                            attachmentRemovalCause = AgendaAttachmentRemovalCause.AGENDA_ITEM_REMOVED,
+                        ),
+                )
+            }
+            removedAttachments.map { it.storageKey }
         }
-    }
 
     override suspend fun recordAttendance(
         meetingId: String,
@@ -1016,7 +1070,7 @@ class GovernanceService(
             ProtocolDraftDto(
                 meeting = meeting,
                 attendance = loadAttendance(sId),
-                agenda = loadAgenda(sId),
+                agenda = loadAgenda(meetingId = sId),
                 resolutions = loadResolutions(sId),
                 quorum =
                     computeQuorum(
@@ -2236,12 +2290,21 @@ class GovernanceService(
             ?.get(MeetingTable.committeeId)
             ?: throw NotFoundException("Meeting $meetingId not found")
 
-    private fun loadAgenda(meetingId: Uuid): List<AgendaItemDto> =
-        AgendaItemTable
-            .selectAll()
-            .where { AgendaItemTable.meetingId eq meetingId }
-            .orderBy(AgendaItemTable.position, SortOrder.ASC)
-            .map { it.toAgendaItemDto() }
+    /** [withAttachments] only for `getMeetingDetail` and an active organization member: the Protokoll draft never carries attachments. */
+    private fun loadAgenda(
+        meetingId: Uuid,
+        withAttachments: Boolean = false,
+    ): List<AgendaItemDto> {
+        val items =
+            AgendaItemTable
+                .selectAll()
+                .where { AgendaItemTable.meetingId eq meetingId }
+                .orderBy(AgendaItemTable.position, SortOrder.ASC)
+                .map { it.toAgendaItemDto() }
+        if (!withAttachments || items.isEmpty()) return items
+        val attachments = AgendaItemAttachmentStore.listForItems(items.map { it.id.toAgendaItemUuid() })
+        return items.map { it.copy(attachments = attachments[it.id.toAgendaItemUuid()].orEmpty()) }
+    }
 
     private fun loadAttendance(meetingId: Uuid): List<AttendanceDto> =
         AttendanceTable

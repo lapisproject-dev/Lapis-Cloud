@@ -35888,3 +35888,58 @@ msgstr "%1 – termin składania wniosków upłynął"
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
 msgid "Versand der Sitzungseinladung per E-Mail, nur mit Bestätigung der Satzung"
 msgstr "Wysyłka zaproszenia na posiedzenie e-mailem, tylko z potwierdzeniem statutu"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Anhänge zu „%1“"
+msgstr "Załączniki do „%1”"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "„%1“ von Punkt %2 entfernen"
+msgstr "Usuń „%1” z punktu %2"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Anhang entfernen"
+msgstr "Usuń załącznik"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "„%1“ entfernen? Alle Mitglieder sehen die Datei danach nicht mehr."
+msgstr "Usunąć „%1”? Żaden członek nie zobaczy potem pliku."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Anhang entfernt."
+msgstr "Usunięto załącznik."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "„%1“ wird hochgeladen…"
+msgstr "Przesyłanie „%1”…"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "„%1“ fehlgeschlagen: %2"
+msgstr "„%1” nie powiodło się: %2"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Meldung schließen"
+msgstr "Zamknij komunikat"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Die Sitzung ist abgeschlossen. Anhänge lassen sich nicht mehr ändern."
+msgstr "Posiedzenie jest zakończone. Załączników nie można już zmieniać."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Anhänge je Punkt: bis zu 5 Dateien, je höchstens 10 MB, zusammen höchstens 20 MB. Alle Mitglieder sehen sie. Lapis prüft Dateien nicht auf Viren."
+msgstr "Załączniki do punktu: do 5 plików, każdy maks. 10 MB, razem maks. 20 MB. Widzą je wszyscy członkowie. Lapis nie skanuje plików pod kątem wirusów."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Datei an „%1“ anhängen"
+msgstr "Dołącz plik do „%1”"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Ein Tagesordnungspunkt kann höchstens %1 Anhänge haben."
+msgstr "Punkt porządku obrad może mieć najwyżej %1 załączników."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "%1 Anhang"
+msgid_plural "%1 Anhänge"
+msgstr[0] "%1 załącznik"
+msgstr[1] "%1 załączniki"
+msgstr[2] "%1 załączników"

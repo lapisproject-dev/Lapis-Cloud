@@ -1,0 +1,38 @@
+= File attachments on agenda items (V1.9.377)
+:toc:
+
+An agenda item ("Tagesordnungspunkt") of a Sitzung can carry files, for example a budget sheet or a draft text. The recording office attaches them on the
+Sitzung page; every active member sees and downloads them. Architecture and data model: `docs/architecture/governance-committees.adoc`, section "Agenda
+item attachments"; personal data: `docs/architecture/dsgvo.adoc`, section "Agenda item attachments".
+
+== Who can do what
+
+* *Attach and remove:* a member who may record for the Sitzung (`canRecordForMeeting`: secretary, leadership, minute taker) and who is an active organization
+  member. A BOARD or ADMIN account without membership cannot upload. The "Datei anhängen" button sits in the action cell of the agenda row; every file has a
+  "Datei entfernen" button.
+* *Read:* every active organization member, on the Sitzung page and (name only) in the "Sitzung" panel of the conference room. A friend or a guest sees no files.
+* *Limits per item:* up to 5 files, 10 MiB per file, 20 MiB together; the same file types and checks as for motions and direct messages. Per member at most 100
+  files or 500 MiB per rolling 24 hours; uploads and downloads are rate-limited.
+
+== When files can no longer be changed
+
+Attachments are frozen as soon as the Sitzung is held, a Protokoll version exists, or the draft phase of the Protokoll is locked. A cancelled Sitzung stays
+open. The Sitzung page then shows "Die Sitzung ist abgeschlossen. Anhänge lassen sich nicht mehr ändern." and hides the buttons; the files stay readable. The
+rule is computed when it is needed and lives in one place (`AgendaAttachmentLock`). Removing an agenda item removes its files (audited per file) while the Sitzung is open; once the attachments are frozen, an agenda item that still has files cannot be removed.
+
+== What is not carried along
+
+The files are not part of the Protokoll snapshot or its hash, the Protokoll PDF, the public REST API, webhooks, teasers or the invitation mail. The audit log
+records the add and the removal with size and SHA-256, never the file name.
+
+== Data protection
+
+`AgendaItemAttachmentPersonalData` exports metadata per file (Art. 15), never the file. Erasure keeps the rows in the default mode (they belong to the
+meeting record) and deletes the member's own uploads under `HARD_DELETE_WHERE_UNCONSTRAINED`. The table is part of the organisation export.
+
+== What is not there or not verified
+
+* There is *no virus scanner*; files are stored and served as they arrive.
+* The screens were covered by DOM and Karma tests only, not tried by hand in a real browser against a running server.
+* Backups made before `V193` cannot be restored (schema checksum).
+* The translations of the new texts were written by the model, not reviewed by native speakers.

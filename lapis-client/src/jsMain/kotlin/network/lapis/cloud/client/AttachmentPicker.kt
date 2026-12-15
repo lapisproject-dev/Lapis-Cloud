@@ -12,8 +12,8 @@ import network.lapis.cloud.shared.domain.AttachmentRules
 /** The two looks of the picker: the mailing section's table, or the direct-message composer's compact list. */
 internal enum class AttachmentPickerVariant { TABLE, COMPACT }
 
-/** V1.9.369: what the files are attached to; only the wording of the count refusal differs ("pro Nachricht" / "pro Antrag"). */
-internal enum class AttachmentContext { MESSAGE, MOTION }
+/** V1.9.369: what the files are attached to; only the wording of the count refusal differs ("pro Nachricht" / "pro Antrag" / agenda item V1.9.377). */
+internal enum class AttachmentContext { MESSAGE, MOTION, AGENDA_ITEM }
 
 /**
  * Comfort pre-check of a chosen file (the server decides for real): `null` when it looks acceptable, otherwise a fixed German text.
@@ -73,6 +73,7 @@ internal fun attachmentRefusalText(
         "INVALID_NAME" -> gettext("„%1“ hat keinen gültigen Dateinamen.", name)
         "NOT_DRAFT" -> gettext("Die Nachricht ist kein Entwurf mehr. Anhänge können nicht mehr geändert werden.")
         "RATE_LIMITED" -> gettext("Zu viele Anfragen – bitte kurz warten und erneut versuchen.")
+        "LOCKED" -> gettext("Die Sitzung ist abgeschlossen. Anhänge lassen sich nicht mehr ändern.")
         "FORBIDDEN", "INVALID_ORIGIN" -> gettext("Dafür fehlt Ihnen die Berechtigung.")
         "RECIPIENT_UNAVAILABLE" -> gettext("Diesem Mitglied können Sie keine Dateien schicken.")
         "PENDING_LIMIT" -> gettext("Sie haben zu viele noch nicht gesendete Dateien. Bitte senden oder entfernen Sie zuerst welche.")
@@ -84,4 +85,5 @@ private fun tooManyText(context: AttachmentContext): String =
     when (context) {
         AttachmentContext.MESSAGE -> gettext("Höchstens %1 Anhänge pro Nachricht.", AttachmentRules.MAX_FILES)
         AttachmentContext.MOTION -> gettext("Höchstens %1 Anhänge pro Antrag.", AttachmentRules.MAX_FILES)
+        AttachmentContext.AGENDA_ITEM -> gettext("Ein Tagesordnungspunkt kann höchstens %1 Anhänge haben.", AttachmentRules.MAX_FILES)
     }

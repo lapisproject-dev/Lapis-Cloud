@@ -10,6 +10,7 @@ import network.lapis.cloud.server.db.generated.ProtocolVersionTable
 import network.lapis.cloud.server.db.generated.ResolutionTable
 import network.lapis.cloud.server.db.isUniqueViolation
 import network.lapis.cloud.server.db.withSavepoint
+import network.lapis.cloud.server.governance.attachments.AgendaItemAttachmentStore
 import network.lapis.cloud.server.pdf.formatGermanDate
 import network.lapis.cloud.shared.domain.MeetingSessionAuditKind
 import network.lapis.cloud.shared.domain.MeetingSessionAuditSnapshot
@@ -125,9 +126,11 @@ internal object ProtocolApprovalItems {
         if (item != null) {
             if (item[AgendaItemTable.protocolApprovalResult] != null) return emptyList()
             val itemId = item[AgendaItemTable.id]
-            // A resolution or motion hangs on the item by foreign key: it keeps the item (and a deleteWhere would fail the whole status change).
+            // A resolution, motion or attached file hangs on the item by foreign key: it keeps the item (and a deleteWhere would fail the
+            // whole status change, also on the series-trigger/postponement path).
             val hasContent =
-                ResolutionTable.selectAll().where { ResolutionTable.agendaItemId eq itemId }.count() > 0 ||
+                AgendaItemAttachmentStore.statsForItem(itemId).first > 0 ||
+                    ResolutionTable.selectAll().where { ResolutionTable.agendaItemId eq itemId }.count() > 0 ||
                     MotionTable.selectAll().where { MotionTable.agendaItemId eq itemId }.count() > 0 ||
                     ProtocolDraftTaskTable.selectAll().where { ProtocolDraftTaskTable.agendaItemId eq itemId }.count() > 0 ||
                     ProtocolDraftBlockTable

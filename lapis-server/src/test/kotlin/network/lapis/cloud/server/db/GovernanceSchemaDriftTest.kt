@@ -7,6 +7,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import network.lapis.cloud.server.db.generated.AgendaItemAttachmentTable
 import network.lapis.cloud.server.db.generated.AgendaItemTable
 import network.lapis.cloud.server.db.generated.AttendanceTable
 import network.lapis.cloud.server.db.generated.CommitteeMembershipTable
@@ -15,9 +16,14 @@ import network.lapis.cloud.server.db.generated.MeetingTable
 import network.lapis.cloud.server.db.generated.MotionAttachmentTable
 import network.lapis.cloud.server.db.generated.MotionTable
 import network.lapis.cloud.server.db.generated.ResolutionTable
+import network.lapis.cloud.shared.domain.CommitteeType
+import network.lapis.cloud.shared.domain.MeetingFormat
+import network.lapis.cloud.shared.domain.MeetingStatus
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.io.File
+import kotlin.uuid.Uuid
 
 /**
  * ADR-0016 (MDA persistence pipeline) — governance domain.
@@ -73,6 +79,7 @@ class GovernanceSchemaDriftTest :
                     "protocol_version_task",
                     "protocol_task_status",
                     "motion_attachment",
+                    "agenda_item_attachment",
                 )
         }
 
@@ -361,6 +368,94 @@ class GovernanceSchemaDriftTest :
             attempt(10L, "image/svg+xml", null) shouldContain "chk_mota_mime"
             attempt(10L, "text/html", null) shouldContain "chk_mota_mime"
             attempt(10L, "text/plain", "ISO-8859-1") shouldContain "chk_mota_charset"
+            attempt(10_485_760L, "text/plain", "windows-1252") shouldBe ""
+        }
+
+        test("V1.9.377: agenda_item_attachment table shape matches the real migrated schema, FKs included") {
+            val entity = model.entities.single { it.name == "agenda_item_attachment" }
+            val real = transaction { introspectGovernanceTable("agenda_item_attachment") }
+            entity.attributes.map { it.name }.toSet() shouldBe real.columns.keys
+            entity.attributes.forEach { attr ->
+                withClue(clue = "column '${attr.name}'") { real.columns.getValue(attr.name!!).nullable shouldBe attr.nullable }
+            }
+            real.foreignKeys["agenda_item_id"] shouldBe "agenda_item"
+            real.foreignKeys["uploader_id"] shouldBe "member"
+            model.entityNameOf(entity.attributeByName("agenda_item_id")?.foreignKey?.targetEntityId ?: "") shouldBe "agenda_item"
+            model.entityNameOf(entity.attributeByName("uploader_id")?.foreignKey?.targetEntityId ?: "") shouldBe "member"
+            // text_charset only for txt/csv.
+            real.columns.filterValues { it.nullable }.keys shouldBe setOf("text_charset")
+        }
+
+        test("V1.9.377: agenda_item_attachment entity column-name set matches the hand-written AgendaItemAttachmentTable 1:1") {
+            model.entities
+                .single { it.name == "agenda_item_attachment" }
+                .attributes
+                .map { it.name } shouldContainExactlyInAnyOrder AgendaItemAttachmentTable.columns.map { it.name }
+        }
+
+        test("V1.9.377: the DB refuses an agenda file over 10 MiB, an empty file, an unlisted MIME type and an unknown charset") {
+            fun attempt(
+                size: Long,
+                mime: String,
+                charset: String?,
+            ): String {
+                val memberId = java.util.UUID.randomUUID()
+                val committeeId = Uuid.random()
+                val meetingId = Uuid.random()
+                val itemId = Uuid.random()
+                return runCatching {
+                    transaction {
+                        exec(
+                            "INSERT INTO member (id, display_name, email, status, joined_at) VALUES ('$memberId', 'X', 'x-$memberId@example.org', 'ACTIVE', DATE '2020-01-01')",
+                        )
+                        val at = DbClock.nowLocalDateTime()
+                        CommitteeTable.insert {
+                            it[id] = committeeId
+                            it[name] = "Drift-Gremium"
+                            it[type] = CommitteeType.WORKING_GROUP
+                            it[description] = "x"
+                            it[active] = true
+                            it[quorumPercent] = 50
+                            it[createdAt] = at
+                        }
+                        MeetingTable.insert {
+                            it[id] = meetingId
+                            it[MeetingTable.committeeId] = committeeId
+                            it[title] = "Sitzung"
+                            it[scheduledAt] = at
+                            it[location] = null
+                            it[format] = MeetingFormat.IN_PERSON
+                            it[status] = MeetingStatus.PLANNED
+                            it[calledBy] = null
+                            it[calledAt] = null
+                            it[chairMemberId] = null
+                            it[minuteTakerMemberId] = null
+                            it[protocolDocumentId] = null
+                            it[createdAt] = at
+                        }
+                        AgendaItemTable.insert {
+                            it[id] = itemId
+                            it[AgendaItemTable.meetingId] = meetingId
+                            it[position] = 1
+                            it[title] = "Punkt"
+                            it[description] = null
+                            it[presenterMemberId] = null
+                        }
+                        exec(
+                            "INSERT INTO agenda_item_attachment (id, agenda_item_id, uploader_id, storage_key, " +
+                                "original_filename, name_key, mime_type, text_charset, size_bytes, sha256, created_at) VALUES " +
+                                "('${java.util.UUID.randomUUID()}', '$itemId', '$memberId', 'k-$memberId', 'n', 'n', '$mime', " +
+                                "${charset?.let { "'$it'" } ?: "NULL"}, $size, 'h', CURRENT_TIMESTAMP)",
+                        )
+                        rollback()
+                    }
+                }.exceptionOrNull()?.message.orEmpty()
+            }
+            attempt(10_485_761L, "application/pdf", null) shouldContain "chk_agatt_size"
+            attempt(0L, "application/pdf", null) shouldContain "chk_agatt_size"
+            attempt(10L, "image/svg+xml", null) shouldContain "chk_agatt_mime"
+            attempt(10L, "text/html", null) shouldContain "chk_agatt_mime"
+            attempt(10L, "text/plain", "ISO-8859-1") shouldContain "chk_agatt_charset"
             attempt(10_485_760L, "text/plain", "windows-1252") shouldBe ""
         }
 

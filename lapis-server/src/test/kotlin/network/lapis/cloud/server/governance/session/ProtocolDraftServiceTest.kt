@@ -223,6 +223,49 @@ class ProtocolDraftServiceTest :
             }
         }
 
+        test("cancelling a Sitzung whose approval item carries an attached file keeps the item and does not fail the status change") {
+            val storage = newStorageRoot()
+            try {
+                val s = fx.scene()
+                val f = fx.finalOps(storage)
+                val (first, _) = fx.newMeeting(committee = s.committee, chair = s.lead, minuteTaker = s.minutes, agenda = listOf("Z"))
+                reschedule(meetingId = first, at = kotlinx.datetime.LocalDateTime(2031, 10, 1, 19, 0))
+                s.openAndWrite(final = f)
+                val v = s.finaliseAs(final = f, who = s.lead).version!!
+                f.confirm(current = s.minutes, meetingId = s.meetingId.toString(), versionId = v.versionId)
+                val item = approvalItemsOf(first).single().first
+                transaction {
+                    network.lapis.cloud.server.governance.attachments.AgendaItemAttachmentStore.insertInTx(
+                        attachmentId = kotlin.uuid.Uuid.random(),
+                        itemId = item,
+                        uploader = s.lead.memberId,
+                        storageKey = "k-" + kotlin.uuid.Uuid.random(),
+                        fileName = "Protokoll.pdf",
+                        nameKey = "protokoll.pdf",
+                        mimeType = "application/pdf",
+                        textCharset = null,
+                        sizeBytes = 10L,
+                        sha256 = "0".repeat(64),
+                        createdAt = kotlinx.datetime.LocalDateTime(2031, 1, 1, 0, 0),
+                    )
+                }
+                withService { call ->
+                    call(s.lead.memberId, "setStatus", "m=$first&st=CANCELLED") shouldBe "CANCELLED"
+                }
+                approvalItemsOf(first) shouldHaveSize 1
+                // The direct call (series trigger / postponement path) is a no-op as well, not an FK violation.
+                transaction { ProtocolApprovalItems.onMeetingCancelled(first) } shouldHaveSize 0
+                approvalItemsOf(first) shouldHaveSize 1
+                // Test cleanup: the file row would block the fixture's own teardown by foreign key.
+                transaction {
+                    network.lapis.cloud.server.governance.attachments.AgendaItemAttachmentStore
+                        .deleteAllForItemInTx(item)
+                }
+            } finally {
+                storage.deleteRecursively()
+            }
+        }
+
         test("a task is not part of anything the dashboard shows: nothing in the dashboard code reads the Protokoll tables") {
             val root =
                 listOf(

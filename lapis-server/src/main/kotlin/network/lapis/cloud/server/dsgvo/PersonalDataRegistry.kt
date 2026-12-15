@@ -31,6 +31,7 @@ object PersonalDataRegistry {
             CommunicationPersonalData,
             GovernancePersonalData,
             MotionAttachmentPersonalData,
+            AgendaItemAttachmentPersonalData,
             LtrPersonalData,
             ElectionPersonalData,
             SystemicConsensusPersonalData,

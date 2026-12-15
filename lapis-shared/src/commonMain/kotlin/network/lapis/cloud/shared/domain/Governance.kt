@@ -431,6 +431,11 @@ data class AgendaItemDto(
     val presenterDisplayName: String?,
     /** V1.9.240 -- set only on the "approve the Protokoll of the last Sitzung" item; `null` on every other item. */
     val protocolApproval: ProtocolApprovalDto? = null,
+    /**
+     * V1.9.377 -- the files attached to this item. Filled ONLY by `getMeetingDetail` and only for active organization members; empty
+     * everywhere else (Protokoll draft, `addAgendaItem`, guests): the Protokoll snapshot and its hash never carry attachments.
+     */
+    val attachments: List<AgendaItemAttachmentDto> = emptyList(),
 )
 
 @Serializable
@@ -529,6 +534,11 @@ data class MeetingDetailDto(
     val quorum: QuorumResultDto?,
     /** V1.9.241 -- false: attendance and quorum are withheld (empty / null); only people with a role in the Sitzung see them. */
     val attendanceVisible: Boolean = true,
+    /**
+     * V1.9.377 -- true when the Sitzung is held or its Protokoll is established: agenda attachments can no longer be added or removed.
+     * A display hint only; the server decides on every upload and delete.
+     */
+    val attachmentsLocked: Boolean = false,
 )
 
 /**
@@ -649,11 +659,20 @@ data class MotionDto(
 /** V1.9.369 -- one file attached to a motion. Download via `GET /api/motions/attachments/{id}/download` (only the id travels). */
 @Serializable
 data class MotionAttachmentDto(
-    val id: String,
-    val fileName: String,
-    val mimeType: String,
-    val sizeBytes: Long,
-)
+    override val id: String,
+    override val fileName: String,
+    override val mimeType: String,
+    override val sizeBytes: Long,
+) : AttachmentFileView
+
+/** V1.9.377 -- one file attached to an agenda item. Download via `GET /api/meetings/agenda-attachments/{id}/download` (only the id travels). */
+@Serializable
+data class AgendaItemAttachmentDto(
+    override val id: String,
+    override val fileName: String,
+    override val mimeType: String,
+    override val sizeBytes: Long,
+) : AttachmentFileView
 
 @Serializable
 data class MotionInput(

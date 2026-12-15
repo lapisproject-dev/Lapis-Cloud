@@ -619,6 +619,35 @@ A motion can carry up to five files (PDF, images, Word, Excel, PowerPoint, OpenD
 * *Lifecycle:* submitted attachments stay with withdrawn or rejected motions and cannot be changed or removed. Pending uploads older than 24 hours are purged hourly by `MotionAttachmentPendingPoller`.
 * *Not done:* no virus scanner; the client tests are DOM tests only.
 
+== Agenda item attachments (V1.9.377, schema V193)
+
+An agenda item can carry up to five files. The upload pipeline is the shared one (`classifyAttachmentUpload`, `AttachmentRules`); the new routes only add the rules of the Sitzung.
+
+[kuml, agenda-attachment-write, svg]
+----
+sequenceDiagram(name = "Write path of an agenda item attachment (V1.9.377)") {
+    val client = participant(name = "Recording office")
+    val route = participant(name = "AgendaItemAttachmentRoutes")
+    val lock = participant(name = "AgendaAttachmentLock")
+    val db = participant(name = "Sitzung, item and attachment rows")
+    val audit = participant(name = "Audit log (last)")
+
+    message(from = client, to = route, text = "POST file (same-origin, rate-limited)")
+    message(from = route, to = lock, text = "lock the Sitzung row, re-read the item, check right and freeze")
+    message(from = route, to = db, text = "counts, then the attachment row")
+    message(from = route, to = audit, text = "AGENDA_ATTACHMENT_ADDED: size and SHA-256, no file name")
+    message(from = route, to = client, text = "201, or a fixed code")
+}
+----
+
+* *Table `agenda_item_attachment`* (V193): FK to `agenda_item` and `member`, no `ON DELETE CASCADE` (files are removed explicitly), unique storage key, CHECK constraints for MIME, size and charset. `AgendaItemAttachmentStore` is the only reader and writer.
+* *Routes* (`AgendaItemAttachmentRoutes`): `POST /api/meetings/agenda-items/{itemId}/attachments`, `DELETE /api/meetings/agenda-attachments/{id}`, `GET .../{id}/download`. Writers need `canRecordForMeeting` and an active organization membership; readers any active organization member. Unknown, foreign and unauthorized all answer an identical `NOT_FOUND`; the new code `LOCKED` maps to 409.
+* *Freeze rule* (only in `AgendaAttachmentLock`): the Sitzung is HELD, or a `protocol_version` row exists, or the draft phase is LOCKED. CANCELLED does not freeze. Computed live.
+* *Lock order:* Sitzung row `FOR UPDATE`, item re-read, right, freeze, counts, row, audit last. Files are deleted only after the commit.
+* *Visibility:* `AgendaItemDto.attachments` is filled only by `getMeetingDetail` (and the Sitzung panel state) for active organization members; `MeetingDetailDto.attachmentsLocked` carries the freeze. Not in `ProtocolAgendaItemDto`, the snapshot hash, REST, teasers or the invitation mail. `IGovernanceService` has no new method; `removeAgendaItem` removes the files with the item.
+* *Audit:* `AGENDA_ATTACHMENT_ADDED` (CREATE) and `AGENDA_ATTACHMENT_REMOVED` (VOID, cause MANUAL or AGENDA_ITEM_REMOVED); the snapshot carries ids, size and hash, never the name.
+* *Not done:* no virus scanner; the client tests are DOM tests only.
+
 == Meeting series (V1.9.372, schema V189)
 
 A committee can have one recurring series of ordinary Sitzungen. The server plans the next Sitzung ahead of time; clients and the invitation text are later waves.

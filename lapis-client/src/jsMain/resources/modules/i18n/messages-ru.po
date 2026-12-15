@@ -35880,3 +35880,58 @@ msgstr "%1 – срок подачи заявок истёк"
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
 msgid "Versand der Sitzungseinladung per E-Mail, nur mit Bestätigung der Satzung"
 msgstr "Отправка приглашения на заседание по e-mail только при подтверждении устава"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Anhänge zu „%1“"
+msgstr "Вложения к «%1»"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "„%1“ von Punkt %2 entfernen"
+msgstr "Удалить «%1» из пункта %2"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Anhang entfernen"
+msgstr "Удалить вложение"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "„%1“ entfernen? Alle Mitglieder sehen die Datei danach nicht mehr."
+msgstr "Удалить «%1»? После этого ни один член не увидит файл."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Anhang entfernt."
+msgstr "Вложение удалено."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "„%1“ wird hochgeladen…"
+msgstr "Загрузка «%1»…"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "„%1“ fehlgeschlagen: %2"
+msgstr "«%1» не удалось: %2"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Meldung schließen"
+msgstr "Закрыть сообщение"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Die Sitzung ist abgeschlossen. Anhänge lassen sich nicht mehr ändern."
+msgstr "Заседание завершено. Вложения больше нельзя изменять."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Anhänge je Punkt: bis zu 5 Dateien, je höchstens 10 MB, zusammen höchstens 20 MB. Alle Mitglieder sehen sie. Lapis prüft Dateien nicht auf Viren."
+msgstr "Вложения к пункту: до 5 файлов, не более 10 МБ каждый и 20 МБ всего. Их видят все члены. Lapis не проверяет файлы на вирусы."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Datei an „%1“ anhängen"
+msgstr "Прикрепить файл к «%1»"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "Ein Tagesordnungspunkt kann höchstens %1 Anhänge haben."
+msgstr "У пункта повестки может быть не более %1 вложений."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AgendaItemAttachmentsUi.kt
+msgid "%1 Anhang"
+msgid_plural "%1 Anhänge"
+msgstr[0] "%1 вложение"
+msgstr[1] "%1 вложения"
+msgstr[2] "%1 вложений"

@@ -5,7 +5,6 @@ import io.kvision.core.onClick
 import io.kvision.core.onEvent
 import io.kvision.html.Button
 import io.kvision.html.ButtonStyle
-import io.kvision.html.Link
 import io.kvision.html.TAG
 import io.kvision.html.Tag
 import io.kvision.html.div
@@ -194,30 +193,6 @@ internal fun discardPendingAttachments(state: PendingAttachmentList) {
     state.drafts.forEach { draft -> if (draft.state is PendingDraftState.Uploaded) state.remove(draft) }
 }
 
-/** Type label of a download row: the upper-case extension ("PDF"). */
-private fun typeLabel(fileName: String): String = AttachmentRules.extensionOf(fileName).uppercase()
-
-private fun downloadAriaLabel(attachment: MotionAttachmentDto): String =
-    resolvedAttributeText(
-        gettext(
-            "„%1“ herunterladen, %2, %3",
-            sanitizeUntrustedI18nText(attachment.fileName),
-            typeLabel(attachment.fileName),
-            formatFileSize(attachment.sizeBytes),
-        ),
-    )
-
-/** One download link: a real link (the server answers `Content-Disposition: attachment`), no `target`, `rel=noopener`, name only via the untrusted helper. */
-private fun Container.attachmentLink(attachment: MotionAttachmentDto): Link {
-    val link =
-        untrustedLink(label = attachment.fileName, url = MotionAttachmentHttp.downloadUrl(attachment.id), className = "text-truncate") {
-            title = sanitizeUntrustedI18nText(attachment.fileName)
-            setAttribute("rel", "noopener")
-            setAttribute("aria-label", downloadAriaLabel(attachment))
-        }
-    return link
-}
-
 /**
  * The attachments of a motion page: heading "Anhänge", then the list in the server's order, each row icon, link and "PDF · 1,2 MB".
  * Nothing at all for a motion without attachments. No edit controls: submitted attachments are immutable.
@@ -233,7 +208,7 @@ internal fun renderMotionAttachmentList(
     motion.attachments.forEach { attachment ->
         val item = list.tag(TAG.LI, className = "d-flex flex-wrap align-items-center gap-2")
         item.tag(TAG.I, className = fileTypeIcon(attachment.mimeType)) { setAttribute("aria-hidden", "true") }
-        item.attachmentLink(attachment)
+        item.attachmentLink(attachment, MotionAttachmentHttp.downloadUrl(attachment.id))
         item.span("${typeLabel(attachment.fileName)} · ${formatFileSize(attachment.sizeBytes)}", className = "text-muted small")
     }
 }
@@ -242,12 +217,9 @@ internal fun renderMotionAttachmentList(
 internal fun renderMotionAttachmentLinksCompact(
     card: Container,
     attachments: List<MotionAttachmentDto>,
-) {
-    if (attachments.isEmpty()) return
-    val list = card.tag(TAG.UL, className = "list-unstyled mb-0 conference-meeting-motion-attachments")
-    list.setAttribute("aria-label", resolvedAttributeText(gettext("Anhänge")))
-    attachments.forEach { attachment ->
-        val item = list.tag(TAG.LI, className = "text-truncate")
-        item.attachmentLink(attachment)
-    }
-}
+) = renderAttachmentLinksCompact(
+    card = card,
+    attachments = attachments,
+    url = MotionAttachmentHttp::downloadUrl,
+    className = "conference-meeting-motion-attachments",
+)

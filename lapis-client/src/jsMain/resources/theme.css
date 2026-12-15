@@ -7301,6 +7301,22 @@ html.lapis-has-dock .lapis-encounter-room:fullscreen .lapis-encounter-map-overla
   overflow-wrap: anywhere;
 }
 
+/* V1.9.377: files under an agenda item's title; long names truncate inside the row, the 24 px hit area is guaranteed (WCAG 2.5.8). */
+.lapis-agenda-attachments {
+  margin-top: 0.25rem;
+  min-width: 0;
+}
+.lapis-agenda-attachments > li {
+  min-width: 0;
+}
+.lapis-agenda-attachments a {
+  max-width: 100%;
+}
+.lapis-hit-24 {
+  min-width: 24px;
+  min-height: 24px;
+}
+
 /* An icon-only row action keeps a comfortable touch target. */
 .lapis-icon-btn {
   min-width: 2.25rem;

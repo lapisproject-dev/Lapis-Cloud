@@ -1862,7 +1862,17 @@ enum class MeetingAuditKind {
 
     /** V1.9.376 -- a motion was scheduled as an urgent motion after the motion deadline ([MeetingAuditSnapshot.urgentReason]). */
     MOTION_SCHEDULED_URGENT,
+
+    /** V1.9.377 -- a file was attached to an agenda item ([MeetingAuditSnapshot.attachmentId]). */
+    AGENDA_ATTACHMENT_ADDED,
+
+    /** V1.9.377 -- a file was removed from an agenda item ([MeetingAuditSnapshot.attachmentRemovalCause]). */
+    AGENDA_ATTACHMENT_REMOVED,
 }
+
+/** V1.9.377 -- why an agenda attachment disappeared. */
+@Serializable
+enum class AgendaAttachmentRemovalCause { MANUAL, AGENDA_ITEM_REMOVED }
 
 /** V1.9.372 -- snapshot of an [AuditEntityType.MEETING] entry. Ids, enums, dates and counts only: never a title, a place or a name. */
 @Serializable
@@ -1889,6 +1899,12 @@ data class MeetingAuditSnapshot(
     val motionId: String? = null,
     val urgentReason: String? = null,
     val motionDeadline: LocalDate? = null,
+    /** V1.9.377 -- agenda attachment events: ids, size, hash and cause only; NEVER the file name (the "never a title" rule). */
+    val agendaItemId: String? = null,
+    val attachmentId: String? = null,
+    val attachmentSizeBytes: Long? = null,
+    val attachmentSha256: String? = null,
+    val attachmentRemovalCause: AgendaAttachmentRemovalCause? = null,
 )
 
 /** V1.9.375 -- what happened to a minority request (the `kind` of a [MinorityRequestAuditSnapshot]). */

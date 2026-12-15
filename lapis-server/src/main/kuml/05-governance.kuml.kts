@@ -1263,4 +1263,51 @@ classDiagram(name = "Governance") {
             stereotype("Column") { "columnName" to "created_at" }
         }
     }
+
+    // V1.9.377 -- attachments on agenda items (V193). FKs are plain «Column» attributes with fkEntity. No ON DELETE CASCADE (repo
+    // convention): rows are deleted in code, files only after the commit. storage_key is 'agenda/{agendaItemId}/{attachmentId}.bin'.
+    val agendaItemAttachment = classOf(name = "AgendaItemAttachment") {
+        stereotype("Entity") { "tableName" to "agenda_item_attachment"; "kotlinObjectName" to "AgendaItemAttachmentTable" }
+        stereotype("Index") { "columns" to listOf("storage_key"); "unique" to true; "name" to "uq_agatt_storage_key" }
+        stereotype("Index") { "columns" to listOf("agenda_item_id", "created_at", "id"); "name" to "idx_agatt_item" }
+        stereotype("Index") { "columns" to listOf("uploader_id", "created_at"); "name" to "idx_agatt_uploader" }
+
+        attribute(name = "id", type = "UUID") {
+            stereotype("Id")
+            stereotype("Column") { "columnName" to "id" }
+        }
+        attribute(name = "agendaItemId", type = "UUID") {
+            stereotype("Column") { "columnName" to "agenda_item_id"; "fkEntity" to "AgendaItem" }
+        }
+        attribute(name = "uploaderId", type = "UUID") {
+            stereotype("Column") { "columnName" to "uploader_id"; "fkEntity" to "Member" }
+        }
+        attribute(name = "storageKey", type = "String") {
+            stereotype("Column") { "columnName" to "storage_key"; "sqlType" to "VARCHAR(200)" }
+        }
+        attribute(name = "originalFilename", type = "String") {
+            stereotype("Column") { "columnName" to "original_filename"; "sqlType" to "VARCHAR(120)" }
+        }
+        attribute(name = "nameKey", type = "String") {
+            stereotype("Column") { "columnName" to "name_key"; "sqlType" to "VARCHAR(120)" }
+        }
+        attribute(name = "mimeType", type = "String") {
+            stereotype("Column") { "columnName" to "mime_type"; "sqlType" to "VARCHAR(100)" }
+        }
+        // Only txt/csv: 'UTF-8' | 'windows-1252'.
+        attribute(name = "textCharset", type = "String") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "text_charset"; "sqlType" to "VARCHAR(16)" }
+        }
+        attribute(name = "sizeBytes", type = "Long") {
+            stereotype("Column") { "columnName" to "size_bytes" }
+        }
+        attribute(name = "sha256", type = "String") {
+            stereotype("Column") { "columnName" to "sha256"; "sqlType" to "VARCHAR(64)" }
+        }
+        // Class A (server clock).
+        attribute(name = "createdAt", type = "LocalDateTime") {
+            stereotype("Column") { "columnName" to "created_at" }
+        }
+    }
 }

@@ -308,6 +308,7 @@ import network.lapis.cloud.server.routes.PartgReviewerRateLimits
 import network.lapis.cloud.server.routes.PublicNavAvailabilityProvider
 import network.lapis.cloud.server.routes.installArticleImportImagesBodyLimit
 import network.lapis.cloud.server.routes.mobileWebviewBridgeEnabled
+import network.lapis.cloud.server.routes.registerAgendaItemAttachmentRoutes
 import network.lapis.cloud.server.routes.registerArticleCoverRoutes
 import network.lapis.cloud.server.routes.registerArticleImportImageRoutes
 import network.lapis.cloud.server.routes.registerArticlePublicRoutes
@@ -1747,6 +1748,9 @@ internal fun Application.module(
     val directMessageAttachmentDownloadRateLimiter = FederationInboxRateLimiter(maxRequests = 120, window = 1.minutes)
     val motionAttachmentUploadRateLimiter = FederationInboxRateLimiter(maxRequests = 20, window = 1.minutes)
     val motionAttachmentDownloadRateLimiter = FederationInboxRateLimiter(maxRequests = 120, window = 1.minutes)
+    // V1.9.377: upload/delete and download budgets of the agenda-item attachment routes (per member).
+    val agendaAttachmentUploadRateLimiter = FederationInboxRateLimiter(maxRequests = 20, window = 1.minutes)
+    val agendaAttachmentDownloadRateLimiter = FederationInboxRateLimiter(maxRequests = 120, window = 1.minutes)
     // V1.9.199: ONE shared budget for the travel-expense contact-hint Markdown preview (the RPC service is created per call).
     val travelContactHintPreviewRateLimiter = FederationInboxRateLimiter(maxRequests = 30, window = 1.minutes)
     // V1.9.202: budget of ITenderService.previewTenderDescription, one shared instance (the service is created per call).
@@ -2928,6 +2932,7 @@ internal fun Application.module(
                 connectedMembers = conferenceConnectedMembers,
                 secretBallotStreamGuard = secretBallotStreamGuard,
                 votingRightPolicy = votingRightPolicy,
+                documentStorageRoot = documentStorageRoot,
             )
         }
         registerService(IElectionService::class) { call ->
@@ -3580,6 +3585,13 @@ internal fun Application.module(
             storageRoot = documentStorageRoot,
             uploadLimiter = motionAttachmentUploadRateLimiter,
             downloadLimiter = motionAttachmentDownloadRateLimiter,
+            canonicalOrigin = FederationConfig.publicBaseUrl.trimEnd('/'),
+        )
+        // V1.9.377: attachments on agenda items; written by the recording office, read by every active member, frozen after the Sitzung.
+        registerAgendaItemAttachmentRoutes(
+            storageRoot = documentStorageRoot,
+            uploadLimiter = agendaAttachmentUploadRateLimiter,
+            downloadLimiter = agendaAttachmentDownloadRateLimiter,
             canonicalOrigin = FederationConfig.publicBaseUrl.trimEnd('/'),
         )
         // V1.9.198: report-level attachments; deliberately the SAME limiter instance (one upload budget).

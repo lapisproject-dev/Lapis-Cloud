@@ -7,12 +7,14 @@ import io.kvision.form.select.select
 import io.kvision.html.Button
 import io.kvision.html.ButtonStyle
 import io.kvision.html.P
+import io.kvision.html.TAG
 import io.kvision.html.button
 import io.kvision.html.div
 import io.kvision.html.h2
 import io.kvision.html.link
 import io.kvision.html.p
 import io.kvision.html.span
+import io.kvision.html.tag
 import io.kvision.i18n.gettext
 import io.kvision.i18n.tr
 import io.kvision.panel.SimplePanel
@@ -45,6 +47,7 @@ import network.lapis.cloud.shared.domain.MeetingInput
 import network.lapis.cloud.shared.domain.MeetingStatus
 import network.lapis.cloud.shared.domain.MemberPickDto
 import network.lapis.cloud.shared.domain.MemberPickPageDto
+import network.lapis.cloud.shared.domain.MemberStatusSets
 import network.lapis.cloud.shared.domain.MemberSummaryDto
 import network.lapis.cloud.shared.domain.PostalDeliveryStatus
 import network.lapis.cloud.shared.domain.PostalInvitationDispatchInput
@@ -298,7 +301,15 @@ fun renderMeetingDetailScreen(
             container.removeAll()
             renderMeetingDetailScreen(container, id)
         }
-        buildMeetingDetail(body, detail, session.memberId, isBoardOrAdmin, committees, reload)
+        buildMeetingDetail(
+            body,
+            detail,
+            session.memberId,
+            isBoardOrAdmin,
+            committees,
+            reload,
+            isActiveMember = session.status in MemberStatusSets.ORGANIZATION_MEMBER,
+        )
     }
 }
 
@@ -416,6 +427,8 @@ private suspend fun buildMeetingDetail(
     isBoardOrAdmin: Boolean,
     committees: List<CommitteeDto>,
     onChanged: () -> Unit,
+    // V1.9.377 -- the caller is an active organization member; the attachment endpoints answer NOT_FOUND to anyone else (BOARD/ADMIN included).
+    isActiveMember: Boolean = true,
 ) {
     run {
         val roster =
@@ -456,7 +469,7 @@ private suspend fun buildMeetingDetail(
         renderMeetingEventLink(panel, detail.meeting, canManage, onChanged)
         renderEinladungSection(panel, detail.meeting, canManage, isBoardOrAdmin, audience)
         if (canManage) renderInvitationRecordSection(panel, detail.meeting, onChanged)
-        renderAgendaSection(panel, detail, canManage, audience, onChanged)
+        renderAgendaSection(panel, detail, canManage, audience, onChanged, canAttach = canManage && isActiveMember)
         renderAttendanceSection(panel, detail, canManage, audience, onChanged)
         renderResolutionSection(panel, detail, canManage, onChanged)
         renderProtocolSection(panel, detail.meeting.id, detail.attendanceVisible)
@@ -1046,13 +1059,17 @@ internal fun renderAgendaSection(
     canManage: Boolean,
     audience: MeetingAudience,
     onChanged: () -> Unit,
+    // V1.9.377 -- may add/remove attachments: canManage AND an active organization member (the server refuses everybody else).
+    canAttach: Boolean = canManage,
 ) {
     panel.h2(tr("Tagesordnung")) { addCssClass("h5") }
     val agenda = detail.agenda.sortedBy { it.position }
     if (agenda.isEmpty()) {
         panel.p(tr("Noch keine Tagesordnungspunkte."))
     } else {
-        renderAgendaTable(panel, agenda, canManage, onChanged)
+        renderAgendaTable(panel, agenda, canManage, onChanged, locked = detail.attachmentsLocked, canAttach = canAttach)
+        // V1.9.377: what can be attached (or that the Sitzung is closed for changes) -- only for those who may attach.
+        if (canAttach) renderAgendaAttachmentHint(panel, detail.attachmentsLocked)
     }
 
     if (canManage) {
@@ -1081,6 +1098,11 @@ internal fun renderAgendaTable(
     agenda: List<AgendaItemDto>,
     canManage: Boolean,
     onChanged: () -> Unit,
+    // V1.9.377 -- the Sitzung is held / its Protokoll established: attachments are shown, but cannot be added or removed.
+    locked: Boolean = false,
+    attachmentHttp: AgendaAttachmentHttp = AgendaItemAttachmentHttp,
+    // V1.9.377 -- the attachment controls (upload button, remove buttons); defaults to canManage.
+    canAttach: Boolean = canManage,
 ) {
     val table = panel.standardTable(emptyList())
     table.addHeaderCell(HeaderCell(content = tr("Nr."), scope = Scope.COL) { addCssClass("lapis-agenda-narrow") })
@@ -1107,12 +1129,33 @@ internal fun renderAgendaTable(
             }
             if (!item.description.isNullOrBlank()) titleCell.untrustedDiv(item.description!!, className = "small text-muted")
             item.presenterDisplayName?.let { presenter -> titleCell.untrustedDiv(presenter, className = "small text-muted d-sm-none") }
+            // V1.9.377: the files of the point sit under its title (everybody reads); the status lines of an upload under them.
+            val manage = if (canAttach) AgendaAttachmentManage(http = attachmentHttp, locked = locked, onChanged = onChanged) else null
+            renderAgendaItemAttachmentList(titleCell, item, manage)
+            val uploadStatus = if (canAttach && !locked) titleCell.tag(TAG.DIV, className = "lapis-agenda-attachment-status") else null
             textCell(item.presenterDisplayName.orEmpty()) { addCssClasses("d-none d-sm-table-cell lapis-agenda-title") }
             if (canManage) {
                 cell {
+                    val actions = tableActionGroup()
+                    // V1.9.377: "Datei anhängen" first (not once the Sitzung is closed for changes), then the existing removal of the point.
+                    if (!locked && uploadStatus != null) {
+                        val attachLabel = sanitizeUntrustedI18nText(gettext("Datei an „%1“ anhängen", item.title))
+                        val attachButton =
+                            actions.tableActionButton(ActionIcon.ATTACH, attachLabel, ButtonStyle.OUTLINESECONDARY)
+                        attachButton.addCssClass("lapis-hit-24")
+                        AgendaItemUploadController(
+                            item = item,
+                            http = attachmentHttp,
+                            statusHost = uploadStatus,
+                            attachButton = attachButton,
+                            inputHost = this,
+                            onChanged = onChanged,
+                        )
+                        restoreAgendaAttachmentFocus(item.id, attachButton)
+                    }
                     // V1.9.192 (R58 named exception): icon-only also with one action; the label names the point (title + aria-label).
                     val removeLabel = sanitizeUntrustedI18nText(gettext("Tagesordnungspunkt \"%1\" entfernen", item.title))
-                    val removeButton = tableActionGroup().tableActionButton(ActionIcon.DELETE, removeLabel, ButtonStyle.OUTLINEDANGER)
+                    val removeButton = actions.tableActionButton(ActionIcon.DELETE, removeLabel, ButtonStyle.OUTLINEDANGER)
                     removeButton.onClick {
                         confirmDialog(
                             title = tr("Tagesordnungspunkt entfernen"),
