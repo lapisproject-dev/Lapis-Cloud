@@ -311,6 +311,7 @@ internal object MeetingMinorityOperations {
                         seriesSlot = null,
                         previousMeetingId = null,
                         noticeDeadline = noticeDays?.let { input.scheduledAt.date.minus(it, DateTimeUnit.DAY) },
+                        motionDeadline = MotionDeadline.forSlot(series = series, at = input.scheduledAt),
                         triggerSourceId = requestId,
                         now = now,
                     )

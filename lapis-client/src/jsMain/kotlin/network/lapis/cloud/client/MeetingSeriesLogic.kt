@@ -1,8 +1,10 @@
 package network.lapis.cloud.client
 
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.daysUntil
+import kotlinx.datetime.minus
 import network.lapis.cloud.shared.domain.MeetingDto
 import network.lapis.cloud.shared.domain.MeetingFormat
 import network.lapis.cloud.shared.domain.MeetingSeriesInput
@@ -26,6 +28,9 @@ internal const val MEETING_SERIES_LEAD_MIN = 1
 internal const val MEETING_SERIES_LEAD_MAX = 180
 internal const val MEETING_SERIES_NOTICE_MAX = 90
 internal const val MEETING_SERIES_REMINDER_MAX = 90
+internal const val MEETING_SERIES_MOTION_DEADLINE_MAX = 90
+internal const val MEETING_SERIES_AUTO_BUFFER_MAX = 14
+internal const val MEETING_SERIES_AUTO_BUFFER_DEFAULT = 2
 
 /** Days before the deadline from which the invitation counts as "due soon". */
 internal const val INVITATION_DUE_SOON_DAYS = 7
@@ -60,7 +65,18 @@ internal fun meetingSeriesTitleExample(
 ): String = "${template.trim()} – ${pad2(date.dayOfMonth)}.${pad2(date.monthNumber)}.${pad4(date.year)}"
 
 /** The fields of the series form an error can belong to (focus target and `aria-describedby` owner). */
-internal enum class MeetingSeriesField { TITLE, START, RULE, END_DATE, LEAD_DAYS, NOTICE_DAYS, REMINDER_DAYS, LOCATION }
+internal enum class MeetingSeriesField {
+    TITLE,
+    START,
+    RULE,
+    END_DATE,
+    LEAD_DAYS,
+    NOTICE_DAYS,
+    REMINDER_DAYS,
+    LOCATION,
+    MOTION_DEADLINE_DAYS,
+    AUTO_BUFFER_DAYS,
+}
 
 /** The reasons a field can be refused; the screen turns each into one static sentence. */
 internal enum class MeetingSeriesFieldProblem {
@@ -75,6 +91,11 @@ internal enum class MeetingSeriesFieldProblem {
     REMINDER_RANGE,
     REMINDER_LONGER_THAN_LEAD,
     LOCATION_LENGTH,
+    MOTION_DEADLINE_RANGE,
+    MOTION_DEADLINE_LONGER_THAN_LEAD,
+    AUTO_BUFFER_RANGE,
+    AUTO_REQUIRES_NOTICE,
+    AUTO_BUFFER_EXCEEDS_LEAD,
 }
 
 internal data class MeetingSeriesFieldError(
@@ -100,6 +121,10 @@ internal data class MeetingSeriesFormState(
     val minorityDeadlineDays: Int? = null,
     val termElectionLeadDays: Int? = null,
     val quorumReliefOnRepeat: Boolean = false,
+    // V1.9.376: motion deadline (blank = none) and the automatic invitation (switch + buffer in days before the notice deadline).
+    val motionDeadlineDays: String = "",
+    val autoInvitationEnabled: Boolean = false,
+    val autoBufferDays: String = MEETING_SERIES_AUTO_BUFFER_DEFAULT.toString(),
 )
 
 private fun String.wholeNumberOrNull(): Int? = trim().toIntOrNull()
@@ -157,6 +182,25 @@ internal fun validateMeetingSeriesForm(
     ) {
         add(MeetingSeriesField.LOCATION, MeetingSeriesFieldProblem.LOCATION_LENGTH)
     }
+    if (form.motionDeadlineDays.isNotBlank()) {
+        val motion = form.motionDeadlineDays.wholeNumberOrNull()
+        if (motion == null || motion !in 1..MEETING_SERIES_MOTION_DEADLINE_MAX) {
+            add(MeetingSeriesField.MOTION_DEADLINE_DAYS, MeetingSeriesFieldProblem.MOTION_DEADLINE_RANGE)
+        } else if (lead != null && motion > lead) {
+            add(MeetingSeriesField.MOTION_DEADLINE_DAYS, MeetingSeriesFieldProblem.MOTION_DEADLINE_LONGER_THAN_LEAD)
+        }
+    }
+    val buffer = form.autoBufferDays.wholeNumberOrNull()
+    if (buffer == null || buffer !in 0..MEETING_SERIES_AUTO_BUFFER_MAX) {
+        add(MeetingSeriesField.AUTO_BUFFER_DAYS, MeetingSeriesFieldProblem.AUTO_BUFFER_RANGE)
+    } else if (form.autoInvitationEnabled) {
+        val notice = if (form.noticeDays.isBlank()) null else form.noticeDays.wholeNumberOrNull()
+        if (form.noticeDays.isBlank()) {
+            add(MeetingSeriesField.NOTICE_DAYS, MeetingSeriesFieldProblem.AUTO_REQUIRES_NOTICE)
+        } else if (notice != null && lead != null && notice + buffer > lead) {
+            add(MeetingSeriesField.AUTO_BUFFER_DAYS, MeetingSeriesFieldProblem.AUTO_BUFFER_EXCEEDS_LEAD)
+        }
+    }
     return errors
 }
 
@@ -173,6 +217,8 @@ internal fun buildMeetingSeriesInput(
     val lead = form.leadDays.wholeNumberOrNull() ?: return null
     val reminder = form.reminderDays.wholeNumberOrNull() ?: return null
     val notice = if (form.noticeDays.isBlank()) null else form.noticeDays.wholeNumberOrNull() ?: return null
+    val motionDeadline = if (form.motionDeadlineDays.isBlank()) null else form.motionDeadlineDays.wholeNumberOrNull() ?: return null
+    val buffer = form.autoBufferDays.wholeNumberOrNull() ?: return null
     return MeetingSeriesInput(
         committeeId = committeeId,
         titleTemplate = form.titleTemplate.trim(),
@@ -190,6 +236,9 @@ internal fun buildMeetingSeriesInput(
         minorityDeadlineDays = form.minorityDeadlineDays,
         termElectionLeadDays = form.termElectionLeadDays,
         quorumReliefOnRepeat = form.quorumReliefOnRepeat,
+        motionDeadlineDays = motionDeadline,
+        autoInvitationEnabled = form.autoInvitationEnabled,
+        autoInvitationBufferDays = buffer,
     )
 }
 
@@ -229,3 +278,35 @@ internal fun isValidTemplateItem(item: TemplateItemDraft): Boolean =
 
 /** The committee id of the `committee=<uuid>` query of the "new series" route, or `null` when it is missing or not UUID-shaped. */
 internal fun committeeIdFromQuery(raw: String?): String? = raw?.trim()?.takeIf { looksLikeUuid(it) }
+
+/** Why the switch "automatic dispatch" cannot be turned on, in the order the form names them: the mail is not set up (a) before the notice period is missing (b). */
+internal enum class AutoInvitationBlock { MAIL_NOT_READY, NO_NOTICE }
+
+/** `null` = the switch may be used. [ready] is `SessionInfoDto.meetingInvitationMailReady`; [noticeDays] the (valid) value of the notice field. */
+internal fun autoInvitationBlock(
+    ready: Boolean,
+    noticeDays: Int?,
+): AutoInvitationBlock? =
+    when {
+        !ready -> AutoInvitationBlock.MAIL_NOT_READY
+        noticeDays == null -> AutoInvitationBlock.NO_NOTICE
+        else -> null
+    }
+
+/** The day the system dispatches the invitation of the Sitzung at [slot]: [bufferDays] before the notice deadline (`slot - noticeDays`). */
+internal fun autoInvitationSendDate(
+    slot: LocalDate,
+    noticeDays: Int,
+    bufferDays: Int,
+): LocalDate = slot.minus(noticeDays + bufferDays, DateTimeUnit.DAY)
+
+/**
+ * The motion deadline ends after the automatic dispatch (`motionDays < notice + buffer`): a motion filed in the last days is then not yet on the
+ * agenda of the invitation. Only a warning, never an error.
+ */
+internal fun motionDeadlineAfterSend(
+    motionDays: Int?,
+    noticeDays: Int?,
+    buffer: Int,
+    auto: Boolean,
+): Boolean = auto && motionDays != null && noticeDays != null && motionDays < noticeDays + buffer

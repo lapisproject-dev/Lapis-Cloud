@@ -35752,3 +35752,159 @@ msgstr "Serie di riunioni"
 #: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationScreen.kt
 msgid "Sitzungsreihen: %1"
 msgstr "Serie di riunioni: %1"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Die Antragsfrist muss 1 bis %1 Tage betragen."
+msgstr "Il termine per le mozioni deve essere da 1 a %1 giorni."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Die Antragsfrist darf nicht länger sein als der Vorlauf."
+msgstr "Il termine per le mozioni non può superare l'anticipo."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Der Puffer muss 0 bis %1 Tage betragen."
+msgstr "Il margine deve essere da 0 a %1 giorni."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Der automatische Versand braucht eine Ladungsfrist."
+msgstr "L'invio automatico richiede un termine di convocazione."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Ladungsfrist und Puffer dürfen zusammen nicht länger sein als der Vorlauf."
+msgstr "Il termine di convocazione e il margine insieme non possono superare l'anticipo."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Antragsfrist: %1 Tage"
+msgstr "Termine per le mozioni: %1 giorni"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Automatischer Versand: %1 Tage vor dem Ende der Ladungsfrist"
+msgstr "Invio automatico: %1 giorni prima della fine del termine di convocazione"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Automatischer Versand: ruht, weil der Einladungsversand per E-Mail auf dieser Instanz ausgeschaltet ist"
+msgstr "Invio automatico: sospeso perché l'invito via e-mail è disattivato su questa istanza"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Antragsfrist in Tagen (optional)"
+msgstr "Termine per le mozioni in giorni (facoltativo)"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Bis zu diesem Tag vor der Sitzung können Hauptanträge regulär terminiert werden (der Stichtag zählt noch mit). Danach geht es nur noch als Dringlichkeitsantrag mit Begründung. Änderungsanträge sind ausgenommen. Leer lassen, wenn es keine Frist gibt."
+msgstr "Fino a questo giorno prima della riunione (compreso) le mozioni principali possono essere programmate normalmente. Dopo è possibile solo una mozione urgente con motivazione. Gli emendamenti sono esclusi. Lasciare vuoto se non c'è un termine."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Automatischer Versand der Einladung"
+msgstr "Invio automatico dell'invito"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Einladung automatisch per E-Mail versenden"
+msgstr "Invia l'invito automaticamente via e-mail"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Das System versendet die Einladung an die Mitglieder des Gremiums selbst, einige Tage vor dem Ende der Ladungsfrist. Es sendet nie nach der Ladungsfrist und nie ein zweites Mal."
+msgstr "Il sistema invia da sé l'invito ai membri dell'organo, alcuni giorni prima della fine del termine di convocazione. Non invia mai dopo il termine né una seconda volta."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Puffer in Tagen"
+msgstr "Margine in giorni"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "So viele Tage vor dem Ende der Ladungsfrist versendet das System die Einladung. Dazwischen bleibt Zeit zum Prüfen."
+msgstr "Il sistema invia l'invito tanti giorni prima della fine del termine di convocazione. Resta così il tempo per controllare."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Nicht verfügbar: Der Einladungsversand per E-Mail ist auf dieser Instanz nicht eingerichtet. Die Administration schaltet ihn auf der Seite Organisation ein."
+msgstr "Non disponibile: l'invito via e-mail non è configurato su questa istanza. L'amministrazione lo attiva nella pagina Organizzazione."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Nicht verfügbar: Tragen Sie zuerst eine Ladungsfrist ein."
+msgstr "Non disponibile: inserisca prima un termine di convocazione."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Beispiel: Bei einer Sitzung am %1 versendet das System die Einladung am %2."
+msgstr "Esempio: per una seduta il %1 il sistema invia l'invito il %2."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Achtung: Die Antragsfrist endet erst nach dem automatischen Versand. Später eingegangene Anträge stehen dann nicht in der Einladung."
+msgstr "Attenzione: il termine per le mozioni scade dopo l'invio automatico. Le mozioni pervenute più tardi non sono quindi nell'invito."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Antragsfrist bis %1 (abgelaufen)"
+msgstr "Termine per le mozioni fino al %1 (scaduto)"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Antragsfrist bis %1"
+msgstr "Termine per le mozioni fino al %1"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Automatisch versandt: %1 von %2 Einladungen zugestellt"
+msgstr "Inviato automaticamente: %1 inviti su %2 consegnati"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Einladung zu Sitzungen per E-Mail"
+msgstr "Invito alle riunioni via e-mail"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Wenn eingeschaltet, kann die Leitung eines Gremiums die Einladung zu einer Sitzung per E-Mail an die Mitglieder des Gremiums versenden lassen, und Sitzungsreihen können sie automatisch versenden. Der Versand selbst läuft nur, wenn er beim Betrieb des Servers freigegeben ist (LAPIS_MEETING_INVITATION_WORKER_ENABLED)."
+msgstr "Se attivato, la direzione di un organo può far inviare l'invito a una riunione via e-mail ai membri dell'organo, e le serie di riunioni possono inviarlo automaticamente. L'invio vero e proprio funziona solo se è abilitato nell'esercizio del server (LAPIS_MEETING_INVITATION_WORKER_ENABLED)."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Ich bestätige: Die Satzung erlaubt die Einladung zu Sitzungen per E-Mail."
+msgstr "Confermo: lo statuto consente l'invito alle riunioni via e-mail."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Bitte bestätigen Sie zuerst, dass die Satzung die Einladung per E-Mail erlaubt."
+msgstr "Confermi prima che lo statuto consente l'invito via e-mail."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Der Einladungsversand per E-Mail ist eingeschaltet."
+msgstr "L'invito via e-mail è attivato."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Der Einladungsversand per E-Mail ist ausgeschaltet."
+msgstr "L'invito via e-mail è disattivato."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Dringlichkeitsantrag"
+msgstr "Mozione urgente"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Begründung der Dringlichkeit: %1"
+msgstr "Motivo dell'urgenza: %1"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Als Dringlichkeitsantrag terminieren"
+msgstr "Programma come mozione urgente"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Begründung der Dringlichkeit"
+msgstr "Motivazione dell'urgenza"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Die Begründung muss %1 bis %2 Zeichen lang sein."
+msgstr "La motivazione deve essere lunga da %1 a %2 caratteri."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Die Antragsfrist dieser Sitzung ist abgelaufen. Der Antrag kann nur noch als Dringlichkeitsantrag mit Begründung terminiert werden, oder Sie wählen eine spätere Sitzung."
+msgstr "Il termine per le mozioni di questa riunione è scaduto. La mozione può essere programmata solo come mozione urgente con motivazione, oppure scelga una riunione successiva."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Dringlich terminieren"
+msgstr "Programma come urgente"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Die Antragsfrist ist abgelaufen: Bitte terminieren Sie als Dringlichkeitsantrag oder wählen Sie eine spätere Sitzung."
+msgstr "Il termine per le mozioni è scaduto: programmi la mozione come urgente o scelga una riunione successiva."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Der Antrag konnte nicht terminiert werden: Die Sitzung oder ihre Antragsfrist hat sich geändert. Die Liste wurde neu geladen."
+msgstr "Non è stato possibile programmare la mozione: la riunione o il suo termine per le mozioni è cambiato. L'elenco è stato ricaricato."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "%1 – Antragsfrist abgelaufen"
+msgstr "%1 – termine per le mozioni scaduto"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
+msgid "Versand der Sitzungseinladung per E-Mail, nur mit Bestätigung der Satzung"
+msgstr "Invio dell'invito alla riunione via e-mail, solo con conferma dello statuto"

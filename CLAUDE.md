@@ -815,3 +815,12 @@ Details: Abschnitt "Stage 3 wave 7" in `docs/architecture/encounter-space.adoc`.
 
 - Die Schalter-Spalten `organization_settings.meeting_invitation_*` hat genau einen Schreiber: `MeetingInvitationMailSwitch` (Tripwire `MeetingInvitationInvariantsTest`); Einschalten nur mit Satzungsbestätigung (auch als DB-CHECK); ein Restore schaltet aus. Der Worker braucht zusätzlich `LAPIS_MEETING_INVITATION_WORKER_ENABLED=true` (höchstens eine Instanz).
 - Versand: Vorschau-Hash bindet Text und Empfängerkreis; `client_request_id` macht den Klick idempotent; Sperre auf der Sitzungszeile serialisiert gleichzeitige Versände; `active_slot`/`initial_slot` sind die UNIQUE-Ersatzspalten für Teilindizes. Die Mail geht NIE aus einer Transaktion heraus (Worker: Claim, Senden, Ergebnis). Nach unbekanntem Ausgang (`DELIVERY_UNCERTAIN`) wird nie automatisch erneut gesendet.
+
+## Antragsfrist und Auto-Versand (V1.9.376, V192)
+
+- Sperrreihenfolge: Reihe, Sitzung, Antrag; der Audit-Eintrag ist der LETZTE Schritt. `scheduleMotion` und `scheduleMotionUrgent` laufen beide durch `scheduleMotionLocked` (erst ungesperrte Rechteprüfung, dann Sitzung, dann Antrag `forUpdate`).
+- Die Antragsfrist (`meeting.motion_deadline`) wird beim Anlegen der Sitzung eingefroren (`MotionDeadline.forSlot`) und mit dem Sitzungstermin verschoben; der Fristtag zählt noch, abgelaufen ist sie erst am Tag danach. Änderungsanträge sind ausgenommen.
+- `scheduled_urgent_reason` wird von jedem Schreiber geleert, der einen Antrag auf POSTPONED setzt (`resolveMotion`, `closeVote`, Konsensieren, Wahl) und bei regulärer Terminierung.
+- Es gibt genau EINE Stelle, die einen Versandauftrag einfügt: `MeetingInvitationDispatcher.insertDispatch`. `created_by IS NULL` bedeutet automatisch (`automatic = TRUE`, CHECK).
+- Auto-Versand: Poller Phase E ruft `dispatchAutomatic` (eigene Transaktion, sendet NIE selbst). Die `client_request_id` ist eine namensbasierte v3-UUID (`auto:<sitzung>:INITIAL`), also deterministisch und kollidiert nie mit zufälligen v4-Kennungen. Jeder frühere Versand (auch unsicher oder unterbrochen) schließt die Sitzung aus; Phase B überspringt Sitzungen mit Versand.
+- Poller und Einladungs-Worker müssen auf derselben Instanz zusammen laufen; es gibt keine Sperre zwischen beiden.

@@ -7,6 +7,7 @@ import network.lapis.cloud.server.db.generated.OidcGuestProfileTable
 import network.lapis.cloud.server.db.generated.OrganizationSettingsTable
 import network.lapis.cloud.server.db.generated.RegionalChapterTable
 import network.lapis.cloud.server.federation.OidcBackChannelLogoutNotifier
+import network.lapis.cloud.server.governance.invitation.MeetingInvitationMailSwitch
 import network.lapis.cloud.server.governance.series.MeetingSeriesSwitch
 import network.lapis.cloud.server.keycloak.KeycloakConfig
 import network.lapis.cloud.server.member.LegacyCountryDictionary
@@ -184,6 +185,7 @@ class AuthService internal constructor(
                     votingRight = votingRightPolicy.holds(row),
                     votingSuspendedForMissingExternalId = votingRightPolicy.suspendedForMissingExternalId(row),
                     meetingSeriesEnabled = MeetingSeriesSwitch.load(),
+                    meetingInvitationMailReady = MeetingInvitationMailSwitch.ready(),
                 )
             }
         val displayName = sessionExtras.displayName
@@ -220,6 +222,7 @@ class AuthService internal constructor(
             votingRight = sessionExtras.votingRight,
             votingSuspendedForMissingExternalId = sessionExtras.votingSuspendedForMissingExternalId,
             meetingSeriesEnabled = sessionExtras.meetingSeriesEnabled,
+            meetingInvitationMailReady = sessionExtras.meetingInvitationMailReady,
         )
     }
 }
@@ -237,4 +240,5 @@ private data class SessionExtras(
     val votingRight: Boolean,
     val votingSuspendedForMissingExternalId: Boolean,
     val meetingSeriesEnabled: Boolean,
+    val meetingInvitationMailReady: Boolean,
 )

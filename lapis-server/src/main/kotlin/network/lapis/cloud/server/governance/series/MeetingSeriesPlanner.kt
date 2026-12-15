@@ -147,6 +147,7 @@ internal object MeetingSeriesPlanner {
                                 seriesSlot = slot,
                                 previousMeetingId = last?.get(MeetingTable.id),
                                 noticeDeadline = noticeDays?.let { slot.date.minus(it, DateTimeUnit.DAY) },
+                                motionDeadline = MotionDeadline.forSlot(series = series, at = slot),
                                 now = systemNow,
                             )
                         // Position 1 stays free for the approval item of the previous Protokoll (ProtocolApprovalItems puts it first).

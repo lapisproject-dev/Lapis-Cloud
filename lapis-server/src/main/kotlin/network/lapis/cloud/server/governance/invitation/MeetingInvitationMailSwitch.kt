@@ -36,6 +36,9 @@ internal object MeetingInvitationMailSwitch {
 
     fun load(): Boolean = state().enabled
 
+    /** V1.9.376 -- switched on AND the statute acknowledgement exists (read explicitly, never inferred from the DB CHECK): the automatic dispatch needs both. */
+    fun ready(): Boolean = state().let { it.enabled && it.acknowledged }
+
     /** Returns the state BEFORE the change. Switching on needs [statuteAcknowledged] or an earlier acknowledgement; switching off keeps it. */
     fun set(
         enabled: Boolean,

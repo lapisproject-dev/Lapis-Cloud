@@ -35,6 +35,7 @@ internal object MeetingAudit {
                     MeetingAuditKind.NEXT_MEETING_APPLIED,
                     MeetingAuditKind.ELECTION_PREP_ADDED,
                     MeetingAuditKind.QUORUM_RELIEF_NOTICE_CONFIRMED,
+                    MeetingAuditKind.MOTION_SCHEDULED_URGENT,
                     -> AuditAction.UPDATE
                 },
             after = Json.encodeToString(snapshot),

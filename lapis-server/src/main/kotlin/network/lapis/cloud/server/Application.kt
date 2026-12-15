@@ -197,6 +197,7 @@ import network.lapis.cloud.server.gallery.AttachedImageService
 import network.lapis.cloud.server.gallery.AttachedImageStorage
 import network.lapis.cloud.server.governance.attachments.MotionAttachmentPendingPoller
 import network.lapis.cloud.server.governance.invitation.MailDispatcherInvitationSender
+import network.lapis.cloud.server.governance.invitation.MeetingInvitationDispatcher
 import network.lapis.cloud.server.governance.invitation.MeetingInvitationMailConfig
 import network.lapis.cloud.server.governance.invitation.MeetingInvitationMailWorker
 import network.lapis.cloud.server.governance.invitation.NoMailConfiguredInvitationSender
@@ -1786,7 +1787,25 @@ internal fun Application.module(
     val meetingSeriesRateLimiter = FederationInboxRateLimiter(maxRequests = EventSeriesLimits.WRITE_RATE_PER_MINUTE, window = 1.minutes)
     val meetingInvitationRateLimiter = FederationInboxRateLimiter(maxRequests = EventSeriesLimits.WRITE_RATE_PER_MINUTE, window = 1.minutes)
     val meetingSeriesConfig = MeetingSeriesConfig.load()
-    val meetingSeriesPoller = MeetingSeriesPoller(config = meetingSeriesConfig, mailer = meetingInvitationReminderMailer)
+    // V1.9.376 -- phase E dispatches through the SAME dispatcher class the RPC service uses (own instance, same clock/base-url/language sources);
+    // the mail itself is only ever sent by MeetingInvitationMailWorker.
+    val automaticInvitationDispatcher =
+        MeetingInvitationDispatcher(
+            clock = { DbClock.nowLocalDateTime() },
+            publicBaseUrl = { FederationConfig.publicBaseUrl },
+            language = { MailLanguageStore.loadOrDefault() },
+        )
+    val meetingSeriesPoller =
+        MeetingSeriesPoller(
+            config = meetingSeriesConfig,
+            mailer = meetingInvitationReminderMailer,
+            automaticInvitation = {
+                meetingId,
+                today,
+                ->
+                automaticInvitationDispatcher.dispatchAutomatic(meetingId = meetingId, today = today)
+            },
+        )
     if (meetingSeriesConfig.pollerEnabled) {
         meetingSeriesPoller.start()
     }

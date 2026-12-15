@@ -68,7 +68,9 @@ class MotionAttachmentStoreTripwireTest :
         test("IGovernanceService only GREW at the end: submitMotionWithAttachments is the last method and submitMotion is unchanged") {
             val source = SourceScan.blank(sharedSource("IGovernanceService.kt").readText())
             val methods = Regex("""suspend fun (\w+)""").findAll(source).map { it.groupValues[1] }.toList()
-            methods.last() shouldBe "submitMotionWithAttachments"
+            // V1.9.376: scheduleMotionUrgent is appended after submitMotionWithAttachments (new RPC methods go at the END).
+            methods.last() shouldBe "scheduleMotionUrgent"
+            methods.dropLast(1).last() shouldBe "submitMotionWithAttachments"
             methods.indexOf("submitMotion") shouldBe methods.indexOf("listMotions") - 1
             Regex("""suspend fun submitMotion\(input: MotionInput\): MotionDto""").containsMatchIn(source) shouldBe true
         }

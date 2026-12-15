@@ -121,4 +121,9 @@ data class SessionInfoDto(
      * may not read the organisation settings. Defaulted for old/new client and server compatibility.
      */
     val meetingSeriesEnabled: Boolean = false,
+    /**
+     * V1.9.376 -- the instance switch for the invitation by e-mail is on AND the statute acknowledgement exists (the server dispatches only then).
+     * Decides whether the series form may offer the automatic dispatch. Defaulted for old/new client and server compatibility.
+     */
+    val meetingInvitationMailReady: Boolean = false,
 )

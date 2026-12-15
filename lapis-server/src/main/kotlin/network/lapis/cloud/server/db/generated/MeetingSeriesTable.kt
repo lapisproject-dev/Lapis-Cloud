@@ -36,6 +36,10 @@ public object MeetingSeriesTable : Table("meeting_series") {
     public val minorityDeadlineDays: Column<Int?> = integer("minority_deadline_days").nullable()
     public val termElectionLeadDays: Column<Int?> = integer("term_election_lead_days").nullable()
     public val quorumReliefOnRepeat: Column<Boolean> = bool("quorum_relief_on_repeat").default(false)
+    // V1.9.376 -- hand-edited (V192__meeting_series_motion_deadline_auto_invitation.sql).
+    public val motionDeadlineDays: Column<Int?> = integer("motion_deadline_days").nullable()
+    public val autoInvitationEnabled: Column<Boolean> = bool("auto_invitation_enabled").default(false)
+    public val autoInvitationBufferDays: Column<Int> = integer("auto_invitation_buffer_days").default(2)
     public val committeeId: Column<Uuid> = reference("committee_id", CommitteeTable.id)
 
     override val primaryKey: PrimaryKey = PrimaryKey(id)

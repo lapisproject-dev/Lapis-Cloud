@@ -461,4 +461,16 @@ interface IGovernanceService {
         input: MotionInput,
         attachmentIds: List<String>,
     ): MotionDto
+
+    /**
+     * V1.9.376 -- schedules a MAIN motion as an urgent motion after the motion deadline of the Sitzung has passed. Same rights as [scheduleMotion].
+     * [reason] (trimmed, 20..1000 characters) is stored as a procedural note and written to the audit log. Refused while the deadline is still
+     * open (or absent) and for an amendment (which is exempt from the deadline). A new RPC always stays the LAST method (Kilua indices).
+     */
+    suspend fun scheduleMotionUrgent(
+        id: String,
+        meetingId: String,
+        position: Int,
+        reason: String,
+    ): MotionDto
 }

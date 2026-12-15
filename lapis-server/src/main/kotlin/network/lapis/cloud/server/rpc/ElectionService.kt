@@ -1295,6 +1295,7 @@ internal fun tallyElectionLocked(
     MotionTable.update({ MotionTable.id eq motionRow[MotionTable.id] }) {
         it[MotionTable.status] = newMotionStatus
         it[MotionTable.resolutionId] = Uuid.parse(resolution.id)
+        if (newMotionStatus == MotionStatus.POSTPONED) it[MotionTable.scheduledUrgentReason] = null
     }
 
     ElectionTable.update({ ElectionTable.id eq wId }) {

@@ -187,6 +187,9 @@ class MeetingSeriesService(
                 it[minorityDeadlineDays] = input.minorityDeadlineDays
                 it[termElectionLeadDays] = input.termElectionLeadDays
                 it[quorumReliefOnRepeat] = input.quorumReliefOnRepeat
+                it[motionDeadlineDays] = input.motionDeadlineDays
+                it[autoInvitationEnabled] = input.autoInvitationEnabled
+                it[autoInvitationBufferDays] = input.autoInvitationBufferDays
                 it[status] = MeetingSeriesStatus.ACTIVE
                 it[createdBy] = current.memberId
                 it[createdAt] = now
@@ -233,6 +236,9 @@ class MeetingSeriesService(
                 it[minorityDeadlineDays] = input.minorityDeadlineDays
                 it[termElectionLeadDays] = input.termElectionLeadDays
                 it[quorumReliefOnRepeat] = input.quorumReliefOnRepeat
+                it[motionDeadlineDays] = input.motionDeadlineDays
+                it[autoInvitationEnabled] = input.autoInvitationEnabled
+                it[autoInvitationBufferDays] = input.autoInvitationBufferDays
                 it[updatedAt] = clock()
             }
             audit(current = current, kind = MeetingSeriesAuditKind.UPDATED, id = id)
@@ -408,6 +414,7 @@ class MeetingSeriesService(
                 val oldDeadline = locked[MeetingTable.noticeDeadline]
                 val shiftDays = (newDate.toEpochDays() - oldDate.toEpochDays()).toLong()
                 val newDeadline = oldDeadline?.plus(shiftDays, DateTimeUnit.DAY)
+                val newMotionDeadline = locked[MeetingTable.motionDeadline]?.plus(shiftDays, DateTimeUnit.DAY)
                 MeetingTable.update({ MeetingTable.id eq id }) {
                     it[MeetingTable.title] = title
                     it[scheduledAt] = input.scheduledAt
@@ -418,6 +425,8 @@ class MeetingSeriesService(
                         // A deadline that moves back makes the reminder due again.
                         if (shiftDays > 0) it[invitationReminderSentAt] = null
                     }
+                    // V1.9.376: the motion deadline moves with the Sitzung (motions already scheduled stay scheduled).
+                    if (newMotionDeadline != null && shiftDays != 0L) it[motionDeadline] = newMotionDeadline
                 }
                 MeetingAudit.record(
                     actor = current,
@@ -760,6 +769,22 @@ class MeetingSeriesService(
             throw BadRequestException("Das Quorum des Minderheitsverlangens muss 1 bis 100 Prozent betragen.")
         }
         if (days != null && days !in 1..180) throw BadRequestException("Die Frist des Minderheitsverlangens muss 1 bis 180 Tage betragen.")
+        val motionDays = input.motionDeadlineDays
+        if (motionDays != null && motionDays !in 1..90) throw BadRequestException("Die Antragsfrist muss 1 bis 90 Tage betragen.")
+        if (motionDays != null && motionDays > input.leadDays) {
+            throw BadRequestException("Die Antragsfrist darf nicht länger sein als der Vorlauf.")
+        }
+        if (input.autoInvitationBufferDays !in
+            0..14
+        ) {
+            throw BadRequestException("Der Puffer des automatischen Versands muss 0 bis 14 Tage betragen.")
+        }
+        if (input.autoInvitationEnabled) {
+            if (noticeDays == null) throw BadRequestException("Der automatische Versand braucht eine Ladungsfrist.")
+            if (noticeDays + input.autoInvitationBufferDays > input.leadDays) {
+                throw BadRequestException("Ladungsfrist und Puffer dürfen zusammen nicht länger sein als der Vorlauf.")
+            }
+        }
         val termLead = input.termElectionLeadDays
         if (termLead != null && termLead !in 7..365) throw BadRequestException("Der Wahlvorlauf muss 7 bis 365 Tage betragen.")
         val chair = input.defaultChairMemberId?.let { requireActiveMember(it) }
@@ -806,6 +831,9 @@ class MeetingSeriesService(
             minorityDeadlineDays = row[MeetingSeriesTable.minorityDeadlineDays],
             termElectionLeadDays = row[MeetingSeriesTable.termElectionLeadDays],
             quorumReliefOnRepeat = row[MeetingSeriesTable.quorumReliefOnRepeat],
+            motionDeadlineDays = row[MeetingSeriesTable.motionDeadlineDays],
+            autoInvitationEnabled = row[MeetingSeriesTable.autoInvitationEnabled],
+            autoInvitationBufferDays = row[MeetingSeriesTable.autoInvitationBufferDays],
             templateItemCount =
                 MeetingSeriesTemplateItemTable
                     .select(MeetingSeriesTemplateItemTable.id)
@@ -857,6 +885,9 @@ class MeetingSeriesService(
             minorityDeadlineDays = row[MeetingSeriesTable.minorityDeadlineDays],
             termElectionLeadDays = row[MeetingSeriesTable.termElectionLeadDays],
             quorumReliefOnRepeat = row[MeetingSeriesTable.quorumReliefOnRepeat],
+            motionDeadlineDays = row[MeetingSeriesTable.motionDeadlineDays],
+            autoInvitationEnabled = row[MeetingSeriesTable.autoInvitationEnabled],
+            autoInvitationBufferDays = row[MeetingSeriesTable.autoInvitationBufferDays],
             ruleSentence = "${RecurrenceSentence.frequencyOnly(rule)}, ${"%02d:%02d".format(start.hour, start.minute)} Uhr",
         )
     }

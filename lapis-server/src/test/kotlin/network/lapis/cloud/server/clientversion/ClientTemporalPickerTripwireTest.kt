@@ -122,7 +122,8 @@ private val T9_ALLOWLIST: Map<String, Int> =
         "MembershipTiersScreen.kt" to 1,
         // V1.9.373 (meeting series): "Titelvorlage" hint "wird das Datum an den Titel angehängt" (a free title template) and "Ladungsfrist in Tagen"
         // (a number of days; the hint says "Frist"). Neither is a date or time field.
-        "MeetingSeriesScreen.kt" to 2,
+        // V1.9.376: "Antragsfrist in Tagen" (a number of days; label and hint say "Frist"/"Stichtag"). Not a date or time field either.
+        "MeetingSeriesScreen.kt" to 3,
     )
 
 class ClientTemporalPickerTripwireTest :
@@ -188,6 +189,6 @@ class ClientTemporalPickerTripwireTest :
         }
 
         test("T9 ratchet: the allowlist does not grow") {
-            T9_ALLOWLIST.values.sum() shouldBe 5
+            T9_ALLOWLIST.values.sum() shouldBe 6
         }
     })

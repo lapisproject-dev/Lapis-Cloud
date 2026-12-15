@@ -36,6 +36,9 @@ public object MotionTable : Table("motion") {
     // (lapis-shared) for the full mechanic; prefer MotionDto.effectiveText over this raw column.
     public val currentText: Column<String?> = varchar("current_text", 4000).nullable()
 
+    // V1.9.376: reason of an urgent scheduling after the motion deadline (procedural note).
+    public val scheduledUrgentReason: Column<String?> = varchar("scheduled_urgent_reason", 1000).nullable()
+
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 
     // Note: 4 index(es) declared on this entity are not emitted —

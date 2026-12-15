@@ -163,6 +163,7 @@ internal object MeetingTriggerOperations {
                             seriesSlot = null,
                             previousMeetingId = sourceId,
                             noticeDeadline = noticeDeadlineFor(series = series, at = input.scheduledAt),
+                            motionDeadline = MotionDeadline.forSlot(series = series, at = input.scheduledAt),
                             replacesMeetingId = sourceId,
                             quorumRelief = relief,
                             now = now,
@@ -379,6 +380,7 @@ internal object MeetingTriggerOperations {
                             seriesSlot = null,
                             previousMeetingId = meetingId,
                             noticeDeadline = noticeDeadlineFor(series = series, at = at),
+                            motionDeadline = MotionDeadline.forSlot(series = series, at = at),
                             triggerSourceId = itemId,
                             now = now,
                         )
@@ -415,6 +417,7 @@ internal object MeetingTriggerOperations {
             } else {
                 MeetingMinorityOperations.assertWithinDeadline(meeting = target, at = at)
                 val oldDeadline = target[MeetingTable.noticeDeadline]
+                val oldMotionDeadline = target[MeetingTable.motionDeadline]
                 val shift = (at.date.toEpochDays() - target[MeetingTable.scheduledAt].date.toEpochDays()).toLong()
                 MeetingTable.update({ MeetingTable.id eq targetId }) {
                     it[scheduledAt] = at
@@ -422,6 +425,8 @@ internal object MeetingTriggerOperations {
                         it[noticeDeadline] = oldDeadline.plus(shift, DateTimeUnit.DAY)
                         if (shift > 0) it[invitationReminderSentAt] = null
                     }
+                    // The motion deadline moves with the Sitzung; motions already scheduled are never un-scheduled afterwards.
+                    if (oldMotionDeadline != null && shift != 0L) it[motionDeadline] = oldMotionDeadline.plus(shift, DateTimeUnit.DAY)
                 }
                 audits +=
                     MeetingAuditSnapshot(

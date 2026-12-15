@@ -38,6 +38,7 @@ import network.lapis.cloud.server.governance.meetingevent.MeetingEventLinkStore
 import network.lapis.cloud.server.governance.series.MeetingAudit
 import network.lapis.cloud.server.governance.series.MeetingCreation
 import network.lapis.cloud.server.governance.series.MeetingMinorityOperations
+import network.lapis.cloud.server.governance.series.MotionDeadline
 import network.lapis.cloud.server.governance.session.AttendanceWriter
 import network.lapis.cloud.server.governance.session.MeetingAttendanceVisibility
 import network.lapis.cloud.server.governance.session.MeetingSessionAudit
@@ -158,6 +159,8 @@ private const val AUTO_END_NOTICE_DAYS = 30
 /** V1.9.369 -- the ONE message of every refused attachment set on submit (unknown, foreign, used, duplicate, too many/large ...). */
 private const val MOTION_ATTACHMENTS_UNAVAILABLE = "The attachments could not be taken over"
 private const val AUTO_END_NOTICE_LIMIT = 50
+private const val URGENT_REASON_MIN = 20
+private const val URGENT_REASON_MAX = 1000
 
 /**
  * V1.9.101 -- process-wide limiter of the committee-candidate search (60 requests/minute per acting member).
@@ -232,6 +235,8 @@ class GovernanceService(
     // V1.9.307 -- the voting-right rule (external id requirement). The LEGACY default keeps older constructions (tests) working; `Application.module` passes the
     // configured policy explicitly (pinned by ExternalMemberIdWiringTripwireTest).
     private val votingRightPolicy: VotingRightPolicy = VotingRightPolicy.LEGACY,
+    // V1.9.376 -- the (system) clock of the motion deadline check; the default is the database clock. Injected by tests only.
+    private val clock: () -> LocalDateTime = { DbClock.nowLocalDateTime() },
 ) : IGovernanceService {
     private val meetingEventLinks =
         MeetingEventLinkOperations(conferencesEnabled = { eventOnline.conferencesEnabled }, rateLimiter = meetingEventLinkRateLimiter)
@@ -1236,9 +1241,61 @@ class GovernanceService(
         val current = resolveCurrentMember(call)
         val aId = id.toMotionUuid()
         val sId = meetingId.toMeetingUuid()
-        return transaction {
-            val row =
+        return transaction { scheduleMotionLocked(current = current, aId = aId, sId = sId, position = position, urgentReason = null) }
+    }
+
+    /**
+     * V1.9.376 -- like [scheduleMotion] for a main motion AFTER the motion deadline of the Sitzung: needs a reason (20..1000 characters), which is
+     * stored as a procedural note and audited. Refused while the deadline is open or absent, and for an amendment (exempt from the deadline).
+     */
+    override suspend fun scheduleMotionUrgent(
+        id: String,
+        meetingId: String,
+        position: Int,
+        reason: String,
+    ): MotionDto {
+        val current = resolveCurrentMember(call)
+        val aId = id.toMotionUuid()
+        val sId = meetingId.toMeetingUuid()
+        val trimmed = reason.trim()
+        if (trimmed.length < URGENT_REASON_MIN || trimmed.length > URGENT_REASON_MAX) {
+            throw BadRequestException("Die Begründung muss zwischen $URGENT_REASON_MIN und $URGENT_REASON_MAX Zeichen lang sein.")
+        }
+        return transaction { scheduleMotionLocked(current = current, aId = aId, sId = sId, position = position, urgentReason = trimmed) }
+    }
+
+    /**
+     * Lock order (V1.9.376): Sitzung row FOR UPDATE (against a concurrent updateMeeting / deadline shift), then the motion row FOR UPDATE, then the agenda
+     * item, then the audit entry LAST. No other path takes motion -> Sitzung (the session operations lock the Sitzung first as well, see
+     * MeetingSessionMotionOperations), so no cycle arises.
+     */
+    private fun scheduleMotionLocked(
+        current: CurrentMember,
+        aId: Uuid,
+        sId: Uuid,
+        position: Int,
+        urgentReason: String?,
+    ): MotionDto {
+        val id = aId.toString()
+        val meetingId = sId.toString()
+        return run {
+            // Existence and the committee right are decided on an unlocked read first, so a stranger never causes a lock.
+            val probe =
                 MotionTable.selectAll().where { MotionTable.id eq aId }.singleOrNull()
+                    ?: throw NotFoundException("Motion $id not found")
+            if (!current.canRecordForMeeting(probe[MotionTable.targetCommitteeId])) throw ForbiddenException()
+            MeetingTable
+                .selectAll()
+                .where { MeetingTable.id eq sId }
+                .forUpdate()
+                .singleOrNull()
+                ?: throw NotFoundException("Meeting $meetingId not found")
+            val row =
+                MotionTable
+                    .selectAll()
+                    .where { MotionTable.id eq aId }
+                    .forUpdate()
+                    .singleOrNull()
                     ?: throw NotFoundException("Motion $id not found")
             val committeeId = row[MotionTable.targetCommitteeId]
             if (!current.canRecordForMeeting(committeeId)) throw ForbiddenException()
@@ -1246,14 +1303,26 @@ class GovernanceService(
             if (status != MotionStatus.REVIEWED && status != MotionStatus.POSTPONED) {
                 throw ConflictException("Motion $id is $status, expected REVIEWED or POSTPONED")
             }
-            val meetingRow =
-                MeetingTable.selectAll().where { MeetingTable.id eq sId }.singleOrNull()
-                    ?: throw NotFoundException("Meeting $meetingId not found")
+            val meetingRow = MeetingTable.selectAll().where { MeetingTable.id eq sId }.single()
             if (meetingRow[MeetingTable.committeeId] != committeeId) {
                 throw ConflictException("Meeting $meetingId does not belong to Motion $id's target Committee")
             }
             if (meetingRow[MeetingTable.status] != MeetingStatus.PLANNED) {
                 throw ConflictException("Meeting $meetingId is not PLANNED")
+            }
+            // V1.9.376: motion deadline of a main motion (an amendment is exempt). The day of the deadline itself still counts.
+            val isMain = row[MotionTable.amendsMotionId] == null
+            val deadline = meetingRow[MeetingTable.motionDeadline]
+            val deadlinePassed = MotionDeadline.isPassed(deadline = deadline, today = OrganizationTimeZone.dateOf(clock()))
+            if (urgentReason == null) {
+                if (isMain && deadlinePassed) {
+                    throw ConflictException(
+                        "Die Antragsfrist dieser Sitzung ist abgelaufen. Terminieren Sie den Antrag als Dringlichkeitsantrag oder auf eine spätere Sitzung.",
+                    )
+                }
+            } else {
+                if (!isMain) throw BadRequestException("Änderungsanträge sind von der Antragsfrist ausgenommen.")
+                if (!deadlinePassed) throw BadRequestException("Die Antragsfrist läuft noch; terminieren Sie den Antrag regulär.")
             }
 
             // Änderungsantrag (V0.2.6): an amendment must land on its target main Motion's EXACT
@@ -1297,12 +1366,30 @@ class GovernanceService(
                 it[MotionTable.status] = MotionStatus.SCHEDULED
                 it[MotionTable.meetingId] = sId
                 it[MotionTable.agendaItemId] = topId
+                // A regular scheduling clears the reason of an earlier urgent one; RESOLVED/REJECTED keep it as a procedural note.
+                it[MotionTable.scheduledUrgentReason] = urgentReason
             }
             // Welle V1.3.2 "Webhooks" (ausgehend) -- D8-konform: SCHEDULED ist Teil von
             // PUBLIC_API_MOTION_STATUSES, GET /api/v1/motions/{id} liefert diesen Antrag also
             // unmittelbar danach aus.
             check(MotionStatus.SCHEDULED in PUBLIC_API_MOTION_STATUSES)
             WebhookEventPublisher.publish(eventType = WebhookEventType.MOTION_SCHEDULED, entityId = aId, occurredAt = nowLocalDateTime())
+            // The audit entry is the LAST write (AuditLogRecorder's deadlock-avoidance contract). Ids, the reason (a procedural note, like the minutes).
+            if (urgentReason != null) {
+                MeetingAudit.record(
+                    actor = current,
+                    snapshot =
+                        MeetingAuditSnapshot(
+                            kind = MeetingAuditKind.MOTION_SCHEDULED_URGENT,
+                            meetingId = meetingId,
+                            committeeId = committeeId.toString(),
+                            seriesId = meetingRow[MeetingTable.seriesId]?.toString(),
+                            motionId = id,
+                            urgentReason = urgentReason,
+                            motionDeadline = deadline,
+                        ),
+                )
+            }
             loadMotion(id = aId)
         }
     }
@@ -1413,6 +1500,8 @@ class GovernanceService(
             MotionTable.update({ MotionTable.id eq aId }) {
                 it[MotionTable.status] = newMotionStatus
                 it[MotionTable.resolutionId] = Uuid.parse(resolution.id)
+                // V1.9.376: a postponed motion is rescheduled afresh -- the urgent reason of the earlier scheduling does not carry over.
+                if (newMotionStatus == MotionStatus.POSTPONED) it[MotionTable.scheduledUrgentReason] = null
             }
             // Änderungsantrag (V0.2.6) adoption: an ADOPTED amendment copies its own text into its
             // target main motion's current working text -- full-text replacement,
@@ -1837,6 +1926,8 @@ class GovernanceService(
             MotionTable.update({ MotionTable.id eq motionRow[MotionTable.id] }) {
                 it[MotionTable.status] = newMotionStatus
                 it[MotionTable.resolutionId] = Uuid.parse(resolution.id)
+                // V1.9.376: a postponed motion is rescheduled afresh -- the urgent reason of the earlier scheduling does not carry over.
+                if (newMotionStatus == MotionStatus.POSTPONED) it[MotionTable.scheduledUrgentReason] = null
             }
 
             VoteTable.update({ VoteTable.id eq abId }) {
@@ -2363,7 +2454,10 @@ internal fun ResultRow.toCommitteeMembershipDto(revealAutoEndReason: Boolean = f
  * surface never exposes these display-name fields (see `PublicApiMeetingDto`), so resolving them
  * for a page of meetings would be pure wasted work, not merely an unused field.
  */
-internal fun ResultRow.toMeetingDto(resolveMemberNames: Boolean = true): MeetingDto =
+internal fun ResultRow.toMeetingDto(
+    resolveMemberNames: Boolean = true,
+    today: LocalDate? = null,
+): MeetingDto =
     MeetingDto(
         id = this[MeetingTable.id].toString(),
         committeeId = this[MeetingTable.committeeId].toString(),
@@ -2395,6 +2489,11 @@ internal fun ResultRow.toMeetingDto(resolveMemberNames: Boolean = true): Meeting
         replacesMeetingId = this[MeetingTable.replacesMeetingId]?.toString(),
         quorumRelief = this[MeetingTable.quorumRelief],
         quorumReliefNoticeConfirmedAt = this[MeetingTable.quorumReliefNoticeConfirmedAt],
+        motionDeadline = this[MeetingTable.motionDeadline],
+        // V1.9.376: computed here (instance zone) so the client needs no zone logic; the authoritative check is scheduleMotion's.
+        motionDeadlinePassed =
+            this[MeetingTable.motionDeadline]?.let { MotionDeadline.isPassed(deadline = it, today = today ?: OrganizationTimeZone.today()) }
+                ?: false,
     )
 
 /** V1.3.1 -- hoisted to top-level, `internal`, see [memberDisplayName] KDoc for the reasoning. */
@@ -2456,6 +2555,7 @@ internal fun ResultRow.toMotionDto(): MotionDto =
         amendsMotionId = this[MotionTable.amendsMotionId]?.toString(),
         currentText = this[MotionTable.currentText],
         effectiveText = this[MotionTable.currentText] ?: this[MotionTable.text],
+        scheduledUrgentReason = this[MotionTable.scheduledUrgentReason],
     )
 
 /**

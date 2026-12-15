@@ -67,6 +67,8 @@ data class MeetingInvitationDispatchDto(
     val pendingCount: Int,
     val sentCount: Int,
     val failedCount: Int,
+    /** V1.9.376 -- dispatched by the series poller (no member behind it). */
+    val automatic: Boolean = false,
 )
 
 enum class MeetingInvitationAuditKind { DISPATCHED, FINISHED }
@@ -82,4 +84,6 @@ data class MeetingInvitationAuditSnapshot(
     val skippedNoAddress: Int? = null,
     val sentCount: Int? = null,
     val failedCount: Int? = null,
+    /** V1.9.376 -- `true` = dispatched by the system (no actor). */
+    val automatic: Boolean? = null,
 )

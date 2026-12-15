@@ -1277,6 +1277,8 @@ col:EventSeriesExtraDateTable.localStart	B	additional date of a series, wall-clo
 col:EventSeriesExtraDateTable.createdAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
 dto:MeetingDto.seriesSlot	B	the series slot: a wall-clock occurrence of the series rule in the organization zone, shown as stored; V1.9.372 Sitzungsreihen
 dto:MeetingDto.noticeDeadline	D	calendar date (LocalDate); never converted; V1.9.372
+dto:MeetingDto.motionDeadline	D	calendar date (LocalDate); never converted; V1.9.376
+dto:MeetingAuditSnapshot.motionDeadline	D	calendar date (LocalDate); never converted; V1.9.376
 dto:MeetingDto.invitationReminderSentAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.372
 dto:MeetingDto.invitationConfirmedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.372
 dto:MeetingDto.invitationSentOn	D	calendar date (LocalDate); never converted; V1.9.372
@@ -1301,6 +1303,7 @@ col:MeetingSeriesTable.createdAt	A	stamped by the server clock (DbClock/ServerCl
 col:MeetingSeriesTable.updatedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.372
 col:MeetingTable.seriesSlot	B	MeetingSeriesPlanner: the wall-clock occurrence of the series rule in the organization zone; V1.9.372
 col:MeetingTable.noticeDeadline	D	calendar date (LocalDate); never converted; V1.9.372
+col:MeetingTable.motionDeadline	D	calendar date (LocalDate); never converted; V1.9.376
 col:MeetingTable.invitationReminderSentAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.372
 col:MeetingTable.invitationConfirmedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.372
 col:MeetingTable.invitationSentOn	D	calendar date (LocalDate); never converted; V1.9.372

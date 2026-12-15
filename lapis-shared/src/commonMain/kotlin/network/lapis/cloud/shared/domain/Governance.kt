@@ -375,6 +375,10 @@ data class MeetingDto(
     /** V1.9.375 -- a repeat Sitzung after a failed quorum with the statute's lowered quorum; the notice must be confirmed before it is invited. */
     val quorumRelief: Boolean = false,
     val quorumReliefNoticeConfirmedAt: LocalDateTime? = null,
+    /** V1.9.376 -- last day (inclusive) on which a main motion may be scheduled for this Sitzung; frozen when it was created. `null` = no motion deadline. */
+    val motionDeadline: LocalDate? = null,
+    /** V1.9.376 -- [motionDeadline] has passed today (instance zone); computed by the server so the client needs no zone logic. */
+    val motionDeadlinePassed: Boolean = false,
 )
 
 /**
@@ -638,6 +642,8 @@ data class MotionDto(
     val effectiveText: String = text,
     // V1.9.369 -- files attached when the motion was submitted, upload order; empty for every motion without. Always the LAST field.
     val attachments: List<MotionAttachmentDto> = emptyList(),
+    /** V1.9.376 -- the reason this motion was scheduled as an urgent motion after the motion deadline; `null` for a regular scheduling. A procedural note, never rendered as HTML. */
+    val scheduledUrgentReason: String? = null,
 )
 
 /** V1.9.369 -- one file attached to a motion. Download via `GET /api/motions/attachments/{id}/download` (only the id travels). */
@@ -836,6 +842,11 @@ data class MeetingSeriesDto(
     val termElectionLeadDays: Int? = null,
     /** V1.9.375 -- the statute allows a lowered quorum for the repeat Sitzung after a failed quorum. */
     val quorumReliefOnRepeat: Boolean = false,
+    /** V1.9.376 -- days before the Sitzung until which a main motion may be scheduled; `null` = no motion deadline. */
+    val motionDeadlineDays: Int? = null,
+    /** V1.9.376 -- the series poller dispatches the invitation by e-mail on its own, [autoInvitationBufferDays] before the notice deadline. */
+    val autoInvitationEnabled: Boolean = false,
+    val autoInvitationBufferDays: Int = 2,
 )
 
 @Serializable
@@ -856,6 +867,9 @@ data class MeetingSeriesInput(
     val minorityDeadlineDays: Int? = null,
     val termElectionLeadDays: Int? = null,
     val quorumReliefOnRepeat: Boolean = false,
+    val motionDeadlineDays: Int? = null,
+    val autoInvitationEnabled: Boolean = false,
+    val autoInvitationBufferDays: Int = 2,
 )
 
 /** V1.9.372 -- change of the basic data of a PLANNED Sitzung that has not been opened (title, date, place, format). */

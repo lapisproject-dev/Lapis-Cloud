@@ -9,6 +9,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.minus
@@ -16,6 +17,7 @@ import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.CommitteeTable
 import network.lapis.cloud.server.db.generated.MeetingSeriesTable
 import network.lapis.cloud.server.db.generated.MeetingTable
+import network.lapis.cloud.server.governance.invitation.MeetingInvitationDispatchTable
 import network.lapis.cloud.server.mail.MeetingInvitationReminderMailer
 import network.lapis.cloud.server.mail.MeetingInvitationReminderNotification
 import network.lapis.cloud.server.time.OrganizationTimeZone
@@ -27,6 +29,7 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.greaterEq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.jdbc.select
@@ -37,6 +40,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 private val logger = KotlinLogging.logger {}
+
+private const val DISPATCH_LOOKUP_CHUNK = 500
 
 /**
  * V1.9.372 -- application-scoped poller of the meeting series, modelled on `DunningPoller`: ONE coroutine (`SupervisorJob() + Dispatchers.IO`),
@@ -53,6 +58,8 @@ class MeetingSeriesPoller(
     private val config: MeetingSeriesConfig,
     private val mailer: MeetingInvitationReminderMailer,
     private val clock: () -> LocalDateTime = { DbClock.nowLocalDateTime() },
+    // V1.9.376 -- phase E: dispatches the invitation of a Sitzung of a series with `auto_invitation_enabled` (never sends itself). `null` = phase E off.
+    private val automaticInvitation: ((meetingId: Uuid, today: LocalDate) -> Uuid?)? = null,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var loopJob: Job? = null
@@ -90,6 +97,7 @@ class MeetingSeriesPoller(
             runPhaseB(systemNow)
             runPhaseC(systemNow)
             runPhaseD(systemNow)
+            runPhaseE(systemNow)
         } catch (e: Exception) {
             logger.warn { "meeting series tick failed: ${e::class.simpleName}" }
         }
@@ -195,8 +203,9 @@ class MeetingSeriesPoller(
                         val deadline = row[MeetingTable.noticeDeadline] ?: return@filter false
                         row[MeetingTable.scheduledAt].date >= today &&
                             today >= deadline.minus(row[MeetingSeriesTable.reminderDays], DateTimeUnit.DAY)
-                    }.take(config.maxPerTick)
-                    .map { it[MeetingTable.id] }
+                    }.map { it[MeetingTable.id] }
+                    .withoutDispatch()
+                    .take(config.maxPerTick)
             }
         for (meetingId in candidates) {
             try {
@@ -207,6 +216,67 @@ class MeetingSeriesPoller(
                 logger.warn { "meeting $meetingId: invitation reminder failed: ${e::class.simpleName}" }
             }
         }
+    }
+
+    /**
+     * Phase E (V1.9.376): dispatches the invitation of a Sitzung of a series with an automatic dispatch, [MeetingSeriesTable.autoInvitationBufferDays]
+     * before the notice deadline up to the deadline itself. The scan is only a pre-filter; every condition is re-checked under the locks in
+     * `MeetingInvitationDispatcher.dispatchAutomatic`. One transaction per Sitzung, an exception only skips that Sitzung (id logged, no names).
+     */
+    private fun runPhaseE(systemNow: LocalDateTime) {
+        val dispatch = automaticInvitation ?: return
+        val today = OrganizationTimeZone.dateOf(systemNow)
+        val candidates =
+            try {
+                transaction {
+                    (MeetingTable innerJoin MeetingSeriesTable)
+                        .select(
+                            MeetingTable.id,
+                            MeetingTable.noticeDeadline,
+                            MeetingSeriesTable.autoInvitationBufferDays,
+                            MeetingTable.scheduledAt,
+                        ).where {
+                            (MeetingTable.status eq MeetingStatus.PLANNED) and
+                                (MeetingSeriesTable.status eq network.lapis.cloud.shared.domain.MeetingSeriesStatus.ACTIVE) and
+                                (MeetingSeriesTable.autoInvitationEnabled eq true) and
+                                MeetingTable.noticeDeadline.isNotNull() and
+                                MeetingTable.invitationConfirmedAt.isNull()
+                        }.orderBy(MeetingTable.id to SortOrder.ASC)
+                        .filter { row ->
+                            val deadline = row[MeetingTable.noticeDeadline] ?: return@filter false
+                            today <= deadline &&
+                                today >= deadline.minus(row[MeetingSeriesTable.autoInvitationBufferDays], DateTimeUnit.DAY) &&
+                                row[MeetingTable.scheduledAt].date >= today
+                        }.map { it[MeetingTable.id] }
+                        .withoutDispatch()
+                        .take(config.maxPerTick)
+                }
+            } catch (e: Exception) {
+                logger.warn { "automatic invitation scan failed: ${e::class.simpleName}" }
+                return
+            }
+        for (meetingId in candidates) {
+            try {
+                val dispatchId = dispatch(meetingId, today)
+                if (dispatchId != null) logger.info { "meeting $meetingId: invitation dispatch $dispatchId queued automatically" }
+            } catch (e: Exception) {
+                logger.warn { "meeting $meetingId: automatic invitation failed: ${e::class.simpleName}" }
+            }
+        }
+    }
+
+    /** Keeps only the Sitzungen without ANY invitation dispatch (manual or automatic). Must run inside a transaction. */
+    private fun List<Uuid>.withoutDispatch(): List<Uuid> {
+        if (isEmpty()) return this
+        val dispatched =
+            chunked(DISPATCH_LOOKUP_CHUNK)
+                .flatMap { chunk ->
+                    MeetingInvitationDispatchTable
+                        .select(MeetingInvitationDispatchTable.meetingId)
+                        .where { MeetingInvitationDispatchTable.meetingId inList chunk }
+                        .map { it[MeetingInvitationDispatchTable.meetingId] }
+                }.toSet()
+        return filter { it !in dispatched }
     }
 
     /** Re-checks the conditions under the row lock, sets the mark, resolves the recipients and audits (LAST). `null` = nothing to send. */

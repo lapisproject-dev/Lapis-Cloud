@@ -60,6 +60,9 @@ internal class SeriesFixture {
         minuteTaker: CurrentMember? = null,
         template: List<String> = emptyList(),
         titleTemplate: String = "Vorstandssitzung",
+        motionDeadlineDays: Int? = null,
+        autoInvitation: Boolean = false,
+        autoBufferDays: Int = 2,
     ): Uuid {
         val id = Uuid.random()
         transaction {
@@ -79,6 +82,9 @@ internal class SeriesFixture {
                 it[defaultChairMemberId] = chair?.memberId
                 it[defaultMinuteTakerMemberId] = minuteTaker?.memberId
                 it[MeetingSeriesTable.status] = status
+                it[MeetingSeriesTable.motionDeadlineDays] = motionDeadlineDays
+                it[autoInvitationEnabled] = autoInvitation
+                it[autoInvitationBufferDays] = autoBufferDays
                 it[createdBy] = null
                 it[createdAt] = LocalDateTime(2026, 1, 1, 0, 0)
                 it[updatedAt] = LocalDateTime(2026, 1, 1, 0, 0)

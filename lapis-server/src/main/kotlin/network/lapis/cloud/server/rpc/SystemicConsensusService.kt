@@ -655,6 +655,7 @@ class SystemicConsensusService(
                 MotionTable.update({ MotionTable.id eq motionRow[MotionTable.id] }) {
                     it[MotionTable.status] = newMotionStatus
                     it[MotionTable.resolutionId] = Uuid.parse(resolution.id)
+                    if (newMotionStatus == MotionStatus.POSTPONED) it[MotionTable.scheduledUrgentReason] = null
                 }
                 SystemicConsensusTable.update({ SystemicConsensusTable.id eq kId }) {
                     it[SystemicConsensusTable.resolutionId] = Uuid.parse(resolution.id)

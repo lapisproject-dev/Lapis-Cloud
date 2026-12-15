@@ -49,6 +49,7 @@ public object MeetingTable : Table("meeting") {
     public val quorumRelief: Column<Boolean> = bool("quorum_relief").default(false)
     public val quorumReliefNoticeConfirmedAt: Column<LocalDateTime?> = datetime("quorum_relief_notice_confirmed_at").nullable()
     public val noticeDeadline: Column<LocalDate?> = date("notice_deadline").nullable()
+    public val motionDeadline: Column<LocalDate?> = date("motion_deadline").nullable()
     public val invitationReminderSentAt: Column<LocalDateTime?> = datetime("invitation_reminder_sent_at").nullable()
     public val invitationConfirmedAt: Column<LocalDateTime?> = datetime("invitation_confirmed_at").nullable()
     public val invitationConfirmedBy: Column<Uuid?> = optReference("invitation_confirmed_by", MemberTable.id)

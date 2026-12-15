@@ -39,6 +39,16 @@ class MeetingInvitationInvariantsTest :
             writers shouldBe listOf("MeetingInvitationMailSwitch.kt")
         }
 
+        test("tripwire: a dispatch row is inserted in exactly one place (insertDispatch), manual and automatic alike") {
+            val sites =
+                sourceRoot()
+                    .walkTopDown()
+                    .filter { it.isFile && it.extension == "kt" && "/db/generated/" !in it.path }
+                    .flatMap { f -> Regex("""MeetingInvitationDispatchTable\s*\.insert\b""").findAll(f.readText()).map { f.name } }
+                    .toList()
+            sites shouldBe listOf("MeetingInvitationDispatcher.kt")
+        }
+
         test("tripwire: the sender is never called from inside a transaction block of the worker") {
             val text = File(sourceRoot(), "network/lapis/cloud/server/governance/invitation/MeetingInvitationMailWorker.kt").readText()
             // the only call site is in handle(), after the verdict transaction has returned

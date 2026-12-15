@@ -224,6 +224,61 @@ class MeetingSeriesLogicTest {
         assertNull(committeeIdFromQuery("<script>"))
     }
 
+    @Test
+    fun motionDeadline_isOptionalAndValidatedInItsRange() {
+        assertTrue(problems(form().copy(motionDeadlineDays = "")).isEmpty())
+        assertTrue(problems(form().copy(motionDeadlineDays = "1")).isEmpty())
+        assertTrue(problems(form().copy(motionDeadlineDays = "14")).isEmpty())
+        assertEquals(listOf(MeetingSeriesFieldProblem.MOTION_DEADLINE_RANGE), problems(form().copy(motionDeadlineDays = "0")))
+        assertEquals(listOf(MeetingSeriesFieldProblem.MOTION_DEADLINE_RANGE), problems(form().copy(motionDeadlineDays = "abc")))
+        assertEquals(
+            listOf(MeetingSeriesFieldProblem.MOTION_DEADLINE_RANGE),
+            problems(form(lead = "90").copy(motionDeadlineDays = "91")),
+        )
+        assertEquals(
+            listOf(MeetingSeriesFieldProblem.MOTION_DEADLINE_LONGER_THAN_LEAD),
+            problems(form(lead = "14").copy(motionDeadlineDays = "15")),
+        )
+    }
+
+    @Test
+    fun autoInvitation_needsNoticePeriodAndABufferThatFitsTheLeadTime() {
+        val auto = form(notice = "7").copy(autoInvitationEnabled = true)
+        assertTrue(problems(auto).isEmpty())
+        assertTrue(problems(auto.copy(autoBufferDays = "0")).isEmpty())
+        assertTrue(problems(auto.copy(autoBufferDays = "7")).isEmpty()) // 7 + 7 = lead 14
+        assertEquals(listOf(MeetingSeriesFieldProblem.AUTO_BUFFER_EXCEEDS_LEAD), problems(auto.copy(autoBufferDays = "8")))
+        assertEquals(listOf(MeetingSeriesFieldProblem.AUTO_BUFFER_RANGE), problems(auto.copy(autoBufferDays = "15")))
+        assertEquals(listOf(MeetingSeriesFieldProblem.AUTO_BUFFER_RANGE), problems(auto.copy(autoBufferDays = "-1")))
+        assertEquals(listOf(MeetingSeriesFieldProblem.AUTO_REQUIRES_NOTICE), problems(form(notice = "").copy(autoInvitationEnabled = true)))
+        // switched off: a missing notice period is fine
+        assertTrue(problems(form(notice = "").copy(autoInvitationEnabled = false)).isEmpty())
+    }
+
+    @Test
+    fun autoInvitationBlock_namesTheReasonTheSwitchIsUnavailable() {
+        assertEquals(AutoInvitationBlock.MAIL_NOT_READY, autoInvitationBlock(ready = false, noticeDays = 7))
+        assertEquals(AutoInvitationBlock.MAIL_NOT_READY, autoInvitationBlock(ready = false, noticeDays = null))
+        assertEquals(AutoInvitationBlock.NO_NOTICE, autoInvitationBlock(ready = true, noticeDays = null))
+        assertNull(autoInvitationBlock(ready = true, noticeDays = 7))
+    }
+
+    @Test
+    fun autoInvitationSendDate_isNoticePlusBufferDaysBeforeTheSitzung() {
+        assertEquals(LocalDate(2027, 1, 3), autoInvitationSendDate(slot = LocalDate(2027, 1, 12), noticeDays = 7, bufferDays = 2))
+        assertEquals(LocalDate(2026, 12, 29), autoInvitationSendDate(slot = LocalDate(2027, 1, 5), noticeDays = 7, bufferDays = 0))
+    }
+
+    @Test
+    fun motionDeadlineAfterSend_warnsOnlyWhenTheDeadlineEndsAfterTheDispatch() {
+        assertTrue(motionDeadlineAfterSend(motionDays = 5, noticeDays = 7, buffer = 2, auto = true))
+        assertFalse(motionDeadlineAfterSend(motionDays = 9, noticeDays = 7, buffer = 2, auto = true))
+        assertFalse(motionDeadlineAfterSend(motionDays = 10, noticeDays = 7, buffer = 2, auto = true))
+        assertFalse(motionDeadlineAfterSend(motionDays = 5, noticeDays = 7, buffer = 2, auto = false))
+        assertFalse(motionDeadlineAfterSend(motionDays = null, noticeDays = 7, buffer = 2, auto = true))
+        assertFalse(motionDeadlineAfterSend(motionDays = 5, noticeDays = null, buffer = 2, auto = true))
+    }
+
     private fun LocalDate.minusDays(n: Int) = LocalDate.fromEpochDays(toEpochDays() - n)
 
     private fun LocalDate.plusDays(n: Int) = LocalDate.fromEpochDays(toEpochDays() + n)

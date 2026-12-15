@@ -182,6 +182,14 @@ private fun organizationSections(): List<OrganizationSection> =
             summary = { state -> state.settings?.let { gettext("Sitzungsreihen: %1", onOff(it.meetingSeriesEnabled)) } ?: "" },
             build = { panel, refresh -> renderMeetingSeriesSettings(panel) { refresh() } },
         ),
+        // V1.9.376: the instance switch of the invitation by e-mail (static summary: the state is read by the section itself).
+        OrganizationSection(
+            key = "sitzungseinladung",
+            icon = "fas fa-envelope",
+            title = tr("Einladung zu Sitzungen per E-Mail"),
+            summary = { _ -> tr("Versand der Sitzungseinladung per E-Mail, nur mit Bestätigung der Satzung") },
+            build = { panel, refresh -> renderMeetingInvitationMailSettings(panel) { refresh() } },
+        ),
         // V1.9.244: static summary (no RPC on load); the content is one button to the page of its own.
         OrganizationSection(
             key = "partnerserver",

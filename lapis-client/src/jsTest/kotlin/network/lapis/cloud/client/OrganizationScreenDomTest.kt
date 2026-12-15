@@ -150,6 +150,7 @@ class OrganizationScreenDomTest {
                         "org-ausschreibungen",
                         "org-sitzungsanerkennung",
                         "org-sitzungsreihen",
+                        "org-sitzungseinladung",
                         "org-partnerserver",
                         "org-aktionen",
                     ),

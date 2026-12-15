@@ -127,6 +127,16 @@ private fun problemText(problem: MeetingSeriesFieldProblem): String =
         MeetingSeriesFieldProblem.REMINDER_RANGE -> gettext("Die Erinnerung muss 0 bis %1 Tage betragen.", MEETING_SERIES_REMINDER_MAX)
         MeetingSeriesFieldProblem.REMINDER_LONGER_THAN_LEAD -> tr("Die Erinnerung darf nicht früher liegen als der Vorlauf.")
         MeetingSeriesFieldProblem.LOCATION_LENGTH -> gettext("Der Ort darf höchstens %1 Zeichen lang sein.", MEETING_SERIES_LOCATION_MAX)
+        MeetingSeriesFieldProblem.MOTION_DEADLINE_RANGE ->
+            gettext("Die Antragsfrist muss 1 bis %1 Tage betragen.", MEETING_SERIES_MOTION_DEADLINE_MAX)
+        MeetingSeriesFieldProblem.MOTION_DEADLINE_LONGER_THAN_LEAD -> tr("Die Antragsfrist darf nicht länger sein als der Vorlauf.")
+        MeetingSeriesFieldProblem.AUTO_BUFFER_RANGE ->
+            gettext("Der Puffer muss 0 bis %1 Tage betragen.", MEETING_SERIES_AUTO_BUFFER_MAX)
+        MeetingSeriesFieldProblem.AUTO_REQUIRES_NOTICE -> tr("Der automatische Versand braucht eine Ladungsfrist.")
+        MeetingSeriesFieldProblem.AUTO_BUFFER_EXCEEDS_LEAD ->
+            tr(
+                "Ladungsfrist und Puffer dürfen zusammen nicht länger sein als der Vorlauf.",
+            )
     }
 
 // ------------------------------------------------------------------------------------------------------------------ page: new series
@@ -282,6 +292,17 @@ private fun renderSeriesFacts(
     series.endsOn?.let { box.div(gettext("Reihe endet am: %1", formatDate(it))) }
     box.div(gettext("Vorlauf: %1 Tage", series.leadDays))
     series.noticeDays?.let { box.div(gettext("Ladungsfrist: %1 Tage", it)) }
+    series.motionDeadlineDays?.let { box.div(gettext("Antragsfrist: %1 Tage", it)) }
+    if (series.autoInvitationEnabled) {
+        val mailReady = AppState.session?.meetingInvitationMailReady == true
+        box.div(
+            if (mailReady) {
+                gettext("Automatischer Versand: %1 Tage vor dem Ende der Ladungsfrist", series.autoInvitationBufferDays)
+            } else {
+                tr("Automatischer Versand: ruht, weil der Einladungsversand per E-Mail auf dieser Instanz ausgeschaltet ist")
+            },
+        )
+    }
     box.div(gettext("Erinnerung: %1 Tage vor der Ladungsfrist", series.reminderDays))
     series.defaultLocation?.takeIf { it.isNotBlank() }?.let { box.div(sanitizeUntrustedI18nText(gettext("Ort: %1", it))) }
     box.div(gettext("Format: %1", meetingFormatLabel(series.defaultFormat)))
@@ -344,6 +365,41 @@ private fun buildSeriesForm(
             required = true,
             hint = tr("So viele Tage vor der Ladungsfrist erinnert das System die Leitung."),
         )
+    val motionDeadline =
+        form.textField(
+            label = tr("Antragsfrist in Tagen (optional)"),
+            value = existing?.motionDeadlineDays?.toString(),
+            hint =
+                tr(
+                    "Bis zu diesem Tag vor der Sitzung können Hauptanträge regulär terminiert werden (der Stichtag zählt noch mit). Danach geht es nur noch als Dringlichkeitsantrag mit Begründung. Änderungsanträge sind ausgenommen. Leer lassen, wenn es keine Frist gibt.",
+                ),
+        )
+    form.panel.h3(tr("Automatischer Versand der Einladung")) { addCssClass("h6") }
+    val mailReady = AppState.session?.meetingInvitationMailReady == true
+    val autoSwitch =
+        form.checkField(
+            label = tr("Einladung automatisch per E-Mail versenden"),
+            value = existing?.autoInvitationEnabled ?: false,
+            hint =
+                tr(
+                    "Das System versendet die Einladung an die Mitglieder des Gremiums selbst, einige Tage vor dem Ende der Ladungsfrist. Es sendet nie nach der Ladungsfrist und nie ein zweites Mal.",
+                ),
+            init = { box ->
+                box.input.setAttribute("role", "switch")
+            },
+        )
+    val autoBuffer =
+        form.textField(
+            label = tr("Puffer in Tagen"),
+            value = (existing?.autoInvitationBufferDays ?: MEETING_SERIES_AUTO_BUFFER_DEFAULT).toString(),
+            hint = tr("So viele Tage vor dem Ende der Ladungsfrist versendet das System die Einladung. Dazwischen bleibt Zeit zum Prüfen."),
+        )
+    val autoBlockReason = form.panel.div { addCssClasses("text-muted small") }
+    autoBlockReason.setAttribute("id", "lapis-series-auto-block")
+    val autoSentence = form.panel.div { addCssClasses("small") }
+    autoSentence.setAttribute("aria-live", "polite")
+    val autoWarning = form.panel.div { addCssClasses("alert alert-warning small mb-0") }
+    autoWarning.setAttribute("aria-live", "polite")
     val location = form.textField(label = tr("Ort"), value = existing?.defaultLocation)
     val format =
         form.selectField(
@@ -382,6 +438,60 @@ private fun buildSeriesForm(
     start.subscribe { refreshExample() }
     refreshExample()
 
+    // The switch is disabled -- with its reason in text, reachable by the screen reader -- while the mail is not set up (a) or there is no notice period (b).
+    fun refreshAuto() {
+        val notice =
+            notice.value
+                .trim()
+                .toIntOrNull()
+                ?.takeIf { it in 0..MEETING_SERIES_NOTICE_MAX }
+        val block = autoInvitationBlock(ready = mailReady, noticeDays = notice)
+        val checkBox = autoSwitch.control as io.kvision.form.check.CheckBox
+        checkBox.disabled = block != null
+        // Only a missing notice period switches it off; "mail not set up" keeps a saved value (saving must never reset a setting).
+        if (block == AutoInvitationBlock.NO_NOTICE && checkBox.value) checkBox.value = false
+        val reason =
+            when (block) {
+                AutoInvitationBlock.MAIL_NOT_READY ->
+                    tr(
+                        "Nicht verfügbar: Der Einladungsversand per E-Mail ist auf dieser Instanz nicht eingerichtet. Die Administration schaltet ihn auf der Seite Organisation ein.",
+                    )
+                AutoInvitationBlock.NO_NOTICE -> tr("Nicht verfügbar: Tragen Sie zuerst eine Ladungsfrist ein.")
+                null -> ""
+            }
+        autoBlockReason.content = reason
+        checkBox.input.setAttribute("aria-describedby", if (block != null) "lapis-series-auto-block" else "")
+        val on = checkBox.value && block != AutoInvitationBlock.NO_NOTICE
+        val buffer = autoBuffer.value.trim().toIntOrNull()
+        val slot = (start.dateTimeOrNull() ?: existing?.nextSlot)?.date
+        autoSentence.content =
+            if (on && notice != null && buffer != null && buffer in 0..MEETING_SERIES_AUTO_BUFFER_MAX && slot != null) {
+                gettext(
+                    "Beispiel: Bei einer Sitzung am %1 versendet das System die Einladung am %2.",
+                    formatDate(slot),
+                    formatDate(autoInvitationSendDate(slot, notice, buffer)),
+                )
+            } else {
+                ""
+            }
+        val motion = motionDeadline.value.trim().toIntOrNull()
+        autoWarning.content =
+            if (motionDeadlineAfterSend(motion, notice, buffer ?: 0, on)) {
+                tr(
+                    "Achtung: Die Antragsfrist endet erst nach dem automatischen Versand. Später eingegangene Anträge stehen dann nicht in der Einladung.",
+                )
+            } else {
+                ""
+            }
+        autoWarning.visible = autoWarning.content?.isNotEmpty() == true
+    }
+    notice.subscribe { refreshAuto() }
+    autoBuffer.subscribe { refreshAuto() }
+    motionDeadline.subscribe { refreshAuto() }
+    start.subscribe { refreshAuto() }
+    (autoSwitch.control as io.kvision.form.check.CheckBox).subscribe { refreshAuto() }
+    refreshAuto()
+
     val save =
         newActionButton(
             ActionIcon.SAVE,
@@ -405,6 +515,8 @@ private fun buildSeriesForm(
             MeetingSeriesField.NOTICE_DAYS -> notice
             MeetingSeriesField.REMINDER_DAYS -> reminder
             MeetingSeriesField.LOCATION -> location
+            MeetingSeriesField.MOTION_DEADLINE_DAYS -> motionDeadline
+            MeetingSeriesField.AUTO_BUFFER_DAYS -> autoBuffer
             MeetingSeriesField.RULE -> null
         }
 
@@ -427,6 +539,9 @@ private fun buildSeriesForm(
                     minorityDeadlineDays = existing?.minorityDeadlineDays,
                     termElectionLeadDays = existing?.termElectionLeadDays,
                     quorumReliefOnRepeat = existing?.quorumReliefOnRepeat ?: false,
+                    motionDeadlineDays = motionDeadline.value,
+                    autoInvitationEnabled = autoSwitch.value == "true",
+                    autoBufferDays = autoBuffer.value,
                 )
             val errors = validateMeetingSeriesForm(state, organizationNow(), requireFutureStart = existing == null)
             if (errors.isNotEmpty()) {

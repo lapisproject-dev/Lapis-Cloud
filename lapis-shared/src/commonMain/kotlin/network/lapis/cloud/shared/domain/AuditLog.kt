@@ -1859,6 +1859,9 @@ enum class MeetingAuditKind {
 
     /** V1.9.375 -- the notice about the lowered quorum of a repeat Sitzung was confirmed. */
     QUORUM_RELIEF_NOTICE_CONFIRMED,
+
+    /** V1.9.376 -- a motion was scheduled as an urgent motion after the motion deadline ([MeetingAuditSnapshot.urgentReason]). */
+    MOTION_SCHEDULED_URGENT,
 }
 
 /** V1.9.372 -- snapshot of an [AuditEntityType.MEETING] entry. Ids, enums, dates and counts only: never a title, a place or a name. */
@@ -1882,6 +1885,10 @@ data class MeetingAuditSnapshot(
     /** V1.9.375 -- the agenda item of a "next meeting" decision / the minority request that caused the Sitzung. */
     val triggerSourceId: String? = null,
     val nextMeetingOutcome: NextMeetingOutcome? = null,
+    /** V1.9.376 -- the motion scheduled urgently, its reason (a procedural note, like the minutes) and the deadline that had passed. */
+    val motionId: String? = null,
+    val urgentReason: String? = null,
+    val motionDeadline: LocalDate? = null,
 )
 
 /** V1.9.375 -- what happened to a minority request (the `kind` of a [MinorityRequestAuditSnapshot]). */
@@ -1938,4 +1945,7 @@ data class MeetingSeriesAuditSnapshot(
     val minorityDeadlineDays: Int? = null,
     val termElectionLeadDays: Int? = null,
     val quorumReliefOnRepeat: Boolean = false,
+    val motionDeadlineDays: Int? = null,
+    val autoInvitationEnabled: Boolean = false,
+    val autoInvitationBufferDays: Int = 2,
 )

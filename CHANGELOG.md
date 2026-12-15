@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.376 Meeting series: motion deadline and automatic invitation
+
+**Migration V192** (additive). **For operators:** the automatic invitation needs the series poller (`LAPIS_MEETING_SERIES_POLLER_ENABLED`) and the invitation worker (`LAPIS_MEETING_INVITATION_WORKER_ENABLED`) on the same instance, the invitation mail switch with the statute confirmation (Organisation page), and the setting on the series. Off by default everywhere.
+
+- **New:** `meeting_series.motion_deadline_days`, `auto_invitation_enabled`, `auto_invitation_buffer_days`; `meeting.motion_deadline` (frozen at creation, shifted with the Sitzung); `motion.scheduled_urgent_reason`; `meeting_invitation_dispatch.automatic` with a nullable `created_by` (CHECK: automatic if and only if no creator).
+- **New:** `scheduleMotion` refuses a main motion after the deadline (the deadline day still counts); `scheduleMotionUrgent` schedules it with a reason of 20 to 1000 characters, audited as `MOTION_SCHEDULED_URGENT`. Amendments are exempt.
+- **New:** poller phase E queues the INITIAL invitation inside the window (buffer days before the notice deadline up to the deadline), exactly once, with every switch re-checked under the locks; the audit entry has no actor and is marked automatic. Phase B (reminder) skips a Sitzung with any dispatch.
+- **New (client):** series form fields (motion deadline, automatic dispatch switch, buffer, example sentence, warning), deadline and dispatch status on the Sitzung, scheduling form with urgent option, "Urgent motion" badge with reason, administration switch for the invitation mail on the Organisation page; `SessionInfoDto.meetingInvitationMailReady`.
+- **Tests:** migration (H2 and PostgreSQL scenarios), deadline arithmetic including the Berlin day change, scheduling and urgent rules, series validation and deadline shift, phase E (window, once only, each switch, recipients, audit), client logic tests.
+- **Not verified:** real mail delivery of an automatic dispatch; the PostgreSQL migration variant only where a PostgreSQL is configured; a rendered browser review of the new screens. Manual dispatch with preview in the UI is not part of this wave.
+
 ### V1.9.374 Meeting invitation by e-mail (server)
 
 **Migration V190** (additive). Server only: no client screen yet. **For operators:** off by default; the instance switch `organization_settings.meeting_invitation_mail_enabled` (ADMIN, `setMeetingInvitationMailSwitch`, needs the explicit acknowledgement that the statute allows an invitation by e-mail) and the env `LAPIS_MEETING_INVITATION_WORKER_ENABLED=true` (on at most one instance; `LAPIS_MEETING_INVITATION_POLL_INTERVAL_SECONDS`, `LAPIS_MEETING_INVITATION_BATCH`) must both be on.

@@ -199,8 +199,11 @@ private fun readsOutsideStateRegions(files: List<File>): Map<String, Int> =
  *
  * V1.9.351 (T5c, partner auction titles) adds ONE read in `AuctionScreen.kt` (228 -> 229, files unchanged): `listPartnerAuctionHintsInLanguage(`, the translated
  * twin of `listPartnerAuctionHints(` behind the same section states (its single follow-up reload is quiet and keeps the original on failure).
+ *
+ * V1.9.376 (automatic invitation) adds ONE read in the new `MeetingSeriesMeetingParts.kt` (233 -> 234, files 77 -> 78): the quiet `listMeetingInvitationDispatches(`
+ * fetch that only decides whether the line "Automatisch versandt: ..." is shown under a Sitzung; a failure simply leaves the line out (no loading/error state fits).
  */
-private const val READ_OUTSIDE_STATE_REGION_MAX = 233
+private const val READ_OUTSIDE_STATE_REGION_MAX = 234
 
 // +1 V1.9.327 (bank payment of the reference-date conversion), in the (already counted) `PriceOracleReferenceDateForm.kt`: `listDonationPaymentCandidates(` is the one-shot
 // read behind the member choice (a request counter drops answers of a member that was left meanwhile; a failure toasts through `guarded` and leaves the choice
@@ -229,7 +232,8 @@ private const val READ_OUTSIDE_STATE_REGION_MAX = 233
 
 // +4 V1.9.321 (price offers: list reads on the auction card, its offer panels and the screen)
 // +2 V1.9.322: `AuctionFederationUi.kt` and `AuctionHintScreen.kt`. 73 -> 75.
-private const val FILES_OUTSIDE_STATE_REGION_MAX = 77
+// +1 V1.9.376: `MeetingSeriesMeetingParts.kt` (the quiet dispatch-status fetch). 77 -> 78.
+private const val FILES_OUTSIDE_STATE_REGION_MAX = 78
 
 /**
  * A `when` branch that returns a raw German label (`X -> "Geplant"`) shows German in every language: a label goes through

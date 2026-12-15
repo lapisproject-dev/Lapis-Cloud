@@ -423,6 +423,18 @@ classDiagram(name = "Governance") {
             defaultValue = "false"
             stereotype("Column") { "columnName" to "quorum_relief_on_repeat" }
         }
+        attribute(name = "motionDeadlineDays", type = "Int") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "motion_deadline_days" }
+        }
+        attribute(name = "autoInvitationEnabled", type = "Boolean") {
+            defaultValue = "false"
+            stereotype("Column") { "columnName" to "auto_invitation_enabled" }
+        }
+        attribute(name = "autoInvitationBufferDays", type = "Int") {
+            defaultValue = "2"
+            stereotype("Column") { "columnName" to "auto_invitation_buffer_days" }
+        }
     }
 
     // meeting_series.committee_id -> committee (id): association-derived default matches.
@@ -578,6 +590,10 @@ classDiagram(name = "Governance") {
         attribute(name = "noticeDeadline", type = "LocalDate") {
             multiplicity = Multiplicity(0, 1)
             stereotype("Column") { "columnName" to "notice_deadline" }
+        }
+        attribute(name = "motionDeadline", type = "LocalDate") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "motion_deadline" }
         }
         attribute(name = "invitationReminderSentAt", type = "LocalDateTime") {
             multiplicity = Multiplicity(0, 1)
@@ -908,6 +924,11 @@ classDiagram(name = "Governance") {
         attribute(name = "currentText", type = "String") {
             multiplicity = Multiplicity(0, 1)
             stereotype("Column") { "columnName" to "current_text"; "sqlType" to "VARCHAR(4000)" }
+        }
+        // V1.9.376: reason of an urgent scheduling after the motion deadline (procedural note, no member reference).
+        attribute(name = "scheduledUrgentReason", type = "String") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "scheduled_urgent_reason"; "sqlType" to "VARCHAR(1000)" }
         }
     }
 

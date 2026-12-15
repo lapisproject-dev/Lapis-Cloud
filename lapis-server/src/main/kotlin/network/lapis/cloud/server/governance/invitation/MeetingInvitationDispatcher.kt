@@ -1,12 +1,19 @@
 package network.lapis.cloud.server.governance.invitation
 
+import io.github.oshai.kotlinlogging.KotlinLogging
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.minus
 import kotlinx.serialization.json.Json
 import network.lapis.cloud.server.audit.AuditLogRecorder
 import network.lapis.cloud.server.db.generated.AgendaItemTable
 import network.lapis.cloud.server.db.generated.CommitteeTable
+import network.lapis.cloud.server.db.generated.MeetingSeriesTable
 import network.lapis.cloud.server.db.generated.MeetingTable
 import network.lapis.cloud.server.db.generated.MemberTable
+import network.lapis.cloud.server.db.withSavepoint
+import network.lapis.cloud.server.governance.series.MeetingSeriesSwitch
 import network.lapis.cloud.server.rpc.eligibleMemberIds
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.canManageCommittee
@@ -20,6 +27,7 @@ import network.lapis.cloud.shared.domain.MeetingInvitationDispatchDto
 import network.lapis.cloud.shared.domain.MeetingInvitationDispatchKind
 import network.lapis.cloud.shared.domain.MeetingInvitationDispatchStatus
 import network.lapis.cloud.shared.domain.MeetingInvitationPreviewDto
+import network.lapis.cloud.shared.domain.MeetingSeriesStatus
 import network.lapis.cloud.shared.domain.MeetingStatus
 import network.lapis.cloud.shared.domain.MemberStatus
 import network.lapis.cloud.shared.rpc.BadRequestException
@@ -39,6 +47,8 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.security.MessageDigest
 import kotlin.uuid.Uuid
+
+private val logger = KotlinLogging.logger {}
 
 private const val MEETING_NOT_FOUND = "Sitzung nicht gefunden"
 private const val SWITCH_OFF = "Der Einladungsversand per E-Mail ist auf dieser Instanz ausgeschaltet."
@@ -130,48 +140,20 @@ internal class MeetingInvitationDispatcher(
             }
             if (c.hash != previewHash) throw ConflictException("Die Vorschau ist veraltet. Bitte laden Sie sie neu.")
             if (c.recipients.none { it.hasAddress }) throw ConflictException("Es gibt keine Empfänger mit E-Mail-Adresse.")
-            val dispatchId = Uuid.random()
-            val now = clock()
-            try {
-                MeetingInvitationDispatchTable.insert {
-                    it[MeetingInvitationDispatchTable.id] = dispatchId
-                    it[MeetingInvitationDispatchTable.meetingId] = meetingId
-                    it[kind] = c.kind
-                    it[status] = MeetingInvitationDispatchStatus.QUEUED
-                    it[activeSlot] = meetingId
-                    it[initialSlot] = if (c.kind == MeetingInvitationDispatchKind.INITIAL) meetingId else null
-                    it[MeetingInvitationDispatchTable.clientRequestId] = clientRequestId
-                    it[MeetingInvitationDispatchTable.previewHash] = c.hash
-                    it[subject] = c.subject
-                    it[bodyText] = c.body
-                    it[snapshotTitle] = meeting[MeetingTable.title]
-                    it[snapshotScheduledAt] = meeting[MeetingTable.scheduledAt]
-                    it[snapshotLocation] = meeting[MeetingTable.location]
-                    it[snapshotFormat] = meeting[MeetingTable.format]
-                    it[snapshotAgendaHash] = c.agendaHash
-                    it[snapshotQuorumRelief] = meeting[MeetingTable.quorumRelief]
-                    it[changedFields] = c.changed.takeIf { list -> list.isNotEmpty() }?.joinToString(",")
-                    it[recipientCount] = c.recipients.count { r -> r.hasAddress }
-                    it[skippedNoAddress] = c.recipients.count { r -> !r.hasAddress }
-                    it[unverifiedCount] = c.recipients.count { r -> r.hasAddress && r.unverified }
-                    it[createdBy] = current.memberId
-                    it[createdAt] = now
-                    it[startedAt] = null
-                    it[finishedAt] = null
+            val dispatchId =
+                try {
+                    insertDispatch(
+                        meeting = meeting,
+                        c = c,
+                        clientRequestId = clientRequestId,
+                        createdBy = current.memberId,
+                        automatic = false,
+                        now = clock(),
+                    )
+                } catch (e: ExposedSQLException) {
+                    // The unique slots / client request id are the last line of defence behind the lock; never leak SQL text.
+                    throw ConflictException("Der Versand konnte nicht angelegt werden: ein gleichzeitiger Versand wurde bereits erfasst.")
                 }
-            } catch (e: ExposedSQLException) {
-                // The unique slots / client request id are the last line of defence behind the lock; never leak SQL text.
-                throw ConflictException("Der Versand konnte nicht angelegt werden: ein gleichzeitiger Versand wurde bereits erfasst.")
-            }
-            MeetingInvitationDeliveryTable.batchInsert(c.recipients) { r ->
-                this[MeetingInvitationDeliveryTable.id] = Uuid.random()
-                this[MeetingInvitationDeliveryTable.dispatchId] = dispatchId
-                this[MeetingInvitationDeliveryTable.memberId] = r.memberId
-                this[MeetingInvitationDeliveryTable.status] =
-                    if (r.hasAddress) MeetingInvitationDeliveryStatus.PENDING else MeetingInvitationDeliveryStatus.SKIPPED_NO_ADDRESS
-                this[MeetingInvitationDeliveryTable.unverified] = r.unverified
-                this[MeetingInvitationDeliveryTable.attemptCount] = 0
-            }
             MeetingInvitationAudit.record(
                 actor = current,
                 snapshot =
@@ -186,6 +168,164 @@ internal class MeetingInvitationDispatcher(
             )
             toDto(MeetingInvitationDispatchTable.selectAll().where { MeetingInvitationDispatchTable.id eq dispatchId }.single())
         }
+
+    /**
+     * The ONLY place that inserts a dispatch and its delivery rows (a tripwire test pins it). [createdBy] `null` + [automatic] = the system (series
+     * poller): the DB CHECK `chk_mid_automatic` ties the two together. The caller holds the meeting lock and writes the audit entry afterwards.
+     */
+    private fun insertDispatch(
+        meeting: ResultRow,
+        c: Computed,
+        clientRequestId: Uuid,
+        createdBy: Uuid?,
+        automatic: Boolean,
+        now: LocalDateTime,
+    ): Uuid {
+        val meetingId = meeting[MeetingTable.id]
+        val dispatchId = Uuid.random()
+        MeetingInvitationDispatchTable.insert {
+            it[MeetingInvitationDispatchTable.id] = dispatchId
+            it[MeetingInvitationDispatchTable.meetingId] = meetingId
+            it[kind] = c.kind
+            it[status] = MeetingInvitationDispatchStatus.QUEUED
+            it[activeSlot] = meetingId
+            it[initialSlot] = if (c.kind == MeetingInvitationDispatchKind.INITIAL) meetingId else null
+            it[MeetingInvitationDispatchTable.clientRequestId] = clientRequestId
+            it[MeetingInvitationDispatchTable.previewHash] = c.hash
+            it[subject] = c.subject
+            it[bodyText] = c.body
+            it[snapshotTitle] = meeting[MeetingTable.title]
+            it[snapshotScheduledAt] = meeting[MeetingTable.scheduledAt]
+            it[snapshotLocation] = meeting[MeetingTable.location]
+            it[snapshotFormat] = meeting[MeetingTable.format]
+            it[snapshotAgendaHash] = c.agendaHash
+            it[snapshotQuorumRelief] = meeting[MeetingTable.quorumRelief]
+            it[changedFields] = c.changed.takeIf { list -> list.isNotEmpty() }?.joinToString(",")
+            it[recipientCount] = c.recipients.count { r -> r.hasAddress }
+            it[skippedNoAddress] = c.recipients.count { r -> !r.hasAddress }
+            it[unverifiedCount] = c.recipients.count { r -> r.hasAddress && r.unverified }
+            it[MeetingInvitationDispatchTable.createdBy] = createdBy
+            it[MeetingInvitationDispatchTable.automatic] = automatic
+            it[createdAt] = now
+            it[startedAt] = null
+            it[finishedAt] = null
+        }
+        MeetingInvitationDeliveryTable.batchInsert(c.recipients) { r ->
+            this[MeetingInvitationDeliveryTable.id] = Uuid.random()
+            this[MeetingInvitationDeliveryTable.dispatchId] = dispatchId
+            this[MeetingInvitationDeliveryTable.memberId] = r.memberId
+            this[MeetingInvitationDeliveryTable.status] =
+                if (r.hasAddress) MeetingInvitationDeliveryStatus.PENDING else MeetingInvitationDeliveryStatus.SKIPPED_NO_ADDRESS
+            this[MeetingInvitationDeliveryTable.unverified] = r.unverified
+            this[MeetingInvitationDeliveryTable.attemptCount] = 0
+        }
+        return dispatchId
+    }
+
+    /**
+     * V1.9.376 -- phase E of the series poller: the INITIAL invitation of a series Sitzung, dispatched by the system. Own transaction; NEVER sends
+     * (the worker does, like for a manual dispatch). `null` = nothing done (no audit entry). Everything is checked AGAIN under the locks (series, then
+     * Sitzung -- the order of the series service), and every missing switch fails closed. Never re-sends: any earlier dispatch (also an uncertain or
+     * interrupted one) rules the Sitzung out, and nothing is sent after the notice deadline. Recipients only come from [recipientsOf].
+     */
+    internal fun dispatchAutomatic(
+        meetingId: Uuid,
+        today: LocalDate,
+    ): Uuid? =
+        transaction {
+            val probe = MeetingTable.selectAll().where { MeetingTable.id eq meetingId }.singleOrNull() ?: return@transaction null
+            val seriesId = probe[MeetingTable.seriesId] ?: return@transaction null
+            val series =
+                MeetingSeriesTable
+                    .selectAll()
+                    .where { MeetingSeriesTable.id eq seriesId }
+                    .forUpdate()
+                    .singleOrNull()
+                    ?: return@transaction null
+            val meeting =
+                MeetingTable
+                    .selectAll()
+                    .where { MeetingTable.id eq meetingId }
+                    .forUpdate()
+                    .singleOrNull() ?: return@transaction null
+            if (!MeetingSeriesSwitch.load()) return@transaction null
+            val mail = MeetingInvitationMailSwitch.state()
+            if (!mail.enabled || !mail.acknowledged) return@transaction null
+            val deadline = meeting[MeetingTable.noticeDeadline]
+            if (series[MeetingSeriesTable.status] != MeetingSeriesStatus.ACTIVE ||
+                !series[MeetingSeriesTable.autoInvitationEnabled] ||
+                meeting[MeetingTable.seriesId] != seriesId ||
+                meeting[MeetingTable.status] != MeetingStatus.PLANNED ||
+                deadline == null ||
+                meeting[MeetingTable.invitationConfirmedAt] != null
+            ) {
+                return@transaction null
+            }
+            val buffer = series[MeetingSeriesTable.autoInvitationBufferDays]
+            if (today > deadline || today < deadline.minus(buffer, DateTimeUnit.DAY) || meeting[MeetingTable.scheduledAt].date < today) {
+                return@transaction null
+            }
+            val anyDispatch =
+                MeetingInvitationDispatchTable
+                    .select(MeetingInvitationDispatchTable.id)
+                    .where { MeetingInvitationDispatchTable.meetingId eq meetingId }
+                    .limit(1)
+                    .count() > 0
+            if (anyDispatch) return@transaction null
+            val c =
+                try {
+                    compute(meeting)
+                } catch (e: ConflictException) {
+                    // e.g. the notice about a lowered quorum is not confirmed yet: a person has to act, the system does not guess.
+                    logger.warn { "automatic invitation of meeting $meetingId skipped: ${e::class.simpleName}" }
+                    return@transaction null
+                } catch (e: BadRequestException) {
+                    logger.warn { "automatic invitation of meeting $meetingId skipped: ${e::class.simpleName}" }
+                    return@transaction null
+                }
+            if (c.kind != MeetingInvitationDispatchKind.INITIAL || c.recipients.none { it.hasAddress }) return@transaction null
+            // A name-based (version 3) UUID can never collide with the random (version 4) ids of the client; the same Sitzung always yields the same id.
+            val clientRequestId = Uuid.fromByteArray(uuid3Bytes("auto:$meetingId:INITIAL"))
+            val dispatchId =
+                try {
+                    withSavepoint(name = "meeting_invitation_auto") {
+                        insertDispatch(
+                            meeting = meeting,
+                            c = c,
+                            clientRequestId = clientRequestId,
+                            createdBy = null,
+                            automatic = true,
+                            now = clock(),
+                        )
+                    }
+                } catch (e: ExposedSQLException) {
+                    // A concurrent manual dispatch won the unique initial slot: nothing to do, never an error.
+                    return@transaction null
+                }
+            MeetingInvitationAudit.record(
+                actor = null,
+                snapshot =
+                    MeetingInvitationAuditSnapshot(
+                        kind = MeetingInvitationAuditKind.DISPATCHED,
+                        meetingId = meetingId.toString(),
+                        dispatchId = dispatchId.toString(),
+                        dispatchKind = c.kind,
+                        recipientCount = c.recipients.count { it.hasAddress },
+                        skippedNoAddress = c.recipients.count { !it.hasAddress },
+                        automatic = true,
+                    ),
+            )
+            dispatchId
+        }
+
+    private fun uuid3Bytes(name: String): ByteArray {
+        val u = java.util.UUID.nameUUIDFromBytes(name.toByteArray())
+        return java.nio.ByteBuffer
+            .allocate(16)
+            .putLong(u.mostSignificantBits)
+            .putLong(u.leastSignificantBits)
+            .array()
+    }
 
     fun list(
         current: CurrentMember,
@@ -374,6 +514,7 @@ internal class MeetingInvitationDispatcher(
             unverifiedCount = row[MeetingInvitationDispatchTable.unverifiedCount],
             pendingCount = counts[MeetingInvitationDeliveryStatus.PENDING] ?: 0,
             sentCount = counts[MeetingInvitationDeliveryStatus.SENT] ?: 0,
+            automatic = row[MeetingInvitationDispatchTable.automatic],
             failedCount =
                 (counts[MeetingInvitationDeliveryStatus.FAILED] ?: 0) +
                     (counts[MeetingInvitationDeliveryStatus.INTERRUPTED] ?: 0) +

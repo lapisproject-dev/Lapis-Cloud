@@ -17,6 +17,7 @@ import network.lapis.cloud.shared.domain.MeetingInvitationChannel
 import network.lapis.cloud.shared.domain.MeetingInvitationRecordInput
 import network.lapis.cloud.shared.domain.MeetingStatus
 import network.lapis.cloud.shared.domain.MeetingUpdateInput
+import network.lapis.cloud.shared.rpc.IMeetingInvitationMailService
 import network.lapis.cloud.shared.rpc.IMeetingSeriesService
 
 /*
@@ -51,6 +52,27 @@ internal fun renderMeetingSeriesMeta(
     if (deadline != null) {
         row.div(gettext("Ladungsfrist: %1", formatDate(deadline))) { addCssClasses("text-muted small") }
         row.invitationDeadlineBadge(meeting, organizationToday())
+    }
+    meeting.motionDeadline?.let { motionDeadline ->
+        panel.div(
+            if (meeting.motionDeadlinePassed) {
+                gettext("Antragsfrist bis %1 (abgelaufen)", formatDate(motionDeadline))
+            } else {
+                gettext("Antragsfrist bis %1", formatDate(motionDeadline))
+            },
+        ) { addCssClasses("text-muted small") }
+    }
+    // The state of the automatic dispatch. A recorder without the right to manage the committee gets a refusal from the server: swallowed, no line.
+    if (seriesId != null && deadline != null) {
+        val statusLine = panel.div { addCssClasses("text-muted small") }
+        AppScope.launch {
+            val dispatches = quietly { rpcService<IMeetingInvitationMailService>().listMeetingInvitationDispatches(meeting.id) }
+            val automatic = dispatches?.lastOrNull { it.automatic }
+            if (automatic != null) {
+                statusLine.content =
+                    gettext("Automatisch versandt: %1 von %2 Einladungen zugestellt", automatic.sentCount, automatic.recipientCount)
+            }
+        }
     }
 }
 

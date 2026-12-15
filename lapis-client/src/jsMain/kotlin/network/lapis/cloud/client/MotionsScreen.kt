@@ -42,6 +42,7 @@ import network.lapis.cloud.shared.domain.SystemicConsensusStatus
 import network.lapis.cloud.shared.domain.VoteDto
 import network.lapis.cloud.shared.domain.VoteOpenInput
 import network.lapis.cloud.shared.domain.VoteStatus
+import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.IGovernanceService
 import network.lapis.cloud.shared.rpc.IMemberService
 
@@ -539,6 +540,7 @@ private fun renderMotionMeta(
     val badgeRow = panel.hPanel(spacing = 8) { addCssClasses("align-items-center") }
     if (motion.amendsMotionId != null) badgeRow.typeBadge(tr("Änderungsantrag"), "secondary")
     badgeRow.statusBadge(motionStatusLabel(motion.status), motionStatusColor(motion.status))
+    if (motion.scheduledUrgentReason != null) badgeRow.typeBadge(tr("Dringlichkeitsantrag"), "warning")
 
     panel.div(
         gettext(
@@ -551,6 +553,10 @@ private fun renderMotionMeta(
     if (motion.rationale.isNotBlank()) panel.untrustedP(motion.rationale, className = "mb-0")
     panel.untrustedP(motion.effectiveText, className = "mb-0")
     renderMotionAttachmentList(panel, motion)
+    // V1.9.376: the reason is member-controlled free text -- text only (never HTML), through the sanitizer of composed i18n strings.
+    motion.scheduledUrgentReason?.let { reason ->
+        panel.div(sanitizeUntrustedI18nText(gettext("Begründung der Dringlichkeit: %1", reason))) { addCssClasses("text-muted small") }
+    }
     motion.reviewedByDisplayName?.let { reviewer ->
         panel.div(
             gettext(
@@ -759,8 +765,10 @@ internal fun renderScheduleForm(
     onChanged: () -> Unit,
 ) {
     val form = panel.lapisForm()
-    val meetingOptions = meetings.map { it.id to gettext("%1 (%2)", it.title, formatDateTime(it.scheduledAt)) }
-    val meetingField = form.selectField(label = tr("Sitzung"), options = meetingOptions, value = meetings.firstOrNull()?.id)
+    val meetingOptions = meetings.map { it.id to sanitizeUntrustedI18nText(scheduleOptionLabel(it)) }
+    val meetingField = form.selectField(label = tr("Sitzung"), options = meetingOptions, value = defaultScheduleMeetingId(meetings))
+
+    fun selectedMeeting(): MeetingDto? = meetings.firstOrNull { it.id == meetingField.value }
     val positionField =
         form.textField(
             label = tr("Position auf der Tagesordnung"),
@@ -768,20 +776,98 @@ internal fun renderScheduleForm(
             required = true,
             rule = { FormRules.wholeNumber(value = it) },
         )
-
+    // V1.9.376: after the motion deadline of the Sitzung only an urgent motion with a reason can be scheduled.
+    val deadlineNote = form.panel.div { addCssClasses("alert alert-warning small mb-0") }
+    deadlineNote.setAttribute("aria-live", "polite")
+    val urgentField = form.checkField(label = tr("Als Dringlichkeitsantrag terminieren"), value = false)
+    val urgentBox = urgentField.control as io.kvision.form.check.CheckBox
+    val reasonField =
+        form.textAreaField(
+            label = tr("Begründung der Dringlichkeit"),
+            rows = 3,
+            hint = gettext("%1 / %2 Zeichen (mindestens %3)", 0, URGENT_REASON_MAX, URGENT_REASON_MIN),
+            hintLive = false,
+            rule = { text ->
+                val length = text.trim().length
+                if (length < URGENT_REASON_MIN || length > URGENT_REASON_MAX) {
+                    FieldCheck.Invalid(gettext("Die Begründung muss %1 bis %2 Zeichen lang sein.", URGENT_REASON_MIN, URGENT_REASON_MAX))
+                } else {
+                    FieldCheck.Ok
+                }
+            },
+        )
     val scheduleButton = Button(tr("Terminieren"), style = ButtonStyle.PRIMARY)
+
+    fun refresh() {
+        val meeting = selectedMeeting()
+        val passed = meeting?.motionDeadlinePassed == true
+        deadlineNote.visible = passed
+        deadlineNote.content =
+            if (passed) {
+                tr(
+                    "Die Antragsfrist dieser Sitzung ist abgelaufen. Der Antrag kann nur noch als Dringlichkeitsantrag mit Begründung terminiert werden, oder Sie wählen eine spätere Sitzung.",
+                )
+            } else {
+                ""
+            }
+        urgentBox.visible = passed
+        if (!passed && urgentBox.value) urgentBox.value = false
+        val showReason = passed && urgentBox.value
+        reasonField.setVisible(showReason)
+        scheduleButton.text = if (showReason) tr("Dringlich terminieren") else tr("Terminieren")
+    }
+    meetingField.subscribe { refresh() }
+    urgentField.subscribe { refresh() }
+    reasonField.subscribe {
+        reasonField.setHintText(gettext("%1 / %2 Zeichen (mindestens %3)", it.trim().length, URGENT_REASON_MAX, URGENT_REASON_MIN))
+    }
+    refresh()
+
     form.buttons(primary = scheduleButton)
     scheduleButton.onClick {
         form.submit(scheduleButton) {
-            val meetingId = meetingField.value.takeIf { it.isNotBlank() }
+            val meeting = selectedMeeting()
+            val meetingId = meeting?.id
             if (meetingId == null) {
                 form.showFormError(tr("Bitte eine Sitzung und eine gültige Position angeben."))
                 return@submit
             }
+            val urgent = urgentBox.value
+            val problem = scheduleFormProblem(meeting, urgent = urgent, reason = reasonField.value)
+            if (problem == ScheduleFormProblem.URGENT_REQUIRED) {
+                form.showFormError(
+                    tr(
+                        "Die Antragsfrist ist abgelaufen: Bitte terminieren Sie als Dringlichkeitsantrag oder wählen Sie eine spätere Sitzung.",
+                    ),
+                )
+                urgentBox.input.focus()
+                return@submit
+            }
+            val position = positionField.value.trim().toInt()
+            var conflict = false
             val result =
-                guarded { rpcService<IGovernanceService>().scheduleMotion(motion.id, meetingId, positionField.value.trim().toInt()) }
+                guarded {
+                    try {
+                        if (meeting.motionDeadlinePassed) {
+                            rpcService<IGovernanceService>().scheduleMotionUrgent(motion.id, meetingId, position, reasonField.value.trim())
+                        } else {
+                            rpcService<IGovernanceService>().scheduleMotion(motion.id, meetingId, position)
+                        }
+                    } catch (e: ConflictException) {
+                        // Kilua transmits only the exception TYPE, never its text: the client says it in its own words and reloads the Sitzungen.
+                        conflict = true
+                        null
+                    }
+                }
             if (result != null) {
                 notifySuccess(gettext("Antrag \"%1\" terminiert.", motion.title))
+                onChanged()
+            } else if (conflict) {
+                notifyError(
+                    tr(
+                        "Der Antrag konnte nicht terminiert werden: Die Sitzung oder ihre Antragsfrist hat sich geändert. Die Liste wurde neu geladen.",
+                    ),
+                )
                 onChanged()
             }
         }

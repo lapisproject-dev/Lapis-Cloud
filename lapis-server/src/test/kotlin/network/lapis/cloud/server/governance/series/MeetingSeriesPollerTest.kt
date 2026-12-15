@@ -9,11 +9,17 @@ import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.server.db.DatabaseConfig
 import network.lapis.cloud.server.db.generated.MeetingTable
 import network.lapis.cloud.server.db.generated.MemberTable
+import network.lapis.cloud.server.governance.invitation.MeetingInvitationDispatchTable
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.AuditEntityType
 import network.lapis.cloud.shared.domain.CommitteeRole
+import network.lapis.cloud.shared.domain.MeetingFormat
+import network.lapis.cloud.shared.domain.MeetingInvitationDispatchKind
+import network.lapis.cloud.shared.domain.MeetingInvitationDispatchStatus
 import network.lapis.cloud.shared.domain.MeetingStatus
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
@@ -135,6 +141,48 @@ class MeetingSeriesPollerTest :
             f.setMeetingStatus(meetingId = meeting.id, status = MeetingStatus.PLANNED)
             poller(mailer, at(2027, 1, 6)).tick() // the Sitzung (2027-01-05) lies in the past
             mailer.sent.filter { it.meetingId == meeting.id } shouldHaveSize 0
+        }
+
+        test("the reminder skips a Sitzung that already has a dispatch of any kind (V1.9.376)") {
+            val chair = f.fx.newMember()
+            val series = f.newSeries(committee = f.fx.newCommittee(), chair = chair)
+            switch(true)
+            val mailer = RecordingReminderMailer()
+            poller(mailer, at(2026, 12, 22)).tick()
+            val own = f.meetingsOf(series).single().id
+            val dispatchId = Uuid.random()
+            transaction {
+                MeetingInvitationDispatchTable.insert {
+                    it[id] = dispatchId
+                    it[meetingId] = own
+                    it[kind] = MeetingInvitationDispatchKind.UPDATE
+                    it[status] = MeetingInvitationDispatchStatus.DONE
+                    it[activeSlot] = null
+                    it[initialSlot] = null
+                    it[clientRequestId] = Uuid.random()
+                    it[previewHash] = "h"
+                    it[subject] = "s"
+                    it[bodyText] = "b"
+                    it[snapshotTitle] = "T"
+                    it[snapshotScheduledAt] = LocalDateTime(2027, 1, 5, 19, 0)
+                    it[snapshotLocation] = null
+                    it[snapshotFormat] = MeetingFormat.ONLINE
+                    it[snapshotAgendaHash] = "a"
+                    it[recipientCount] = 1
+                    it[skippedNoAddress] = 0
+                    it[unverifiedCount] = 0
+                    it[createdBy] = chair.memberId
+                    it[createdAt] = LocalDateTime(2026, 12, 23, 10, 0)
+                }
+            }
+            try {
+                poller(mailer, at(2026, 12, 26)).tick()
+                mailer.sent.filter { it.meetingId == own } shouldHaveSize 0
+            } finally {
+                transaction { MeetingInvitationDispatchTable.deleteWhere { MeetingInvitationDispatchTable.id eq dispatchId } }
+            }
+            poller(mailer, at(2026, 12, 26)).tick()
+            mailer.sent.filter { it.meetingId == own } shouldHaveSize 1
         }
 
         test("recipient cascade: the leadership of the Sitzung, else the leadership seats, else the BOARD accounts") {
