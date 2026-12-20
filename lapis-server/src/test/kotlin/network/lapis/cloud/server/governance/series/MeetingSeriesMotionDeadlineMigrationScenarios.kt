@@ -154,7 +154,9 @@ abstract class MeetingSeriesMotionDeadlineMigrationScenarios(
 
             // the urgent reason column holds up to 1000 characters
             scalar(
-                "SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'motion' AND column_name = 'scheduled_urgent_reason'",
+                // only the schema under test: the Postgres lane's database also holds `public.motion` from the other specs
+                "SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'motion' AND column_name = 'scheduled_urgent_reason' " +
+                    "AND table_schema = '${if (postgres == null) "public" else schema}'",
             ) {
                 it.getInt(1)
             } shouldBe 1
