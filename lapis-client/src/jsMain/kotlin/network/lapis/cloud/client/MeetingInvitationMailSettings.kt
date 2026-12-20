@@ -69,6 +69,35 @@ private fun renderMeetingInvitationMailBody(
             value = false,
         )
     ackHost.visible = !acknowledged
+    renderConsentSwitch(
+        panel = panel,
+        label = tr("Einladungs-Mails nur mit Einwilligung"),
+        help =
+            tr(
+                "Wenn eingeschaltet, erhalten nur Mitglieder eine Einladung per E-Mail, für die eine Einwilligung erfasst ist. " +
+                    "Alle anderen laden Sie auf anderem Weg ein.",
+            ),
+        initial = initial.consentRequired,
+        confirmOff =
+            tr(
+                "Dann erhalten auch Mitglieder ohne Einwilligung Einladungs-Mails. Prüfen Sie, ob Ihre Satzung das zulässt.",
+            ),
+        write = { rpcService<IMeetingInvitationMailService>().setMeetingInvitationConsentRequired(it).consentRequired },
+        onChanged = onChanged,
+    )
+    renderConsentSwitch(
+        panel = panel,
+        label = tr("Online erteilte Einwilligungen anerkennen"),
+        help =
+            tr(
+                "Wenn eingeschaltet, können Mitglieder unter „Meine Daten“ selbst einwilligen. Prüfen Sie, ob Ihre Satzung " +
+                    "eine schriftliche Einwilligung verlangt.",
+            ),
+        initial = initial.onlineConsentAccepted,
+        confirmOff = null,
+        write = { rpcService<IMeetingInvitationMailService>().setMeetingInvitationOnlineConsentAccepted(it).onlineConsentAccepted },
+        onChanged = onChanged,
+    )
     switch.onClick {
         val wanted = switch.getAttribute("aria-checked") != "true"
         if (wanted && !acknowledged && ackField.value != "true") {
@@ -100,6 +129,54 @@ private fun renderMeetingInvitationMailBody(
                 )
                 onChanged()
             }
+        }
+    }
+}
+
+/** One consent switch of the section (same shape as the mail switch). Switching OFF asks first when [confirmOff] is given. */
+private fun renderConsentSwitch(
+    panel: SimplePanel,
+    label: String,
+    help: String,
+    initial: Boolean,
+    confirmOff: String?,
+    write: suspend (Boolean) -> Boolean,
+    onChanged: () -> Unit,
+) {
+    val serial = ++meetingInvitationMailSwitchSerial
+    val labelId = "lapis-invitation-consent-label-$serial"
+    val helpId = "lapis-invitation-consent-help-$serial"
+    val line = panel.div(className = "lapis-noise-suppression-line")
+    line.span(label).setAttribute("id", labelId)
+    val switch: Button = line.button("", className = "lapis-noise-switch")
+    switch.setAttribute("type", "button")
+    switch.setAttribute("role", "switch")
+    switch.setAttribute("aria-checked", initial.toString())
+    switch.setAttribute("aria-labelledby", labelId)
+    switch.setAttribute("aria-describedby", helpId)
+    panel.p(help, className = "text-muted small").setAttribute("id", helpId)
+
+    fun save(wanted: Boolean) {
+        runGuardedAction(switch) {
+            val saved = guarded { write(wanted) }
+            if (saved != null) {
+                switch.setAttribute("aria-checked", saved.toString())
+                notifySuccess(gettext("Die Einstellung wurde gespeichert."))
+                onChanged()
+            }
+        }
+    }
+    switch.onClick {
+        val wanted = switch.getAttribute("aria-checked") != "true"
+        if (!wanted && confirmOff != null) {
+            confirmDialog(
+                title = label,
+                message = confirmOff,
+                confirmLabel = tr("Ausschalten"),
+                focusCancel = true,
+            ) { save(false) }
+        } else {
+            save(wanted)
         }
     }
 }

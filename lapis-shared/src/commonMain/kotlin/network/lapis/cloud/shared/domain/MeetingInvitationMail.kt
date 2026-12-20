@@ -17,6 +17,9 @@ enum class MeetingInvitationDeliveryStatus {
     SKIPPED_INELIGIBLE,
     INTERRUPTED,
     CANCELLED,
+
+    /** V1.9.378 -- no valid consent in e-mail invitations; no mail was handed to the sender. */
+    SKIPPED_NO_CONSENT,
 }
 
 /** V1.9.374 -- why a delivery did not end in SENT. */
@@ -27,6 +30,10 @@ enum class MeetingInvitationErrorClass { TRANSIENT_EXHAUSTED, PERMANENT, DELIVER
 data class MeetingInvitationMailSwitchDto(
     val enabled: Boolean,
     val statuteAcknowledged: Boolean,
+    /** V1.9.378 -- mail invitations only to members with a recorded consent. */
+    val consentRequired: Boolean = true,
+    /** V1.9.378 -- a consent given online by the member counts. */
+    val onlineConsentAccepted: Boolean = false,
 )
 
 /**
@@ -44,6 +51,9 @@ data class MeetingInvitationPreviewDto(
     val unverifiedCount: Int,
     val changedFields: List<String>,
     val previewHash: String,
+    /** V1.9.378 -- members with an address but without a valid consent; they get no mail. */
+    val skippedNoConsent: Int = 0,
+    val consentRequired: Boolean = false,
 )
 
 @Serializable
@@ -69,6 +79,9 @@ data class MeetingInvitationDispatchDto(
     val failedCount: Int,
     /** V1.9.376 -- dispatched by the series poller (no member behind it). */
     val automatic: Boolean = false,
+    /** V1.9.378 -- counted from the delivery rows; NOT part of [failedCount]. */
+    val skippedNoConsent: Int = 0,
+    val consentRequired: Boolean = false,
 )
 
 enum class MeetingInvitationAuditKind { DISPATCHED, FINISHED }
@@ -86,4 +99,37 @@ data class MeetingInvitationAuditSnapshot(
     val failedCount: Int? = null,
     /** V1.9.376 -- `true` = dispatched by the system (no actor). */
     val automatic: Boolean? = null,
+    val skippedNoConsent: Int? = null,
+)
+
+/** V1.9.378 -- why a member of the audience has not been invited by e-mail. */
+enum class MeetingInvitationGapReason {
+    NO_CONSENT,
+    CONSENT_REVOKED,
+    CONSENT_OLD_ADDRESS,
+    CONSENT_ONLINE_ONLY,
+    NO_ADDRESS,
+    DELIVERY_FAILED,
+    DELIVERY_UNCERTAIN,
+    DELIVERY_CANCELLED,
+}
+
+/** V1.9.378 -- one member who has to be invited another way. Never carries an e-mail address. */
+@Serializable
+data class MeetingInvitationGapEntryDto(
+    val memberId: String,
+    val displayName: String,
+    val reason: MeetingInvitationGapReason,
+    val hasPostalAddress: Boolean,
+)
+
+/** V1.9.378 -- the audience of a Sitzung minus those reached by e-mail. [mailEnabled] false: nothing to show. */
+@Serializable
+data class MeetingInvitationGapsDto(
+    val mailEnabled: Boolean,
+    val consentRequired: Boolean,
+    val dispatched: Boolean,
+    val audienceCount: Int,
+    val sentCount: Int,
+    val entries: List<MeetingInvitationGapEntryDto>,
 )

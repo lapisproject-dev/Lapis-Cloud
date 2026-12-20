@@ -183,3 +183,19 @@ A meeting series can carry two optional settings.
 *Automatic invitation* (`autoInvitationEnabled`, `autoInvitationBufferDays` 0 to 14, default 2). The series poller (phase E) queues the INITIAL invitation of a Sitzung by itself, from `buffer` days before the end of the notice period up to and including the notice deadline. It needs all of: the series poller switch, the invitation mail switch with the statute confirmation, an ACTIVE series with the setting on, and a notice period on the series (notice days plus buffer must not exceed the lead time). It never sends after the notice deadline, never when any dispatch of the Sitzung exists (also an uncertain or interrupted one) and never a second time. Recipients are the members of the committee with an address; the dispatch is marked `automatic` and `created_by` stays empty. The poller only queues the dispatch; the mails go out through `MeetingInvitationMailWorker`, so the poller and the invitation worker must both be enabled on the instance (there is no lock between them). A motion deadline that ends after the automatic dispatch is shown as a warning in the series form: late motions are then not part of the invitation.
 
 The administration switch for the invitation mail is available on the Organisation page. Manual dispatch with preview in the UI follows in a later wave.
+
+== Consent to e-mail invitations (V1.9.378)
+
+While consent is required (the default), the invitation e-mail goes only to members with a valid consent. All other members of the audience have to be invited another way, for example with the PDF invitation.
+
+A consent is valid when it has not been revoked, was given for the member's current e-mail address (compared without regard to upper and lower case) and, if the member gave it online, the organization accepts online consents. Changing the address therefore voids it.
+
+* *Members* give and revoke consent under "Meine Daten". Giving it there requires that online consents are accepted (off by default) and that the address is verified. Revoking is always possible.
+* *Board and administrators* record a written consent (address, date received, optional file reference) in the member list. A new record replaces the active one; the history is kept. The board has no access to the consent of an administrator.
+* *Administrators* switch the requirement and the acceptance of online consents in the organization settings. Switching the requirement off asks for confirmation.
+* *Dispatch.* The preview counts the members skipped for lack of consent. A manual dispatch with nobody to mail is refused; an automatic one is finished with all members marked as skipped. The worker checks the consent again before each mail. A dispatch created while consent was required keeps that requirement.
+* *Gap list.* The Sitzung page lists who was not, or cannot be, reached by e-mail, with the reason and whether a postal address is on file.
+
+A restore forces the requirement on and the acceptance of online consents off. The data export contains a member's own consents; erasure removes them.
+
+The software records evidence; it does not replace a legal review of your statutes.

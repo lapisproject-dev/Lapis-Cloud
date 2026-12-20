@@ -8,7 +8,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import network.lapis.cloud.server.backup.RestoreIncompleteException
-import network.lapis.cloud.server.backup.withMeetingInvitationMailSwitchOff
+import network.lapis.cloud.server.backup.withMeetingInvitationSwitchesFailClosed
 import network.lapis.cloud.server.mail.MEETING_INVITATION_PURPOSE
 import network.lapis.cloud.server.mail.MailPurpose
 import network.lapis.cloud.server.mail.budget.MailLane
@@ -61,13 +61,48 @@ class MeetingInvitationInvariantsTest :
         }
 
         test("restore: the mail switch of a restored row is always written off, a non-boolean is refused") {
-            withMeetingInvitationMailSwitchOff(
+            withMeetingInvitationSwitchesFailClosed(
                 JsonObject(mapOf("meeting_invitation_mail_enabled" to JsonPrimitive(true))),
             )["meeting_invitation_mail_enabled"] shouldBe
                 JsonPrimitive(false)
-            withMeetingInvitationMailSwitchOff(JsonObject(emptyMap()))["meeting_invitation_mail_enabled"] shouldBe JsonPrimitive(false)
+            withMeetingInvitationSwitchesFailClosed(JsonObject(emptyMap()))["meeting_invitation_mail_enabled"] shouldBe JsonPrimitive(false)
             shouldThrow<RestoreIncompleteException> {
-                withMeetingInvitationMailSwitchOff(JsonObject(mapOf("meeting_invitation_mail_enabled" to JsonPrimitive("yes"))))
+                withMeetingInvitationSwitchesFailClosed(JsonObject(mapOf("meeting_invitation_mail_enabled" to JsonPrimitive("yes"))))
+            }
+        }
+
+        test("tripwire: only InvitationConsentSwitch writes the consent switches, only InvitationConsentStore writes the ledger") {
+            fun writers(pattern: Regex) =
+                sourceRoot()
+                    .walkTopDown()
+                    .filter { it.isFile && it.extension == "kt" && "/db/generated/" !in it.path }
+                    .filter { pattern.containsMatchIn(it.readText()) }
+                    .map { it.name }
+                    .toList()
+            writers(Regex("""\bit\[meetingInvitationConsent(Required|OnlineAccepted)\]\s*=""")) shouldBe
+                listOf("InvitationConsentSwitch.kt")
+            writers(Regex("""MemberInvitationMailConsentTable\s*\.(insert|update|upsert|replace)\b""")) shouldBe
+                listOf("InvitationConsentStore.kt")
+            // rows are removed only by the DSGVO erasure of their subject
+            writers(Regex("""MemberInvitationMailConsentTable\s*\.delete""")) shouldBe listOf("GovernancePersonalData.kt")
+        }
+
+        test("restore: the consent switches of a restored row are fail-closed") {
+            val written =
+                withMeetingInvitationSwitchesFailClosed(
+                    JsonObject(
+                        mapOf(
+                            "meeting_invitation_consent_required" to JsonPrimitive(false),
+                            "meeting_invitation_consent_online_accepted" to JsonPrimitive(true),
+                        ),
+                    ),
+                )
+            written["meeting_invitation_consent_required"] shouldBe JsonPrimitive(true)
+            written["meeting_invitation_consent_online_accepted"] shouldBe JsonPrimitive(false)
+            listOf("meeting_invitation_consent_required", "meeting_invitation_consent_online_accepted").forEach { column ->
+                shouldThrow<RestoreIncompleteException> {
+                    withMeetingInvitationSwitchesFailClosed(JsonObject(mapOf(column to JsonPrimitive("yes"))))
+                }
             }
         }
 

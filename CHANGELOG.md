@@ -6,6 +6,27 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.378 Consent to e-mail invitations
+
+**Migration V194** (additive: table `member_invitation_mail_consent`, two organization settings, snapshot columns, audit entity type). **For operators:** the consent requirement is **on by default**. An instance with the invitation e-mail switched on sends nothing to members without a recorded consent until the consents are recorded or an administrator switches the requirement off.
+
+#### Added
+
+- A ledger of consents per member (append-only; revocation fills the `revoked_*` columns), valid only for the address it was given for.
+- Members can give and revoke consent under "My data" (only while the organization accepts online consents, off by default, and only for a verified address); the board records written consents in the member list.
+- Sitzung page: who has to be invited another way, with reason and whether a postal address is on file. Preview and audit count the skipped members.
+- Two administrator switches: consent required (default on), online consents accepted (default off).
+
+#### Changed
+
+- The invitation e-mail goes only to members with a valid consent while consent is required; the worker checks again before each mail, and a dispatch queued under the requirement keeps it.
+- A manual dispatch without a single member with consent is refused; an automatic one is finished at once with all members marked as skipped.
+
+#### Security
+
+- Peer protection applies to a member's consent data (the board neither reads nor changes an administrator's); audit entries carry ids, enums and dates only; a restore forces the requirement on and online consents off; DSGVO export and erasure cover the ledger.
+- **Not verified:** the screens in a real browser; real mail delivery; the PostgreSQL migration variant only where a PostgreSQL is configured. The software records evidence; whether a consent in a given form satisfies the statutes has not been checked legally.
+
 ### V1.9.377 Agenda item attachments
 
 **Migration V193** (additive: table `agenda_item_attachment`).

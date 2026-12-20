@@ -620,6 +620,16 @@ classDiagram(name = "OrganizationSettings") {
             multiplicity = Multiplicity(0, 1)
             stereotype("Column") { "columnName" to "meeting_invitation_statute_ack_by" }
         }
+        // Welle V1.9.378 (V194__member_invitation_mail_consent.sql). "Mail invitations only with a recorded consent" (default on) and "online
+        // consents count" (default off). NOT part of the generic write-set: written ONLY by InvitationConsentSwitch, forced on restore.
+        attribute(name = "meetingInvitationConsentRequired", type = "Boolean") {
+            defaultValue = "TRUE"
+            stereotype("Column") { "columnName" to "meeting_invitation_consent_required" }
+        }
+        attribute(name = "meetingInvitationConsentOnlineAccepted", type = "Boolean") {
+            defaultValue = "FALSE"
+            stereotype("Column") { "columnName" to "meeting_invitation_consent_online_accepted" }
+        }
         // Welle V1.9.143 (V106__pulpit_recording.sql). The instance switch of the optional pulpit recording in the encounter space (NOT NULL,
         // FALSE = off), the version of the operator notice the admin acknowledged when switching it on (NULL until then) and whether the
         // pulpit has to confirm before a recording starts (NOT NULL, TRUE). All three are NOT part of the generic updateOrganizationSettings

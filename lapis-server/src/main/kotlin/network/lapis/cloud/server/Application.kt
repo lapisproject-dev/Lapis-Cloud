@@ -423,6 +423,7 @@ import network.lapis.cloud.server.rpc.EventService
 import network.lapis.cloud.server.rpc.EventVolunteerService
 import network.lapis.cloud.server.rpc.FederationService
 import network.lapis.cloud.server.rpc.GovernanceService
+import network.lapis.cloud.server.rpc.InvitationConsentService
 import network.lapis.cloud.server.rpc.KeycloakLinkService
 import network.lapis.cloud.server.rpc.LtrLedgerService
 import network.lapis.cloud.server.rpc.LupaBbSyncService
@@ -554,6 +555,7 @@ import network.lapis.cloud.shared.rpc.IEventService
 import network.lapis.cloud.shared.rpc.IEventVolunteerService
 import network.lapis.cloud.shared.rpc.IFederationService
 import network.lapis.cloud.shared.rpc.IGovernanceService
+import network.lapis.cloud.shared.rpc.IInvitationConsentService
 import network.lapis.cloud.shared.rpc.IKeycloakLinkService
 import network.lapis.cloud.shared.rpc.ILtrLedgerService
 import network.lapis.cloud.shared.rpc.ILupaBbSyncService
@@ -1790,6 +1792,8 @@ internal fun Application.module(
     // instance); the DB switch organization_settings.meeting_series_enabled is the second gate.
     val meetingSeriesRateLimiter = FederationInboxRateLimiter(maxRequests = EventSeriesLimits.WRITE_RATE_PER_MINUTE, window = 1.minutes)
     val meetingInvitationRateLimiter = FederationInboxRateLimiter(maxRequests = EventSeriesLimits.WRITE_RATE_PER_MINUTE, window = 1.minutes)
+    // V1.9.378: writing methods of the invitation consent, 30 per hour and actor (DoS / audit flood).
+    val invitationConsentRateLimiter = FederationInboxRateLimiter(maxRequests = 30, window = 60.minutes)
     val meetingSeriesConfig = MeetingSeriesConfig.load()
     // V1.9.376 -- phase E dispatches through the SAME dispatcher class the RPC service uses (own instance, same clock/base-url/language sources);
     // the mail itself is only ever sent by MeetingInvitationMailWorker.
@@ -3524,13 +3528,23 @@ internal fun Application.module(
                 votingPolicy = { externalMemberIdConfig.votingPolicy() },
             )
         }
-        // V1.9.374 Einladung per E-Mail. THIS is the LAST registerService (after IMeetingSeriesService). New methods of the interface go to its end,
+        // V1.9.374 Einladung per E-Mail. Second to last since V1.9.378 (the invitation consent follows). New methods of the interface go to its end,
         // never in between. Its own limiter: preview, dispatch and list draw from the per-member key.
         registerService(IMeetingInvitationMailService::class) { call ->
             MeetingInvitationMailService(
                 call = call,
                 rateLimiter = meetingInvitationRateLimiter,
                 durableOutbox = { mailProviderState.isConfigured && mailDispatcher.hasDurableOutbox },
+            )
+        }
+        // V1.9.378 Einwilligung in E-Mail-Einladungen. THIS is the LAST registerService (after IMeetingInvitationMailService). New methods of the
+        // interface go to its end, never in between. Its limiter covers the writing methods, per actor.
+        registerService(IInvitationConsentService::class) { call ->
+            InvitationConsentService(
+                call = call,
+                rateLimiter = invitationConsentRateLimiter,
+                mailProviderState = mailProviderState,
+                peerNotifier = PeerNotifier(mailer = peerNotificationMailer, mailProviderState = mailProviderState),
             )
         }
     }

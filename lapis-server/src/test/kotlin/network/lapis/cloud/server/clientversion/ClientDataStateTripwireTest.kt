@@ -202,8 +202,11 @@ private fun readsOutsideStateRegions(files: List<File>): Map<String, Int> =
  *
  * V1.9.376 (automatic invitation) adds ONE read in the new `MeetingSeriesMeetingParts.kt` (233 -> 234, files 77 -> 78): the quiet `listMeetingInvitationDispatches(`
  * fetch that only decides whether the line "Automatisch versandt: ..." is shown under a Sitzung; a failure simply leaves the line out (no loading/error state fits).
+ *
+ * V1.9.378 (consent in e-mail invitations) adds ONE read in the new `InvitationGapDisclosure.kt` (234 -> 235, files 78 -> 79): the quiet
+ * `getMeetingInvitationGaps(` fetch behind the additional hint of a Sitzung page; a refusal or failure simply leaves the hint out.
  */
-private const val READ_OUTSIDE_STATE_REGION_MAX = 234
+private const val READ_OUTSIDE_STATE_REGION_MAX = 235
 
 // +1 V1.9.327 (bank payment of the reference-date conversion), in the (already counted) `PriceOracleReferenceDateForm.kt`: `listDonationPaymentCandidates(` is the one-shot
 // read behind the member choice (a request counter drops answers of a member that was left meanwhile; a failure toasts through `guarded` and leaves the choice
@@ -233,7 +236,8 @@ private const val READ_OUTSIDE_STATE_REGION_MAX = 234
 // +4 V1.9.321 (price offers: list reads on the auction card, its offer panels and the screen)
 // +2 V1.9.322: `AuctionFederationUi.kt` and `AuctionHintScreen.kt`. 73 -> 75.
 // +1 V1.9.376: `MeetingSeriesMeetingParts.kt` (the quiet dispatch-status fetch). 77 -> 78.
-private const val FILES_OUTSIDE_STATE_REGION_MAX = 78
+// +1 V1.9.378: `InvitationGapDisclosure.kt` (the quiet gap fetch). 78 -> 79.
+private const val FILES_OUTSIDE_STATE_REGION_MAX = 79
 
 /**
  * A `when` branch that returns a raw German label (`X -> "Geplant"`) shows German in every language: a label goes through

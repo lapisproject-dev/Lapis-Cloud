@@ -4,6 +4,7 @@ import network.lapis.cloud.server.db.generated.MemberNationalityTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.geo.CountryDisplayNames
 import network.lapis.cloud.shared.domain.CountryCodes
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
@@ -108,6 +109,15 @@ object MemberCountryStore {
         MemberTable.update({ MemberTable.id eq memberId }) { it[countryCode] = null }
         return MemberNationalityTable.deleteWhere { MemberNationalityTable.memberId eq memberId }
     }
+
+    /** V1.9.378 -- whether the member [row] carries a complete postal address (street, postal code, city and a country). */
+    fun hasPostalAddress(row: ResultRow): Boolean =
+        listOf(
+            row[MemberTable.street],
+            row[MemberTable.postalCode],
+            row[MemberTable.city],
+            effectiveCountry(code = row[MemberTable.countryCode], legacy = row[MemberTable.country]),
+        ).none { it.isNullOrBlank() }
 
     /** German country name of [code], else the legacy text, else `null`. */
     fun effectiveCountry(

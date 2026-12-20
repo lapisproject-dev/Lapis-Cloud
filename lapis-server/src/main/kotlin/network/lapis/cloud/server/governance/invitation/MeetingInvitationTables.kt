@@ -3,6 +3,7 @@ package network.lapis.cloud.server.governance.invitation
 import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.server.db.generated.MeetingTable
 import network.lapis.cloud.server.db.generated.MemberTable
+import network.lapis.cloud.shared.domain.InvitationConsentGap
 import network.lapis.cloud.shared.domain.MeetingFormat
 import network.lapis.cloud.shared.domain.MeetingInvitationDeliveryStatus
 import network.lapis.cloud.shared.domain.MeetingInvitationDispatchKind
@@ -47,6 +48,9 @@ object MeetingInvitationDispatchTable : Table("meeting_invitation_dispatch") {
     val startedAt: Column<LocalDateTime?> = datetime("started_at").nullable()
     val finishedAt: Column<LocalDateTime?> = datetime("finished_at").nullable()
 
+    /** V1.9.378 (V194) -- was a consent required when this dispatch was created; the worker checks this OR the current switch. */
+    val consentRequired: Column<Boolean> = bool("consent_required").default(false)
+
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 }
 
@@ -62,6 +66,9 @@ object MeetingInvitationDeliveryTable : Table("meeting_invitation_delivery") {
     val claimedAt: Column<LocalDateTime?> = datetime("claimed_at").nullable()
     val sentAt: Column<LocalDateTime?> = datetime("sent_at").nullable()
     val errorClass: Column<MeetingInvitationErrorClass?> = enumerationByName<MeetingInvitationErrorClass>("error_class", 24).nullable()
+
+    /** V1.9.378 (V194) -- set exactly for [MeetingInvitationDeliveryStatus.SKIPPED_NO_CONSENT]. */
+    val consentGap: Column<InvitationConsentGap?> = enumerationByName<InvitationConsentGap>("consent_gap", 20).nullable()
 
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 }

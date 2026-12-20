@@ -36033,3 +36033,217 @@ msgid "%1 Anhang"
 msgid_plural "%1 Anhänge"
 msgstr[0] "%1 attachment"
 msgstr[1] "%1 attachments"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationConsentCard.kt
+msgid "online erteilt"
+msgstr "given online"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationConsentCard.kt
+msgid "schriftlich hinterlegt"
+msgstr "filed in writing"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationConsentCard.kt
+msgid "Es liegt keine Einwilligung vor."
+msgstr "There is no consent."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationConsentCard.kt
+msgid "Die Einwilligung wurde widerrufen."
+msgstr "The consent was revoked."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationConsentCard.kt
+msgid "Die Einwilligung gilt für eine frühere E-Mail-Adresse."
+msgstr "The consent applies to a previous e-mail address."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationConsentCard.kt
+msgid "Online erteilte Einwilligungen werden derzeit nicht anerkannt."
+msgstr "Consents given online are currently not accepted."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationConsentCard.kt
+msgid "Einwilligung in E-Mail-Einladungen"
+msgstr "Consent to e-mail invitations"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationConsentCard.kt
+msgid "Mit Ihrer Einwilligung darf Ihre Organisation Sie per E-Mail zu Sitzungen einladen. Sie gilt für die Adresse, die bei der Einwilligung hinterlegt war, und Sie können sie jederzeit widerrufen."
+msgstr "With your consent your organisation may invite you to meetings by e-mail. It applies to the address recorded with the consent, and you can revoke it at any time."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationConsentCard.kt
+msgid "Ihre Organisation verlangt derzeit keine Einwilligung."
+msgstr "Your organisation does not currently require consent."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationConsentCard.kt
+msgid "Sie haben am %1 eingewilligt (%2)."
+msgstr "You gave your consent on %1 (%2)."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationConsentCard.kt
+msgid "Adresse der Einwilligung:"
+msgstr "Address of the consent:"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationConsentCard.kt
+msgid "Ihre Einwilligung ist gültig."
+msgstr "Your consent is valid."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationConsentCard.kt
+msgid "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse."
+msgstr "Please confirm your e-mail address first."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationConsentCard.kt
+msgid "Bitte geben Sie Ihre Einwilligung schriftlich in der Geschäftsstelle ab."
+msgstr "Please submit your consent in writing to the office."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationConsentCard.kt
+msgid "Einwilligen"
+msgstr "Give consent"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationConsentCard.kt
+msgid "Nach dem Widerruf erhalten Sie keine Einladungen mehr per E-Mail, solange eine Einwilligung verlangt wird. Ihre Organisation lädt Sie dann auf anderem Weg ein."
+msgstr "After revoking you no longer receive invitations by e-mail while consent is required. Your organisation will then invite you another way."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MemberInvitationConsentAdminDialog.kt
+msgid "Einwilligung in E-Mail-Einladungen von %1"
+msgstr "Consent to e-mail invitations of %1"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MemberInvitationConsentAdminDialog.kt
+msgid "Die Angaben eines Administrators sind geschützt und werden dem Vorstand nicht angezeigt."
+msgstr "An administrator’s data is protected and is not shown to the board."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MemberInvitationConsentAdminDialog.kt
+msgid "Es besteht kein Hindernis für den E-Mail-Versand."
+msgstr "Nothing prevents sending by e-mail."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MemberInvitationConsentAdminDialog.kt
+msgid "Noch keine Einwilligung erfasst."
+msgstr "No consent recorded yet."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MemberInvitationConsentAdminDialog.kt
+msgid "Verlauf der Einwilligungen"
+msgstr "Consent history"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MemberInvitationConsentAdminDialog.kt
+msgid "Das Mitglied erhält dann keine Einladungen mehr per E-Mail, solange eine Einwilligung verlangt wird."
+msgstr "The member will then no longer receive invitations by e-mail while consent is required."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MemberInvitationConsentAdminDialog.kt
+msgid "Schriftliche Einwilligung erfassen"
+msgstr "Record a written consent"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MemberInvitationConsentAdminDialog.kt
+msgid "E-Mail-Adresse laut Einwilligung"
+msgstr "E-mail address as stated in the consent"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MemberInvitationConsentAdminDialog.kt
+msgid "Diese Adresse weicht von der heutigen Adresse ab. Die Einwilligung gilt dann erst, wenn das Mitglied diese Adresse führt."
+msgstr "This address differs from the current one. The consent only applies once the member uses this address."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MemberInvitationConsentAdminDialog.kt
+msgid "Eingegangen am"
+msgstr "Received on"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MemberInvitationConsentAdminDialog.kt
+msgid "Aktenzeichen (optional)"
+msgstr "File reference (optional)"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MemberInvitationConsentAdminDialog.kt
+msgid "Einwilligung erfassen"
+msgstr "Record consent"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MemberInvitationConsentAdminDialog.kt
+msgid "Die Einwilligung wurde erfasst."
+msgstr "The consent was recorded."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MemberInvitationConsentAdminDialog.kt
+msgid "Nachweis"
+msgstr "Evidence"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MemberInvitationConsentAdminDialog.kt
+msgid "Widerrufen am %1"
+msgstr "Revoked on %1"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationGapDisclosure.kt
+msgid "keine Einwilligung"
+msgstr "no consent"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationGapDisclosure.kt
+msgid "Einwilligung für frühere Adresse"
+msgstr "consent for a previous address"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationGapDisclosure.kt
+msgid "nur online eingewilligt"
+msgstr "consented online only"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationGapDisclosure.kt
+msgid "keine E-Mail-Adresse"
+msgstr "no e-mail address"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationGapDisclosure.kt
+msgid "Zustellung fehlgeschlagen"
+msgstr "delivery failed"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationGapDisclosure.kt
+msgid "Zustellung ungewiss"
+msgstr "delivery uncertain"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationGapDisclosure.kt
+msgid "Versand abgebrochen"
+msgstr "sending cancelled"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationGapDisclosure.kt
+msgid "Mitglieder, die Sie auf anderem Weg einladen müssen"
+msgstr "Members you have to invite another way"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationGapDisclosure.kt
+msgid "Zur PDF-Einladung"
+msgstr "Go to the PDF invitation"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationGapDisclosure.kt
+msgid "Die Einladung per Post erstellt der Vorstand."
+msgstr "The board prepares the invitation by post."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationGapDisclosure.kt
+msgid "Postanschrift"
+msgstr "Postal address"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingInvitationMailSettings.kt
+msgid "Einladungs-Mails nur mit Einwilligung"
+msgstr "Invitation e-mails only with consent"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingInvitationMailSettings.kt
+msgid "Wenn eingeschaltet, erhalten nur Mitglieder eine Einladung per E-Mail, für die eine Einwilligung erfasst ist. Alle anderen laden Sie auf anderem Weg ein."
+msgstr "When switched on, only members with a recorded consent receive an invitation by e-mail. You invite all others another way."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingInvitationMailSettings.kt
+msgid "Dann erhalten auch Mitglieder ohne Einwilligung Einladungs-Mails. Prüfen Sie, ob Ihre Satzung das zulässt."
+msgstr "Members without consent will then also receive invitation e-mails. Check whether your statutes allow this."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingInvitationMailSettings.kt
+msgid "Online erteilte Einwilligungen anerkennen"
+msgstr "Accept consents given online"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingInvitationMailSettings.kt
+msgid "Wenn eingeschaltet, können Mitglieder unter „Meine Daten“ selbst einwilligen. Prüfen Sie, ob Ihre Satzung eine schriftliche Einwilligung verlangt."
+msgstr "When switched on, members can give consent themselves under “My data”. Check whether your statutes require a written consent."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingInvitationMailSettings.kt
+msgid "Die Einstellung wurde gespeichert."
+msgstr "The setting was saved."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationGapDisclosure.kt
+msgid "Nicht per E-Mail eingeladen: %1 Mitglied. Bitte laden Sie dieses auf anderem Weg ein."
+msgid_plural "Nicht per E-Mail eingeladen: %1 Mitglieder. Bitte laden Sie diese auf anderem Weg ein."
+msgstr[0] "Not invited by e-mail: %1 member. Please invite this member another way."
+msgstr[1] "Not invited by e-mail: %1 members. Please invite them another way."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "Per E-Mail eingeladen: %1 von %2 Mitglied."
+msgid_plural "Per E-Mail eingeladen: %1 von %2 Mitgliedern."
+msgstr[0] "Invited by e-mail: %1 of %2 member."
+msgstr[1] "Invited by e-mail: %1 of %2 members."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesMeetingParts.kt
+msgid "%1 Mitglied muss auf anderem Weg eingeladen werden."
+msgid_plural "%1 Mitglieder müssen auf anderem Weg eingeladen werden."
+msgstr[0] "%1 member has to be invited another way."
+msgstr[1] "%1 members have to be invited another way."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/InvitationGapDisclosure.kt
+msgid "Liste anzeigen"
+msgstr "Show list"

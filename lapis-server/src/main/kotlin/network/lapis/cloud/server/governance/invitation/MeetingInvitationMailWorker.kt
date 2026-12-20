@@ -12,8 +12,11 @@ import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.MeetingTable
 import network.lapis.cloud.server.db.generated.MemberTable
+import network.lapis.cloud.server.governance.invitation.consent.InvitationConsentPolicy
+import network.lapis.cloud.server.governance.invitation.consent.InvitationConsentSwitch
 import network.lapis.cloud.server.mail.minusDuration
 import network.lapis.cloud.server.mail.plusDuration
+import network.lapis.cloud.shared.domain.InvitationConsentGap
 import network.lapis.cloud.shared.domain.MeetingInvitationAuditKind
 import network.lapis.cloud.shared.domain.MeetingInvitationAuditSnapshot
 import network.lapis.cloud.shared.domain.MeetingInvitationDeliveryStatus
@@ -125,6 +128,7 @@ class MeetingInvitationMailWorker(
         val meetingId: Uuid,
         val subject: String,
         val body: String,
+        val consentRequired: Boolean,
     )
 
     private fun processBatch(now: LocalDateTime) {
@@ -187,6 +191,7 @@ class MeetingInvitationMailWorker(
                             meetingId = row[MeetingInvitationDispatchTable.meetingId],
                             subject = row[MeetingInvitationDispatchTable.subject],
                             body = row[MeetingInvitationDispatchTable.bodyText],
+                            consentRequired = row[MeetingInvitationDispatchTable.consentRequired],
                         )
                 }
             }
@@ -201,11 +206,14 @@ class MeetingInvitationMailWorker(
         data class Finish(
             val status: MeetingInvitationDeliveryStatus,
             val error: MeetingInvitationErrorClass?,
+            val consentGap: InvitationConsentGap? = null,
         ) : Verdict
     }
 
     private fun handle(c: Claimed) {
-        // Re-check at send time: member still ACTIVE with an address, Sitzung still PLANNED. The address is read now and never stored.
+        // Re-check at send time: member still ACTIVE with an address and (if required) a valid consent, Sitzung still PLANNED. The address is
+        // read now and never stored. Accepted remaining window: between the commit of this check and sender.send no transaction is open, so a
+        // revocation in exactly these milliseconds is not caught any more.
         val verdict =
             transaction {
                 val meetingStatus =
@@ -215,7 +223,11 @@ class MeetingInvitationMailWorker(
                             MeetingTable.id eq c.meetingId
                         }.singleOrNull()
                         ?.get(MeetingTable.status)
-                val member = MemberTable.select(MemberTable.email, MemberTable.status).where { MemberTable.id eq c.memberId }.singleOrNull()
+                val member =
+                    MemberTable
+                        .select(MemberTable.email, MemberTable.status, MemberTable.emailVerifiedAt)
+                        .where { MemberTable.id eq c.memberId }
+                        .singleOrNull()
                 when {
                     meetingStatus != MeetingStatus.PLANNED ->
                         Verdict.Finish(
@@ -226,11 +238,35 @@ class MeetingInvitationMailWorker(
                         Verdict.Finish(status = MeetingInvitationDeliveryStatus.SKIPPED_INELIGIBLE, error = null)
                     member[MemberTable.email].isBlank() || '@' !in member[MemberTable.email] ->
                         Verdict.Finish(status = MeetingInvitationDeliveryStatus.SKIPPED_NO_ADDRESS, error = null)
-                    else -> Verdict.Send(member[MemberTable.email].trim())
+                    else -> {
+                        // Required when it was at dispatch time OR is now: switching it on stops a running dispatch, switching it off never
+                        // widens one that was frozen with the requirement.
+                        val switch = InvitationConsentSwitch.state()
+                        val gap =
+                            InvitationConsentPolicy.gap(
+                                facts =
+                                    InvitationConsentPolicy.MemberFacts(
+                                        memberId = c.memberId,
+                                        email = member[MemberTable.email],
+                                        emailVerified = member[MemberTable.emailVerifiedAt] != null,
+                                    ),
+                                settings = switch,
+                                required = c.consentRequired || switch.required,
+                            )
+                        if (gap != null) {
+                            Verdict.Finish(
+                                status = MeetingInvitationDeliveryStatus.SKIPPED_NO_CONSENT,
+                                error = null,
+                                consentGap = gap,
+                            )
+                        } else {
+                            Verdict.Send(member[MemberTable.email].trim())
+                        }
+                    }
                 }
             }
         when (verdict) {
-            is Verdict.Finish -> record(c = c, status = verdict.status, error = verdict.error)
+            is Verdict.Finish -> record(c = c, status = verdict.status, error = verdict.error, consentGap = verdict.consentGap)
             is Verdict.Send -> {
                 // No transaction is open here: a mail must never leave from inside a retried transaction block.
                 val outcome =
@@ -269,6 +305,7 @@ class MeetingInvitationMailWorker(
         c: Claimed,
         status: MeetingInvitationDeliveryStatus,
         error: MeetingInvitationErrorClass?,
+        consentGap: InvitationConsentGap? = null,
     ) {
         val now = clock()
         transaction {
@@ -278,6 +315,7 @@ class MeetingInvitationMailWorker(
             }) {
                 it[MeetingInvitationDeliveryTable.status] = status
                 it[errorClass] = error
+                it[MeetingInvitationDeliveryTable.consentGap] = consentGap
                 it[claimedAt] = null
                 it[nextAttemptAt] = null
                 it[sentAt] = if (status == MeetingInvitationDeliveryStatus.SENT) now else null
@@ -356,6 +394,7 @@ class MeetingInvitationMailWorker(
                                         recipientCount = dispatch[MeetingInvitationDispatchTable.recipientCount],
                                         skippedNoAddress = dispatch[MeetingInvitationDispatchTable.skippedNoAddress],
                                         sentCount = counts[MeetingInvitationDeliveryStatus.SENT] ?: 0,
+                                        skippedNoConsent = counts[MeetingInvitationDeliveryStatus.SKIPPED_NO_CONSENT] ?: 0,
                                         failedCount =
                                             (counts[MeetingInvitationDeliveryStatus.FAILED] ?: 0) +
                                                 (counts[MeetingInvitationDeliveryStatus.INTERRUPTED] ?: 0),

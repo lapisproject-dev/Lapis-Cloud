@@ -192,22 +192,30 @@ internal fun withMeetingSeriesSwitchOff(row: JsonObject): JsonObject {
 }
 
 /**
- * V1.9.374 -- the `meeting_invitation_mail_enabled` switch of a restored `organization_settings` row is ALWAYS written off: a restore must never
- * start mailing invitations on its own. The statute acknowledgement columns are kept as they are (the CHECK only demands one when the switch is on).
+ * V1.9.374 / V1.9.378 -- the invitation switches of a restored `organization_settings` row are ALWAYS written fail-closed: mail off (a restore
+ * must never start mailing invitations on its own), consent required, online consents not accepted. A backup without one of the columns gets the
+ * same values. The statute acknowledgement columns are kept as they are (the CHECK only demands one when the switch is on).
  */
-internal fun withMeetingInvitationMailSwitchOff(row: JsonObject): JsonObject {
-    val value = row["meeting_invitation_mail_enabled"]
-    if (value != null && value != JsonNull) {
-        val text = (value as? JsonPrimitive)?.takeIf { !it.isString }?.content
-        if (text != "true" && text != "false") {
-            throw RestoreIncompleteException(
-                "Column 'meeting_invitation_mail_enabled' of table 'organization_settings' does not hold a boolean -- " +
-                    "the bundle is invalid " +
-                    "or comes from an incompatible version. The target instance now holds a partial restore and should be discarded.",
-            )
+internal fun withMeetingInvitationSwitchesFailClosed(row: JsonObject): JsonObject {
+    val forced =
+        mapOf(
+            "meeting_invitation_mail_enabled" to false,
+            "meeting_invitation_consent_required" to true,
+            "meeting_invitation_consent_online_accepted" to false,
+        )
+    for (column in forced.keys) {
+        val value = row[column]
+        if (value != null && value != JsonNull) {
+            val text = (value as? JsonPrimitive)?.takeIf { !it.isString }?.content
+            if (text != "true" && text != "false") {
+                throw RestoreIncompleteException(
+                    "Column '$column' of table 'organization_settings' does not hold a boolean -- the bundle is invalid " +
+                        "or comes from an incompatible version. The target instance now holds a partial restore and should be discarded.",
+                )
+            }
         }
     }
-    return JsonObject(row + ("meeting_invitation_mail_enabled" to JsonPrimitive(false)))
+    return JsonObject(row + forced.mapValues { JsonPrimitive(it.value) })
 }
 
 /**
@@ -779,7 +787,7 @@ class OrganizationRestoreService(
                 result = withAuctionTranslationSwitchOff(result)
                 result = withCarpoolTranslationSwitchOff(result)
                 result = withMeetingSeriesSwitchOff(result)
-                result = withMeetingInvitationMailSwitchOff(result)
+                result = withMeetingInvitationSwitchesFailClosed(result)
                 if ((result["carpool_federation_enabled"] as? JsonPrimitive)?.contentOrNull == "true") {
                     counter.incrementAndGet()
                     result = JsonObject(result + ("carpool_federation_enabled" to JsonPrimitive(false)))

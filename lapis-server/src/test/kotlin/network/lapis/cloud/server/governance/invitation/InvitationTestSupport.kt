@@ -3,9 +3,11 @@ package network.lapis.cloud.server.governance.invitation
 import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.server.db.generated.AuditLogEntryTable
 import network.lapis.cloud.server.db.generated.MeetingTable
+import network.lapis.cloud.server.db.generated.MemberInvitationMailConsentTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.generated.OrganizationSettingsTable
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
+import network.lapis.cloud.server.governance.invitation.consent.InvitationConsentSwitch
 import network.lapis.cloud.server.governance.session.SessionFixture
 import network.lapis.cloud.server.rpc.MeetingInvitationMailService
 import network.lapis.cloud.server.rpc.ORGANIZATION_SETTINGS_ID
@@ -61,9 +63,17 @@ internal class InvitationFixture {
         language = { "de" },
     )
 
+    /** Switches the mail on. The consent requirement (on by default) is off here; the consent tests switch it on with [requireConsent]. */
     fun switchOn(by: CurrentMember) =
         transaction {
             MeetingInvitationMailSwitch.set(enabled = true, statuteAcknowledged = true, actor = by.memberId, now = INVITATION_NOW)
+            InvitationConsentSwitch.setRequired(false)
+        }
+
+    fun requireConsent(onlineAccepted: Boolean = false) =
+        transaction {
+            InvitationConsentSwitch.setRequired(true)
+            InvitationConsentSwitch.setOnlineAccepted(onlineAccepted)
         }
 
     fun switchOff(by: CurrentMember) =
@@ -120,12 +130,18 @@ internal class InvitationFixture {
                 it[meetingInvitationMailEnabled] = false
                 it[meetingInvitationStatuteAckAt] = null
                 it[meetingInvitationStatuteAckBy] = null
+                it[meetingInvitationConsentRequired] = true
+                it[meetingInvitationConsentOnlineAccepted] = false
             }
         }
 
     fun cleanup() {
         resetSwitch()
         transaction {
+            val members = fx.memberIds.toList()
+            if (members.isNotEmpty()) {
+                MemberInvitationMailConsentTable.deleteWhere { MemberInvitationMailConsentTable.memberId inList members }
+            }
             val meetings = fx.meetingIds.toList()
             if (meetings.isNotEmpty()) {
                 val ids =

@@ -39,6 +39,9 @@ enum class ActionIcon(
     CLEAR("fas fa-xmark"),
     ADD("fas fa-plus"),
 
+    /** V1.9.378: the member's consent in e-mail invitations (roster action of the board). Assigned to this purpose only. */
+    EMAIL_CONSENT("fas fa-envelope-circle-check"),
+
     /** V1.9.356: add further dates to an event series ("Serie verlängern"). Assigned to this purpose only. */
     EXTEND_SERIES("fas fa-calendar-plus"),
 

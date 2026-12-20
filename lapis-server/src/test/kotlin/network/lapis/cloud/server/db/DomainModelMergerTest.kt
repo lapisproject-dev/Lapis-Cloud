@@ -35,7 +35,7 @@ class DomainModelMergerTest :
         // ── Test 1: merging the real 22 domain scripts ───────────────────────────────────
 
         test(
-            "merging the real 86 domain scripts succeeds and the uml-to-erm -> erm-to-exposed chain " +
+            "merging the real 87 domain scripts succeeds and the uml-to-erm -> erm-to-exposed chain " +
                 "produces exactly one Table file per distinct table name",
         ) {
             val scriptFiles =
@@ -89,7 +89,8 @@ class DomainModelMergerTest :
             // Welle V1.9.316 "LTR-Anerkennung fuer Sitzungsteilnahme" -- now 84 with the addition of 83-meeting-reward.kuml.kts.
             // Welle V1.9.328 "Spende als eigene Entitaet" -- now 85 with the addition of 84-donation.kuml.kts.
             // Welle V1.9.342 "Uebersetzung oeffentlicher Inhalte" -- now 86 with the addition of 85-content-translation.kuml.kts.
-            scriptFiles shouldHaveSize 86
+            // V1.9.378 -- now 87 with the addition of 86-invitation-consent.kuml.kts.
+            scriptFiles shouldHaveSize 87
 
             val diagrams = scriptFiles.map { KumlModelLoader.loadUmlDiagram(it) }
 
@@ -632,7 +633,8 @@ class DomainModelMergerTest :
             // 05-governance.kuml.kts (V1.9.369) adds ONE real table (motion_attachment); its Motion and Member references dedup, 299 -> 300.
             // 05-governance.kuml.kts (V1.9.372) adds TWO real tables (meeting_series, meeting_series_template_item), 300 -> 302.
             // 05-governance.kuml.kts (V1.9.377) adds ONE real table (agenda_item_attachment); its AgendaItem and Member references dedup, 302 -> 303.
-            val distinctTableNames = 303
+            // 86-invitation-consent.kuml.kts (V1.9.378) adds ONE real table (member_invitation_mail_consent), 303 -> 304.
+            val distinctTableNames = 304
 
             val result =
                 UmlToExposedViaErmScriptTransformer().transform(
@@ -656,6 +658,7 @@ class DomainModelMergerTest :
             fileNames shouldContainExactlyInAnyOrder
                 listOf(
                     "MemberTable.kt",
+                    "MemberInvitationMailConsentTable.kt",
                     "AccountTable.kt",
                     "MembershipTierTable.kt",
                     "ContributionTable.kt",

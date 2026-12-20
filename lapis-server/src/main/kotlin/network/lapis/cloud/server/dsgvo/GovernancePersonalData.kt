@@ -9,6 +9,7 @@ import network.lapis.cloud.server.db.generated.CommitteeMembershipTable
 import network.lapis.cloud.server.db.generated.CommitteeTable
 import network.lapis.cloud.server.db.generated.MeetingSeriesTable
 import network.lapis.cloud.server.db.generated.MeetingTable
+import network.lapis.cloud.server.db.generated.MemberInvitationMailConsentTable
 import network.lapis.cloud.server.db.generated.MotionTable
 import network.lapis.cloud.server.db.generated.ProtocolDraftTaskTable
 import network.lapis.cloud.server.db.generated.ProtocolTaskStatusTable
@@ -23,7 +24,9 @@ import network.lapis.cloud.server.governance.invitation.MeetingInvitationDeliver
 import network.lapis.cloud.server.governance.invitation.MeetingInvitationDispatchTable
 import network.lapis.cloud.shared.domain.ErasureMode
 import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -65,6 +68,8 @@ object GovernancePersonalData : MemberPersonalDataContributor {
             // V1.9.374 -- invitation mail: one delivery row per recipient (status only, no address), the dispatches a member started.
             MeetingInvitationDispatchTable,
             MeetingInvitationDeliveryTable,
+            // V1.9.378 -- consent in e-mail invitations (member, address) and who recorded / revoked it.
+            MemberInvitationMailConsentTable,
             AgendaItemTable,
             AttendanceTable,
             ResolutionTable,
@@ -220,6 +225,28 @@ object GovernancePersonalData : MemberPersonalDataContributor {
                         )
                     }
             }
+            // V1.9.378 -- the member's own consent history, with the address it was given for.
+            putJsonArray("invitationMailConsents") {
+                MemberInvitationMailConsentTable
+                    .selectAll()
+                    .where { MemberInvitationMailConsentTable.memberId eq memberId }
+                    .forEach { row ->
+                        add(
+                            buildJsonObject {
+                                put("id", row[MemberInvitationMailConsentTable.id].toString())
+                                put("address", row[MemberInvitationMailConsentTable.address])
+                                put("evidence", row[MemberInvitationMailConsentTable.evidence].name)
+                                put("grantedOn", row[MemberInvitationMailConsentTable.grantedOn].toString())
+                                put("reference", row[MemberInvitationMailConsentTable.reference])
+                                put("recordedAt", row[MemberInvitationMailConsentTable.recordedAt].toString())
+                                put("revokedAt", row[MemberInvitationMailConsentTable.revokedAt]?.toString())
+                                put("revocationEvidence", row[MemberInvitationMailConsentTable.revocationEvidence]?.name)
+                            },
+                        )
+                    }
+            }
+            // Consents of OTHERS the person recorded or revoked as an officer: a count only, never another person's address.
+            put("invitationMailConsentsRecordedForOthers", consentsRecordedForOthers(memberId))
             putJsonArray("meetingInvitationMailsDispatched") {
                 MeetingInvitationDispatchTable
                     .selectAll()
@@ -422,12 +449,27 @@ object GovernancePersonalData : MemberPersonalDataContributor {
             "Part of the immutable Protokoll of a committee, retained like documents (Art. 17(3) GDPR); the member row it points to is " +
                 "anonymised. The names inside the stored snapshot and the PDF are text and are NOT anonymised."
 
+        // V1.9.378: the person's own consent rows are deleted for real; rows where they only acted as officer stay as part of the other
+        // member's record.
+        val consentActedCount = consentsRecordedForOthers(memberId)
+        val consentDeletedCount =
+            MemberInvitationMailConsentTable.deleteWhere { MemberInvitationMailConsentTable.memberId eq memberId }
+
         return listOf(
+            TableErasureOutcome(
+                table = "member_invitation_mail_consent",
+                rowsDeleted = consentDeletedCount,
+                rowsRetained = consentActedCount.toInt(),
+                retentionReason =
+                    "Retained rows are consents of OTHER members which this person recorded or revoked as an officer: they are the proof " +
+                        "for those members' consent; the member row they point to is anonymised.",
+            ),
             TableErasureOutcome(
                 table = "meeting_invitation_delivery",
                 rowsRetained = invitationDeliveryCount.toInt(),
                 retentionReason =
-                    "The delivery row holds a member id and a state only (no address, no text). It stays as the proof of whom the " +
+                    "The delivery row holds a member id, a state and (if held back) the kind of the missing consent only (no address, no " +
+                        "text). It stays as the proof of whom the " +
                         "committee invited; the member row it points to is anonymised.",
             ),
             TableErasureOutcome(
@@ -532,6 +574,18 @@ object GovernancePersonalData : MemberPersonalDataContributor {
         )
     }
 }
+
+/** V1.9.378 -- consent rows of other members the person recorded or revoked. */
+private fun consentsRecordedForOthers(memberId: Uuid): Long =
+    MemberInvitationMailConsentTable
+        .selectAll()
+        .where {
+            (MemberInvitationMailConsentTable.memberId neq memberId) and
+                (
+                    (MemberInvitationMailConsentTable.recordedBy eq memberId) or
+                        (MemberInvitationMailConsentTable.revokedBy eq memberId)
+                )
+        }.count()
 
 private fun meetingSummaryJson(row: ResultRow) =
     buildJsonObject {

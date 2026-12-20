@@ -1335,3 +1335,11 @@ dto:MinorityRequestDto.createdAt	A	stamped by the server clock (DbClock/ServerCl
 dto:MinorityRequestDto.expiresOn	D	calendar date (LocalDate); never converted; V1.9.375
 dto:MinorityRequestDto.reachedAt	A	stamped by the server clock (DbClock/ServerClock); stored and sent as UTC; V1.9.375
 dto:MinorityRequestDto.conveneDeadline	D	calendar date (LocalDate); never converted; V1.9.375
+dto:InvitationConsentEntryDto.grantedOn	D	calendar date (LocalDate); never converted
+dto:InvitationConsentEntryDto.recordedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:InvitationConsentEntryDto.revokedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:RecordWrittenInvitationConsentInput.grantedOn	D	calendar date (LocalDate); never converted
+dto:InvitationConsentAuditSnapshot.grantedOn	D	calendar date (LocalDate); never converted
+col:MemberInvitationMailConsentTable.grantedOn	D	calendar date (LocalDate); never converted
+col:MemberInvitationMailConsentTable.recordedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+col:MemberInvitationMailConsentTable.revokedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC

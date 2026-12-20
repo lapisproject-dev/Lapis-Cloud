@@ -760,6 +760,9 @@ enum class AuditEntityType {
 
     /** V1.9.375 -- a minority request to convene a Sitzung (created, supported, withdrawn, reached, fulfilled, expired). Ids, enums and counts only. Appended LAST. */
     MEETING_MINORITY_REQUEST,
+
+    /** V1.9.378 -- a consent in e-mail invitations was recorded, replaced or revoked. Snapshot: [InvitationConsentAuditSnapshot]. Appended LAST. */
+    MEMBER_INVITATION_CONSENT,
 }
 
 /** V1.9.322 -- after-snapshot of an [AuditEntityType.AUCTION_FEDERATION_FEED] entry: numbers only, never a title, price or id. */

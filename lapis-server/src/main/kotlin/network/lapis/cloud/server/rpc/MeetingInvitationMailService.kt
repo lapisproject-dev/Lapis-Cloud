@@ -9,6 +9,7 @@ import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.governance.invitation.InvitationAcknowledgementMissingException
 import network.lapis.cloud.server.governance.invitation.MeetingInvitationDispatcher
 import network.lapis.cloud.server.governance.invitation.MeetingInvitationMailSwitch
+import network.lapis.cloud.server.governance.invitation.consent.InvitationConsentSwitch
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.requireRole
 import network.lapis.cloud.server.security.resolveCurrentMember
@@ -17,6 +18,7 @@ import network.lapis.cloud.shared.domain.AuditAction
 import network.lapis.cloud.shared.domain.AuditEntityType
 import network.lapis.cloud.shared.domain.MeetingInvitationDispatchDto
 import network.lapis.cloud.shared.domain.MeetingInvitationDispatchInput
+import network.lapis.cloud.shared.domain.MeetingInvitationGapsDto
 import network.lapis.cloud.shared.domain.MeetingInvitationMailSwitchDto
 import network.lapis.cloud.shared.domain.MeetingInvitationPreviewDto
 import network.lapis.cloud.shared.rpc.BadRequestException
@@ -60,9 +62,19 @@ class MeetingInvitationMailService(
     override suspend fun getMeetingInvitationMailSwitch(): MeetingInvitationMailSwitchDto {
         val current = memberSource()
         current.requireRole(AccountRole.ADMIN)
-        return transaction { MeetingInvitationMailSwitch.state() }.let {
-            MeetingInvitationMailSwitchDto(enabled = it.enabled, statuteAcknowledged = it.acknowledged)
-        }
+        return transaction { switchDto() }
+    }
+
+    /** Must run inside a transaction. */
+    private fun switchDto(): MeetingInvitationMailSwitchDto {
+        val mail = MeetingInvitationMailSwitch.state()
+        val consent = InvitationConsentSwitch.state()
+        return MeetingInvitationMailSwitchDto(
+            enabled = mail.enabled,
+            statuteAcknowledged = mail.acknowledged,
+            consentRequired = consent.required,
+            onlineConsentAccepted = consent.onlineAccepted,
+        )
     }
 
     override suspend fun setMeetingInvitationMailSwitch(
@@ -102,12 +114,50 @@ class MeetingInvitationMailService(
                     after = "{\"meetingInvitationMailEnabled\":$enabled}",
                 )
             }
-            MeetingInvitationMailSwitch.state().let {
-                MeetingInvitationMailSwitchDto(
-                    enabled = it.enabled,
-                    statuteAcknowledged = it.acknowledged,
+            switchDto()
+        }
+    }
+
+    override suspend fun getMeetingInvitationGaps(meetingId: String): MeetingInvitationGapsDto {
+        val current = memberSource()
+        throttle(current)
+        return dispatcher.gaps(current = current, meetingId = parseId(meetingId))
+    }
+
+    override suspend fun setMeetingInvitationConsentRequired(enabled: Boolean): MeetingInvitationMailSwitchDto =
+        setConsentFlag(field = "meetingInvitationConsentRequired", enabled = enabled) {
+            InvitationConsentSwitch.setRequired(enabled).required
+        }
+
+    override suspend fun setMeetingInvitationOnlineConsentAccepted(enabled: Boolean): MeetingInvitationMailSwitchDto =
+        setConsentFlag(field = "meetingInvitationConsentOnlineAccepted", enabled = enabled) {
+            InvitationConsentSwitch.setOnlineAccepted(enabled).onlineAccepted
+        }
+
+    /** ADMIN only; [write] returns the value before. Audited only on a real change, as the last step. */
+    private fun setConsentFlag(
+        field: String,
+        enabled: Boolean,
+        write: () -> Boolean,
+    ): MeetingInvitationMailSwitchDto {
+        val current = memberSource()
+        current.requireRole(AccountRole.ADMIN)
+        throttle(current)
+        return transaction {
+            val before = write()
+            val result = switchDto()
+            if (before != enabled) {
+                AuditLogRecorder.record(
+                    actorMemberId = current.memberId,
+                    actorRole = current.role,
+                    entityType = AuditEntityType.ORGANIZATION_SETTINGS,
+                    entityId = ORGANIZATION_SETTINGS_ID,
+                    action = AuditAction.UPDATE,
+                    before = "{\"$field\":$before}",
+                    after = "{\"$field\":$enabled}",
                 )
             }
+            result
         }
     }
 

@@ -131,16 +131,17 @@ class ActivismTripwireTest :
         }
 
         test(
-            "the activism service is registered fourth to last in Application.kt, after the partner servers (the bulletin board, the room polls and the meeting recognition follow)",
+            "the activism service is registered fifth to last in Application.kt, after the partner servers (the bulletin board, the room polls and the meeting recognition follow)",
         ) {
             val code = SourceScan.blank(File(SourceScan.mainRoot(), "network/lapis/cloud/server/Application.kt").readText())
             val registrations = Regex("""registerService\(""").findAll(code).map { it.range.first }.toList()
-            registrations[registrations.size - 6] shouldBe code.indexOf("registerService(IActivismService::class)")
-            registrations[registrations.size - 5] shouldBe code.indexOf("registerService(INoticeBoardService::class)")
-            registrations[registrations.size - 4] shouldBe code.indexOf("registerService(IConferenceRoomPollService::class)")
-            registrations[registrations.size - 3] shouldBe code.indexOf("registerService(IMeetingRewardService::class)")
-            registrations[registrations.size - 2] shouldBe code.indexOf("registerService(IMeetingSeriesService::class)")
-            registrations.last() shouldBe code.indexOf("registerService(IMeetingInvitationMailService::class)")
+            registrations[registrations.size - 7] shouldBe code.indexOf("registerService(IActivismService::class)")
+            registrations[registrations.size - 6] shouldBe code.indexOf("registerService(INoticeBoardService::class)")
+            registrations[registrations.size - 5] shouldBe code.indexOf("registerService(IConferenceRoomPollService::class)")
+            registrations[registrations.size - 4] shouldBe code.indexOf("registerService(IMeetingRewardService::class)")
+            registrations[registrations.size - 3] shouldBe code.indexOf("registerService(IMeetingSeriesService::class)")
+            registrations[registrations.size - 2] shouldBe code.indexOf("registerService(IMeetingInvitationMailService::class)")
+            registrations.last() shouldBe code.indexOf("registerService(IInvitationConsentService::class)")
         }
 
         test("MemberStatusSets.ACTIVISM_PARTICIPANT is used only by the activism files") {

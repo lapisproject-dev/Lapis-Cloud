@@ -13,19 +13,26 @@ import network.lapis.cloud.server.db.generated.MeetingSeriesTable
 import network.lapis.cloud.server.db.generated.MeetingTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.withSavepoint
+import network.lapis.cloud.server.governance.invitation.consent.InvitationConsentPolicy
+import network.lapis.cloud.server.governance.invitation.consent.InvitationConsentSwitch
 import network.lapis.cloud.server.governance.series.MeetingSeriesSwitch
+import network.lapis.cloud.server.member.MemberCountryStore
 import network.lapis.cloud.server.rpc.eligibleMemberIds
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.canManageCommittee
 import network.lapis.cloud.server.security.canRecordForMeeting
 import network.lapis.cloud.shared.domain.AuditAction
 import network.lapis.cloud.shared.domain.AuditEntityType
+import network.lapis.cloud.shared.domain.InvitationConsentGap
 import network.lapis.cloud.shared.domain.MeetingInvitationAuditKind
 import network.lapis.cloud.shared.domain.MeetingInvitationAuditSnapshot
 import network.lapis.cloud.shared.domain.MeetingInvitationDeliveryStatus
 import network.lapis.cloud.shared.domain.MeetingInvitationDispatchDto
 import network.lapis.cloud.shared.domain.MeetingInvitationDispatchKind
 import network.lapis.cloud.shared.domain.MeetingInvitationDispatchStatus
+import network.lapis.cloud.shared.domain.MeetingInvitationGapEntryDto
+import network.lapis.cloud.shared.domain.MeetingInvitationGapReason
+import network.lapis.cloud.shared.domain.MeetingInvitationGapsDto
 import network.lapis.cloud.shared.domain.MeetingInvitationPreviewDto
 import network.lapis.cloud.shared.domain.MeetingSeriesStatus
 import network.lapis.cloud.shared.domain.MeetingStatus
@@ -68,7 +75,11 @@ internal class MeetingInvitationDispatcher(
         val memberId: Uuid,
         val hasAddress: Boolean,
         val unverified: Boolean,
-    )
+        /** V1.9.378 -- `null` = may be mailed (consent valid or not required); only computed for members with an address. */
+        val consentGap: InvitationConsentGap?,
+    ) {
+        val mailable: Boolean get() = hasAddress && consentGap == null
+    }
 
     private data class Computed(
         val meeting: ResultRow,
@@ -79,6 +90,7 @@ internal class MeetingInvitationDispatcher(
         val changed: List<String>,
         val agendaHash: String,
         val hash: String,
+        val consentRequired: Boolean,
     )
 
     fun preview(
@@ -94,11 +106,13 @@ internal class MeetingInvitationDispatcher(
                 kind = c.kind,
                 subject = c.subject,
                 bodyText = c.body,
-                recipientCount = c.recipients.count { it.hasAddress },
+                recipientCount = c.recipients.count { it.mailable },
                 skippedNoAddress = c.recipients.count { !it.hasAddress },
-                unverifiedCount = c.recipients.count { it.hasAddress && it.unverified },
+                unverifiedCount = c.recipients.count { it.mailable && it.unverified },
                 changedFields = c.changed,
                 previewHash = c.hash,
+                skippedNoConsent = c.recipients.count { it.hasAddress && it.consentGap != null },
+                consentRequired = c.consentRequired,
             )
         }
 
@@ -135,11 +149,23 @@ internal class MeetingInvitationDispatcher(
                     .count() > 0
             if (active) throw ConflictException("Für diese Sitzung läuft bereits ein Versand.")
             val c = compute(meeting)
-            if (c.kind == MeetingInvitationDispatchKind.UPDATE && c.changed.isEmpty() && c.recipients.none { it.hasAddress }) {
+            // "All reached" only when nobody is left at all: somebody held back for lack of consent gets the consent message below.
+            if (c.kind == MeetingInvitationDispatchKind.UPDATE &&
+                c.changed.isEmpty() &&
+                c.recipients.none { it.mailable } &&
+                c.recipients.none { it.hasAddress && it.consentGap != null }
+            ) {
                 throw ConflictException("Seit dem letzten Versand hat sich nichts geändert, und alle Empfänger wurden bereits erreicht.")
             }
             if (c.hash != previewHash) throw ConflictException("Die Vorschau ist veraltet. Bitte laden Sie sie neu.")
-            if (c.recipients.none { it.hasAddress }) throw ConflictException("Es gibt keine Empfänger mit E-Mail-Adresse.")
+            if (c.recipients.none { it.mailable }) {
+                if (c.recipients.any { it.hasAddress && it.consentGap != null }) {
+                    throw ConflictException(
+                        "Kein Mitglied hat eine gültige Einwilligung in E-Mail-Einladungen. Bitte laden Sie auf anderem Weg ein.",
+                    )
+                }
+                throw ConflictException("Es gibt keine Empfänger mit E-Mail-Adresse.")
+            }
             val dispatchId =
                 try {
                     insertDispatch(
@@ -162,8 +188,9 @@ internal class MeetingInvitationDispatcher(
                         meetingId = meetingId.toString(),
                         dispatchId = dispatchId.toString(),
                         dispatchKind = c.kind,
-                        recipientCount = c.recipients.count { it.hasAddress },
+                        recipientCount = c.recipients.count { it.mailable },
                         skippedNoAddress = c.recipients.count { !it.hasAddress },
+                        skippedNoConsent = c.recipients.count { it.hasAddress && it.consentGap != null },
                     ),
             )
             toDto(MeetingInvitationDispatchTable.selectAll().where { MeetingInvitationDispatchTable.id eq dispatchId }.single())
@@ -183,12 +210,15 @@ internal class MeetingInvitationDispatcher(
     ): Uuid {
         val meetingId = meeting[MeetingTable.id]
         val dispatchId = Uuid.random()
+        // Without a single mail to send the dispatch is DONE at once: otherwise the active slot stayed taken until a worker runs.
+        val nothingToSend = c.recipients.none { it.mailable }
         MeetingInvitationDispatchTable.insert {
             it[MeetingInvitationDispatchTable.id] = dispatchId
             it[MeetingInvitationDispatchTable.meetingId] = meetingId
             it[kind] = c.kind
-            it[status] = MeetingInvitationDispatchStatus.QUEUED
-            it[activeSlot] = meetingId
+            it[status] = if (nothingToSend) MeetingInvitationDispatchStatus.DONE else MeetingInvitationDispatchStatus.QUEUED
+            it[activeSlot] = if (nothingToSend) null else meetingId
+            it[consentRequired] = c.consentRequired
             it[initialSlot] = if (c.kind == MeetingInvitationDispatchKind.INITIAL) meetingId else null
             it[MeetingInvitationDispatchTable.clientRequestId] = clientRequestId
             it[MeetingInvitationDispatchTable.previewHash] = c.hash
@@ -201,21 +231,26 @@ internal class MeetingInvitationDispatcher(
             it[snapshotAgendaHash] = c.agendaHash
             it[snapshotQuorumRelief] = meeting[MeetingTable.quorumRelief]
             it[changedFields] = c.changed.takeIf { list -> list.isNotEmpty() }?.joinToString(",")
-            it[recipientCount] = c.recipients.count { r -> r.hasAddress }
+            it[recipientCount] = c.recipients.count { r -> r.mailable }
             it[skippedNoAddress] = c.recipients.count { r -> !r.hasAddress }
-            it[unverifiedCount] = c.recipients.count { r -> r.hasAddress && r.unverified }
+            it[unverifiedCount] = c.recipients.count { r -> r.mailable && r.unverified }
             it[MeetingInvitationDispatchTable.createdBy] = createdBy
             it[MeetingInvitationDispatchTable.automatic] = automatic
             it[createdAt] = now
             it[startedAt] = null
-            it[finishedAt] = null
+            it[finishedAt] = if (nothingToSend) now else null
         }
         MeetingInvitationDeliveryTable.batchInsert(c.recipients) { r ->
             this[MeetingInvitationDeliveryTable.id] = Uuid.random()
             this[MeetingInvitationDeliveryTable.dispatchId] = dispatchId
             this[MeetingInvitationDeliveryTable.memberId] = r.memberId
             this[MeetingInvitationDeliveryTable.status] =
-                if (r.hasAddress) MeetingInvitationDeliveryStatus.PENDING else MeetingInvitationDeliveryStatus.SKIPPED_NO_ADDRESS
+                when {
+                    !r.hasAddress -> MeetingInvitationDeliveryStatus.SKIPPED_NO_ADDRESS
+                    r.consentGap != null -> MeetingInvitationDeliveryStatus.SKIPPED_NO_CONSENT
+                    else -> MeetingInvitationDeliveryStatus.PENDING
+                }
+            this[MeetingInvitationDeliveryTable.consentGap] = if (r.hasAddress) r.consentGap else null
             this[MeetingInvitationDeliveryTable.unverified] = r.unverified
             this[MeetingInvitationDeliveryTable.attemptCount] = 0
         }
@@ -283,7 +318,11 @@ internal class MeetingInvitationDispatcher(
                     logger.warn { "automatic invitation of meeting $meetingId skipped: ${e::class.simpleName}" }
                     return@transaction null
                 }
-            if (c.kind != MeetingInvitationDispatchKind.INITIAL || c.recipients.none { it.hasAddress }) return@transaction null
+            if (c.kind != MeetingInvitationDispatchKind.INITIAL) return@transaction null
+            // With the consent required a dispatch without any mail is still recorded (it takes the INITIAL slot; a later manual resend reaches
+            // whoever consents afterwards). Without the requirement the behaviour is unchanged: nobody to mail, no dispatch.
+            val nobody = if (c.consentRequired) c.recipients.isEmpty() else c.recipients.none { it.hasAddress }
+            if (nobody) return@transaction null
             // A name-based (version 3) UUID can never collide with the random (version 4) ids of the client; the same Sitzung always yields the same id.
             val clientRequestId = Uuid.fromByteArray(uuid3Bytes("auto:$meetingId:INITIAL"))
             val dispatchId =
@@ -310,13 +349,38 @@ internal class MeetingInvitationDispatcher(
                         meetingId = meetingId.toString(),
                         dispatchId = dispatchId.toString(),
                         dispatchKind = c.kind,
-                        recipientCount = c.recipients.count { it.hasAddress },
+                        recipientCount = c.recipients.count { it.mailable },
                         skippedNoAddress = c.recipients.count { !it.hasAddress },
+                        skippedNoConsent = c.recipients.count { it.hasAddress && it.consentGap != null },
                         automatic = true,
                     ),
             )
+            if (c.recipients.none { it.mailable }) auditFinishedWithoutMail(actor = null, c = c, dispatchId = dispatchId)
             dispatchId
         }
+
+    /** V1.9.378 -- a dispatch without any mail is DONE at insert; the worker never sees it, so its end is audited here. */
+    private fun auditFinishedWithoutMail(
+        actor: CurrentMember?,
+        c: Computed,
+        dispatchId: Uuid,
+    ) {
+        MeetingInvitationAudit.record(
+            actor = actor,
+            snapshot =
+                MeetingInvitationAuditSnapshot(
+                    kind = MeetingInvitationAuditKind.FINISHED,
+                    meetingId = c.meeting[MeetingTable.id].toString(),
+                    dispatchId = dispatchId.toString(),
+                    dispatchKind = c.kind,
+                    recipientCount = 0,
+                    skippedNoAddress = c.recipients.count { !it.hasAddress },
+                    skippedNoConsent = c.recipients.count { it.hasAddress && it.consentGap != null },
+                    sentCount = 0,
+                    failedCount = 0,
+                ),
+        )
+    }
 
     private fun uuid3Bytes(name: String): ByteArray {
         val u = java.util.UUID.nameUUIDFromBytes(name.toByteArray())
@@ -379,7 +443,9 @@ internal class MeetingInvitationDispatcher(
                 .orderBy(AgendaItemTable.position to SortOrder.ASC)
                 .map { it[AgendaItemTable.title] }
         val agendaHash = sha256(agenda.joinToString("\n"))
-        val audience = recipientsOf(committee = committee, scheduledAt = meeting[MeetingTable.scheduledAt])
+        // Read ONCE: the preview hash, the delivery rows and the dispatch snapshot must agree.
+        val consent = InvitationConsentSwitch.state()
+        val audience = recipientsOf(committee = committee, scheduledAt = meeting[MeetingTable.scheduledAt], consent = consent)
         // "Reached" = at least one delivery of this Sitzung really went out (SENT). Only that counts as an invitation -- a dispatch that ended
         // cancelled / failed / interrupted invited nobody and must not turn the next one into a mere "change".
         val reached = reachedMemberIds(meetingId)
@@ -448,8 +514,11 @@ internal class MeetingInvitationDispatcher(
         val lang = language()
         val subject = MeetingInvitationTexts.subject(kind = textKind, content = content, language = lang)
         val body = MeetingInvitationTexts.body(kind = textKind, content = content, language = lang)
-        val audienceKey = recipients.joinToString(",") { "${it.memberId}:${if (it.hasAddress) 1 else 0}${if (it.unverified) 1 else 0}" }
-        val hash = sha256("$meetingId|$kind|$subject|$body|$audienceKey")
+        val audienceKey =
+            recipients.joinToString(",") {
+                "${it.memberId}:${if (it.hasAddress) 1 else 0}${if (it.unverified) 1 else 0}:${it.consentGap?.name ?: "-"}"
+            }
+        val hash = sha256("$meetingId|$kind|$subject|$body|$audienceKey|${consent.required}")
         return Computed(
             meeting = meeting,
             kind = kind,
@@ -459,6 +528,7 @@ internal class MeetingInvitationDispatcher(
             changed = changed,
             agendaHash = agendaHash,
             hash = hash,
+            consentRequired = consent.required,
         )
     }
 
@@ -472,27 +542,135 @@ internal class MeetingInvitationDispatcher(
             .toSet()
 
     /**
-     * Everybody the committee's audience yields on the day of the Sitzung who is an ACTIVE member; a member without a usable address is kept (and
-     * counted) so the sender sees who will NOT get the mail. Sorted by id: stable hash.
+     * Everybody the committee's audience yields on the day of the Sitzung who is an ACTIVE member; a member without a usable address or without
+     * a valid consent is kept (and counted) so the sender sees who will NOT get the mail. Sorted by id: stable hash.
      */
     private fun recipientsOf(
         committee: ResultRow,
         scheduledAt: LocalDateTime,
+        consent: InvitationConsentSwitch.State,
     ): List<Recipient> {
         val ids = eligibleMemberIds(committeeRow = committee, scheduledDate = scheduledAt.date).toList()
         if (ids.size > MAX_RECIPIENTS) throw BadRequestException("Zu viele Empfänger für einen Versand (höchstens $MAX_RECIPIENTS).")
         if (ids.isEmpty()) return emptyList()
-        return MemberTable
-            .select(MemberTable.id, MemberTable.email, MemberTable.emailVerifiedAt)
-            .where { (MemberTable.id inList ids) and (MemberTable.status eq MemberStatus.ACTIVE) }
+        val rows =
+            MemberTable
+                .select(MemberTable.id, MemberTable.email, MemberTable.emailVerifiedAt)
+                .where { (MemberTable.id inList ids) and (MemberTable.status eq MemberStatus.ACTIVE) }
+                .toList()
+        val gaps =
+            InvitationConsentPolicy.gaps(
+                members =
+                    rows.filter { hasAddress(it[MemberTable.email]) }.map {
+                        InvitationConsentPolicy.MemberFacts(
+                            memberId = it[MemberTable.id],
+                            email = it[MemberTable.email],
+                            emailVerified = it[MemberTable.emailVerifiedAt] != null,
+                        )
+                    },
+                settings = consent,
+            )
+        return rows
             .map {
-                val address = it[MemberTable.email].trim()
                 Recipient(
                     memberId = it[MemberTable.id],
-                    hasAddress = address.isNotEmpty() && '@' in address,
+                    hasAddress = hasAddress(it[MemberTable.email]),
                     unverified = it[MemberTable.emailVerifiedAt] == null,
+                    consentGap = gaps[it[MemberTable.id]],
                 )
             }.sortedBy { it.memberId.toString() }
+    }
+
+    private fun hasAddress(email: String): Boolean = email.trim().let { it.isNotEmpty() && '@' in it }
+
+    /**
+     * V1.9.378 -- the audience of the Sitzung (read live) minus everybody a mail really reached, each with the reason. Never an e-mail address.
+     * A member who simply still has to be mailed (no gap, no failed delivery) is NOT listed.
+     */
+    fun gaps(
+        current: CurrentMember,
+        meetingId: Uuid,
+    ): MeetingInvitationGapsDto =
+        transaction {
+            val meeting = readAuthorized(current = current, meetingId = meetingId, lock = false)
+            if (!MeetingInvitationMailSwitch.load()) {
+                return@transaction MeetingInvitationGapsDto(
+                    mailEnabled = false,
+                    consentRequired = false,
+                    dispatched = false,
+                    audienceCount = 0,
+                    sentCount = 0,
+                    entries = emptyList(),
+                )
+            }
+            val consent = InvitationConsentSwitch.state()
+            val committee = CommitteeTable.selectAll().where { CommitteeTable.id eq meeting[MeetingTable.committeeId] }.single()
+            val audience = recipientsOf(committee = committee, scheduledAt = meeting[MeetingTable.scheduledAt], consent = consent)
+            val reached = reachedMemberIds(meetingId)
+            // The newest delivery per member over all dispatches of this Sitzung.
+            val last =
+                (MeetingInvitationDeliveryTable innerJoin MeetingInvitationDispatchTable)
+                    .select(
+                        MeetingInvitationDeliveryTable.memberId,
+                        MeetingInvitationDeliveryTable.status,
+                        MeetingInvitationDispatchTable.createdAt,
+                    ).where { MeetingInvitationDispatchTable.meetingId eq meetingId }
+                    .orderBy(MeetingInvitationDispatchTable.createdAt to SortOrder.ASC)
+                    .associate { it[MeetingInvitationDeliveryTable.memberId] to it[MeetingInvitationDeliveryTable.status] }
+            val open =
+                audience
+                    .filter { it.memberId !in reached }
+                    .mapNotNull { r -> gapReason(recipient = r, last = last[r.memberId])?.let { r.memberId to it } }
+            val people =
+                open
+                    .map { it.first }
+                    .chunked(LOOKUP_CHUNK)
+                    .flatMap { ids -> MemberTable.selectAll().where { MemberTable.id inList ids }.toList() }
+                    .associateBy { it[MemberTable.id] }
+            val dispatched =
+                MeetingInvitationDispatchTable
+                    .select(MeetingInvitationDispatchTable.id)
+                    .where { MeetingInvitationDispatchTable.meetingId eq meetingId }
+                    .limit(1)
+                    .count() > 0
+            MeetingInvitationGapsDto(
+                mailEnabled = true,
+                consentRequired = consent.required,
+                dispatched = dispatched,
+                audienceCount = audience.size,
+                sentCount = audience.count { it.memberId in reached },
+                entries =
+                    open
+                        .mapNotNull { (memberId, reason) ->
+                            val person = people[memberId] ?: return@mapNotNull null
+                            MeetingInvitationGapEntryDto(
+                                memberId = memberId.toString(),
+                                displayName = person[MemberTable.displayName],
+                                reason = reason,
+                                hasPostalAddress = MemberCountryStore.hasPostalAddress(person),
+                            )
+                        }.sortedWith(compareBy({ it.displayName.lowercase() }, { it.memberId })),
+            )
+        }
+
+    private fun gapReason(
+        recipient: Recipient,
+        last: MeetingInvitationDeliveryStatus?,
+    ): MeetingInvitationGapReason? {
+        if (!recipient.hasAddress) return MeetingInvitationGapReason.NO_ADDRESS
+        return when (recipient.consentGap) {
+            InvitationConsentGap.NONE -> MeetingInvitationGapReason.NO_CONSENT
+            InvitationConsentGap.REVOKED -> MeetingInvitationGapReason.CONSENT_REVOKED
+            InvitationConsentGap.ADDRESS_CHANGED -> MeetingInvitationGapReason.CONSENT_OLD_ADDRESS
+            InvitationConsentGap.ONLINE_NOT_ACCEPTED -> MeetingInvitationGapReason.CONSENT_ONLINE_ONLY
+            null ->
+                when (last) {
+                    MeetingInvitationDeliveryStatus.FAILED -> MeetingInvitationGapReason.DELIVERY_FAILED
+                    MeetingInvitationDeliveryStatus.INTERRUPTED -> MeetingInvitationGapReason.DELIVERY_UNCERTAIN
+                    MeetingInvitationDeliveryStatus.CANCELLED -> MeetingInvitationGapReason.DELIVERY_CANCELLED
+                    else -> null
+                }
+        }
     }
 
     private fun toDto(row: ResultRow): MeetingInvitationDispatchDto {
@@ -515,6 +693,8 @@ internal class MeetingInvitationDispatcher(
             pendingCount = counts[MeetingInvitationDeliveryStatus.PENDING] ?: 0,
             sentCount = counts[MeetingInvitationDeliveryStatus.SENT] ?: 0,
             automatic = row[MeetingInvitationDispatchTable.automatic],
+            skippedNoConsent = counts[MeetingInvitationDeliveryStatus.SKIPPED_NO_CONSENT] ?: 0,
+            consentRequired = row[MeetingInvitationDispatchTable.consentRequired],
             failedCount =
                 (counts[MeetingInvitationDeliveryStatus.FAILED] ?: 0) +
                     (counts[MeetingInvitationDeliveryStatus.INTERRUPTED] ?: 0) +
@@ -525,6 +705,7 @@ internal class MeetingInvitationDispatcher(
 
     companion object {
         const val MAX_RECIPIENTS = 5000
+        private const val LOOKUP_CHUNK = 1000
 
         internal fun sha256(text: String): String =
             MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }

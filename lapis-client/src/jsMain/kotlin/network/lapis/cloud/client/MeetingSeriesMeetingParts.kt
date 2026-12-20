@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import network.lapis.cloud.shared.domain.MeetingDto
 import network.lapis.cloud.shared.domain.MeetingFormat
 import network.lapis.cloud.shared.domain.MeetingInvitationChannel
+import network.lapis.cloud.shared.domain.MeetingInvitationGapsDto
 import network.lapis.cloud.shared.domain.MeetingInvitationRecordInput
 import network.lapis.cloud.shared.domain.MeetingStatus
 import network.lapis.cloud.shared.domain.MeetingUpdateInput
@@ -69,11 +70,37 @@ internal fun renderMeetingSeriesMeta(
             val dispatches = quietly { rpcService<IMeetingInvitationMailService>().listMeetingInvitationDispatches(meeting.id) }
             val automatic = dispatches?.lastOrNull { it.automatic }
             if (automatic != null) {
+                val gaps = loadInvitationGaps(meeting.id)
                 statusLine.content =
-                    gettext("Automatisch versandt: %1 von %2 Einladungen zugestellt", automatic.sentCount, automatic.recipientCount)
+                    if (gaps != null && gaps.mailEnabled && gaps.consentRequired) {
+                        invitationStatusLine(gaps)
+                    } else {
+                        gettext("Automatisch versandt: %1 von %2 Einladungen zugestellt", automatic.sentCount, automatic.recipientCount)
+                    }
             }
         }
     }
+}
+
+/** V1.9.378 -- the state while a consent is required: reached of the whole audience, and who is left (second sentence only if somebody is). */
+internal fun invitationStatusLine(gaps: MeetingInvitationGapsDto): String {
+    val reached =
+        ngettext(
+            "Per E-Mail eingeladen: %1 von %2 Mitglied.",
+            "Per E-Mail eingeladen: %1 von %2 Mitgliedern.",
+            gaps.audienceCount,
+            gaps.sentCount,
+            gaps.audienceCount,
+        )
+    val open = gaps.entries.size
+    if (open == 0) return reached
+    return reached + " " +
+        ngettext(
+            "%1 Mitglied muss auf anderem Weg eingeladen werden.",
+            "%1 Mitglieder müssen auf anderem Weg eingeladen werden.",
+            open,
+            open,
+        )
 }
 
 /** "Sitzung bearbeiten": title, date, place and format of a PLANNED Sitzung (the server refuses an opened one with a conflict). */

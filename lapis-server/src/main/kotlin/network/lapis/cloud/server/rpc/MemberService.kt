@@ -30,6 +30,7 @@ import network.lapis.cloud.server.member.CountryLegacyMappingEngine
 import network.lapis.cloud.server.member.ExternalMemberIdConfig
 import network.lapis.cloud.server.member.ExternalMemberIdStore
 import network.lapis.cloud.server.member.FoundingMemberStore
+import network.lapis.cloud.server.member.LockedTarget
 import network.lapis.cloud.server.member.MemberCardIssuance
 import network.lapis.cloud.server.member.MemberCountryStore
 import network.lapis.cloud.server.member.MemberRoleStatusMutations
@@ -38,6 +39,7 @@ import network.lapis.cloud.server.member.PeerNotifier
 import network.lapis.cloud.server.member.PrivilegedActionStore
 import network.lapis.cloud.server.member.TemporaryPasswordMutation
 import network.lapis.cloud.server.member.VotingRightPolicy
+import network.lapis.cloud.server.member.lockMemberForProtectedWrite
 import network.lapis.cloud.server.routes.MEMBER_CARD_AUDIT_ISSUED
 import network.lapis.cloud.server.routes.MEMBER_CARD_AUDIT_REISSUED
 import network.lapis.cloud.server.security.AccountRights
@@ -564,42 +566,18 @@ class MemberService(
 
     // ── Welle V1.9.121 -- Land und Staatsangehoerigkeit als Auswahlliste ──
 
-    private class LockedTarget(
-        val row: ResultRow,
-        val notifyTargetAdmin: Boolean,
-    )
-
-    /**
-     * Locks the target's member row (`forMemberUpdate`) and, for another person's data, takes the peer decision under the member and
-     * account locks (BOARD never writes an ADMIN's data, an ADMIN writing another ADMIN's data is allowed and the target is told) --
-     * the same sequence [updateMemberBeneficialOwnerData] uses. Must run inside the caller's transaction.
-     */
+    /** See [lockMemberForProtectedWrite] (shared with the invitation consent). Must run inside the caller's transaction. */
     private fun lockTargetForProtectedWrite(
         current: CurrentMember,
         targetId: Uuid,
         memberIdText: String,
-    ): LockedTarget {
-        val row =
-            MemberTable
-                .selectAll()
-                .where { MemberTable.id eq targetId }
-                .forMemberUpdate()
-                .singleOrNull() ?: throw NotFoundException("Member $memberIdText not found")
-        var notify = false
-        if (targetId != current.memberId) {
-            val facts = PeerGuard.lockFactsAfterMemberLock(targetId = targetId, memberRow = row, requesterId = current.memberId)
-            val decision =
-                PeerGuard.decideLocked(
-                    actor = current,
-                    targetId = targetId,
-                    action = PeerAction.WRITE_PROTECTED_DATA,
-                    mailConfigured = mailProviderState.isConfigured,
-                    facts = facts,
-                )
-            notify = (decision as? PeerDecision.Allow)?.notifyTarget == true
-        }
-        return LockedTarget(row = row, notifyTargetAdmin = notify)
-    }
+    ): LockedTarget =
+        lockMemberForProtectedWrite(
+            current = current,
+            targetId = targetId,
+            memberIdText = memberIdText,
+            mailConfigured = mailProviderState.isConfigured,
+        )
 
     override suspend fun updateMemberStreetAddress(
         memberId: String,

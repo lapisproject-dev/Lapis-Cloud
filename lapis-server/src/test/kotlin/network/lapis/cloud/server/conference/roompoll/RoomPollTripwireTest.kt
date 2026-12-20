@@ -143,14 +143,15 @@ class RoomPollTripwireTest :
         }
 
         test(
-            "the service is the SECOND TO LAST registerService in Application.kt (the meeting recognition follows) and the limiters are process-wide singletons",
+            "the service is the THIRD TO LAST or earlier registerService in Application.kt (the series and invitation services follow) and the limiters are process-wide singletons",
         ) {
             val app = SourceScan.blank(EncounterSourceScan.mainFile("Application.kt").readText())
             val registrations = Regex("""registerService\(""").findAll(app).map { it.range.first }.toList()
-            registrations[registrations.size - 4] shouldBe app.indexOf("registerService(IConferenceRoomPollService::class)")
-            registrations[registrations.size - 3] shouldBe app.indexOf("registerService(IMeetingRewardService::class)")
-            registrations[registrations.size - 2] shouldBe app.indexOf("registerService(IMeetingSeriesService::class)")
-            registrations.last() shouldBe app.indexOf("registerService(IMeetingInvitationMailService::class)")
+            registrations[registrations.size - 5] shouldBe app.indexOf("registerService(IConferenceRoomPollService::class)")
+            registrations[registrations.size - 4] shouldBe app.indexOf("registerService(IMeetingRewardService::class)")
+            registrations[registrations.size - 3] shouldBe app.indexOf("registerService(IMeetingSeriesService::class)")
+            registrations[registrations.size - 2] shouldBe app.indexOf("registerService(IMeetingInvitationMailService::class)")
+            registrations.last() shouldBe app.indexOf("registerService(IInvitationConsentService::class)")
             listOf("roomPollWriteLimiter", "roomPollAnswerLimiter", "roomPollStateLimiter", "roomPollVersionLimiter").forEach {
                 Regex("""val $it = FederationInboxRateLimiter\(""").containsMatchIn(app) shouldBe true
             }

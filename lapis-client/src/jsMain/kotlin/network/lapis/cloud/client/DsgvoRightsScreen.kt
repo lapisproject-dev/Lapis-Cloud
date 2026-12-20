@@ -106,6 +106,7 @@ private fun renderSelfServiceSection(root: SimplePanel) {
     renderMemberPublicProfileSection(root)
     renderMcpAccessSection(root)
     renderMemberEmailSection(root)
+    renderInvitationConsentSection(root)
     renderMemberTitleSection(root)
     renderMemberFoundingMemberSection(root)
     renderOwnExternalMemberIdSection(root)

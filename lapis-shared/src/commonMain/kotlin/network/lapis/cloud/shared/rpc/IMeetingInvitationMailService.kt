@@ -3,6 +3,7 @@ package network.lapis.cloud.shared.rpc
 import dev.kilua.rpc.annotations.RpcService
 import network.lapis.cloud.shared.domain.MeetingInvitationDispatchDto
 import network.lapis.cloud.shared.domain.MeetingInvitationDispatchInput
+import network.lapis.cloud.shared.domain.MeetingInvitationGapsDto
 import network.lapis.cloud.shared.domain.MeetingInvitationMailSwitchDto
 import network.lapis.cloud.shared.domain.MeetingInvitationPreviewDto
 
@@ -27,4 +28,13 @@ interface IMeetingInvitationMailService {
     suspend fun dispatchMeetingInvitation(input: MeetingInvitationDispatchInput): MeetingInvitationDispatchDto
 
     suspend fun listMeetingInvitationDispatches(meetingId: String): List<MeetingInvitationDispatchDto>
+
+    /** V1.9.378 -- who of the audience still has to be invited another way. Right to manage the committee. */
+    suspend fun getMeetingInvitationGaps(meetingId: String): MeetingInvitationGapsDto
+
+    /** V1.9.378 -- ADMIN only. */
+    suspend fun setMeetingInvitationConsentRequired(enabled: Boolean): MeetingInvitationMailSwitchDto
+
+    /** V1.9.378 -- ADMIN only. */
+    suspend fun setMeetingInvitationOnlineConsentAccepted(enabled: Boolean): MeetingInvitationMailSwitchDto
 }

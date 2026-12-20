@@ -469,6 +469,7 @@ private suspend fun buildMeetingDetail(
         renderMeetingEventLink(panel, detail.meeting, canManage, onChanged)
         renderEinladungSection(panel, detail.meeting, canManage, isBoardOrAdmin, audience)
         if (canManage) renderInvitationRecordSection(panel, detail.meeting, onChanged)
+        renderInvitationGapDisclosure(panel, detail.meeting, canManage, isBoardOrAdmin)
         renderAgendaSection(panel, detail, canManage, audience, onChanged, canAttach = canManage && isActiveMember)
         renderAttendanceSection(panel, detail, canManage, audience, onChanged)
         renderResolutionSection(panel, detail, canManage, onChanged)
@@ -563,7 +564,9 @@ internal fun renderEinladungSection(
     audience: MeetingAudience,
 ) {
     if (!canManage) return
-    panel.h2(tr("Einladung")) { addCssClass("h5") }
+    val heading = panel.h2(tr("Einladung")) { addCssClass("h5") }
+    heading.id = EINLADUNG_HEADING_ID
+    heading.setAttribute("tabindex", "-1")
 
     if (!isBoardOrAdminGlobal) {
         panel.div(

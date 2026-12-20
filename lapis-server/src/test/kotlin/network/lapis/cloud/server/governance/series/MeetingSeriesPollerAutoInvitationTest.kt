@@ -105,6 +105,24 @@ class MeetingSeriesPollerAutoInvitationTest :
             inv.switchOn(s.chair)
         }
 
+        test("with the consent requirement the automatic dispatch mails nobody without consent, is DONE at once and is not repeated") {
+            val s = Scene()
+            allOn(s)
+            inv.requireConsent()
+            repeat(2) { poller(at(2026, 12, 28)).tick() }
+            val row = s.dispatches().single()
+            row[MeetingInvitationDispatchTable.status].name shouldBe "DONE"
+            row[MeetingInvitationDispatchTable.consentRequired] shouldBe true
+            inv
+                .deliveries(row[MeetingInvitationDispatchTable.id])
+                .values
+                .map { it.name }
+                .toSet() shouldBe setOf("SKIPPED_NO_CONSENT")
+            val audits = f.audits(type = AuditEntityType.MEETING_INVITATION, entityId = row[MeetingInvitationDispatchTable.id])
+            audits shouldHaveSize 2
+            audits.last() shouldContain "FINISHED"
+        }
+
         test("nothing is queued before the window, inside it exactly one automatic INITIAL dispatch appears, and later passes add none") {
             val s = Scene()
             allOn(s)
