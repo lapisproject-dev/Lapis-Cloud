@@ -6,6 +6,19 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.381 Group chats: reports freeze the message
+
+No migration.
+
+#### Changed
+
+- A message with an open report can no longer be retracted by its sender; an escalated one can only be decided by the board; a moderator cannot hide the own reported message. The refusal is the fixed `GroupChatUnavailableException`. The freeze ends with the last open report.
+- At most 200 open group memberships per person (`GroupChatMembershipLimitException` on `createGroup` and `acceptGroupInvitation`); `listMyGroups` returns up to 200 instead of 100.
+
+#### Security
+
+- The freeze discloses neither reporter, reason nor count and is observable only by the real sender; the membership limit is not checked on invitation (no oracle); the membership list is capped at the source.
+
 ### V1.9.380 Group chats, part 1a: server
 
 **Migration V196** (additive: tables `chat_group`, `chat_group_message`, `chat_group_member`, `chat_group_invitation`, `chat_group_report`, organization setting `group_chat_enabled`, default off; `CHAT_GROUP` added to the audit entity types). Nothing changes for operators or members until an administrator switches group chats on; there is no web UI yet (part 1b).

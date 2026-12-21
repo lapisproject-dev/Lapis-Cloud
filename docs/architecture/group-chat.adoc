@@ -66,9 +66,9 @@ classDiagram(name = "Group chat") {
 [cols="3,1,1,1", options="header"]
 |===
 | Action | MEMBER | MODERATOR | OWNER
-| Read, write, retract own message, report, mute, leave | yes | yes | yes (leaving hands the group over)
+| Read, write, retract own message (footnote:frozen[Not while a report of it is open, see "Frozen messages".]), report, mute, leave | yes | yes | yes (leaving hands the group over)
 | Invite, list pending invitations, withdraw an invitation | no | yes | yes
-| Remove a MEMBER, hide a message, list and resolve reports | no | yes | yes
+| Remove a MEMBER, hide a message (footnote:frozen[]), list and resolve reports | no | yes | yes
 | Remove a MODERATOR, set roles, transfer ownership, dissolve | no | no | yes
 |===
 
@@ -117,7 +117,10 @@ retries would charge twice). See `row-locks.adoc`.
 
 == Limits
 
-100 active members including open invitations, 10 owned active groups per person, 100 characters for a name (no control characters), 10000
+100 active members including open invitations, 10 owned active groups per person, 200 open memberships per person in total (the owned ones
+included, not 10 + 200; enforced in `createGroup` and `acceptGroupInvitation` with `GroupChatMembershipLimitException`, deliberately NOT in
+`inviteToGroup`, which would tell the inviter in how many groups the invitee is; `activeMembershipsOf` also caps at the source, so a restored
+over-limit state never yields an unbounded `listMyGroups`), 100 characters for a name (no control characters), 10000
 characters for a text, 100 messages per page. Per member and per JVM: 30 messages per 10 minutes, 20 invitations per hour, 10 creations per
 24 hours, 30 reports per hour. Paging is keyset on `(sent_at, id)`; timestamps come from `DbClock` (microseconds), so many messages in the same
 instant stay in a stable order.
@@ -135,6 +138,20 @@ Every member may report a message of someone else (not a SYSTEM message, not an 
 Moderators and the owner of the group see the reports of their group, including the message text but not the reporter's name; a moderator never
 sees a report against himself. A report against an OWNER or MODERATOR is escalated: the board lists it with the message text and the reason,
 without the group name, and without any access to the conversation. Resolving needs the base role BOARD.
+
+== Frozen messages (V1.9.381)
+
+A message with an open (unresolved) report is frozen. Nothing is stored for this: `GroupChatStore.openReportState` reads the open report rows
+under the group lock, and the freeze ends when the LAST open report is resolved (`resolveGroupReport` or `resolveEscalatedGroupReport`).
+
+* Retraction by the sender: refused with the fixed `GroupChatUnavailableException`, checked AFTER the existence and sender checks, so only the
+  real sender can ever observe it, and it names no reporter, reason or count.
+* Hiding: an escalated open report -> board only (`GroupChatUnavailableException` for owner and moderators). An ordinary open report -> allowed,
+  the report stays open. Own message with any open report -> frozen like the retraction (closes the bypass "reported, then made moderator").
+* Reporting and retracting/hiding are serialised by the group lock; whoever comes first wins (a report of a retracted message is refused as
+  unavailable, a retraction after a report is refused). The board path (`GroupChatBoardReview.resolveInTx`) takes no group lock on purpose:
+  reports are only created under the group lock, and the board can only lift the freeze, so the worst a race does is a refused retraction that
+  can be repeated.
 
 == Dissolving and retention
 
@@ -162,3 +179,8 @@ Web UI, live updates, push triggers for groups, attachments, mentions, editing, 
   status changes in the same instant is not locked (the next call refuses that member anyway).
 * The rate limits are per JVM, like every other limiter in this code base.
 * `listMessageBlocks` shows no names for a block that exists only through a group (note for part 1b).
+* The DSGVO erasure in the hard-delete mode also empties frozen messages (Art. 17 takes precedence; no evidence preservation for reason ILLEGAL).
+* An owner can dissolve the group while an escalated report against him is open; the retention deletes message and report after 30 days
+  (follow-up).
+* `listMyGroups` builds each summary with a few small indexed queries (count, unread, last activity): with 200 groups a N+1 pattern; batching is
+  a follow-up.

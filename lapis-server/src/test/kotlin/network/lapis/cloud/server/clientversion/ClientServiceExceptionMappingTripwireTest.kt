@@ -46,6 +46,8 @@ class ClientServiceExceptionMappingTripwireTest :
                     "V1.9.380 part 1a is server only and off by default; the client UI and its refusal texts follow in part 1b",
                 "GroupChatOwnedLimitException" to
                     "V1.9.380 part 1a is server only and off by default; the client UI and its refusal texts follow in part 1b",
+                "GroupChatMembershipLimitException" to
+                    "V1.9.381 on part 1a: server only and off by default; the client UI and its refusal texts follow in part 1b",
             )
 
         val exceptionNames =

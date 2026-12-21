@@ -258,15 +258,34 @@ internal object GroupChatStore {
             .count()
             .toInt()
 
-    /** Open memberships of [memberId] in groups that are not dissolved. */
-    fun activeMembershipsOf(memberId: Uuid): List<MembershipRow> =
+    /**
+     * Open memberships of [memberId] in groups that are not dissolved, oldest joining first, at most [limit] (the cap sits at the source,
+     * so even a restored over-limit state never yields an unbounded list).
+     */
+    fun activeMembershipsOf(
+        memberId: Uuid,
+        limit: Int = GroupChatRules.MAX_ACTIVE_MEMBERSHIPS,
+    ): List<MembershipRow> =
         ChatGroupMemberTable
             .join(ChatGroupTable, JoinType.INNER, ChatGroupMemberTable.groupId, ChatGroupTable.id)
             .selectAll()
             .where {
                 (ChatGroupMemberTable.memberId eq memberId) and ChatGroupMemberTable.leftAt.isNull() and
                     ChatGroupTable.dissolvedAt.isNull()
-            }.map { it.toMembership() }
+            }.orderBy(ChatGroupMemberTable.joinedAt to SortOrder.ASC, ChatGroupMemberTable.groupId to SortOrder.ASC)
+            .limit(limit)
+            .map { it.toMembership() }
+
+    /** Same predicate as [activeMembershipsOf] (dissolved groups do not count), but only the number. */
+    fun countActiveMembershipsOf(memberId: Uuid): Int =
+        ChatGroupMemberTable
+            .join(ChatGroupTable, JoinType.INNER, ChatGroupMemberTable.groupId, ChatGroupTable.id)
+            .select(ChatGroupMemberTable.id)
+            .where {
+                (ChatGroupMemberTable.memberId eq memberId) and ChatGroupMemberTable.leftAt.isNull() and
+                    ChatGroupTable.dissolvedAt.isNull()
+            }.count()
+            .toInt()
 
     /** Open memberships of [memberId] in ANY group (used by the erasure, which must leave dissolved-not-yet-purged ones alone: they are closed). */
     fun openMembershipsOf(memberId: Uuid): List<MembershipRow> =
@@ -659,6 +678,24 @@ internal object GroupChatStore {
             .singleOrNull()
             ?.toReport()
 
+    /**
+     * Open (unresolved) reports of [messageId]: none, only ordinary ones, or at least one escalated to the board. Uses `uq_chat_group_report`
+     * (`message_id` leading). Call under the group lock. The freeze of a reported message is derived from this and stored nowhere: it ends
+     * as soon as the LAST open report is resolved.
+     */
+    fun openReportState(messageId: Uuid): OpenReportState {
+        val flags =
+            ChatGroupReportTable
+                .select(ChatGroupReportTable.escalatedToBoard)
+                .where { (ChatGroupReportTable.messageId eq messageId) and ChatGroupReportTable.resolvedAt.isNull() }
+                .map { it[ChatGroupReportTable.escalatedToBoard] }
+        return when {
+            flags.isEmpty() -> OpenReportState.NONE
+            flags.any { it } -> OpenReportState.ESCALATED
+            else -> OpenReportState.OPEN
+        }
+    }
+
     /** Marks an open report resolved. Returns whether it changed (a report that is already resolved is left alone). */
     fun resolveReport(
         id: Uuid,
@@ -804,3 +841,6 @@ internal fun visibilityOf(redaction: String?): ChatGroupMessageVisibility =
         REDACTION_MODERATED -> ChatGroupMessageVisibility.MODERATED
         else -> ChatGroupMessageVisibility.ERASED
     }
+
+/** Open reports of one message: none, only ordinary ones, or at least one escalated to the board. */
+internal enum class OpenReportState { NONE, OPEN, ESCALATED }

@@ -34,6 +34,12 @@ object GroupChatRules {
     const val NAME_MAX = 100
     const val BODY_MAX = 10_000
     const val PAGE_MAX = 100
+
+    /**
+     * Open memberships of one person in not-dissolved groups, owned groups included ([MAX_OWNED_ACTIVE_GROUPS] of them at most).
+     * listMyGroups never loads more.
+     */
+    const val MAX_ACTIVE_MEMBERSHIPS = 200
     const val DISSOLVED_RETENTION_DAYS = 30
 
     /** The unread counter stops here ("99+"). */

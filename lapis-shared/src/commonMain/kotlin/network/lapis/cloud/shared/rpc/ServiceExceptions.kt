@@ -1477,7 +1477,7 @@ class PushDeviceLimitReachedException(
 
 /**
  * A group chat (or one of its messages) cannot be reached: unknown, malformed, foreign, dissolved or left group, and a foreign or unknown
- * message -- ALL answered identically (no existence oracle).
+ * message, and a message frozen by an open report -- ALL answered identically (no existence oracle).
  */
 @RpcServiceException
 class GroupChatUnavailableException(
@@ -1506,4 +1506,10 @@ class GroupChatFullException(
 @RpcServiceException
 class GroupChatOwnedLimitException(
     override val message: String = "Too many groups owned",
+) : AbstractServiceException()
+
+/** The caller is already in the maximum number of groups. */
+@RpcServiceException
+class GroupChatMembershipLimitException(
+    override val message: String = "Too many group memberships",
 ) : AbstractServiceException()

@@ -11,6 +11,7 @@ import network.lapis.cloud.shared.domain.ChatGroupReportDto
 import network.lapis.cloud.shared.domain.ChatGroupReportReason
 import network.lapis.cloud.shared.domain.ChatGroupRole
 import network.lapis.cloud.shared.domain.ChatGroupSummaryDto
+import network.lapis.cloud.shared.domain.GroupChatRules
 
 /**
  * V1.9.380 -- group chats of organization members (ACTIVE only). Every method first checks the instance switch (refused with
@@ -24,9 +25,10 @@ import network.lapis.cloud.shared.domain.ChatGroupSummaryDto
  */
 @RpcService
 interface IGroupChatService {
+    /** At most [GroupChatRules.MAX_ACTIVE_MEMBERSHIPS] memberships in total: more is a [GroupChatMembershipLimitException]. */
     suspend fun createGroup(name: String): ChatGroupSummaryDto
 
-    /** Active memberships, most recent activity first, at most 100. */
+    /** Active memberships, most recent activity first, at most [GroupChatRules.MAX_ACTIVE_MEMBERSHIPS] (200). */
     suspend fun listMyGroups(): List<ChatGroupSummaryDto>
 
     suspend fun getGroup(groupId: String): ChatGroupDetailDto
@@ -50,6 +52,7 @@ interface IGroupChatService {
         upToMessageId: String,
     ): Int
 
+    /** Frozen while a report is open: [GroupChatUnavailableException] (the reporter is never disclosed). */
     suspend fun retractOwnGroupMessage(
         groupId: String,
         messageId: String,
@@ -70,6 +73,7 @@ interface IGroupChatService {
     /** OWNER or MODERATOR. */
     suspend fun listGroupPendingInvitations(groupId: String): List<ChatGroupInvitationDto>
 
+    /** Over the membership limit: [GroupChatMembershipLimitException]; the invitation stays pending. */
     suspend fun acceptGroupInvitation(invitationId: String): ChatGroupSummaryDto
 
     suspend fun declineGroupInvitation(invitationId: String)
@@ -98,7 +102,10 @@ interface IGroupChatService {
         memberId: String,
     )
 
-    /** OWNER or MODERATOR. */
+    /**
+     * OWNER or MODERATOR. A message with an escalated open report: board only ([GroupChatUnavailableException]); with an ordinary open report:
+     * allowed, the report stays open; the own message with any open report: frozen like the retraction.
+     */
     suspend fun hideGroupMessage(
         groupId: String,
         messageId: String,

@@ -139,6 +139,12 @@ rows -> audit last. The group row is locked with `FOR NO KEY UPDATE` on PostgreS
 report) run under a savepoint. A group is purged by the retention in its own transaction, children first. The rate limiter is called before the
 transaction, never inside. See `group-chat.adoc`.
 
+V1.9.381 freeze: reporting, retracting, hiding and `resolveGroupReport` take the group lock after the `member` row; the freeze check
+(`openReportState`) reads the report rows after that lock, so reporting and retracting/hiding are serialised (READ COMMITTED: the statement
+after the lock wait sees the committed report). `GroupChatBoardReview.resolveInTx` deliberately takes NO group lock: reports only arise under
+the group lock, the board path can only lift the freeze (a parallel run at worst refuses a retraction that can be repeated), and the class must
+not touch message or group data.
+
 == Tripwire
 
 `db/MemberRowLockTripwireTest` scans the production sources (comments and string contents blanked):

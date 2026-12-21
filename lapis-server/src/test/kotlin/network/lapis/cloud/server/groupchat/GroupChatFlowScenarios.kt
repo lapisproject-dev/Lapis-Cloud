@@ -35,6 +35,7 @@ import network.lapis.cloud.server.testdb.installLaneGuards
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.AuditAction
 import network.lapis.cloud.shared.domain.AuditEntityType
+import network.lapis.cloud.shared.domain.ChatGroupMessagePageDto
 import network.lapis.cloud.shared.domain.ChatGroupMessageVisibility
 import network.lapis.cloud.shared.domain.ChatGroupReportReason
 import network.lapis.cloud.shared.domain.ChatGroupRole
@@ -46,10 +47,13 @@ import network.lapis.cloud.shared.rpc.DirectMessageRecipientUnavailableException
 import network.lapis.cloud.shared.rpc.ForbiddenException
 import network.lapis.cloud.shared.rpc.GroupChatDisabledException
 import network.lapis.cloud.shared.rpc.GroupChatFullException
+import network.lapis.cloud.shared.rpc.GroupChatMembershipLimitException
 import network.lapis.cloud.shared.rpc.GroupChatOwnedLimitException
+import network.lapis.cloud.shared.rpc.GroupChatUnavailableException
 import network.lapis.cloud.shared.rpc.RateLimitedException
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
@@ -773,7 +777,10 @@ abstract class GroupChatFlowScenarios(
                 }.getOrThrow()
                 // the moderator does not see the report against himself, the owner does
                 asMember(mod) { it.listGroupReports(group) }.getOrThrow().map { it.messageId } shouldContainExactly listOf(plain)
-                asMember(owner) { it.listGroupReports(group) }.getOrThrow() shouldHaveSize 2
+                val ownerReports = asMember(owner) { it.listGroupReports(group) }.getOrThrow()
+                ownerReports shouldHaveSize 2
+                ownerReports.single { it.messageId == plain }.escalated shouldBe false
+                ownerReports.single { it.messageId == modMessage }.escalated shouldBe true
                 val escalated = asMember(board) { it.listEscalatedGroupReports() }.getOrThrow().single()
                 escalated.body shouldBe "Text des Moderators"
                 escalated.reason shouldBe ChatGroupReportReason.HARASSMENT
@@ -1003,6 +1010,344 @@ abstract class GroupChatFlowScenarios(
                 )
             results[1].exceptionOrNull().shouldBeInstanceOf<ForbiddenException>()
             transaction { ChatGroupMessageTable.selectAll().where { ChatGroupMessageTable.senderId eq b }.count() } shouldBe 0L
+        }
+
+        // ---- V1.9.381: reports freeze the message ------------------------------------------------------------------------------------
+
+        suspend fun ServiceCaller.report(
+            who: Uuid,
+            group: String,
+            message: String,
+        ) = asMember(who = who, limiter = fresh()) {
+            it.reportGroupMessage(groupId = group, messageId = message, reason = ChatGroupReportReason.SPAM)
+        }
+
+        fun asCallReport(
+            who: Uuid,
+            group: String,
+            message: String,
+        ): Result<Any?> {
+            var out: Result<Any?>? = null
+            withServiceCaller {
+                out =
+                    asMember(who = who, limiter = fresh()) {
+                        it.reportGroupMessage(groupId = group, messageId = message, reason = ChatGroupReportReason.SPAM)
+                    }
+            }
+            return checkNotNull(out)
+        }
+
+        fun visibilityOf(
+            page: ChatGroupMessagePageDto,
+            id: String,
+        ) = page.items.first { it.id == id }.visibility
+
+        fun openReports(message: String) =
+            transaction {
+                ChatGroupReportTable
+                    .selectAll()
+                    .where { (ChatGroupReportTable.messageId eq Uuid.parse(message)) and ChatGroupReportTable.resolvedAt.isNull() }
+                    .count()
+            }
+
+        test("a reported message cannot be retracted; the refusal is identical to any unavailable one; resolving lifts the freeze") {
+            val owner = fx.member()
+            val sender = fx.member()
+            val x = fx.member()
+            withServiceCaller {
+                val group = create(owner)
+                join(owner, group, sender)
+                join(owner, group, x)
+                val text = send(sender, group, "gemeldet").id
+                report(x, group, text).getOrThrow()
+                val frozen = asMember(sender) { it.retractOwnGroupMessage(groupId = group, messageId = text) }.shouldBeUnavailable()
+                val unknown =
+                    asMember(
+                        sender,
+                    ) { it.retractOwnGroupMessage(groupId = group, messageId = Uuid.random().toString()) }.shouldBeUnavailable()
+                val foreignGroup = create(owner, "andere")
+                val foreign =
+                    asMember(sender) { it.retractOwnGroupMessage(groupId = foreignGroup, messageId = text) }.shouldBeUnavailable()
+                frozen.message shouldBe unknown.message
+                frozen.message shouldBe foreign.message
+                frozen::class shouldBe unknown::class
+                visibilityOf(page(sender, group), text) shouldBe ChatGroupMessageVisibility.VISIBLE
+                val reportId = asMember(owner) { it.listGroupReports(group) }.getOrThrow().single().id
+                asMember(owner) { it.resolveGroupReport(groupId = group, reportId = reportId) }.getOrThrow()
+                asMember(sender) { it.retractOwnGroupMessage(groupId = group, messageId = text) }.getOrThrow()
+                visibilityOf(page(sender, group), text) shouldBe ChatGroupMessageVisibility.RETRACTED
+            }
+        }
+
+        test("with two reporters the message stays frozen until the LAST open report is resolved") {
+            val owner = fx.member()
+            val sender = fx.member()
+            val x = fx.member()
+            val y = fx.member()
+            withServiceCaller {
+                val group = create(owner)
+                listOf(sender, x, y).forEach { join(owner, group, it) }
+                val text = send(sender, group, "doppelt gemeldet").id
+                report(x, group, text).getOrThrow()
+                report(y, group, text).getOrThrow()
+                val reports = asMember(owner) { it.listGroupReports(group) }.getOrThrow()
+                reports shouldHaveSize 2
+                asMember(owner) { it.resolveGroupReport(groupId = group, reportId = reports[0].id) }.getOrThrow()
+                asMember(sender) { it.retractOwnGroupMessage(groupId = group, messageId = text) }.shouldBeUnavailable()
+                asMember(owner) { it.resolveGroupReport(groupId = group, reportId = reports[1].id) }.getOrThrow()
+                asMember(sender) { it.retractOwnGroupMessage(groupId = group, messageId = text) }.getOrThrow()
+            }
+        }
+
+        test("moderation may hide an ordinarily reported message of somebody else; the report stays open") {
+            val owner = fx.member()
+            val mod = fx.member()
+            val sender = fx.member()
+            val x = fx.member()
+            withServiceCaller {
+                val group = create(owner)
+                listOf(mod, sender, x).forEach { join(owner, group, it) }
+                asMember(
+                    owner,
+                ) { it.setGroupMemberRole(groupId = group, memberId = mod.toString(), role = ChatGroupRole.MODERATOR) }.getOrThrow()
+                val first = send(sender, group, "eins").id
+                val second = send(sender, group, "zwei").id
+                report(x, group, first).getOrThrow()
+                report(x, group, second).getOrThrow()
+                asMember(owner) { it.hideGroupMessage(groupId = group, messageId = first) }.getOrThrow()
+                asMember(mod) { it.hideGroupMessage(groupId = group, messageId = second) }.getOrThrow()
+                visibilityOf(page(x, group), first) shouldBe ChatGroupMessageVisibility.MODERATED
+                visibilityOf(page(x, group), second) shouldBe ChatGroupMessageVisibility.MODERATED
+                asMember(owner) { it.listGroupReports(group) }.getOrThrow().map { it.messageId }.toSet() shouldBe setOf(first, second)
+            }
+        }
+
+        test("an escalated report freezes the message for owner, moderators and the sender; only the board lifts it") {
+            val owner = fx.member()
+            val mod = fx.member()
+            val otherMod = fx.member()
+            val x = fx.member()
+            val board = fx.member(role = AccountRole.BOARD)
+            withServiceCaller {
+                val group = create(owner)
+                listOf(mod, otherMod, x).forEach { join(owner, group, it) }
+                listOf(mod, otherMod).forEach {
+                    asMember(
+                        owner,
+                    ) { s -> s.setGroupMemberRole(groupId = group, memberId = it.toString(), role = ChatGroupRole.MODERATOR) }.getOrThrow()
+                }
+                val text = send(mod, group, "Moderator gemeldet").id
+                report(x, group, text).getOrThrow()
+                asMember(owner) { it.hideGroupMessage(groupId = group, messageId = text) }.shouldBeUnavailable()
+                asMember(otherMod) { it.hideGroupMessage(groupId = group, messageId = text) }.shouldBeUnavailable()
+                asMember(mod) { it.hideGroupMessage(groupId = group, messageId = text) }.shouldBeUnavailable()
+                asMember(mod) { it.retractOwnGroupMessage(groupId = group, messageId = text) }.shouldBeUnavailable()
+                visibilityOf(page(x, group), text) shouldBe ChatGroupMessageVisibility.VISIBLE
+                val reportId = asMember(board) { it.listEscalatedGroupReports() }.getOrThrow().single().id
+                asMember(board) { it.resolveEscalatedGroupReport(reportId) }.getOrThrow()
+                asMember(owner) { it.hideGroupMessage(groupId = group, messageId = text) }.getOrThrow()
+                visibilityOf(page(x, group), text) shouldBe ChatGroupMessageVisibility.MODERATED
+
+                // variant: after the board decision the sender may retract
+                val second = send(mod, group, "zweiter").id
+                report(x, group, second).getOrThrow()
+                asMember(mod) { it.retractOwnGroupMessage(groupId = group, messageId = second) }.shouldBeUnavailable()
+                val secondReport = asMember(board) { it.listEscalatedGroupReports() }.getOrThrow().single().id
+                asMember(board) { it.resolveEscalatedGroupReport(secondReport) }.getOrThrow()
+                asMember(mod) { it.retractOwnGroupMessage(groupId = group, messageId = second) }.getOrThrow()
+            }
+        }
+
+        test("a member reported before becoming a moderator cannot hide the own reported message") {
+            val owner = fx.member()
+            val sender = fx.member()
+            val x = fx.member()
+            withServiceCaller {
+                val group = create(owner)
+                join(owner, group, sender)
+                join(owner, group, x)
+                val text = send(sender, group, "vor der Befoerderung").id
+                report(x, group, text).getOrThrow()
+                asMember(
+                    owner,
+                ) { it.setGroupMemberRole(groupId = group, memberId = sender.toString(), role = ChatGroupRole.MODERATOR) }.getOrThrow()
+                asMember(sender) { it.hideGroupMessage(groupId = group, messageId = text) }.shouldBeUnavailable()
+                visibilityOf(page(x, group), text) shouldBe ChatGroupMessageVisibility.VISIBLE
+            }
+        }
+
+        test("a plain member hiding still gets Forbidden; unknown and foreign messages stay unavailable") {
+            val owner = fx.member()
+            val sender = fx.member()
+            val x = fx.member()
+            withServiceCaller {
+                val group = create(owner)
+                join(owner, group, sender)
+                join(owner, group, x)
+                val text = send(sender, group, "normal").id
+                report(x, group, text).getOrThrow()
+                asMember(x) { it.hideGroupMessage(groupId = group, messageId = text) }.shouldFailWith<ForbiddenException>()
+                asMember(owner) { it.hideGroupMessage(groupId = group, messageId = Uuid.random().toString()) }.shouldBeUnavailable()
+                val other = create(owner, "fremd")
+                asMember(owner) { it.hideGroupMessage(groupId = other, messageId = text) }.shouldBeUnavailable()
+            }
+        }
+
+        /** A loser of a race is always refused as unavailable; on H2 (1 s lock timeout) a lock timeout is tolerated, never on PostgreSQL. */
+        fun Result<Any?>.isUnavailable() = exceptionOrNull() is GroupChatUnavailableException
+
+        test("race: retraction against a report -- exactly one wins, never both") {
+            val owner = fx.member()
+            val sender = fx.member()
+            val x = fx.member()
+            lateinit var group: String
+            withServiceCaller {
+                group = create(owner)
+                join(owner, group, sender)
+                join(owner, group, x)
+            }
+            repeat(10) { i ->
+                lateinit var text: String
+                withServiceCaller { text = send(sender, group, "rennen $i").id }
+                val results =
+                    parallel(
+                        { asCall(sender) { it.retractOwnGroupMessage(groupId = group, messageId = text) } },
+                        { asCallReport(x, group, text) },
+                    )
+                results.count { it.isSuccess } shouldBe 1
+                results.single { it.isFailure }.isUnavailable() shouldBe true
+                var visibility: ChatGroupMessageVisibility? = null
+                withServiceCaller { visibility = visibilityOf(page(owner, group), text) }
+                if (results[0].isSuccess) {
+                    visibility shouldBe ChatGroupMessageVisibility.RETRACTED
+                    openReports(text) shouldBe 0L
+                } else {
+                    visibility shouldBe ChatGroupMessageVisibility.VISIBLE
+                    openReports(text) shouldBe 1L
+                }
+            }
+        }
+
+        test("race: hiding by the owner against a report of a moderator message -- exactly one wins, never both") {
+            val owner = fx.member()
+            val mod = fx.member()
+            val x = fx.member()
+            lateinit var group: String
+            withServiceCaller {
+                group = create(owner)
+                join(owner, group, mod)
+                join(owner, group, x)
+                asMember(
+                    owner,
+                ) { it.setGroupMemberRole(groupId = group, memberId = mod.toString(), role = ChatGroupRole.MODERATOR) }.getOrThrow()
+            }
+            repeat(10) { i ->
+                lateinit var text: String
+                withServiceCaller { text = send(mod, group, "rennen $i").id }
+                val results =
+                    parallel(
+                        { asCall(owner) { it.hideGroupMessage(groupId = group, messageId = text) } },
+                        { asCallReport(x, group, text) },
+                    )
+                results.count { it.isSuccess } shouldBe 1
+                results.single { it.isFailure }.isUnavailable() shouldBe true
+                var visibility: ChatGroupMessageVisibility? = null
+                withServiceCaller { visibility = visibilityOf(page(owner, group), text) }
+                if (results[0].isSuccess) {
+                    visibility shouldBe ChatGroupMessageVisibility.MODERATED
+                    openReports(text) shouldBe 0L
+                } else {
+                    visibility shouldBe ChatGroupMessageVisibility.VISIBLE
+                    openReports(text) shouldBe 1L
+                }
+            }
+        }
+
+        test(
+            "race: the board resolves while the sender retracts -- only Unavailable as an error, report resolved, a later retraction works",
+        ) {
+            val owner = fx.member()
+            val mod = fx.member()
+            val x = fx.member()
+            val board = fx.member(role = AccountRole.BOARD)
+            lateinit var group: String
+            withServiceCaller {
+                group = create(owner)
+                join(owner, group, mod)
+                join(owner, group, x)
+                asMember(
+                    owner,
+                ) { it.setGroupMemberRole(groupId = group, memberId = mod.toString(), role = ChatGroupRole.MODERATOR) }.getOrThrow()
+            }
+            repeat(5) { i ->
+                lateinit var text: String
+                lateinit var reportId: String
+                withServiceCaller {
+                    text = send(mod, group, "board $i").id
+                    report(x, group, text).getOrThrow()
+                    reportId = asMember(board) { it.listEscalatedGroupReports() }.getOrThrow().first { it.body == "board $i" }.id
+                }
+                val results =
+                    parallel(
+                        { asCall(board) { it.resolveEscalatedGroupReport(reportId) } },
+                        { asCall(mod) { it.retractOwnGroupMessage(groupId = group, messageId = text) } },
+                    )
+                results[0].isSuccess shouldBe true
+                results[1].let { it.isSuccess || it.isUnavailable() } shouldBe true
+                openReports(text) shouldBe 0L
+                if (results[1].isFailure) {
+                    withServiceCaller { asMember(mod) { it.retractOwnGroupMessage(groupId = group, messageId = text) }.getOrThrow() }
+                }
+                var visibility: ChatGroupMessageVisibility? = null
+                withServiceCaller { visibility = visibilityOf(page(owner, group), text) }
+                visibility shouldBe ChatGroupMessageVisibility.RETRACTED
+            }
+        }
+
+        fun fixtureMemberships(
+            who: Uuid,
+            count: Int,
+        ): List<Uuid> {
+            val groups = List(count) { Uuid.random() }
+            val now = DbClock.nowLocalDateTime()
+            transaction {
+                groups.forEach { id ->
+                    GroupChatStore.insertGroup(id = id, name = "Fixture", createdBy = who, now = now)
+                    GroupChatStore.insertMembership(groupId = id, memberId = who, role = ChatGroupRole.MEMBER, now = now)
+                }
+            }
+            fx.groups += groups
+            return groups
+        }
+
+        test("membership limit: accept and create are refused at 200, the invitation stays pending, a dissolved group does not count") {
+            val owner = fx.member()
+            val full = fx.member()
+            withServiceCaller {
+                val group = create(owner)
+                val invitation = asMember(owner) { it.inviteToGroup(groupId = group, inviteeId = full.toString()) }.getOrThrow()
+                val groups = fixtureMemberships(full, GroupChatRules.MAX_ACTIVE_MEMBERSHIPS)
+                // inviting is not refused (no oracle on the number of memberships)
+                asMember(owner) { it.listGroupPendingInvitations(group) }.getOrThrow() shouldHaveSize 1
+                asMember(full) { it.acceptGroupInvitation(invitation.id) }.shouldFailWith<GroupChatMembershipLimitException>()
+                asMember(full) { it.listMyGroupInvitations() }.getOrThrow().map { it.id } shouldContainExactly listOf(invitation.id)
+                asMember(who = full, limiter = fresh()) { it.createGroup("Zu viel") }.shouldFailWith<GroupChatMembershipLimitException>()
+                asMember(full) { it.listMyGroups() }.getOrThrow() shouldHaveSize GroupChatRules.MAX_ACTIVE_MEMBERSHIPS
+                // a dissolved group does not count
+                transaction {
+                    ChatGroupTable.update({ ChatGroupTable.id eq groups.first() }) { it[dissolvedAt] = DbClock.nowLocalDateTime() }
+                }
+                asMember(full) { it.acceptGroupInvitation(invitation.id) }.getOrThrow()
+                asMember(full) { it.listMyGroups() }.getOrThrow() shouldHaveSize GroupChatRules.MAX_ACTIVE_MEMBERSHIPS
+            }
+        }
+
+        test("listMyGroups stays at 200 even with 201 restored memberships") {
+            val who = fx.member()
+            fixtureMemberships(who, GroupChatRules.MAX_ACTIVE_MEMBERSHIPS + 1)
+            withServiceCaller {
+                asMember(who) { it.listMyGroups() }.getOrThrow() shouldHaveSize GroupChatRules.MAX_ACTIVE_MEMBERSHIPS
+            }
         }
 
         // ---- I. DSGVO --------------------------------------------------------------------------------------------------------------

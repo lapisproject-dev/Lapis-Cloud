@@ -21,6 +21,7 @@ import network.lapis.cloud.server.groupchat.LEFT_LEFT
 import network.lapis.cloud.server.groupchat.LEFT_REMOVED
 import network.lapis.cloud.server.groupchat.MembershipRow
 import network.lapis.cloud.server.groupchat.MessageRow
+import network.lapis.cloud.server.groupchat.OpenReportState
 import network.lapis.cloud.server.groupchat.REDACTION_MODERATED
 import network.lapis.cloud.server.groupchat.REDACTION_RETRACTED
 import network.lapis.cloud.server.groupchat.visibilityOf
@@ -49,6 +50,7 @@ import network.lapis.cloud.shared.rpc.ForbiddenException
 import network.lapis.cloud.shared.rpc.GroupChatDisabledException
 import network.lapis.cloud.shared.rpc.GroupChatFullException
 import network.lapis.cloud.shared.rpc.GroupChatInvitationUnavailableException
+import network.lapis.cloud.shared.rpc.GroupChatMembershipLimitException
 import network.lapis.cloud.shared.rpc.GroupChatOwnedLimitException
 import network.lapis.cloud.shared.rpc.GroupChatUnavailableException
 import network.lapis.cloud.shared.rpc.IGroupChatService
@@ -70,7 +72,8 @@ import kotlin.uuid.Uuid
  * **No existence oracle.** Every way a group can be unreachable is the same [GroupChatUnavailableException]; every way an invitation can be
  * unreachable is the same [GroupChatInvitationUnavailableException]; a person who cannot be invited is the same
  * [DirectMessageRecipientUnavailableException]. A rights violation inside a group the caller IS a member of is a [ForbiddenException] (the
- * membership is already known to the caller). Nothing here reads a role to decide who may READ: reading needs an open membership, period.
+ * membership is already known to the caller). **V1.9.381: a message with an open report is frozen** (see [retractOwnGroupMessage] and
+ * [hideGroupMessage]; the freeze is derived from the open report rows, never stored). Nothing here reads a role to decide who may READ: reading needs an open membership, period.
  */
 class GroupChatService(
     private val call: ApplicationCall,
@@ -92,6 +95,9 @@ class GroupChatService(
                 GroupChatRules.MAX_OWNED_ACTIVE_GROUPS
             ) {
                 throw GroupChatOwnedLimitException()
+            }
+            if (GroupChatStore.countActiveMembershipsOf(caller) >= GroupChatRules.MAX_ACTIVE_MEMBERSHIPS) {
+                throw GroupChatMembershipLimitException()
             }
             val groupId = Uuid.random()
             GroupChatStore.insertGroup(id = groupId, name = trimmed, createdBy = caller, now = now)
@@ -118,11 +124,11 @@ class GroupChatService(
             val caller = current.memberId
             val blocked = DirectMessageBlockStore.blockedBy(caller)
             GroupChatStore
-                .activeMembershipsOf(caller)
+                .activeMembershipsOf(memberId = caller)
                 .mapNotNull { membership ->
                     GroupChatStore.findGroup(membership.groupId)?.let { summaryOf(group = it, membership = membership, blocked = blocked) }
                 }.sortedWith(compareByDescending<ChatGroupSummaryDto> { it.lastActivityAt }.thenBy { it.id })
-                .take(GroupChatRules.PAGE_MAX)
+                .take(GroupChatRules.MAX_ACTIVE_MEMBERSHIPS)
         }
 
     override suspend fun getGroup(groupId: String): ChatGroupDetailDto {
@@ -232,6 +238,9 @@ class GroupChatService(
             ) {
                 throw GroupChatUnavailableException()
             }
+            // Frozen while a report is open. Checked AFTER the sender/existence checks: only the real sender can ever see this refusal, and
+            // it is the same fixed answer as for any other unavailable action (no reporter, reason or count is disclosed).
+            if (GroupChatStore.openReportState(messageId = row.id) != OpenReportState.NONE) throw GroupChatUnavailableException()
             GroupChatStore.redact(messageId = row.id, redaction = REDACTION_RETRACTED, now = now)
         }
     }
@@ -326,6 +335,10 @@ class GroupChatService(
                 throw GroupChatInvitationUnavailableException()
             }
             if (GroupChatStore.countActiveMembers(group.id) >= GroupChatRules.MAX_MEMBERS) throw GroupChatFullException()
+            // Serialised by the caller's member lock (groupTx write). Not checked on invite: that would tell the inviter how many groups the invitee is in.
+            if (GroupChatStore.countActiveMembershipsOf(caller) >= GroupChatRules.MAX_ACTIVE_MEMBERSHIPS) {
+                throw GroupChatMembershipLimitException()
+            }
             GroupChatStore.insertMembership(groupId = group.id, memberId = caller, role = ChatGroupRole.MEMBER, now = now)
             GroupChatStore.respondToInvitation(id = id, status = INVITATION_ACCEPTED, now = now)
             GroupChatStore.insertSystem(groupId = group.id, event = ChatGroupSystemEvent.JOINED, subjectMemberId = caller, now = now)
@@ -457,6 +470,11 @@ class GroupChatService(
             if (active.membership.groupRole !in ownerOrModerator) throw ForbiddenException()
             val row = GroupChatStore.findMessage(groupId = group, messageId = message)
             if (row == null || row.kind != ChatGroupMessageKind.TEXT || row.sentAt < active.membership.joinedAt) {
+                throw GroupChatUnavailableException()
+            }
+            val state = GroupChatStore.openReportState(messageId = row.id)
+            // Escalated: only the board decides (resolveEscalatedGroupReport). Own message with any open report: same freeze as the retraction.
+            if (state == OpenReportState.ESCALATED || (state == OpenReportState.OPEN && row.senderId == current.memberId)) {
                 throw GroupChatUnavailableException()
             }
             if (!GroupChatStore.redact(messageId = row.id, redaction = REDACTION_MODERATED, now = now)) return@groupTx

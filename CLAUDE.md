@@ -843,6 +843,7 @@ Details: Abschnitt "Stage 3 wave 7" in `docs/architecture/encounter-space.adoc`.
 - Jede Service-Methode läuft über `groupTx` (Sitzung, Schalter, Limiter außerhalb der Transaktion, dann `requireActiveMembership`). Sperrreihenfolge: `member` -> `chat_group` -> Kinder -> Audit zuletzt.
 - Kein Existenz-Orakel: `GroupChatUnavailableException` für alles Unbekannte oder Fremde. Audit nutzt `VOID` für Auflösen/Löschen und enthält nie Namen oder Text.
 - `IGroupChatService` ist der zuletzt registrierte Service, `updateGroupChatEnabled` die letzte Methode von `IOrganizationSettingsService`.
+- V1.9.381: Eine Nachricht mit offener Meldung ist eingefroren (`openReportState`, nichts gespeichert; Zurückziehen/Ausblenden -> `GroupChatUnavailableException`, eskalierte nur durch den Vorstand); höchstens 200 offene Mitgliedschaften je Person (`MAX_ACTIVE_MEMBERSHIPS`, nicht bei `inviteToGroup` prüfen). `GroupChatBoardReview` bekommt bewusst keinen Gruppen-Lock.
 - Teil 1a ist nur Server (kein UI, SSE, Push); Teil 1b folgt. Siehe `docs/architecture/group-chat.adoc`.
 
 ## Push-Benachrichtigungen (V1.9.379, V195)
