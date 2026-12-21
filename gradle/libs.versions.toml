@@ -2,10 +2,10 @@
 kotlin                  = "2.4.21"
 kvision                 = "9.6.0"
 ktor                    = "3.6.2"
-logback                 = "1.6.8"
+logback                 = "1.6.10"
 kotlin-logging          = "8.0.7"
 kotest                  = "6.2.7"
-ktlint-plugin           = "14.2.0"
+ktlint-plugin           = "15.0.1"
 ksp                     = "2.3.14"
 kilua-rpc               = "0.0.45"
 kotlinx-serialization   = "1.13.0"
@@ -15,7 +15,7 @@ flyway                  = "13.13.0"
 postgresql              = "42.7.15"
 h2                      = "2.5.252"
 hikaricp                = "7.1.0"
-kuml                    = "0.58.0"
+kuml                    = "0.59.0"
 pdfbox                  = "3.0.8"
 bcrypt                  = "0.10.2"
 # V0.8.2 OIDC-Gastzugang-Federation: JOSE/JWT sign+verify (ID Tokens, Logout Tokens). Deliberate
@@ -24,7 +24,7 @@ bcrypt                  = "0.10.2"
 # (attacker-controlled `alg` header, industry-wide alg-confusion/none-alg CVE history). Apache-2.0,
 # pure JVM, zero transitive deps -- matches this repo's hard permissive-license/no-native-deps
 # posture (same tier as pdfbox/bcrypt).
-nimbus-jose-jwt         = "10.11"
+nimbus-jose-jwt         = "10.11.1"
 
 # V1.2.3 Echter SMTP-Versand (Passwort-Reset + FRIEND-E-Mail-Verifizierung). Eclipse Angus ist der
 # direkte JavaMail-/Jakarta-Mail-Nachfolger und die Referenzimplementierung, auf der jeder
@@ -67,7 +67,7 @@ jsoup                   = "1.24.1"
 # Letztes Upstream-Release 2023-03-13 -- deshalb sind FinTsStatementFetcher/FinTsSetupClient die
 # EINZIGE Beruehrungsstelle, kein hbci4j-Typ erscheint in einer oeffentlichen Signatur. Wartbarer
 # Fallback falls noetig: de.adorsys:hbci4j-adorsys (3.5.46).
-hbci4j-core             = "4.1.17"
+hbci4j-core             = "4.1.18"
 
 # ── Detekt (custom ruleset :lapis-detekt-rules — RequireNamedArguments gate) ──
 # Ported from kuml-dev/kUML's gradle/libs.versions.toml (same rule, same reasoning).
@@ -123,7 +123,7 @@ twelvemonkeys-imageio   = "3.15.3"
 # Einsatz (siehe RecurrenceExpander KDoc). Transitive Groovy-/jparsec-Abhängigkeiten (ContentBuilder-
 # DSL bzw. Filter-Ausdrücke, beide ungenutzt) werden in lapis-server/build.gradle.kts ausgeschlossen
 # -- Groovy 3 + JDK 25 wäre ein unnötiges Risiko. Siehe docs/architecture/event-series.adoc.
-ical4j                  = "4.4.0"
+ical4j                  = "4.5.0"
 
 # ── Security floors for transitive dependencies (V1.9.333) ──
 # Each floor is a `require` (never `strictly`), so a parent that ships a newer version still wins. Remove a floor
