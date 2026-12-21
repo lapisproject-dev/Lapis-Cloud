@@ -137,6 +137,8 @@ import network.lapis.cloud.shared.rpc.PartyReportVersionIntegrityException
 import network.lapis.cloud.shared.rpc.PartyReportVersionStateException
 import network.lapis.cloud.shared.rpc.PartyReportVersionTooLargeException
 import network.lapis.cloud.shared.rpc.PartyReportVersionUnchangedException
+import network.lapis.cloud.shared.rpc.PushDeviceLimitReachedException
+import network.lapis.cloud.shared.rpc.PushDeviceRejectedException
 import network.lapis.cloud.shared.rpc.RateLimitedException
 import network.lapis.cloud.shared.rpc.RecordingRawFilesMissingException
 import network.lapis.cloud.shared.rpc.RecordingRecomputeInProgressException
@@ -259,6 +261,10 @@ suspend fun <T> guarded(block: suspend () -> T): T? =
 internal fun typedRefusalText(e: Throwable): String? =
     when (e) {
         is RateLimitedException -> tr("Zu viele Anfragen – bitte kurz warten.")
+        // V1.9.379 push registration.
+        is PushDeviceRejectedException -> tr("Dieses Gerät konnte nicht angemeldet werden.")
+        is PushDeviceLimitReachedException ->
+            tr("Sie haben bereits die Höchstzahl an Geräten angemeldet. Bitte entfernen Sie zuerst ein Gerät.")
         // V1.9.315: the online membership application is switched off (the registration screen renders its own closed state).
         is MembershipApplicationClosedException ->
             tr("Ein Online-Mitgliedsantrag ist auf dieser Plattform nicht möglich. Bitte wenden Sie sich direkt an die Organisation.")

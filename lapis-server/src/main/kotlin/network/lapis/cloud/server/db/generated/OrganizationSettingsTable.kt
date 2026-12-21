@@ -119,6 +119,9 @@ public object OrganizationSettingsTable : Table("organization_settings") {
     public val carpoolTranslationEnabled: Column<Boolean> = bool("carpool_translation_enabled").default(false)
     // Welle V1.9.372 -- hand-edited, see 11-organization-settings.kuml.kts.
     public val meetingSeriesEnabled: Column<Boolean> = bool("meeting_series_enabled").default(false)
+
+    // V1.9.379 -- instance switch of the push notifications, written only by PushEnabledSwitch.
+    public val pushEnabled: Column<Boolean> = bool("push_enabled").default(false)
     // V1.9.374 -- hand-edited (V190__meeting_invitation_mail.sql). Written ONLY by MeetingInvitationMailSwitch; a restore forces the switch off.
     public val meetingInvitationMailEnabled: Column<Boolean> = bool("meeting_invitation_mail_enabled").default(false)
     public val meetingInvitationStatuteAckAt: Column<LocalDateTime?> = datetime("meeting_invitation_statute_ack_at").nullable()

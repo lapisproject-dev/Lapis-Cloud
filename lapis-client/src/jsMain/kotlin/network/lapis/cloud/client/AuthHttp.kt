@@ -4,6 +4,7 @@ import io.kvision.i18n.tr
 import io.kvision.utils.obj
 import kotlinx.browser.window
 import kotlinx.coroutines.await
+import kotlinx.coroutines.withTimeoutOrNull
 import org.w3c.fetch.Headers
 import org.w3c.fetch.INCLUDE
 import org.w3c.fetch.RequestCredentials
@@ -52,6 +53,8 @@ enum class PrivilegedActionVetoOutcome { SENT, RATE_LIMITED, FAILED }
  */
 enum class EmailChangeLinkOutcome { OK, CONFIRMED_PENDING, INVALID, WRONG_PASSWORD, UNAVAILABLE, RATE_LIMITED, FAILED }
 
+private const val PUSH_UNSUBSCRIBE_TIMEOUT_MS = 2_000L
+
 /**
  * Mirrors `network.lapis.cloud.server.routes.AuthRoutes.kt` 1:1 -- login/logout/password-reset are
  * dedicated HTTP routes, not Kilua RPC (see `IAuthService` KDoc for why: these must be reachable
@@ -88,6 +91,8 @@ object AuthHttp {
      * client-side either way once [AppState.setSession] is called with `null`.
      */
     suspend fun logout() {
+        // V1.9.379: best effort, bounded -- the server removes the session's devices anyway.
+        runCatching { withTimeoutOrNull(PUSH_UNSUBSCRIBE_TIMEOUT_MS) { DefaultPushBrowser.unsubscribe() } }
         runCatching {
             window
                 .fetch(

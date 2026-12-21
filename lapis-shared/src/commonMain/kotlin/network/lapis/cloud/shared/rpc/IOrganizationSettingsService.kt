@@ -146,4 +146,10 @@ interface IOrganizationSettingsService {
      * be created or changed and the planner does nothing. A change writes one audit entry; setting the value it already has writes nothing.
      */
     suspend fun updateMeetingSeriesEnabled(enabled: Boolean): OrganizationSettingsDto
+
+    /**
+     * V1.9.379. Role: ADMIN only. Switches the push notifications of this instance on or off (default off). Switching on without an operator
+     * configuration is refused with a [ConflictException]. A change writes one audit entry; setting the value it already has writes nothing.
+     */
+    suspend fun updatePushEnabled(enabled: Boolean): OrganizationSettingsDto
 }

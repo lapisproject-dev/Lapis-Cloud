@@ -1343,3 +1343,12 @@ dto:InvitationConsentAuditSnapshot.grantedOn	D	calendar date (LocalDate); never 
 col:MemberInvitationMailConsentTable.grantedOn	D	calendar date (LocalDate); never converted
 col:MemberInvitationMailConsentTable.recordedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
 col:MemberInvitationMailConsentTable.revokedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+col:PushDeviceTable.createdAt	A	V1.9.379: stamped by DbClock or derived from it (plus a fixed duration); stored as UTC
+col:PushDeviceTable.lastNotifiedAt	A	V1.9.379: stamped by DbClock or derived from it (plus a fixed duration); stored as UTC
+col:PushDeviceTable.lastSuccessAt	A	V1.9.379: stamped by DbClock or derived from it (plus a fixed duration); stored as UTC
+col:PushDeviceTable.disabledAt	A	V1.9.379: stamped by DbClock or derived from it (plus a fixed duration); stored as UTC
+col:PushOutboxTable.createdAt	A	V1.9.379: stamped by DbClock or derived from it (plus a fixed duration); stored as UTC
+col:PushOutboxTable.nextAttemptAt	A	V1.9.379: stamped by DbClock or derived from it (plus a fixed duration); stored as UTC
+col:PushOutboxTable.claimedAt	A	V1.9.379: stamped by DbClock or derived from it (plus a fixed duration); stored as UTC
+dto:PushDeviceDto.createdAt	A	stamped by the server clock (DbClock); stored and sent as UTC
+dto:PushDeviceDto.lastSuccessAt	A	stamped by the server clock (DbClock); stored and sent as UTC

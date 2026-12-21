@@ -5,6 +5,7 @@ import io.ktor.server.application.ApplicationCall
 import kotlinx.serialization.json.Json
 import network.lapis.cloud.server.agreementtexts.AgreementTextStore
 import network.lapis.cloud.server.audit.AuditLogRecorder
+import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.BankAccountTable
 import network.lapis.cloud.server.db.generated.ConferenceRoomTable
 import network.lapis.cloud.server.db.generated.LedgerAccountTable
@@ -21,6 +22,7 @@ import network.lapis.cloud.server.memberfinder.MemberFinderLifecycle
 import network.lapis.cloud.server.memberfinder.MemberFinderNotice
 import network.lapis.cloud.server.payment.sepa.BicValidator
 import network.lapis.cloud.server.payment.sepa.IbanValidator
+import network.lapis.cloud.server.push.PushEnabledSwitch
 import network.lapis.cloud.server.security.requireRole
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.server.time.OrganizationTimeZone
@@ -105,6 +107,8 @@ class OrganizationSettingsService(
     private val broadcastViewApplyRateLimiter: FederationInboxRateLimiter = DEFAULT_BROADCAST_VIEW_APPLY_LIMITER,
     /** V1.9.344: whether the operator configured a translation service at all (only shown to the admin, never stored). */
     private val translationOperatorReady: Boolean = false,
+    /** V1.9.379: whether the operator configured push notifications; without it the switch cannot be turned on. */
+    private val pushOperatorConfigured: Boolean = false,
 ) : IOrganizationSettingsService {
     private companion object {
         val DEFAULT_BROADCAST_VIEW_COUNT_LIMITER = FederationInboxRateLimiter(maxRequests = 10, window = 1.minutes)
@@ -532,6 +536,18 @@ class OrganizationSettingsService(
             }
         if (result.second) logger.info { "meeting series switch set to $enabled by ${current.memberId}" }
         return result.first
+    }
+
+    /** V1.9.379 -- the ONLY way to change [OrganizationSettingsDto.pushEnabled] (ADMIN), through [PushEnabledSwitch] (audited on change). */
+    override suspend fun updatePushEnabled(enabled: Boolean): OrganizationSettingsDto {
+        val current = resolveCurrentMember(call)
+        current.requireRole(AccountRole.ADMIN)
+        // Fixed text: nothing about the operator configuration leaks.
+        if (enabled && !pushOperatorConfigured) throw ConflictException("Push notifications are not configured on this server")
+        return transaction {
+            PushEnabledSwitch.setInTx(enabled = enabled, actor = current, now = DbClock.nowLocalDateTime())
+            loadOrganizationSettings().withInfrastructure()
+        }
     }
 
     /**
@@ -1237,6 +1253,8 @@ fun ResultRow.toOrganizationSettingsDto(): OrganizationSettingsDto =
         carpoolTranslationEnabled = this[OrganizationSettingsTable.carpoolTranslationEnabled],
         // V1.9.372 -- read-only here, set only through updateMeetingSeriesEnabled.
         meetingSeriesEnabled = this[OrganizationSettingsTable.meetingSeriesEnabled],
+        // V1.9.379 -- read-only here, set only through updatePushEnabled.
+        pushEnabled = this[OrganizationSettingsTable.pushEnabled],
         // V1.9.348 -- read-only here, set only through updateAuctionTranslationEnabled.
         auctionTranslationEnabled = this[OrganizationSettingsTable.auctionTranslationEnabled],
         // V1.9.357 -- read-only here, set only through updateOrganizationCountryCode.

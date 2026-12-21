@@ -122,10 +122,12 @@ class MeetingRewardLedgerTripwireTest :
         test("the service is followed in Application.kt by the meeting series, invitation mail and invitation consent services") {
             val code = SourceScan.blank(java.io.File(SourceScan.mainRoot(), "network/lapis/cloud/server/Application.kt").readText())
             val registrations = Regex("""registerService\(""").findAll(code).map { it.range.first }.toList()
-            registrations[registrations.size - 4] shouldBe code.indexOf("registerService(IMeetingRewardService::class)")
-            registrations[registrations.size - 3] shouldBe code.indexOf("registerService(IMeetingSeriesService::class)")
-            registrations[registrations.size - 2] shouldBe code.indexOf("registerService(IMeetingInvitationMailService::class)")
-            registrations.last() shouldBe code.indexOf("registerService(IInvitationConsentService::class)")
+            registrations[registrations.size - 5] shouldBe code.indexOf("registerService(IMeetingRewardService::class)")
+            registrations[registrations.size - 4] shouldBe code.indexOf("registerService(IMeetingSeriesService::class)")
+            registrations[registrations.size - 3] shouldBe code.indexOf("registerService(IMeetingInvitationMailService::class)")
+            registrations[registrations.size - 2] shouldBe code.indexOf("registerService(IInvitationConsentService::class)")
+            // V1.9.379: the push service is appended after it.
+            registrations.last() shouldBe code.indexOf("registerService(IPushService::class)")
         }
 
         test("no log line of the recognition code carries a name, an amount or a text") {

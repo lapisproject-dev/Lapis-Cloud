@@ -405,6 +405,10 @@ class LegalHtmlTest :
                     // meeting they lead to), covered by the governance umbrella bullet. The privacy page is a legal text and was NOT changed
                     // without review: if it should name them, add a keyword entry above instead.
                     "meetingMinorityRequests",
+                    // V1.9.379: registered push devices (browser endpoint, sealed) of members who switch notifications on themselves; off by
+                    // default. The privacy page is a legal text and was NOT changed without review: it SHOULD name push (third-party push
+                    // services) before an operator switches it on -- see docs/architecture/push-notifications.adoc "Limits".
+                    "pushDevices",
                 )
 
             PersonalDataRegistry.contributors.forEach { contributor ->

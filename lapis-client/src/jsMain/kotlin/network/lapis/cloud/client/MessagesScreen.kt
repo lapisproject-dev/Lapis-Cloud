@@ -2,10 +2,13 @@ package network.lapis.cloud.client
 
 import io.kvision.core.onClick
 import io.kvision.html.ButtonStyle
+import io.kvision.html.link
 import io.kvision.i18n.tr
 import io.kvision.panel.SimplePanel
 import io.kvision.panel.simplePanel
 import kotlinx.browser.window
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.shared.domain.DirectMessagePartnerDto
 import network.lapis.cloud.shared.rpc.IDirectMessageService
@@ -35,6 +38,8 @@ internal class MessagesScreenDependencies(
     val discoverabilityRpc: DirectMessageDiscoverabilityRpc = liveDirectMessageDiscoverabilityRpc(),
     val blockSender: suspend (String) -> Unit = { rpcService<IDirectMessageService>().blockMessageSender(it) },
     val attachmentHttp: DirectMessageAttachmentHttp = DirectMessageHttp,
+    val pushBrowser: PushBrowser = DefaultPushBrowser,
+    val pushApi: PushApi = RpcPushApi,
 )
 
 /** `?view=new` on [Routes.MESSAGES]: the compose view. The URL carries no id -- who the message goes to is never in the address. */
@@ -69,6 +74,7 @@ internal fun renderMessagesScreen(
             }
         },
     )
+    renderPushSetupLink(root.simplePanel(), deps.pushBrowser, deps.pushApi)
     val host = root.simplePanel()
     val focusHeading = parseHashQueryParam(deepLinkHash, "section") == MESSAGES_SECTION
 
@@ -103,6 +109,29 @@ internal fun renderMessagesScreen(
         )
     }
     if (parseHashQueryParam(deepLinkHash, MESSAGES_VIEW_PARAM) == MESSAGES_VIEW_NEW) showCompose() else showList(null)
+}
+
+/**
+ * V1.9.379 -- a quiet link to the push setup, only while it would help: push available, the browser can do it, not blocked and not yet set up
+ * on this device. Never a permission prompt and never an error message here.
+ */
+private fun renderPushSetupLink(
+    container: SimplePanel,
+    browser: PushBrowser,
+    api: PushApi,
+) {
+    AppScope.launch {
+        try {
+            if (!browser.supported || browser.permission == "denied" || !api.config().available) return@launch
+            val hash = thisBrowserEndpointHash(browser)
+            if (hash != null && browser.permission == "granted" && api.devices().any { it.endpointHash == hash }) return@launch
+            container.link(tr("Benachrichtigungen einrichten"), url = "#${Routes.DSGVO_RIGHTS}?section=$PUSH_SECTION_ID")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            // No link then; a hint about an optional setting is not worth an error message on this page.
+        }
+    }
 }
 
 /** One row of the message list. [typeRank] orders the types when two rows share a time (conversation before circular letter). */

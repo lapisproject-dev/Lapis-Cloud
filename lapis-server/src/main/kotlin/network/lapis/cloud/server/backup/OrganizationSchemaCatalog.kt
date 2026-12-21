@@ -34,6 +34,9 @@ object OrganizationSchemaCatalog {
      */
     val EXCLUDED_TABLES: Map<String, String> =
         mapOf(
+            "push_device" to
+                "Sealed push endpoints/tokens are credentials bound to this instance's key and to a login session; devices register again.",
+            "push_outbox" to "Transient delivery queue (like mail_outbox): replaying old notifications after a restore would be wrong.",
             "flyway_schema_history" to "Flyway migration bookkeeping, not organizational data.",
             "lupabb_sync_config" to
                 "Welle V1.9.226. The sealed LupaBB API credentials plus the run guard of the sync. " +

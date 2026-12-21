@@ -835,3 +835,13 @@ Details: Abschnitt "Stage 3 wave 7" in `docs/architecture/encounter-space.adoc`.
 - Es gibt genau EINE Stelle, die einen Versandauftrag einfügt: `MeetingInvitationDispatcher.insertDispatch`. `created_by IS NULL` bedeutet automatisch (`automatic = TRUE`, CHECK).
 - Auto-Versand: Poller Phase E ruft `dispatchAutomatic` (eigene Transaktion, sendet NIE selbst). Die `client_request_id` ist eine namensbasierte v3-UUID (`auto:<sitzung>:INITIAL`), also deterministisch und kollidiert nie mit zufälligen v4-Kennungen. Jeder frühere Versand (auch unsicher oder unterbrochen) schließt die Sitzung aus; Phase B überspringt Sitzungen mit Versand.
 - Poller und Einladungs-Worker müssen auf derselben Instanz zusammen laufen; es gibt keine Sperre zwischen beiden.
+
+## Push-Benachrichtigungen (V1.9.379, V195)
+
+- Einzige Schreiber: `PushDeviceStore` (`push_device`, `push_outbox`) und `PushEnabledSwitch` (`organization_settings.push_enabled`); ein Restore schaltet aus, beide Tabellen sind nicht im Backup (Tripwire `PushTripwireTest`).
+- Ausgelöst wird nur über `insertDirectMessage`; wer `insertDirectMessageRow` direkt aufruft, muss `PushTrigger.onDirectMessageInTx` selbst aufrufen.
+- Im After-Commit-Hook keine DB-Arbeit; nie innerhalb von `transaction {}` senden.
+- Ziele nur aus der festen Hostliste und nach `checkWebhookUrl`; nie Token oder Endpunkt ins Log.
+- Der Service Worker liegt in `lapis-server/src/main/resources/push/sw.js` und nur unter `/app/sw.js`, nie in den Client-Ressourcen.
+- `IPushService` wird nur am Ende erweitert.
+- Geräte hängen an der Login-Sitzung (8 Stunden, keine Verlängerung).

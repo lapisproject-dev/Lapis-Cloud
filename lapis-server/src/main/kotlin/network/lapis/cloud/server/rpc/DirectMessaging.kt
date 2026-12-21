@@ -6,6 +6,7 @@ import network.lapis.cloud.server.db.generated.DirectMessageTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.memberfinder.MemberFinderBlockStore
 import network.lapis.cloud.server.messaging.DirectMessageBlockStore
+import network.lapis.cloud.server.push.PushTrigger
 import network.lapis.cloud.shared.domain.DirectMessageDto
 import network.lapis.cloud.shared.domain.MemberStatusSets
 import network.lapis.cloud.shared.rpc.ConflictException
@@ -110,6 +111,8 @@ internal fun insertDirectMessage(
         null -> Unit
     }
     val id = insertDirectMessageRow(senderId = senderId, recipientId = recipientId, trimmedBody = trimmed, sentAt = sentAt)
+    // V1.9.379: hands (sender, recipient) to the push poller AFTER the commit; never fails the send.
+    PushTrigger.onDirectMessageInTx(senderId = senderId, recipientId = recipientId)
     val senderMember = MemberTable.alias("sender_member_dm")
     val recipientMember = MemberTable.alias("recipient_member_dm")
     val row =

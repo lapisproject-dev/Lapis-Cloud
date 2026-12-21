@@ -9,6 +9,7 @@ import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.AccountTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.generated.SessionTable
+import network.lapis.cloud.server.push.PushDeviceStore
 import network.lapis.cloud.shared.domain.LoginMethod
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -18,6 +19,7 @@ import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
@@ -132,9 +134,11 @@ object SessionStore {
         val tokenHash = SessionTokens.hash(rawToken)
         val now = nowLocalDateTime()
         transaction {
-            SessionTable.update({ (SessionTable.tokenHash eq tokenHash) and SessionTable.revokedAt.isNull() }) {
-                it[revokedAt] = now
-            }
+            val predicate = (SessionTable.tokenHash eq tokenHash) and SessionTable.revokedAt.isNull()
+            // V1.9.379: logout also removes the devices registered in this session.
+            val ids = SessionTable.select(SessionTable.id).where { predicate }.map { it[SessionTable.id] }
+            SessionTable.update({ predicate }) { it[revokedAt] = now }
+            PushDeviceStore.deleteForSessionsInTx(ids)
         }
     }
 
@@ -170,15 +174,32 @@ object SessionStore {
         val now = nowLocalDateTime()
         val exceptHash = exceptRawToken?.let { SessionTokens.hash(it) }
         return transaction {
-            SessionTable.update({
-                val base =
-                    (SessionTable.memberId eq memberId) and
+            val base =
+                (SessionTable.memberId eq memberId) and
+                    SessionTable.revokedAt.isNull() and
+                    (SessionTable.expiresAt greater now)
+            val predicate = if (exceptHash != null) base and (SessionTable.tokenHash neq exceptHash) else base
+            // V1.9.379: the devices registered in these sessions go with them, in the same transaction.
+            val ids = SessionTable.select(SessionTable.id).where { predicate }.map { it[SessionTable.id] }
+            val revoked = SessionTable.update({ predicate }) { it[revokedAt] = now }
+            PushDeviceStore.deleteForSessionsInTx(ids)
+            revoked
+        }
+    }
+
+    /** V1.9.379 -- the id of the still-live session of [rawToken], or `null` if it is unknown, revoked or expired. */
+    fun sessionIdOf(rawToken: String): Uuid? {
+        val tokenHash = SessionTokens.hash(rawToken)
+        val now = nowLocalDateTime()
+        return transaction {
+            SessionTable
+                .select(SessionTable.id)
+                .where {
+                    (SessionTable.tokenHash eq tokenHash) and
                         SessionTable.revokedAt.isNull() and
                         (SessionTable.expiresAt greater now)
-                if (exceptHash != null) base and (SessionTable.tokenHash neq exceptHash) else base
-            }) {
-                it[revokedAt] = now
-            }
+                }.singleOrNull()
+                ?.get(SessionTable.id)
         }
     }
 
@@ -206,6 +227,7 @@ object SessionStore {
     fun purgeExpired(): Int {
         val now = nowLocalDateTime()
         return transaction {
+            PushDeviceStore.deleteForExpiredSessionsInTx(now)
             SessionTable.deleteWhere { SessionTable.expiresAt less now }
         }
     }

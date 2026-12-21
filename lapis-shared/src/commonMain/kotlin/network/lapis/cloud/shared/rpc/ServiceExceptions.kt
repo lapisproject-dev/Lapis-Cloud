@@ -1458,3 +1458,17 @@ class AuctionFederationTitleException(
 class AuctionFederationNotAllowedException(
     override val message: String = "This auction cannot be shared with partner servers",
 ) : AbstractServiceException()
+
+// ---- V1.9.379: push notifications. Fixed texts, never an endpoint, a host or a token. ----
+
+/** The push registration was refused (endpoint or keys not acceptable) -- every reason answered identically. */
+@RpcServiceException
+class PushDeviceRejectedException(
+    override val message: String = "This device cannot be registered",
+) : AbstractServiceException()
+
+/** The member already has the maximum number of registered devices. Nothing is removed automatically. */
+@RpcServiceException
+class PushDeviceLimitReachedException(
+    override val message: String = "Too many registered devices",
+) : AbstractServiceException()

@@ -120,6 +120,8 @@ private fun organizationSections(): List<OrganizationSection> =
                 renderMembershipApplicationSwitch(panel) { refresh() }
                 panel.h3(tr("Übersetzung öffentlicher Inhalte")) { addCssClasses("h6 mt-3") }
                 renderOrganizationTranslationSwitch(panel) { refresh() }
+                // V1.9.379: renders nothing unless the operator configured push.
+                renderOrganizationPushSwitch(panel, onChanged = { refresh() })
             },
         ),
         OrganizationSection(

@@ -21,7 +21,7 @@ class SecretEnvTripwireTest :
         }
 
         test("every secret-looking LAPIS_ variable is in SECRET_NAMES or consciously allowed") {
-            val allowedNonSecrets = setOf("LAPIS_KEYCLOAK_ALLOW_PRIVATE_ISSUER_HOST")
+            val allowedNonSecrets = setOf("LAPIS_KEYCLOAK_ALLOW_PRIVATE_ISSUER_HOST", "LAPIS_WEBPUSH_VAPID_PUBLIC_KEY")
             val looksSecret = Regex("""PASSWORD|PASSPHRASE|SECRET|API_?KEY|_KEY$|TOKEN$|CREDENTIAL|PRIVATE|_PIN$""")
             val literal = Regex(""""(LAPIS_[A-Z0-9_]+)"""")
             val found =

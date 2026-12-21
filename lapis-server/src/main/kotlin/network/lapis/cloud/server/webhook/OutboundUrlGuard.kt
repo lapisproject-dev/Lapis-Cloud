@@ -77,6 +77,8 @@ private const val MAX_WEBHOOK_URL_LENGTH = 2048
 internal fun checkWebhookUrl(
     raw: String,
     allowInsecureHttp: Boolean,
+    /** V1.9.379: DNS seam for tests (a name that resolves inward must be refused). */
+    resolve: (String) -> Array<InetAddress> = InetAddress::getAllByName,
 ): WebhookUrlCheck {
     if (raw.length > MAX_WEBHOOK_URL_LENGTH) return WebhookUrlCheck.Rejected(WebhookUrlRejectionReason.TOO_LONG)
 
@@ -88,7 +90,7 @@ internal fun checkWebhookUrl(
     if (!schemeOk) return WebhookUrlCheck.Rejected(WebhookUrlRejectionReason.NOT_HTTPS)
 
     val addresses =
-        runCatching { InetAddress.getAllByName(url.host) }.getOrNull()
+        runCatching { resolve(url.host) }.getOrNull()
             ?: return WebhookUrlCheck.Rejected(WebhookUrlRejectionReason.NOT_PUBLICLY_ROUTABLE)
     if (addresses.isEmpty()) return WebhookUrlCheck.Rejected(WebhookUrlRejectionReason.NOT_PUBLICLY_ROUTABLE)
 

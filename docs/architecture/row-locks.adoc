@@ -124,6 +124,14 @@ column, which raises the lock to `FOR UPDATE`. Going back to a plain `FOR UPDATE
 fixed (that lock sits before the account-union lock), so it was not touched. The matrix test
 (`PostgresLockSemanticsTest`, "raised to FOR UPDATE") pins the behaviour. A clean fix separates the lock for the application of the change.
 
+== Push outbox and devices
+
+One order everywhere: `push_outbox` rows before `push_device` rows. The finishers (`finishSuccessInTx`, `finishTransientInTx`,
+`finishPermanentInTx`) write the outbox row first and then update the device; `claimInTx` holds the outbox row before it may delete a
+device. `PushDeviceStore.deleteDevicesInTx` therefore deletes the outbox rows first, then takes `FOR UPDATE` on the devices (it waits for an
+uncommitted enqueue, whose `FOR KEY SHARE` on the device it would otherwise hit as a foreign-key violation), deletes the outbox rows a second
+time (those the enqueue just committed) and only then deletes the devices. Locking the devices first would deadlock against a finisher.
+
 == Tripwire
 
 `db/MemberRowLockTripwireTest` scans the production sources (comments and string contents blanked):

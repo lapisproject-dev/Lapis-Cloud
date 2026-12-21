@@ -605,6 +605,12 @@ classDiagram(name = "OrganizationSettings") {
             defaultValue = "FALSE"
             stereotype("Column") { "columnName" to "meeting_series_enabled" }
         }
+        // Welle V1.9.379 (V195__push_core.sql). Instance switch of the push notifications (default off). NOT part of the generic write-set: written
+        // ONLY by PushEnabledSwitch (ADMIN, audited on change); forced to FALSE on every restore.
+        attribute(name = "pushEnabled", type = "Boolean") {
+            defaultValue = "FALSE"
+            stereotype("Column") { "columnName" to "push_enabled" }
+        }
         // Welle V1.9.374 (V190__meeting_invitation_mail.sql). Instance switch of the invitation mail (default off) plus the acknowledgement that the statute
         // allows an invitation by e-mail (time, member). NOT part of the generic write-set: written ONLY by MeetingInvitationMailSwitch; a restore forces
         // the switch to FALSE. The member reference is a plain UUID column (no Member stub in this model).

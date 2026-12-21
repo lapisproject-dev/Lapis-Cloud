@@ -58,6 +58,7 @@ object SecretEnv {
             "LAPIS_AI_API_KEY",
             "LAPIS_BOOTSTRAP_ADMIN_PASSWORD",
             "LAPIS_DB_PASSWORD",
+            "LAPIS_FCM_SERVICE_ACCOUNT",
             "LAPIS_KEYCLOAK_CLIENT_SECRET",
             "LAPIS_LETTERXPRESS_APIKEY",
             "LAPIS_LIVEKIT_API_KEY",
@@ -75,6 +76,7 @@ object SecretEnv {
             "LAPIS_STRIPE_WEBHOOK_SIGNING_SECRET",
             "LAPIS_TRANSLATE_API_KEY",
             "LAPIS_TURN_SHARED_SECRET",
+            "LAPIS_WEBPUSH_VAPID_PRIVATE_KEY",
         )
 
     private val cache = ConcurrentHashMap<String, Optional<String>>()

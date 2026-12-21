@@ -303,6 +303,8 @@ data class OrganizationSettingsDto(
      * [network.lapis.cloud.shared.rpc.IOrganizationSettingsService.updateMeetingSeriesEnabled] (ADMIN, audited).
      */
     val meetingSeriesEnabled: Boolean = false,
+    /** V1.9.379 -- the instance switch of the push notifications; changed only through `updatePushEnabled`. */
+    val pushEnabled: Boolean = false,
 )
 
 /** Replaces every field of the single [OrganizationSettingsDto] row wholesale (no partial update). */

@@ -47,6 +47,7 @@ object PersonalDataRegistry {
             PriceOraclePersonalData,
             PoliticianPersonalData,
             AuctionPersonalData,
+            PushDevicePersonalData,
             SessionPersonalData,
             RegistrationPersonalData,
             PrivilegedActionPersonalData,

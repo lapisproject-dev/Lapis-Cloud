@@ -42,6 +42,9 @@ class OrganizationSchemaCatalogTest :
                     "mail_outbox",
                     "mail_send_slot",
                     "mail_budget_lock",
+                    // V1.9.379 -- sealed device tokens (credentials of this instance) and the transient delivery queue
+                    "push_device",
+                    "push_outbox",
                     // Welle V1.9.115 -- the smoothed speaker timeline of a recording (derived from audio, deleted with the raw files)
                     "conference_recording_speaker_span",
                     // Welle V1.9.139 -- the short-lived private ride messages and their thread state

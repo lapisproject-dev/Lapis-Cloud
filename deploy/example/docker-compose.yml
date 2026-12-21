@@ -129,6 +129,12 @@ services:
       LAPIS_STREAM_PAUSE_FEED_ENABLED: ${LAPIS_STREAM_PAUSE_FEED_ENABLED:-}
       LAPIS_PAUSE_MEDIA_STORAGE_ROOT: ${LAPIS_PAUSE_MEDIA_STORAGE_ROOT:-}
       LAPIS_SECRET_ENCRYPTION_KEY: ${LAPIS_SECRET_ENCRYPTION_KEY:?LAPIS_SECRET_ENCRYPTION_KEY must be set in .env}
+      # Push notifications (V1.9.379) -- OPTIONAL, default off. All three LAPIS_WEBPUSH_* together or none. The two secrets should be
+      # given as compose secrets (NAME_FILE=/run/secrets/<file>), see docs/architecture/push-notifications.adoc.
+      # LAPIS_WEBPUSH_VAPID_PRIVATE_KEY_FILE: /run/secrets/lapis_vapid_private_key
+      # LAPIS_WEBPUSH_VAPID_PUBLIC_KEY: ${LAPIS_WEBPUSH_VAPID_PUBLIC_KEY:-}
+      # LAPIS_WEBPUSH_SUBJECT: ${LAPIS_WEBPUSH_SUBJECT:-}
+      # LAPIS_FCM_SERVICE_ACCOUNT_FILE: /run/secrets/lapis_fcm_service_account
       # Price-Oracle Gold anchor (V0.6.6) -- all three OPTIONAL, unlike the ":?must be set" vars
       # above. Only needed if this deployment's anchor is switched to GOLD_XAU (default stays
       # BITCOIN_BTC, which needs none of these). A gold anchor requires at least TWO of the three;

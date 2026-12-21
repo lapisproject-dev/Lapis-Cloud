@@ -592,6 +592,11 @@ row-count spot-check), set the prior `LAPIS_IMAGE_TAG`, then bring
 far has verified clean at step 5 -- but the dump exists precisely so this path is available without
 improvising it under pressure.
 
+== Push notifications (V1.9.379)
+
+Optional and off by default: VAPID keys, variables and limits are described in `docs/architecture/push-notifications.adoc`. After the
+start an administrator switches them on under "Organisation".
+
 == Video conferencing
 
 Covers Videokonferenzen Wave 1 (live audio/video/screen-share/chat), Wave 2 "Aufzeichnung", and
@@ -938,7 +943,7 @@ never baked into the image.
 
 === Optional: secrets as files (V1.9.266)
 
-Instead of `NAME` the server also accepts `NAME_FILE=/run/secrets/<file>` for 20 secrets (database password, encryption key, SMTP
+Instead of `NAME` the server also accepts `NAME_FILE=/run/secrets/<file>` for 22 secrets (database password, encryption key, SMTP
 password, Stripe/PayPal secrets, LiveKit/TURN secrets, AI and Letterxpress keys, oracle keys, bootstrap passwords; the full list is
 in `docs/architecture/secret-files.adoc`). The default is unchanged: without a `_FILE` variable nothing changes.
 

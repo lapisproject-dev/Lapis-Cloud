@@ -241,6 +241,12 @@ inside a `transaction {}` (Exposed retries the block on an SQLException and woul
 Several recipients at once, a group label, group attachments, writing to the whole organisation, reporting a message, telling same-named members apart in the search (the list shows the name
 and "bereits im Gespräch" only), persistent limits.
 
+== Push notification (V1.9.379)
+
+Every delivered direct message may queue a content-free push notification for the recipient's devices, after the commit of the send. A
+failure there never fails the send. Blocks in either direction, a recipient who is not an active member and the instance switch suppress
+it. Details: `push-notifications.adoc`.
+
 == Personal data
 
 Message text and the names of both sides are personal data. In the new files they reach the screen only through `untrustedDiv`/`textCell`/

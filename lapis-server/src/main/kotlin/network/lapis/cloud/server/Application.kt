@@ -303,6 +303,13 @@ import network.lapis.cloud.server.payment.psp.StripeCheckoutClient
 import network.lapis.cloud.server.payment.sepa.SepaBatchPoller
 import network.lapis.cloud.server.payment.sepa.SepaConfig
 import network.lapis.cloud.server.postal.LetterxpressPostalMailProvider
+import network.lapis.cloud.server.push.FcmSender
+import network.lapis.cloud.server.push.KtorPushHttp
+import network.lapis.cloud.server.push.PushConfig
+import network.lapis.cloud.server.push.PushOutboxPoller
+import network.lapis.cloud.server.push.PushService
+import network.lapis.cloud.server.push.PushTrigger
+import network.lapis.cloud.server.push.WebPushSender
 import network.lapis.cloud.server.routes.EmbedFeedTranslation
 import network.lapis.cloud.server.routes.PartgReviewerRateLimits
 import network.lapis.cloud.server.routes.PublicNavAvailabilityProvider
@@ -364,6 +371,7 @@ import network.lapis.cloud.server.routes.registerPublicEventsOverviewRoutes
 import network.lapis.cloud.server.routes.registerPublicLandingRoutes
 import network.lapis.cloud.server.routes.registerPublicPoliticiansOverviewRoutes
 import network.lapis.cloud.server.routes.registerPublicTransparencyRoutes
+import network.lapis.cloud.server.routes.registerPushServiceWorkerRoute
 import network.lapis.cloud.server.routes.registerSepaRoutes
 import network.lapis.cloud.server.routes.registerSocialPublicRoutes
 import network.lapis.cloud.server.routes.registerTravelExpenseAttachmentRoutes
@@ -593,6 +601,7 @@ import network.lapis.cloud.shared.rpc.IPriceOracleService
 import network.lapis.cloud.shared.rpc.IPrivilegedActionService
 import network.lapis.cloud.shared.rpc.IProtocolDraftService
 import network.lapis.cloud.shared.rpc.IPulpitRecordingService
+import network.lapis.cloud.shared.rpc.IPushService
 import network.lapis.cloud.shared.rpc.IReceivableDunningService
 import network.lapis.cloud.shared.rpc.IRegionalChapterService
 import network.lapis.cloud.shared.rpc.IRegistrationService
@@ -2075,6 +2084,29 @@ internal fun Application.module(
     check(EmbedAssets.widgetJsTemplate.isNotEmpty() && EmbedAssets.loginPopupJs.isNotEmpty()) {
         "EmbedAssets: an embed .js resource loaded empty -- packaging error."
     }
+    // V1.9.379: push notifications. Without operator configuration nothing is created: no poller, the trigger does nothing and
+    // /app/sw.js answers 404. A partial or wrong configuration stops the start.
+    val pushSecretBox: SecretBox? = PushConfig.secretBox()
+    val pushConfig: PushConfig? = PushConfig.load(secretBoxAvailable = pushSecretBox != null)
+    val pushRegisterRateLimiter = FederationInboxRateLimiter(maxRequests = 10, window = 1.minutes)
+    PushTrigger.sink = null
+    if (pushConfig != null && pushSecretBox != null) {
+        val pushHttp = KtorPushHttp()
+        val vapid = pushConfig.vapid
+        val subject = pushConfig.subject
+        val pushOutboxPoller =
+            PushOutboxPoller(
+                secretBox = pushSecretBox,
+                webPush = if (vapid != null && subject != null) WebPushSender(vapid = vapid, subject = subject, http = pushHttp) else null,
+                fcm = pushConfig.fcm?.let { FcmSender(account = it, http = pushHttp) },
+            )
+        pushOutboxPoller.start()
+        PushTrigger.sink = pushOutboxPoller
+        monitor.subscribe(ApplicationStopping) {
+            PushTrigger.sink = null
+            pushOutboxPoller.stop()
+        }
+    }
     val webhookConfig = WebhookConfig.load()
     val webhookSecretBox: SecretBox? = webhookConfig.secretEncryptionKey?.let { SecretBox(it) }
     WebhookEventPublisher.install(webhookConfig)
@@ -2967,6 +2999,7 @@ internal fun Application.module(
                 broadcastViewCountRateLimiter = broadcastViewDefaultCountRateLimiter,
                 broadcastViewApplyRateLimiter = broadcastViewDefaultApplyRateLimiter,
                 translationOperatorReady = translationService.isOperational,
+                pushOperatorConfigured = pushConfig != null,
             )
         }
         registerService(IOrganizationTimeZoneService::class) { call -> OrganizationTimeZoneService(call) }
@@ -3547,6 +3580,10 @@ internal fun Application.module(
                 peerNotifier = PeerNotifier(mailer = peerNotificationMailer, mailProviderState = mailProviderState),
             )
         }
+        // V1.9.379: registered LAST (Kilua-RPC route ids are positional).
+        registerService(IPushService::class) { call ->
+            PushService(call = call, config = pushConfig, secretBox = pushSecretBox, registerLimiter = pushRegisterRateLimiter)
+        }
     }
 
     routing {
@@ -4013,6 +4050,8 @@ internal fun Application.module(
         // No `IgnoreTrailingSlash` plugin is installed anywhere in this application, so "/app" and
         // "/app/" are two distinct route registrations, never automatically unified.
         get("/app") { serveIndexHtml(call = call, shell = clientShell) }
+        // V1.9.379: before get("/app/"); 404 while push is not configured.
+        registerPushServiceWorkerRoute(enabled = pushConfig?.webPushConfigured == true)
         get("/app/") { call.respondPublicCanonicalRedirect(canonicalUrl = "${FederationConfig.publicBaseUrl.trimEnd('/')}/app") }
         get("/index.html") { serveIndexHtml(call = call, shell = clientShell) }
         // V1.9.310 (R6b): the auditor's page. The SPA shell, entered by its own app (the link carries a token in the FRAGMENT, which the browser never

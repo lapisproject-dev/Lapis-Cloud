@@ -1,0 +1,209 @@
+package network.lapis.cloud.server.push
+
+import io.github.oshai.kotlinlogging.KotlinLogging
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.LocalDateTime
+import network.lapis.cloud.server.crypto.SecretBox
+import network.lapis.cloud.server.crypto.SecretBoxException
+import network.lapis.cloud.server.db.DbClock
+import network.lapis.cloud.server.db.generated.MemberTable
+import network.lapis.cloud.server.messaging.DirectMessageBlockStore
+import network.lapis.cloud.shared.domain.MemberStatusSets
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
+import kotlin.uuid.Uuid
+
+private val logger = KotlinLogging.logger {}
+
+/**
+ * V1.9.379 -- persists the triggers of [PushTrigger] into the outbox and delivers it. Sends happen **outside** every transaction. Safe
+ * for several server instances on PostgreSQL (`SKIP LOCKED` claim, fenced results). Logs name a class, a category and a device id --
+ * never a token, an endpoint, a host, a member or a sender.
+ */
+internal class PushOutboxPoller(
+    private val secretBox: SecretBox,
+    private val webPush: WebPushSender?,
+    private val fcm: FcmSender?,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val pollInterval: Duration = 15.seconds,
+    private val batchSize: Int = 50,
+    private val clock: () -> LocalDateTime = { DbClock.nowLocalDateTime() },
+) : PushTriggerSink {
+    private val handoff = Channel<List<Pair<Uuid, Uuid>>>(capacity = HANDOFF_CAPACITY)
+    private val wake = Channel<Unit>(Channel.CONFLATED)
+    private var persisterJob: Job? = null
+    private var pollerJob: Job? = null
+    private var nextPurgeAt: LocalDateTime? = null
+
+    data class TickResult(
+        val claimed: Int,
+    )
+
+    override fun offer(events: List<Pair<Uuid, Uuid>>) {
+        if (handoff.trySend(events).isFailure) logger.warn { "Push notifications dropped, hand-off saturated: ${events.size}" }
+    }
+
+    fun start() {
+        if (persisterJob != null) return
+        persisterJob =
+            scope.launch {
+                for (events in handoff) {
+                    persist(events)
+                    wake.trySend(Unit)
+                }
+            }
+        pollerJob =
+            scope.launch {
+                while (isActive) {
+                    try {
+                        tick()
+                    } catch (c: CancellationException) {
+                        throw c
+                    } catch (e: Exception) {
+                        logger.warn { "Push poll failed (${e::class.simpleName})" }
+                    }
+                    withTimeoutOrNull(pollInterval) { wake.receive() }
+                }
+            }
+    }
+
+    fun stop() {
+        handoff.close()
+        scope.cancel()
+    }
+
+    /** One transaction per recipient, so that one failure does not lose the others (a group send has many). */
+    internal fun persist(events: List<Pair<Uuid, Uuid>>) {
+        for ((sender, recipient) in events.distinct()) {
+            try {
+                transaction {
+                    if (PushEnabledSwitch.load() && mayNotify(sender = sender, recipient = recipient)) {
+                        PushDeviceStore.enqueueForMemberInTx(memberId = recipient, now = clock())
+                    }
+                }
+            } catch (e: Exception) {
+                logger.warn { "Push notification could not be enqueued (${e::class.simpleName})" }
+            }
+        }
+    }
+
+    private fun mayNotify(
+        sender: Uuid,
+        recipient: Uuid,
+    ): Boolean {
+        val row =
+            MemberTable
+                .select(MemberTable.status, MemberTable.anonymizedAt)
+                .where { MemberTable.id eq recipient }
+                .singleOrNull() ?: return false
+        return row[MemberTable.anonymizedAt] == null &&
+            row[MemberTable.status] in MemberStatusSets.ORGANIZATION_MEMBER &&
+            // insertDirectMessage already refuses blocked senders; checked again against later changes.
+            !DirectMessageBlockStore.isBlockedEitherWay(a = sender, b = recipient)
+    }
+
+    /** One poll pass. `internal` so tests can drive it deterministically. */
+    internal suspend fun tick(): TickResult {
+        val now = clock()
+        val enabled =
+            transaction {
+                val on = PushEnabledSwitch.load()
+                if (on) {
+                    PushDeviceStore.reapStaleInTx(now)
+                    PushDeviceStore.expireOutboxInTx(now)
+                } else {
+                    PushDeviceStore.deleteAllOutboxInTx()
+                }
+                on
+            }
+        purgeIfDue(now)
+        if (!enabled) return TickResult(claimed = 0)
+        var total = 0
+        // Claimed in waves of the concurrency limit: no claim waits behind other sends long enough to look stale.
+        while (total < batchSize) {
+            val claimNow = clock()
+            val wave = transaction { PushDeviceStore.claimInTx(now = claimNow, limit = minOf(CONCURRENCY, batchSize - total)) }
+            if (wave.isEmpty()) break
+            coroutineScope { wave.map { job -> async { deliver(job) } }.awaitAll() }
+            total += wave.size
+        }
+        return TickResult(claimed = total)
+    }
+
+    private fun purgeIfDue(now: LocalDateTime) {
+        val due = nextPurgeAt
+        if (due != null && now < due) return
+        nextPurgeAt = now.plusPush(1.hours)
+        val purged = transaction { PushDeviceStore.purgeStaleInTx(now) }
+        if (purged > 0) logger.info { "Removed $purged stale push device(s)" }
+    }
+
+    private suspend fun deliver(job: PushJob) {
+        val outcome = send(job)
+        if (outcome != PushOutcome.SUCCESS) logger.info { "Push to device ${job.deviceId}: $outcome" }
+        val now = clock()
+        try {
+            transaction {
+                when (outcome) {
+                    PushOutcome.SUCCESS -> PushDeviceStore.finishSuccessInTx(job = job, now = now)
+                    PushOutcome.GONE -> PushDeviceStore.finishGoneInTx(job)
+                    PushOutcome.TRANSIENT -> PushDeviceStore.finishTransientInTx(job = job, now = now)
+                    PushOutcome.PERMANENT -> PushDeviceStore.finishPermanentInTx(job = job, now = now)
+                    PushOutcome.SKIPPED -> PushDeviceStore.finishSkippedInTx(job)
+                }
+            }
+        } catch (e: Exception) {
+            logger.warn { "Push result for device ${job.deviceId} not stored (${e::class.simpleName})" }
+        }
+    }
+
+    private suspend fun send(job: PushJob): PushOutcome {
+        val token =
+            try {
+                secretBox.open(sealed = job.tokenSealed, aad = PushDeviceStore.tokenAad(job.deviceId))
+            } catch (_: SecretBoxException) {
+                return PushOutcome.PERMANENT
+            }
+        return try {
+            withTimeout(SEND_TIMEOUT) {
+                when (job.channel) {
+                    "WEB" -> webPush?.send(token) ?: PushOutcome.SKIPPED
+                    "FCM" -> fcm?.send(token) ?: PushOutcome.SKIPPED
+                    else -> PushOutcome.SKIPPED
+                }
+            }
+        } catch (_: TimeoutCancellationException) {
+            PushOutcome.TRANSIENT
+        } catch (c: CancellationException) {
+            throw c
+        } catch (e: Exception) {
+            // Only the class name: a client or network exception message may contain the endpoint.
+            logger.warn { "Push send failed for device ${job.deviceId} (${e::class.simpleName})" }
+            PushOutcome.TRANSIENT
+        }
+    }
+
+    private companion object {
+        const val HANDOFF_CAPACITY = 1000
+        const val CONCURRENCY = 4
+        val SEND_TIMEOUT: Duration = 20.seconds
+    }
+}

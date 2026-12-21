@@ -14,6 +14,7 @@ import network.lapis.cloud.server.messaging.DirectMessageBlockStore
 import network.lapis.cloud.server.messaging.DirectMessageGroups
 import network.lapis.cloud.server.messaging.DirectMessageRateLimiter
 import network.lapis.cloud.server.messaging.DirectMessageRecipientSearch
+import network.lapis.cloud.server.push.PushTrigger
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.shared.domain.AttachmentRules
@@ -379,6 +380,7 @@ class DirectMessageService(
                 // A recipient who blocked the sender is skipped silently -- the sender must not learn who blocked him.
                 if (directMessageRecipientRefusal(senderId = current.memberId, recipientId = recipient) != null) continue
                 insertDirectMessageRow(senderId = current.memberId, recipientId = recipient, trimmedBody = trimmed, sentAt = sentAt)
+                PushTrigger.onDirectMessageInTx(senderId = current.memberId, recipientId = recipient)
                 delivered++
             }
             // LAST lock-taking step (AuditLogRecorder locks the chain-state row). Count only: never a text, a name or a recipient.

@@ -1,0 +1,119 @@
+= Push notifications: web and server core (V1.9.379)
+:toc:
+
+== Purpose
+
+A member can switch on a notification on a device that says only that there is a new message. This wave covers direct messages (single,
+attachment, group send, notice board reply, member finder, car pool and event registration messages), Web Push in the browser and the
+server side of FCM. There is no mobile registration route yet.
+
+Push is off until the operator configures it *and* an administrator switches `organization_settings.push_enabled` on.
+
+== What travels to whom
+
+* Web Push: a `POST` with an *empty body* to the endpoint the browser gave us, with a VAPID token (`aud`, `exp`, `sub`). The push service
+  of the browser vendor learns that and when a device of this server is notified. It learns neither sender nor content.
+* FCM: a data-only message `{"t":"new_message"}`.
+* The notification text is fixed and comes from the service worker URL (`/app/sw.js?t=...`) in the member's language.
+
+The browser's subscription keys (`p256dh`, `auth`) are validated and discarded. Nothing is ever encrypted to them.
+
+== Data model
+
+[kuml, push-core, svg]
+----
+classDiagram(name = "Push core") {
+    val member = classOf(name = "member") {
+        attribute(name = "id", type = "UUID")
+    }
+    val device = classOf(name = "push_device") {
+        attribute(name = "member_id", type = "UUID")
+        attribute(name = "session_id", type = "UUID")
+        attribute(name = "channel", type = "WEB | FCM")
+        attribute(name = "label", type = "String")
+        attribute(name = "token_sealed", type = "String")
+        attribute(name = "token_hash", type = "String")
+        attribute(name = "failure_count", type = "Int")
+        attribute(name = "disabled_at", type = "Timestamp")
+    }
+    val outbox = classOf(name = "push_outbox") {
+        attribute(name = "device_id", type = "UUID")
+        attribute(name = "status", type = "QUEUED | SENDING")
+        attribute(name = "attempts", type = "Int")
+        attribute(name = "next_attempt_at", type = "Timestamp")
+        attribute(name = "rearm", type = "Boolean")
+    }
+    association(source = member, target = device)
+    association(source = device, target = outbox)
+}
+----
+
+* `token_sealed` is a `SecretBox` value bound to the row (`push_device:<id>:token_sealed`); `token_hash` (SHA-256) is unique.
+* At most 10 devices per member. Registering the same endpoint again refreshes the row; registering it under another account moves it.
+* `push_outbox` holds at most one open row per device and is emptied on success or final failure.
+* Both tables are excluded from the organization backup; a restore also writes `push_enabled = false`.
+* DSGVO: the export lists channel, browser family and dates, never token, hash or session; erasure deletes the rows.
+
+== Session binding
+
+A device belongs to the login session it was registered in. Logout, `revokeAllForMember` and the purge of expired sessions delete it in
+the same transaction, and every send checks the session again. *A login session lasts 8 hours and is not extended by use, so notifications
+stop at the latest 8 hours after the login.* The member switches them on again after the next login. The list hides devices of ended
+sessions.
+
+== Trigger, throttling and retry
+
+`insertDirectMessage` (and the group send) call `PushTrigger`. One interceptor per transaction collects the (sender, recipient) pairs and
+hands them to the poller *after the commit*; the hook does no database work. The poller checks the switch, the recipient's status and
+blocks, then queues one row per device.
+
+* At most one notification per device in five minutes; a message arriving during a send re-arms the row.
+* Retries after 1, 5, 30 and 30 minutes; dropped after five attempts or 24 hours. Five failures in a row disable the device.
+* `404`/`410`/`UNREGISTERED` delete the device.
+* PostgreSQL claims with `FOR UPDATE SKIP LOCKED`; results are fenced by status and attempt number. A row stuck in `SENDING` for two
+  minutes is queued again.
+
+== Outbound requests (SSRF)
+
+Web Push endpoints are accepted only as `https`, port 443, without user info or fragment, on `fcm.googleapis.com`,
+`updates.push.services.mozilla.com`, `web.push.apple.com` or `*.notify.windows.com`. The address is resolved and checked
+(`OutboundUrlGuard`) and pinned at registration and again before every send. No redirects, no request logging, the answer is read up to
+64 KiB. Both Google URLs are constants; `token_uri` of the service account file is ignored.
+
+Logs name an exception class, an HTTP result category and a device id, never a token, endpoint, host or member.
+
+== Operator guide
+
+Web Push needs a VAPID key pair (P-256) in base64url: the 32 byte private scalar and the 65 byte uncompressed public point.
+
+[source,shell]
+----
+openssl ecparam -name prime256v1 -genkey -noout -out vapid.pem
+b64url() { basenc --base64url -w0 | tr -d '='; }
+openssl ec -in vapid.pem -outform DER 2>/dev/null | tail -c +8 | head -c 32 | b64url > vapid-private.txt
+openssl ec -in vapid.pem -pubout -outform DER 2>/dev/null | tail -c 65 | b64url > vapid-public.txt
+----
+
+[cols="2,3", options="header"]
+|===
+| Variable | Value
+| `LAPIS_WEBPUSH_VAPID_PRIVATE_KEY` (or `_FILE`) | content of `vapid-private.txt`, secret
+| `LAPIS_WEBPUSH_VAPID_PUBLIC_KEY` | content of `vapid-public.txt`
+| `LAPIS_WEBPUSH_SUBJECT` | `mailto:` or `https:` contact of the operator
+| `LAPIS_FCM_SERVICE_ACCOUNT` (or `_FILE`) | optional, the Google service account JSON, secret
+|===
+
+`LAPIS_SECRET_ENCRYPTION_KEY` is required. Nothing set: push is off and `/app/sw.js` answers 404. A partial or inconsistent
+configuration stops the start; the message names the variable only. Keep the key pair: with a new one every browser has to subscribe again.
+
+== Limits
+
+* Not verified against real push services, real browsers or real devices; the senders are tested with fakes.
+* iOS delivers Web Push only to an installed web app, which needs a web app manifest (not part of this wave).
+* The browser shows the domain of the server with the notification.
+* No legal review (§ 25 TDDDG, transfer to third countries, Art. 28 DSGVO). The built-in privacy page does not name push; an operator
+  should add it before switching push on.
+* A crash between the commit of a message and the queueing loses the notification, not the message.
+* After a reaped `SENDING` row a notification can arrive twice.
+* Known accessibility defects of the existing UI that this wave does not fix: `text-warning` has a contrast of 1.63:1 (43 places), the
+  switch `.lapis-noise-switch` is 40 x 22.4 px.

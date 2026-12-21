@@ -35653,3 +35653,131 @@ msgstr[1] ""
 #: src/jsMain/kotlin/network/lapis/cloud/client/InvitationGapDisclosure.kt
 msgid "Liste anzeigen"
 msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushDeviceList.kt
+msgid "Chrome oder Chromium"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushDeviceList.kt
+msgid "Mobile App"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushDeviceList.kt
+msgid "Meine Geräte"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushDeviceList.kt
+msgid "Es ist kein Gerät angemeldet."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushDeviceList.kt
+msgid "%1 (dieses Gerät)"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushDeviceList.kt
+msgid "Angemeldet am %1"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushDeviceList.kt
+msgid "noch keine Zustellung"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushDeviceList.kt
+msgid "letzte Zustellung am %1"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushDeviceList.kt
+msgid "Gerät %1 entfernen, angemeldet am %2"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushNotificationSection.kt
+msgid "Benachrichtigungen"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushNotificationSection.kt
+msgid "Ihr Gerät kann Sie auf neue Nachrichten hinweisen. Die Benachrichtigung enthält weder Absender noch Inhalt. Der Push-Dienst Ihres Browser-Herstellers erfährt dabei, dass und wann Ihr Gerät benachrichtigt wird."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushNotificationSection.kt
+msgid "Benachrichtigungen sind derzeit nicht verfügbar."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushNotificationSection.kt
+msgid "Dieser Browser unterstützt keine Push-Benachrichtigungen."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushNotificationSection.kt
+msgid "Benachrichtigungen sind für diese Seite im Browser blockiert. Sie können das in den Website-Einstellungen Ihres Browsers ändern."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushNotificationSection.kt
+msgid "Auf diesem Gerät eingeschaltet."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushNotificationSection.kt
+msgid "Auf diesem Gerät ausgeschaltet."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushNotificationSection.kt
+msgid "Auf diesem Gerät ausschalten"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushNotificationSection.kt
+msgid "Benachrichtigungen auf diesem Gerät einschalten"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushNotificationSection.kt
+msgid "Die Anmeldung beim Push-Dienst Ihres Browsers ist fehlgeschlagen."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushNotificationSection.kt
+msgid "Benachrichtigungen sind auf diesem Gerät eingeschaltet."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushNotificationSection.kt
+msgid "Benachrichtigungen sind auf diesem Gerät ausgeschaltet."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushNotificationSection.kt
+msgid "Das Gerät wurde entfernt."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationPushSettings.kt
+msgid "Wenn eingeschaltet, können Mitglieder sich auf ihren Geräten über neue Nachrichten benachrichtigen lassen. Die Benachrichtigung enthält weder Absender noch Inhalt. Die Zustellung läuft über den Push-Dienst des Browser-Herstellers, der dabei erfährt, dass und wann ein Gerät benachrichtigt wird."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationPushSettings.kt
+msgid "Push-Benachrichtigungen erlauben"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationPushSettings.kt
+msgid "Push-Benachrichtigungen sind erlaubt."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationPushSettings.kt
+msgid "Push-Benachrichtigungen sind ausgeschaltet."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt
+msgid "Dieses Gerät konnte nicht angemeldet werden."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt
+msgid "Sie haben bereits die Höchstzahl an Geräten angemeldet. Bitte entfernen Sie zuerst ein Gerät."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MessagesScreen.kt
+msgid "Benachrichtigungen einrichten"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushNotificationSection.kt
+msgid "Die Einschaltung gilt nur für die aktuelle Anmeldung. Nach dem Abmelden oder dem Ablauf der Sitzung schalten Sie sie bei Bedarf erneut ein."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushNotificationSection.kt
+msgid "Auf diesem Gerät wurden die Benachrichtigungen nach wiederholten Zustellfehlern abgeschaltet. Schalten Sie sie erneut ein."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushDeviceList.kt
+msgid "Abgeschaltet nach wiederholten Zustellfehlern. Zum Aktivieren erneut einschalten."
+msgstr ""

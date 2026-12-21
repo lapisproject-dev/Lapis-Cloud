@@ -6,6 +6,23 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.379 Push notifications: web and server core
+
+**Migration V195** (additive: tables `push_device`, `push_outbox`, organization setting `push_enabled`, default off). **For operators:** nothing changes until the new variables are set and an administrator switches push on: `LAPIS_WEBPUSH_VAPID_PRIVATE_KEY` (or `_FILE`), `LAPIS_WEBPUSH_VAPID_PUBLIC_KEY`, `LAPIS_WEBPUSH_SUBJECT`, optionally `LAPIS_FCM_SERVICE_ACCOUNT` (or `_FILE`); `LAPIS_SECRET_ENCRYPTION_KEY` is required. A partial configuration stops the start.
+
+#### Added
+
+- A content-free notification for new direct messages (Web Push with an empty body; FCM sender without a mobile registration route yet).
+- "Benachrichtigungen" under "My data" with the list of own devices, an administrator switch, a link on the messages page, a service worker under `/app/sw.js`.
+
+#### Security
+
+- Fixed allowlist of push hosts plus address check and pinning at registration and before each send; sealed tokens; no token or endpoint in logs; devices are bound to the login session.
+
+#### Limits
+
+- Not verified on real browsers or devices. Notifications stop with the login session (at most 8 hours after the login). No iOS web app manifest. No legal review; the built-in privacy page does not name push yet.
+
 ### V1.9.378 Consent to e-mail invitations
 
 **Migration V194** (additive: table `member_invitation_mail_consent`, two organization settings, snapshot columns, audit entity type). **For operators:** the consent requirement is **on by default**. An instance with the invitation e-mail switched on sends nothing to members without a recorded consent until the consents are recorded or an administrator switches the requirement off.

@@ -90,7 +90,8 @@ class DomainModelMergerTest :
             // Welle V1.9.328 "Spende als eigene Entitaet" -- now 85 with the addition of 84-donation.kuml.kts.
             // Welle V1.9.342 "Uebersetzung oeffentlicher Inhalte" -- now 86 with the addition of 85-content-translation.kuml.kts.
             // V1.9.378 -- now 87 with the addition of 86-invitation-consent.kuml.kts.
-            scriptFiles shouldHaveSize 87
+            // V1.9.379 -- now 88 with the addition of 87-push.kuml.kts.
+            scriptFiles shouldHaveSize 88
 
             val diagrams = scriptFiles.map { KumlModelLoader.loadUmlDiagram(it) }
 
@@ -634,7 +635,8 @@ class DomainModelMergerTest :
             // 05-governance.kuml.kts (V1.9.372) adds TWO real tables (meeting_series, meeting_series_template_item), 300 -> 302.
             // 05-governance.kuml.kts (V1.9.377) adds ONE real table (agenda_item_attachment); its AgendaItem and Member references dedup, 302 -> 303.
             // 86-invitation-consent.kuml.kts (V1.9.378) adds ONE real table (member_invitation_mail_consent), 303 -> 304.
-            val distinctTableNames = 304
+            // 87-push.kuml.kts (V1.9.379) adds TWO real tables (push_device, push_outbox); its Member stub dedups, 304 -> 306.
+            val distinctTableNames = 306
 
             val result =
                 UmlToExposedViaErmScriptTransformer().transform(
@@ -659,6 +661,8 @@ class DomainModelMergerTest :
                 listOf(
                     "MemberTable.kt",
                     "MemberInvitationMailConsentTable.kt",
+                    "PushDeviceTable.kt",
+                    "PushOutboxTable.kt",
                     "AccountTable.kt",
                     "MembershipTierTable.kt",
                     "ContributionTable.kt",
