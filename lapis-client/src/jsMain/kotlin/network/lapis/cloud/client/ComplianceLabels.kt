@@ -258,6 +258,8 @@ fun auditEntityTypeLabel(entityType: AuditEntityType): String =
         AuditEntityType.MEETING_INVITATION -> gettext("Sitzungseinladung")
         AuditEntityType.MEETING_MINORITY_REQUEST -> gettext("Minderheitsverlangen")
         AuditEntityType.MEMBER_INVITATION_CONSENT -> gettext("Einwilligung in E-Mail-Einladungen")
+        // V1.9.380 -- reuses the existing catalog entry "Chat" (the catalogs follow with the UI, part 1b).
+        AuditEntityType.CHAT_GROUP -> gettext("Chat")
     }
 
 fun auditEntityTypeColor(entityType: AuditEntityType): String =
@@ -435,6 +437,7 @@ fun auditEntityTypeColor(entityType: AuditEntityType): String =
         AuditEntityType.MEETING_INVITATION -> "secondary"
         AuditEntityType.MEETING_MINORITY_REQUEST -> "secondary"
         AuditEntityType.MEMBER_INVITATION_CONSENT -> "secondary"
+        AuditEntityType.CHAT_GROUP -> "secondary"
     }
 
 // ------------------------------------------------------------------------------------------------

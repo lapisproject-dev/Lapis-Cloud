@@ -126,4 +126,6 @@ data class SessionInfoDto(
      * Decides whether the series form may offer the automatic dispatch. Defaulted for old/new client and server compatibility.
      */
     val meetingInvitationMailReady: Boolean = false,
+    /** V1.9.380 -- the instance switch `organization_settings.group_chat_enabled`. Only decides whether the client OFFERS the group chats. Defaulted for old/new client and server compatibility. */
+    val groupChatEnabled: Boolean = false,
 )

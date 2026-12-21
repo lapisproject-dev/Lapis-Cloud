@@ -152,4 +152,10 @@ interface IOrganizationSettingsService {
      * configuration is refused with a [ConflictException]. A change writes one audit entry; setting the value it already has writes nothing.
      */
     suspend fun updatePushEnabled(enabled: Boolean): OrganizationSettingsDto
+
+    /**
+     * V1.9.380. Role: ADMIN only. Switches the group chats of this instance on or off (default off). While off every group chat call is refused;
+     * the data stays. A change writes one audit entry; setting the value it already has writes nothing.
+     */
+    suspend fun updateGroupChatEnabled(enabled: Boolean): OrganizationSettingsDto
 }

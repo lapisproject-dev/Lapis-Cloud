@@ -1352,3 +1352,22 @@ col:PushOutboxTable.nextAttemptAt	A	V1.9.379: stamped by DbClock or derived from
 col:PushOutboxTable.claimedAt	A	V1.9.379: stamped by DbClock or derived from it (plus a fixed duration); stored as UTC
 dto:PushDeviceDto.createdAt	A	stamped by the server clock (DbClock); stored and sent as UTC
 dto:PushDeviceDto.lastSuccessAt	A	stamped by the server clock (DbClock); stored and sent as UTC
+col:ChatGroupTable.createdAt	A	V1.9.380: stamped by DbClock or derived from it (plus a fixed duration); stored as UTC
+col:ChatGroupTable.dissolvedAt	A	V1.9.380: stamped by DbClock or derived from it (plus a fixed duration); stored as UTC
+col:ChatGroupMessageTable.sentAt	A	V1.9.380: stamped by DbClock or derived from it (plus a fixed duration); stored as UTC
+col:ChatGroupMessageTable.redactedAt	A	V1.9.380: stamped by DbClock or derived from it (plus a fixed duration); stored as UTC
+col:ChatGroupMemberTable.joinedAt	A	V1.9.380: stamped by DbClock or derived from it (plus a fixed duration); stored as UTC
+col:ChatGroupMemberTable.leftAt	A	V1.9.380: stamped by DbClock or derived from it (plus a fixed duration); stored as UTC
+col:ChatGroupMemberTable.lastReadSentAt	A	V1.9.380: stamped by DbClock or derived from it (plus a fixed duration); stored as UTC
+col:ChatGroupInvitationTable.createdAt	A	V1.9.380: stamped by DbClock or derived from it (plus a fixed duration); stored as UTC
+col:ChatGroupInvitationTable.respondedAt	A	V1.9.380: stamped by DbClock or derived from it (plus a fixed duration); stored as UTC
+col:ChatGroupReportTable.createdAt	A	V1.9.380: stamped by DbClock or derived from it (plus a fixed duration); stored as UTC
+col:ChatGroupReportTable.resolvedAt	A	V1.9.380: stamped by DbClock or derived from it (plus a fixed duration); stored as UTC
+dto:ChatGroupSummaryDto.lastActivityAt	A	stamped by the server clock (DbClock); stored and sent as UTC
+dto:ChatGroupMemberDto.joinedAt	A	stamped by the server clock (DbClock); stored and sent as UTC
+dto:ChatGroupDetailDto.createdAt	A	stamped by the server clock (DbClock); stored and sent as UTC
+dto:ChatGroupMessageDto.sentAt	A	stamped by the server clock (DbClock); stored and sent as UTC
+dto:ChatGroupMessagePageDto.nextBeforeSentAt	A	stamped by the server clock (DbClock); stored and sent as UTC
+dto:ChatGroupInvitationDto.createdAt	A	stamped by the server clock (DbClock); stored and sent as UTC
+dto:ChatGroupReportDto.createdAt	A	stamped by the server clock (DbClock); stored and sent as UTC
+dto:ChatGroupEscalatedReportDto.createdAt	A	stamped by the server clock (DbClock); stored and sent as UTC

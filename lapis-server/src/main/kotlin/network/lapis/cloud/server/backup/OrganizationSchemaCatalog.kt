@@ -34,6 +34,8 @@ object OrganizationSchemaCatalog {
      */
     val EXCLUDED_TABLES: Map<String, String> =
         mapOf(
+            // V1.9.380: the five group chat tables (chat_group, chat_group_member, chat_group_invitation, chat_group_message, chat_group_report) are
+            // deliberately NOT listed here: like direct_message they are organizational data and part of the backup (no BLOB tables, no secrets).
             "push_device" to
                 "Sealed push endpoints/tokens are credentials bound to this instance's key and to a login session; devices register again.",
             "push_outbox" to "Transient delivery queue (like mail_outbox): replaying old notifications after a restore would be wrong.",

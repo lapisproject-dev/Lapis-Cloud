@@ -409,6 +409,11 @@ class LegalHtmlTest :
                     // default. The privacy page is a legal text and was NOT changed without review: it SHOULD name push (third-party push
                     // services) before an operator switches it on -- see docs/architecture/push-notifications.adoc "Limits".
                     "pushDevices",
+                    // V1.9.380: group chats (part 1a, server only, off by default, no UI yet): messages between members, memberships and
+                    // reports, content of the organisation's own member communication like the direct messages, covered by the existing
+                    // member communication umbrella bullet. The privacy page is a legal text and was NOT changed without review: it SHOULD
+                    // name group chats before an administrator switches them on (part 1b) -- see docs/architecture/group-chat.adoc.
+                    "groupChats",
                 )
 
             PersonalDataRegistry.contributors.forEach { contributor ->

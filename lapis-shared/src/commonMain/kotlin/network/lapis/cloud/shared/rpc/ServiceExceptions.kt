@@ -1472,3 +1472,38 @@ class PushDeviceRejectedException(
 class PushDeviceLimitReachedException(
     override val message: String = "Too many registered devices",
 ) : AbstractServiceException()
+
+// ---- V1.9.380: group chats. Fixed texts, never an id, a name or a role. ----
+
+/**
+ * A group chat (or one of its messages) cannot be reached: unknown, malformed, foreign, dissolved or left group, and a foreign or unknown
+ * message -- ALL answered identically (no existence oracle).
+ */
+@RpcServiceException
+class GroupChatUnavailableException(
+    override val message: String = "This group is not available",
+) : AbstractServiceException()
+
+/** A group invitation cannot be answered: unknown, foreign, already answered, withdrawn, or of a dissolved group -- ALL answered identically. */
+@RpcServiceException
+class GroupChatInvitationUnavailableException(
+    override val message: String = "This invitation is not available",
+) : AbstractServiceException()
+
+/** The group chats are switched off on this instance. */
+@RpcServiceException
+class GroupChatDisabledException(
+    override val message: String = "Group chats are not enabled",
+) : AbstractServiceException()
+
+/** The group has the maximum number of members (open invitations count). */
+@RpcServiceException
+class GroupChatFullException(
+    override val message: String = "This group is full",
+) : AbstractServiceException()
+
+/** The caller already owns the maximum number of active groups. */
+@RpcServiceException
+class GroupChatOwnedLimitException(
+    override val message: String = "Too many groups owned",
+) : AbstractServiceException()

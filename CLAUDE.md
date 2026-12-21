@@ -836,6 +836,15 @@ Details: Abschnitt "Stage 3 wave 7" in `docs/architecture/encounter-space.adoc`.
 - Auto-Versand: Poller Phase E ruft `dispatchAutomatic` (eigene Transaktion, sendet NIE selbst). Die `client_request_id` ist eine namensbasierte v3-UUID (`auto:<sitzung>:INITIAL`), also deterministisch und kollidiert nie mit zufälligen v4-Kennungen. Jeder frühere Versand (auch unsicher oder unterbrochen) schließt die Sitzung aus; Phase B überspringt Sitzungen mit Versand.
 - Poller und Einladungs-Worker müssen auf derselben Instanz zusammen laufen; es gibt keine Sperre zwischen beiden.
 
+## Gruppenchats (V1.9.380, V196)
+
+- Einzige Schreiber: `GroupChatStore` (alle fünf `chat_group*`-Tabellen) und `GroupChatSwitch` (`organization_settings.group_chat_enabled`); Tripwire `GroupChatTripwireTest`.
+- Rollenlogik nur in `GroupChatSwitch` (ADMIN) und `GroupChatBoardReview` (BOARD); die Gruppenrolle heißt in Kotlin `groupRole`, nicht `role`.
+- Jede Service-Methode läuft über `groupTx` (Sitzung, Schalter, Limiter außerhalb der Transaktion, dann `requireActiveMembership`). Sperrreihenfolge: `member` -> `chat_group` -> Kinder -> Audit zuletzt.
+- Kein Existenz-Orakel: `GroupChatUnavailableException` für alles Unbekannte oder Fremde. Audit nutzt `VOID` für Auflösen/Löschen und enthält nie Namen oder Text.
+- `IGroupChatService` ist der zuletzt registrierte Service, `updateGroupChatEnabled` die letzte Methode von `IOrganizationSettingsService`.
+- Teil 1a ist nur Server (kein UI, SSE, Push); Teil 1b folgt. Siehe `docs/architecture/group-chat.adoc`.
+
 ## Push-Benachrichtigungen (V1.9.379, V195)
 
 - Einzige Schreiber: `PushDeviceStore` (`push_device`, `push_outbox`) und `PushEnabledSwitch` (`organization_settings.push_enabled`); ein Restore schaltet aus, beide Tabellen sind nicht im Backup (Tripwire `PushTripwireTest`).

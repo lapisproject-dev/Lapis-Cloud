@@ -9,6 +9,7 @@ import network.lapis.cloud.server.db.generated.RegionalChapterTable
 import network.lapis.cloud.server.federation.OidcBackChannelLogoutNotifier
 import network.lapis.cloud.server.governance.invitation.MeetingInvitationMailSwitch
 import network.lapis.cloud.server.governance.series.MeetingSeriesSwitch
+import network.lapis.cloud.server.groupchat.GroupChatSwitch
 import network.lapis.cloud.server.keycloak.KeycloakConfig
 import network.lapis.cloud.server.member.LegacyCountryDictionary
 import network.lapis.cloud.server.member.VotingRightPolicy
@@ -186,6 +187,7 @@ class AuthService internal constructor(
                     votingSuspendedForMissingExternalId = votingRightPolicy.suspendedForMissingExternalId(row),
                     meetingSeriesEnabled = MeetingSeriesSwitch.load(),
                     meetingInvitationMailReady = MeetingInvitationMailSwitch.ready(),
+                    groupChatEnabled = GroupChatSwitch.load(),
                 )
             }
         val displayName = sessionExtras.displayName
@@ -223,6 +225,7 @@ class AuthService internal constructor(
             votingSuspendedForMissingExternalId = sessionExtras.votingSuspendedForMissingExternalId,
             meetingSeriesEnabled = sessionExtras.meetingSeriesEnabled,
             meetingInvitationMailReady = sessionExtras.meetingInvitationMailReady,
+            groupChatEnabled = sessionExtras.groupChatEnabled,
         )
     }
 }
@@ -241,4 +244,5 @@ private data class SessionExtras(
     val votingSuspendedForMissingExternalId: Boolean,
     val meetingSeriesEnabled: Boolean,
     val meetingInvitationMailReady: Boolean,
+    val groupChatEnabled: Boolean,
 )

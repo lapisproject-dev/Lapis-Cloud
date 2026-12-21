@@ -91,6 +91,14 @@ internal object DirectMessageBlockStore {
                 }
             }.toSet()
 
+    /** V1.9.380 -- everybody [blocker] has blocked (one direction only; group chats hide such senders from the blocker). Read only. */
+    fun blockedBy(blocker: Uuid): Set<Uuid> =
+        DirectMessageBlockTable
+            .selectAll()
+            .where { DirectMessageBlockTable.blockerMemberId eq blocker }
+            .map { it[DirectMessageBlockTable.blockedMemberId] }
+            .toSet()
+
     /** [blocker]'s own blocks, newest first (`created_at DESC, id ASC`). */
     fun ownBlocks(
         blocker: Uuid,

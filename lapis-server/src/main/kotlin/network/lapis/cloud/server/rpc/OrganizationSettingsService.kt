@@ -17,6 +17,7 @@ import network.lapis.cloud.server.events.EventCaptureLock
 import network.lapis.cloud.server.events.EventCaptureNotice
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.governance.series.MeetingSeriesSwitch
+import network.lapis.cloud.server.groupchat.GroupChatSwitch
 import network.lapis.cloud.server.mail.MembershipDecisionTexts
 import network.lapis.cloud.server.memberfinder.MemberFinderLifecycle
 import network.lapis.cloud.server.memberfinder.MemberFinderNotice
@@ -546,6 +547,16 @@ class OrganizationSettingsService(
         if (enabled && !pushOperatorConfigured) throw ConflictException("Push notifications are not configured on this server")
         return transaction {
             PushEnabledSwitch.setInTx(enabled = enabled, actor = current, now = DbClock.nowLocalDateTime())
+            loadOrganizationSettings().withInfrastructure()
+        }
+    }
+
+    /** V1.9.380 -- the ONLY way to change [OrganizationSettingsDto.groupChatEnabled] (ADMIN), through [GroupChatSwitch] (audited on change). */
+    override suspend fun updateGroupChatEnabled(enabled: Boolean): OrganizationSettingsDto {
+        val current = resolveCurrentMember(call)
+        current.requireRole(AccountRole.ADMIN)
+        return transaction {
+            GroupChatSwitch.setInTx(enabled = enabled, actor = current, now = DbClock.nowLocalDateTime())
             loadOrganizationSettings().withInfrastructure()
         }
     }
@@ -1255,6 +1266,8 @@ fun ResultRow.toOrganizationSettingsDto(): OrganizationSettingsDto =
         meetingSeriesEnabled = this[OrganizationSettingsTable.meetingSeriesEnabled],
         // V1.9.379 -- read-only here, set only through updatePushEnabled.
         pushEnabled = this[OrganizationSettingsTable.pushEnabled],
+        // V1.9.380 -- read-only here, set only through updateGroupChatEnabled.
+        groupChatEnabled = this[OrganizationSettingsTable.groupChatEnabled],
         // V1.9.348 -- read-only here, set only through updateAuctionTranslationEnabled.
         auctionTranslationEnabled = this[OrganizationSettingsTable.auctionTranslationEnabled],
         // V1.9.357 -- read-only here, set only through updateOrganizationCountryCode.

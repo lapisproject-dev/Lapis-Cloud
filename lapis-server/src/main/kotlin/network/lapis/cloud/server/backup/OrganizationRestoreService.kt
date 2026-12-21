@@ -210,6 +210,24 @@ internal fun withPushSwitchOff(row: JsonObject): JsonObject {
 }
 
 /**
+ * V1.9.380 -- the `group_chat_enabled` instance switch of a restored `organization_settings` row is ALWAYS written off (a restore must never start
+ * the group chats on its own). An absent value (a backup from before V196) takes the default `false`; a non-boolean value is refused.
+ */
+internal fun withGroupChatSwitchOff(row: JsonObject): JsonObject {
+    val value = row["group_chat_enabled"]
+    if (value != null && value != JsonNull) {
+        val text = (value as? JsonPrimitive)?.takeIf { !it.isString }?.content
+        if (text != "true" && text != "false") {
+            throw RestoreIncompleteException(
+                "Column 'group_chat_enabled' of table 'organization_settings' does not hold a boolean -- the bundle is invalid " +
+                    "or comes from an incompatible version. The target instance now holds a partial restore and should be discarded.",
+            )
+        }
+    }
+    return JsonObject(row + ("group_chat_enabled" to JsonPrimitive(false)))
+}
+
+/**
  * V1.9.374 / V1.9.378 -- the invitation switches of a restored `organization_settings` row are ALWAYS written fail-closed: mail off (a restore
  * must never start mailing invitations on its own), consent required, online consents not accepted. A backup without one of the columns gets the
  * same values. The statute acknowledgement columns are kept as they are (the CHECK only demands one when the switch is on).
@@ -807,6 +825,7 @@ class OrganizationRestoreService(
                 result = withMeetingSeriesSwitchOff(result)
                 result = withMeetingInvitationSwitchesFailClosed(result)
                 result = withPushSwitchOff(result)
+                result = withGroupChatSwitchOff(result)
                 if ((result["carpool_federation_enabled"] as? JsonPrimitive)?.contentOrNull == "true") {
                     counter.incrementAndGet()
                     result = JsonObject(result + ("carpool_federation_enabled" to JsonPrimitive(false)))

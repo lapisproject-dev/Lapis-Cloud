@@ -203,6 +203,8 @@ import network.lapis.cloud.server.governance.invitation.MeetingInvitationMailWor
 import network.lapis.cloud.server.governance.invitation.NoMailConfiguredInvitationSender
 import network.lapis.cloud.server.governance.series.MeetingSeriesConfig
 import network.lapis.cloud.server.governance.series.MeetingSeriesPoller
+import network.lapis.cloud.server.groupchat.GroupChatRateLimiter
+import network.lapis.cloud.server.groupchat.GroupChatRetentionPoller
 import network.lapis.cloud.server.keycloak.KeycloakConfig
 import network.lapis.cloud.server.keycloak.KeycloakExternalIdSync
 import network.lapis.cloud.server.keycloak.KeycloakMemberProvisioner
@@ -431,6 +433,7 @@ import network.lapis.cloud.server.rpc.EventService
 import network.lapis.cloud.server.rpc.EventVolunteerService
 import network.lapis.cloud.server.rpc.FederationService
 import network.lapis.cloud.server.rpc.GovernanceService
+import network.lapis.cloud.server.rpc.GroupChatService
 import network.lapis.cloud.server.rpc.InvitationConsentService
 import network.lapis.cloud.server.rpc.KeycloakLinkService
 import network.lapis.cloud.server.rpc.LtrLedgerService
@@ -563,6 +566,7 @@ import network.lapis.cloud.shared.rpc.IEventService
 import network.lapis.cloud.shared.rpc.IEventVolunteerService
 import network.lapis.cloud.shared.rpc.IFederationService
 import network.lapis.cloud.shared.rpc.IGovernanceService
+import network.lapis.cloud.shared.rpc.IGroupChatService
 import network.lapis.cloud.shared.rpc.IInvitationConsentService
 import network.lapis.cloud.shared.rpc.IKeycloakLinkService
 import network.lapis.cloud.shared.rpc.ILtrLedgerService
@@ -1875,6 +1879,10 @@ internal fun Application.module(
     val noticeRetentionPoller = NoticeRetentionPoller(storage = attachedImageStorage)
     noticeRetentionPoller.start()
     monitor.subscribe(ApplicationStopping) { noticeRetentionPoller.stop() }
+    // V1.9.380 group chats: purges groups that have been dissolved for 30 days. Always on (a deletion duty), independent of the instance switch.
+    val groupChatRetentionPoller = GroupChatRetentionPoller()
+    groupChatRetentionPoller.start()
+    monitor.subscribe(ApplicationStopping) { groupChatRetentionPoller.stop() }
     // V1.9.320 Fiat auctions: deletes the sealed payment details of finished/abandoned auctions (CLOSED_NO_SALE at once, COMPLETED +30 days, an
     // award that never completes +180 days). The read path also purges lazily, this poller only guarantees it for auctions nobody opens again.
     val auctionPaymentDetailsRetentionPoller = AuctionPaymentDetailsRetentionPoller()
@@ -2089,6 +2097,7 @@ internal fun Application.module(
     val pushSecretBox: SecretBox? = PushConfig.secretBox()
     val pushConfig: PushConfig? = PushConfig.load(secretBoxAvailable = pushSecretBox != null)
     val pushRegisterRateLimiter = FederationInboxRateLimiter(maxRequests = 10, window = 1.minutes)
+    val groupChatRateLimiter = GroupChatRateLimiter()
     PushTrigger.sink = null
     if (pushConfig != null && pushSecretBox != null) {
         val pushHttp = KtorPushHttp()
@@ -3580,10 +3589,12 @@ internal fun Application.module(
                 peerNotifier = PeerNotifier(mailer = peerNotificationMailer, mailProviderState = mailProviderState),
             )
         }
-        // V1.9.379: registered LAST (Kilua-RPC route ids are positional).
+        // V1.9.379: registered after all older services (Kilua-RPC route ids are positional); V1.9.380 appends the group chats after it.
         registerService(IPushService::class) { call ->
             PushService(call = call, config = pushConfig, secretBox = pushSecretBox, registerLimiter = pushRegisterRateLimiter)
         }
+        // V1.9.380: registered LAST (Kilua-RPC route ids are positional); one limiter for the whole module (the service is built per call).
+        registerService(IGroupChatService::class) { call -> GroupChatService(call = call, rateLimiter = groupChatRateLimiter) }
     }
 
     routing {

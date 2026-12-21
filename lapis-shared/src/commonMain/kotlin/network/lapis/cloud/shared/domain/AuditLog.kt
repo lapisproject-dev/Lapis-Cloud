@@ -763,6 +763,9 @@ enum class AuditEntityType {
 
     /** V1.9.378 -- a consent in e-mail invitations was recorded, replaced or revoked. Snapshot: [InvitationConsentAuditSnapshot]. Appended LAST. */
     MEMBER_INVITATION_CONSENT,
+
+    /** V1.9.380 -- a group chat (created, dissolved, role change, removal, hidden message, report resolved, purge). Ids and counts only, never a name or a text. Appended LAST. */
+    CHAT_GROUP,
 }
 
 /** V1.9.322 -- after-snapshot of an [AuditEntityType.AUCTION_FEDERATION_FEED] entry: numbers only, never a title, price or id. */

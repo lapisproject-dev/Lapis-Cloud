@@ -247,6 +247,11 @@ Every delivered direct message may queue a content-free push notification for th
 failure there never fails the send. Blocks in either direction, a recipient who is not an active member and the instance switch suppress
 it. Details: `push-notifications.adoc`.
 
+== Group chats (V1.9.380)
+
+The block of a sender (`direct_message_block`) also hides his messages in group chats from the blocker (read only, `blockedBy`) and
+prevents invitations in either direction. See `group-chat.adoc`.
+
 == Personal data
 
 Message text and the names of both sides are personal data. In the new files they reach the screen only through `untrustedDiv`/`textCell`/

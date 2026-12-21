@@ -36,6 +36,16 @@ class ClientServiceExceptionMappingTripwireTest :
                 "AiDocumentNotReleasableException" to
                     "the client pre-checks the access level (DocumentsScreen); follow-up: a text for the race",
                 "ProbeCodedConflictException" to "a test probe of the exception-code wire format, never thrown by a service",
+                "GroupChatUnavailableException" to
+                    "V1.9.380 part 1a is server only and off by default; the client UI and its refusal texts follow in part 1b",
+                "GroupChatInvitationUnavailableException" to
+                    "V1.9.380 part 1a is server only and off by default; the client UI and its refusal texts follow in part 1b",
+                "GroupChatDisabledException" to
+                    "V1.9.380 part 1a is server only and off by default; the client UI and its refusal texts follow in part 1b",
+                "GroupChatFullException" to
+                    "V1.9.380 part 1a is server only and off by default; the client UI and its refusal texts follow in part 1b",
+                "GroupChatOwnedLimitException" to
+                    "V1.9.380 part 1a is server only and off by default; the client UI and its refusal texts follow in part 1b",
             )
 
         val exceptionNames =

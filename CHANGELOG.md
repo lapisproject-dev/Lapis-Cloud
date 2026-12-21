@@ -6,6 +6,22 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.380 Group chats, part 1a: server
+
+**Migration V196** (additive: tables `chat_group`, `chat_group_message`, `chat_group_member`, `chat_group_invitation`, `chat_group_report`, organization setting `group_chat_enabled`, default off; `CHAT_GROUP` added to the audit entity types). Nothing changes for operators or members until an administrator switches group chats on; there is no web UI yet (part 1b).
+
+#### Added
+
+- `IGroupChatService` (25 methods): create, list, read and write groups, invitations (accept, decline, withdraw), roles OWNER/MODERATOR/MEMBER, ownership transfer, removal, mute, read pointer, retraction and hiding of messages, reports and their escalation to the board.
+- Dissolved groups are deleted after 30 days; leaving owners hand over to the longest-serving active member.
+- DSGVO export and erasure (`groupChats`), backup and restore of all five tables, `GroupChatSchemaDriftTest`, `GroupChatTripwireTest`, flow tests on H2 and PostgreSQL.
+
+#### Security
+
+- No existence oracle: unknown, malformed and foreign ids are answered identically; invitations respect the direct message block in both directions.
+- The organization roles grant no access to conversations; the board sees only escalated reports (message text and reason, no group name).
+- Restore writes the switch off; audit entries carry ids and counts only.
+
 ### V1.9.379 Push notifications: web and server core
 
 **Migration V195** (additive: tables `push_device`, `push_outbox`, organization setting `push_enabled`, default off). **For operators:** nothing changes until the new variables are set and an administrator switches push on: `LAPIS_WEBPUSH_VAPID_PRIVATE_KEY` (or `_FILE`), `LAPIS_WEBPUSH_VAPID_PUBLIC_KEY`, `LAPIS_WEBPUSH_SUBJECT`, optionally `LAPIS_FCM_SERVICE_ACCOUNT` (or `_FILE`); `LAPIS_SECRET_ENCRYPTION_KEY` is required. A partial configuration stops the start.

@@ -1,0 +1,164 @@
+= Group chats, part 1a: server (V1.9.380)
+:toc:
+
+== Purpose
+
+Organization members can create groups, invite other members and write to the group. This wave is the *server only*: migration V196, the
+shared types, `IGroupChatService`, the store, the DSGVO contributor, backup and restore, tests and tripwires. There is no web UI, no live
+update (SSE), no push notification, no attachment, no mention and no editing yet.
+
+The whole feature is off until an administrator switches `organization_settings.group_chat_enabled` on (default off). With the switch off
+every method of the service answers `GroupChatDisabledException`; the data stays and the retention of dissolved groups keeps running.
+
+== Data model
+
+[kuml, group-chat-erm, svg]
+----
+classDiagram(name = "Group chat") {
+    val member = classOf(name = "member") {
+        attribute(name = "id", type = "UUID")
+    }
+    val group = classOf(name = "chat_group") {
+        attribute(name = "name", type = "String(100)")
+        attribute(name = "created_by", type = "UUID")
+        attribute(name = "dissolved_at", type = "Timestamp")
+    }
+    val message = classOf(name = "chat_group_message") {
+        attribute(name = "kind", type = "TEXT | SYSTEM")
+        attribute(name = "system_event", type = "CREATED | JOINED | LEFT | REMOVED | OWNER_TRANSFERRED")
+        attribute(name = "body", type = "String(10000)")
+        attribute(name = "redaction", type = "RETRACTED | MODERATED | ERASED")
+    }
+    val membership = classOf(name = "chat_group_member") {
+        attribute(name = "role", type = "OWNER | MODERATOR | MEMBER")
+        attribute(name = "active_group_id", type = "UUID (slot)")
+        attribute(name = "last_read_sent_at", type = "Timestamp")
+        attribute(name = "muted", type = "Boolean")
+    }
+    val invitation = classOf(name = "chat_group_invitation") {
+        attribute(name = "status", type = "PENDING | ACCEPTED | DECLINED | WITHDRAWN")
+        attribute(name = "pending_group_id", type = "UUID (slot)")
+    }
+    val report = classOf(name = "chat_group_report") {
+        attribute(name = "reason", type = "SPAM | HARASSMENT | ILLEGAL | OTHER")
+        attribute(name = "escalated_to_board", type = "Boolean")
+    }
+    association(source = member, target = group)
+    association(source = group, target = message)
+    association(source = group, target = membership)
+    association(source = group, target = invitation)
+    association(source = message, target = report)
+}
+----
+
+* One row in `chat_group_member` per membership *period*. `active_group_id` equals `group_id` while the membership is open and is `NULL`
+  afterwards, so `UNIQUE (active_group_id, member_id)` allows one open membership per person and group and any number of closed ones. The same
+  trick (`pending_group_id`) keeps one open invitation per person and group. No partial indexes: the schema is portable between H2 and
+  PostgreSQL. There is no `ON DELETE CASCADE`; the retention deletes children first.
+* A SYSTEM message stores only the event code and the subject member, never a sentence; the client will localize it.
+* A retracted, hidden or erased TEXT message keeps its row with an empty body, so a page never has holes and a report keeps its anchor.
+* `escalated_to_board` is frozen when the report is created: the sender was OWNER or MODERATOR at that moment.
+* The model lives in its own file, `88-group-chat.kuml.kts` (the plan said "extend `03-communication`"; a separate file avoids a gap in
+  the member foreign-key naming there). `GroupChatSchemaDriftTest` keeps model, migration and Exposed objects together.
+
+== Who may do what
+
+[cols="3,1,1,1", options="header"]
+|===
+| Action | MEMBER | MODERATOR | OWNER
+| Read, write, retract own message, report, mute, leave | yes | yes | yes (leaving hands the group over)
+| Invite, list pending invitations, withdraw an invitation | no | yes | yes
+| Remove a MEMBER, hide a message, list and resolve reports | no | yes | yes
+| Remove a MODERATOR, set roles, transfer ownership, dissolve | no | no | yes
+|===
+
+Everything needs an ACTIVE membership of the organization (`ORGANIZATION_MEMBER` is `{ACTIVE}` only): FRIEND, GUEST, DONOR, WITHDRAWN and
+APPLICATION are refused with `ForbiddenException`. A person who leaves the organization keeps the membership row but loses all access.
+
+The organization roles (BOARD, ADMIN, ...) never grant access to a conversation. Only two places look at a role: `GroupChatSwitch` (the
+administrator switch) and `GroupChatBoardReview` (the board's list of escalated reports). `GroupChatTripwireTest` pins this.
+
+== No existence oracle
+
+An unknown, malformed or foreign group id, message id or invitation id is answered with the *same* exception and the same text
+(`GroupChatUnavailableException`, `GroupChatInvitationUnavailableException`); a recipient who cannot be invited for any reason (unknown,
+not active, blocked either way, not discoverable and no earlier conversation, finder block) is the existing uniform
+`DirectMessageRecipientUnavailableException`. Only a *rights* violation inside a group the caller belongs to is a `ForbiddenException`.
+
+[kuml, group-chat-invitation-states, svg]
+----
+stateDiagram(name = "Group chat invitation") {
+    val start = initialState()
+    val pending = state(name = "PENDING")
+    val accepted = state(name = "ACCEPTED")
+    val declined = state(name = "DECLINED")
+    val withdrawn = state(name = "WITHDRAWN")
+
+    transition(source = start, target = pending) { trigger = "invite (idempotent: the open invitation is returned)" }
+    transition(source = pending, target = accepted) { trigger = "invitee accepts: capacity, status and blocks checked again" }
+    transition(source = pending, target = declined) { trigger = "invitee declines" }
+    transition(source = pending, target = withdrawn) { trigger = "inviter or owner withdraws; erasure of the inviter" }
+}
+----
+
+== Blocking
+
+The direct message block (`direct_message_block`) applies to groups too, read only (`DirectMessageBlockStore.blockedBy`): the blocker sees
+messages of the blocked person as `BLOCKED_BY_ME` without a body, they do not count as unread, and an invitation in either direction between
+the two is refused uniformly. The blocked person sees everything as before. A block that appears between an invitation and its acceptance
+voids the invitation. There is no block of a whole group in this wave.
+
+== Lock order
+
+Always in this order, in one transaction: the `member` row(s) (`forMemberUpdate()`, two rows ordered by id) -> the `chat_group` row
+(`FOR NO KEY UPDATE` on PostgreSQL, `FOR UPDATE` on H2) -> member, invitation, message and report rows -> audit last. Unique inserts run
+under a savepoint (a failed statement aborts a PostgreSQL transaction). The rate limiter is never called inside a `transaction {}` (Exposed
+retries would charge twice). See `row-locks.adoc`.
+
+== Limits
+
+100 active members including open invitations, 10 owned active groups per person, 100 characters for a name (no control characters), 10000
+characters for a text, 100 messages per page. Per member and per JVM: 30 messages per 10 minutes, 20 invitations per hour, 10 creations per
+24 hours, 30 reports per hour. Paging is keyset on `(sent_at, id)`; timestamps come from `DbClock` (microseconds), so many messages in the same
+instant stay in a stable order.
+
+The limit of 10 owned active groups is checked only when a group is created. An explicit ownership transfer and the automatic succession
+when an owner leaves may take a person above it (known limitation, deliberately not enforced: a refused succession would leave a group
+without an owner).
+
+A (re-)joining member sees only the history since the *current* joining; the read pointer can never point before it and only moves forward
+(a conditional SQL update).
+
+== Reports
+
+Every member may report a message of someone else (not a SYSTEM message, not an own one, one report per person and message, no body copy).
+Moderators and the owner of the group see the reports of their group, including the message text but not the reporter's name; a moderator never
+sees a report against himself. A report against an OWNER or MODERATOR is escalated: the board lists it with the message text and the reason,
+without the group name, and without any access to the conversation. Resolving needs the base role BOARD.
+
+== Dissolving and retention
+
+A dissolved group is gone for its members at once. `GroupChatRetentionPoller` (every 24 hours) deletes a group completely, in its own
+transaction per group, 30 days after the dissolution (children first). Audit entries use the action `VOID` for dissolving and purging (the
+enum has no `DELETE`); they carry ids and counts only, never a name or a text.
+
+When the owner leaves, the longest-serving *ACTIVE* member becomes the owner (strict seniority); if there is nobody, the group is dissolved.
+
+== Backup, restore, DSGVO
+
+* All five tables are part of the organization backup (like `direct_message`). A restore always writes `group_chat_enabled = false`; a missing
+  column takes the default, a non-boolean value stops the restore.
+* `GroupChatPersonalData` (section `groupChats`): export of own memberships, own texts, own reports, invitations and created groups. Erasure:
+  leave every open group with the reason `ERASED` (ownership is handed over or the group dissolved), withdraw pending invitations, delete own
+  reports; in the hard-delete mode own texts are emptied (`ERASED`), otherwise they stay.
+
+== Not in this wave (part 1b and later)
+
+Web UI, live updates, push triggers for groups, attachments, mentions, editing, i18n catalogs (`messages.pot`/`.po` are unchanged), staging seed.
+
+== Known limitations
+
+* The successor on an ownership hand-over is chosen by seniority among ACTIVE members read in the same transaction; a member whose organization
+  status changes in the same instant is not locked (the next call refuses that member anyway).
+* The rate limits are per JVM, like every other limiter in this code base.
+* `listMessageBlocks` shows no names for a block that exists only through a group (note for part 1b).

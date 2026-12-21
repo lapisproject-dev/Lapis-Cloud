@@ -29,6 +29,7 @@ object PersonalDataRegistry {
             ContributionPersonalData,
             DocumentPersonalData,
             CommunicationPersonalData,
+            GroupChatPersonalData,
             GovernancePersonalData,
             MotionAttachmentPersonalData,
             AgendaItemAttachmentPersonalData,

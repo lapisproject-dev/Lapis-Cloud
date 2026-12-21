@@ -670,6 +670,8 @@ fun decodeAuditSnapshot(
             AuditEntityType.MEETING_INVITATION,
             AuditEntityType.MEETING_MINORITY_REQUEST,
             AuditEntityType.MEMBER_INVITATION_CONSENT,
+            // V1.9.380 -- ids and counts only, raw-text display.
+            AuditEntityType.CHAT_GROUP,
             -> null
             // V1.9.225 -- PartgValueAuditSnapshot / PartgImportAuditSnapshot / PartgPositionHintSnapshot (year, unit key, position code, cents;
             // never a file name beyond the shortened import entry), raw-text display like the other backend-written snapshots.

@@ -715,6 +715,13 @@ settings. Audio is not recorded. Because everyone nearby hears along, the room i
 
 V1.9.363 adds only operational state, still in memory: backoff timers per session and listener, counters (calls, failures, rate limits, timeouts, removals, tick duration) and one statistics line per minute in the log. None of it names a person, a room, a position or a pair. The load-test tool for this function (scenario P) uses test accounts only, keeps positions in memory for the run and writes the listener's index and a duration, nothing else.
 
+== Group chats (`chat_group*`, Welle V1.9.380)
+
+`GroupChatPersonalData` (section `groupChats`) covers the five tables. *Export:* own memberships, own texts, own reports, invitations and created groups
+(never the texts or names of others). *Erasure:* every open membership ends with the reason `ERASED` (ownership is handed over or the group is
+dissolved), pending invitations are withdrawn, own reports are deleted; under `HARD_DELETE_WHERE_UNCONSTRAINED` own texts are emptied. All five tables are
+part of the organization export; a restore writes the instance switch off.
+
 == Agenda item attachments (`agenda_item_attachment`, Welle V1.9.377)
 
 `AgendaItemAttachmentPersonalData` (section `agendaItemAttachments`) covers the files a member uploaded to agenda items.

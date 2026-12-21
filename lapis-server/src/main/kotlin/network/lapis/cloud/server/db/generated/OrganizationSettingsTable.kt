@@ -122,6 +122,9 @@ public object OrganizationSettingsTable : Table("organization_settings") {
 
     // V1.9.379 -- instance switch of the push notifications, written only by PushEnabledSwitch.
     public val pushEnabled: Column<Boolean> = bool("push_enabled").default(false)
+
+    // V1.9.380 -- instance switch of the group chats, written only by GroupChatSwitch.
+    public val groupChatEnabled: Column<Boolean> = bool("group_chat_enabled").default(false)
     // V1.9.374 -- hand-edited (V190__meeting_invitation_mail.sql). Written ONLY by MeetingInvitationMailSwitch; a restore forces the switch off.
     public val meetingInvitationMailEnabled: Column<Boolean> = bool("meeting_invitation_mail_enabled").default(false)
     public val meetingInvitationStatuteAckAt: Column<LocalDateTime?> = datetime("meeting_invitation_statute_ack_at").nullable()

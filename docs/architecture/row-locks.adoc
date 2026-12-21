@@ -132,6 +132,13 @@ device. `PushDeviceStore.deleteDevicesInTx` therefore deletes the outbox rows fi
 uncommitted enqueue, whose `FOR KEY SHARE` on the device it would otherwise hit as a foreign-key violation), deletes the outbox rows a second
 time (those the enqueue just committed) and only then deletes the devices. Locking the devices first would deadlock against a finisher.
 
+== Group chat (V1.9.380)
+
+Order: the `member` row(s) of the acting person (two rows ordered by id) -> the `chat_group` row -> membership, invitation, message and report
+rows -> audit last. The group row is locked with `FOR NO KEY UPDATE` on PostgreSQL (`FOR UPDATE` on H2). Unique inserts (membership, invitation,
+report) run under a savepoint. A group is purged by the retention in its own transaction, children first. The rate limiter is called before the
+transaction, never inside. See `group-chat.adoc`.
+
 == Tripwire
 
 `db/MemberRowLockTripwireTest` scans the production sources (comments and string contents blanked):

@@ -305,6 +305,8 @@ data class OrganizationSettingsDto(
     val meetingSeriesEnabled: Boolean = false,
     /** V1.9.379 -- the instance switch of the push notifications; changed only through `updatePushEnabled`. */
     val pushEnabled: Boolean = false,
+    /** V1.9.380 -- the instance switch of the group chats; changed only through `updateGroupChatEnabled`. */
+    val groupChatEnabled: Boolean = false,
 )
 
 /** Replaces every field of the single [OrganizationSettingsDto] row wholesale (no partial update). */

@@ -611,6 +611,12 @@ classDiagram(name = "OrganizationSettings") {
             defaultValue = "FALSE"
             stereotype("Column") { "columnName" to "push_enabled" }
         }
+        // Welle V1.9.380 (V196__group_chat.sql). Instance switch of the group chats (default off). NOT part of the generic write-set: written ONLY by
+        // GroupChatSwitch (ADMIN, audited on change); forced to FALSE on every restore.
+        attribute(name = "groupChatEnabled", type = "Boolean") {
+            defaultValue = "FALSE"
+            stereotype("Column") { "columnName" to "group_chat_enabled" }
+        }
         // Welle V1.9.374 (V190__meeting_invitation_mail.sql). Instance switch of the invitation mail (default off) plus the acknowledgement that the statute
         // allows an invitation by e-mail (time, member). NOT part of the generic write-set: written ONLY by MeetingInvitationMailSwitch; a restore forces
         // the switch to FALSE. The member reference is a plain UUID column (no Member stub in this model).
