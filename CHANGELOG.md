@@ -8,7 +8,7 @@ All notable changes to this project are documented here. Format follows
 
 ## [0.62.0] — 2026-12-23
 
-Feature release on `0.61.1` (waves V1.9.372 to V1.9.383, database schema V196, eight additive migrations V189 to V196). Meeting series with invitation mails, agenda item attachments, consent to e-mail invitations, the Web Push core, group chats and the redesigned "Einblendungen" panel in video conferences. Every new server feature is off by default; nothing changes for an instance until an administrator switches it on (see the wave notes for the operator variables, notably `LAPIS_WEBPUSH_VAPID_PRIVATE_KEY` for push). **For operators:** backups made before `V196` cannot be restored by this version (schema checksum), so take a backup of every instance before updating.
+Feature release on `0.61.1` (waves V1.9.372 to V1.9.383, database schema V196, eight additive migrations V189 to V196). Meeting series with triggers and invitation mails, agenda item attachments, consent to e-mail invitations, the Web Push core, group chats, the redesigned "Einblendungen" panel in video conferences and a fix for guest initials in conference tiles. New server features are off by default (meeting series, invitation mails, automatic invitation, push, group chats), with these exceptions: agenda item attachments have no switch and are available at once; the consent requirement for invitation mails is on by default (an instance that sends invitation mails sends nothing to members without a recorded consent); the "Einblendungen" layout and the guest-initials fix apply to everyone; `createMeeting` and `updateMeetingStatus` now write `MEETING` audit entries on every instance. Nothing changes for the off-by-default features until an administrator switches them on (see the wave notes for the operator variables, notably `LAPIS_WEBPUSH_VAPID_PRIVATE_KEY` for push). **For operators:** backups made before `V196` cannot be restored by this version (schema checksum), so take a backup of every instance before updating.
 
 ### V1.9.383 "Einblendungen" panel redesigned (draft F)
 
@@ -32,6 +32,10 @@ No migration. Client only: no server, database, RPC or stored-settings change (t
 #### Not verified
 
 - Real screen readers (NVDA, VoiceOver, TalkBack), Forced Colors, Safari and Firefox, a real touch device (the 44 px targets were measured with the coarse-pointer rule forced on in headless Chromium), and a real call with the overlays seen by a second participant. The design had no fourth independent review before this wave.
+
+### Conference: tile initials ignore the guest suffix and non-letters
+
+Client only, no migration. A guest tile showed `U(` for "Uta Ogilvie (Gast)"; now `UO`. A trailing note in brackets and non-letters are skipped when the initials are built (`conferenceInitials`). Tests: three new cases in `ConferenceScreenTest`. Not verified: in a real conference. Known cosmetic edges: unmatched brackets, a nickname in brackets at the end, hyphenated names and characters outside the basic plane are not handled specially.
 
 ### V1.9.382 Group chats, part 1b: web client and live signal
 
@@ -146,6 +150,15 @@ No migration.
 - **New (client):** series form fields (motion deadline, automatic dispatch switch, buffer, example sentence, warning), deadline and dispatch status on the Sitzung, scheduling form with urgent option, "Urgent motion" badge with reason, administration switch for the invitation mail on the Organisation page; `SessionInfoDto.meetingInvitationMailReady`.
 - **Tests:** migration (H2 and PostgreSQL scenarios), deadline arithmetic including the Berlin day change, scheduling and urgent rules, series validation and deadline shift, phase E (window, once only, each switch, recipients, audit), client logic tests.
 - **Not verified:** real mail delivery of an automatic dispatch; the PostgreSQL migration variant only where a PostgreSQL is configured; a rendered browser review of the new screens. Manual dispatch with preview in the UI is not part of this wave.
+
+### V1.9.375 Meeting series: triggers (replacement, postponement, quorum failure, follow-up meeting, minority request, election lead)
+
+**Migration V191** (additive: new tables `meeting_minority_request`, `meeting_minority_support`, `meeting_series_term_notice`; new columns on `meeting`, `agenda_item`, `meeting_series` and `meeting_invitation_dispatch`; the audit entity type `MEETING_MINORITY_REQUEST`). Reachable only through meeting series, which are off by default.
+
+- **New:** a series can react to events instead of only running by calendar: a replacement date after a cancellation, a postponement, a new invitation after a failed quorum (with a quorum relief that must be confirmed), the decision of a Sitzung about the next one, a Sitzung called on a minority request (with supporters and a deadline), and an election lead for term elections. Series settings for the minority quorum and deadline, the election lead and the quorum relief switch have no defaults: the statute decides.
+- **Review and audit findings fixed:** settings of the third wave were lost in the client; manual invitations bypassed the relief gate; the poller phases were not fair (keyset pagination missing); the minority request deadline was not fail-closed; a precondition for quorum failure and quota/list caps were missing; deleting a series with dependants gave no conflict; the create refusal leaked information; V191 CHECK gaps for NULL triggers; a GDPR `open_slot` error.
+- **Tests:** rule, store and service tests including the findings above; client logic tests; GDPR registration for the minority data.
+- **Not verified:** live operation, real mail delivery, the screens in real browsers, a legal check of the statute-dependent settings, the machine-written texts of the seven non-German languages.
 
 ### V1.9.374 Meeting invitation by e-mail (server)
 
