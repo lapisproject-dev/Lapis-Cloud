@@ -6,6 +6,10 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.62.0] — 2026-12-23
+
+Feature release on `0.61.1` (waves V1.9.372 to V1.9.383, database schema V196, eight additive migrations V189 to V196). Meeting series with invitation mails, agenda item attachments, consent to e-mail invitations, the Web Push core, group chats and the redesigned "Einblendungen" panel in video conferences. Every new server feature is off by default; nothing changes for an instance until an administrator switches it on (see the wave notes for the operator variables, notably `LAPIS_WEBPUSH_VAPID_PRIVATE_KEY` for push). **For operators:** backups made before `V196` cannot be restored by this version (schema checksum), so take a backup of every instance before updating.
+
 ### V1.9.383 "Einblendungen" panel redesigned (draft F)
 
 No migration. Client only: no server, database, RPC or stored-settings change (the browser storage format stays version 1).

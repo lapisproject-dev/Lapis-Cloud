@@ -65,7 +65,7 @@ plugins {
 
 allprojects {
     group = "network.lapis.cloud"
-    version = "0.61.1"
+    version = "0.62.0"
 }
 
 // Kotlin modules that provably cannot be covered by the RequireNamedArguments
