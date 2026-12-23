@@ -8515,22 +8515,12 @@ msgstr ""
 "more recipients, please download the PDF and distribute it yourself."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PostalMailScreen.kt:181
-msgid "Postversand ist derzeit deaktiviert --"
-msgstr "Postal mailing is currently disabled --"
+msgid "Postversand ist derzeit ausgeschaltet."
+msgstr "Postal mailing is currently switched off."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PostalMailScreen.kt:62
-msgid ""
-"Postversand ist derzeit deaktiviert (`OrganizationSettings.postalMailEnabled "
-"= false`) -- alle Versandaktionen (Beitragsrechnung, Spendenbescheinigung, "
-"Einladung) schlagen fehl, bis eine Administratorin oder ein Administrator "
-"dies aktiviert. Diese Einstellung hat in dieser Version noch keine eigene "
-"Oberfläche."
-msgstr ""
-"Postal mailing is currently disabled "
-"(`OrganizationSettings.postalMailEnabled = false`) -- all mailing actions "
-"(membership fee invoice, donation receipt, invitation) fail until an "
-"administrator enables this. This setting does not yet have its own interface "
-"in this version."
+msgid "Postversand ist derzeit ausgeschaltet. Alle Versandaktionen (Beitragsrechnung, Spendenbescheinigung, Einladung) schlagen fehl, solange er ausgeschaltet ist. Einschalten kann ihn derzeit nur der Betreiber des Servers."
+msgstr "Postal mailing is currently switched off. All dispatch actions (contribution invoice, donation receipt, invitation) fail while it is switched off. Currently only the operator of the server can switch it on."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PostalMailScreen.kt:182
 msgid "Postversand-Übersicht"
@@ -11373,12 +11363,12 @@ msgid "Aktiviert: Nein"
 msgstr "Enabled: No"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/EmbedIntegrationScreen.kt:73
-msgid "%1 freigeschaltete Origin(s):"
-msgstr "%1 allowed origin(s):"
+msgid "Freigeschaltete Website-Adressen (%1):"
+msgstr "Enabled website addresses (%1):"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/EmbedIntegrationScreen.kt:79
-msgid "Diese Liste wird beim Serverstart aus LAPIS_EMBED_ALLOWED_ORIGINS gelesen und lässt sich hier nicht ändern."
-msgstr "This list is read from LAPIS_EMBED_ALLOWED_ORIGINS at server startup and cannot be changed here."
+msgid "Diese Liste legt der Betreiber des Servers fest; sie lässt sich hier nicht ändern."
+msgstr "The operator of the server sets this list; it cannot be changed here."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/EmbedIntegrationScreen.kt:88
 msgid "Einbindungs-Code"
@@ -11413,8 +11403,8 @@ msgid "Spenden-Widget: verfügbar"
 msgstr "Donation widget: available"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/EmbedIntegrationScreen.kt:85
-msgid "Spenden-Widget: nicht verfügbar (Grund: %1)"
-msgstr "Donation widget: unavailable (reason: %1)"
+msgid "Spenden-Widget: nicht verfügbar. %1"
+msgstr "Donation widget: not available. %1"
 
 # Welle V1.4.4.1 "Beitragshistorie" -- appended, not interleaved alphabetically (see CLAUDE.md i18n note).
 
@@ -16551,12 +16541,12 @@ msgid "Ich habe das Register aktualisiert"
 msgstr "I have updated the register"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:1
-msgid "Sitz im Gremium: EXECUTIVE_BOARD (siehe Gremien)"
-msgstr "Seat on committee: EXECUTIVE_BOARD (see Committees)"
+msgid "Sitz im Gremium: Vorstand (siehe Gremien)"
+msgstr "Seat on committee: Board (see Committees)"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:1
-msgid "Dieses Vorstandsregister wird automatisch aus Wahlen und aus Gremienmitgliedschaften im Gremium „EXECUTIVE_BOARD\" gespeist -- Änderungen dort erscheinen hier ebenso wie Änderungen, die Sie direkt auf dieser Seite vornehmen."
-msgstr "This board register is fed automatically from elections and from committee memberships in the committee \"EXECUTIVE_BOARD\" -- changes there appear here just like changes you make directly on this page."
+msgid "Dieses Vorstandsregister wird automatisch aus Wahlen und aus Gremienmitgliedschaften im Gremium „Vorstand“ gespeist -- Änderungen dort erscheinen hier ebenso wie Änderungen, die Sie direkt auf dieser Seite vornehmen."
+msgstr "This board register is fed automatically from elections and from committee memberships in the committee \"Board\" -- changes there appear here just like changes you make directly on this page."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:1
 msgid "Für reguläre Vorstandswahlen nutzen Sie die Wahlfunktion unter „Anträge\". Diese Eintragung ist für Fälle gedacht, in denen ein Sitz außerhalb einer Wahl besetzt oder korrigiert werden muss (z. B. Kooptierung, Lückenkorrektur)."
@@ -35851,8 +35841,8 @@ msgid "Sitzungsreihen planen"
 msgstr "Plan meeting series"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesSettings.kt
-msgid "Wenn eingeschaltet, legt der Server für jede aktive Sitzungsreihe die kommenden Sitzungen rechtzeitig an und erinnert an die Ladungsfrist. Ausgeschaltet bleiben bestehende Reihen und Sitzungen unverändert, es werden aber keine neuen Sitzungen angelegt, und Reihen lassen sich nicht ändern. Der Planer selbst läuft nur, wenn er beim Betrieb des Servers freigegeben ist (LAPIS_MEETING_SERIES_POLLER_ENABLED)."
-msgstr "When switched on, the server creates the upcoming meetings of every active series in good time and reminds of the notice deadline. When switched off, existing series and meetings stay unchanged, but no new meetings are created and series cannot be changed. The planner itself only runs if it is enabled in the server operation (LAPIS_MEETING_SERIES_POLLER_ENABLED)."
+msgid "Wenn eingeschaltet, legt der Server für jede aktive Sitzungsreihe die kommenden Sitzungen rechtzeitig an und erinnert an die Ladungsfrist. Ausgeschaltet bleiben bestehende Reihen und Sitzungen unverändert, es werden aber keine neuen Sitzungen angelegt, und Reihen lassen sich nicht ändern. Der Planer läuft nur, wenn der Betreiber des Servers ihn freigegeben hat."
+msgstr "When switched on, the server creates the upcoming meetings of every active series in good time and reminds of the notice deadline. When switched off, existing series and meetings stay unchanged, but no new meetings are created and series cannot be changed. The planner only runs if the operator of the server has enabled it."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesSettings.kt
 msgid "Die Sitzungsreihen sind eingeschaltet."
@@ -35967,8 +35957,8 @@ msgid "Einladung zu Sitzungen per E-Mail"
 msgstr "Invitation to meetings by e-mail"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
-msgid "Wenn eingeschaltet, kann die Leitung eines Gremiums die Einladung zu einer Sitzung per E-Mail an die Mitglieder des Gremiums versenden lassen, und Sitzungsreihen können sie automatisch versenden. Der Versand selbst läuft nur, wenn er beim Betrieb des Servers freigegeben ist (LAPIS_MEETING_INVITATION_WORKER_ENABLED)."
-msgstr "When switched on, the leadership of a committee can have the invitation to a meeting sent by e-mail to the members of the committee, and meeting series can send it automatically. The dispatch itself only runs if it is enabled in the server operation (LAPIS_MEETING_INVITATION_WORKER_ENABLED)."
+msgid "Wenn eingeschaltet, kann die Leitung eines Gremiums die Einladung zu einer Sitzung per E-Mail an die Mitglieder des Gremiums versenden lassen, und Sitzungsreihen können sie automatisch versenden. Der Versand läuft nur, wenn der Betreiber des Servers ihn freigegeben hat."
+msgstr "When switched on, the leadership of a committee can have the invitation to a meeting sent by e-mail to the members of the committee, and meeting series can send it automatically. Sending only runs if the operator of the server has enabled it."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
 msgid "Ich bestätige: Die Satzung erlaubt die Einladung zu Sitzungen per E-Mail."
@@ -36708,3 +36698,21 @@ msgstr "Restored."
 
 msgid "Zurückgesetzt – Einblendungen aus."
 msgstr "Reset – overlays off."
+
+msgid "Das Einbinden auf fremden Websites ist auf diesem Server ausgeschaltet."
+msgstr "Embedding on other websites is switched off on this server."
+
+msgid "Stripe ist auf diesem Server nicht eingerichtet."
+msgstr "Stripe is not set up on this server."
+
+msgid "Die Online-Zahlung ist in den Einstellungen ausgeschaltet."
+msgstr "Online payment is switched off in the settings."
+
+msgid "Für Spenden ist kein gültiger Betragsbereich festgelegt."
+msgstr "No valid amount range is set for donations."
+
+msgid "Der Grund ist nicht bekannt."
+msgstr "The reason is not known."
+
+msgid "Stream-Ziele sind auf diesem Server derzeit nicht verfügbar. Dafür müssen Videokonferenzen und externes Streaming beim Betrieb des Servers eingerichtet sein."
+msgstr "Stream destinations are currently not available on this server. Video conferences and external streaming must be set up when the server is operated."

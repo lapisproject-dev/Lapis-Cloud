@@ -165,7 +165,7 @@ private fun renderMyArticleCard(
     val displayStatus = ArticleLabels.displayStatus(article)
     val card = panel.vPanel(spacing = 6) { addCssClass("lapis-data-card") }
     val headerRow = card.hPanel(spacing = 8) { addCssClasses("align-items-center flex-wrap") }
-    headerRow.statusBadge(ArticleLabels.label(displayStatus), ArticleLabels.colorHex(displayStatus))
+    headerRow.statusBadge(ArticleLabels.label(displayStatus), ArticleLabels.badgeColor(displayStatus))
     headerRow.untrustedCardTitle(article.title)
     article.mcpAgentLabel?.let { headerRow.agentOriginLine(it) }
     card.untrustedDiv(article.excerpt) { addCssClasses("text-muted small") }

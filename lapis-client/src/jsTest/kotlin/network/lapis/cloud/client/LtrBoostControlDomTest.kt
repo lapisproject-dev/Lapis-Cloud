@@ -51,6 +51,17 @@ class LtrBoostControlDomTest {
         }
 
     @Test
+    fun theAmountFieldWrapperCarriesTheWidthClass_andNoInlineWidth(): Promise<Unit> =
+        formTest {
+            mountedForm("boost-amount-width") { root, element ->
+                ltrBoostControl(root.div(), source("1.00", intArrayOf(0)), "Titel", "Erfolg", { true }) {}
+                val wrapper = element().allOf(".lapis-boost-amount").firstOrNull()
+                assertNotNull(wrapper, "wrapper with .lapis-boost-amount; html=${element().innerHTML}")
+                assertFalse(wrapper.getAttribute("style").orEmpty().contains("width"), "no inline width on the wrapper")
+            }
+        }
+
+    @Test
     fun aFailedBalanceLoadIsNotCached_andTheLineStaysEmpty(): Promise<Unit> =
         formTest {
             mountedForm("boost-balance-failed") { root, element ->

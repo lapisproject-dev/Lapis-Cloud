@@ -506,11 +506,11 @@ fun resolvedCaption(reminder: TransparenzregisterReminderDto): String {
  * any confusion can start. */
 const val BOARD_MEMBERSHIP_HEADER_NOTE =
     "Dieses Vorstandsregister wird automatisch aus Wahlen und aus Gremienmitgliedschaften im Gremium " +
-        "„EXECUTIVE_BOARD\" gespeist -- Änderungen dort erscheinen hier ebenso wie Änderungen, die Sie direkt " +
+        "„Vorstand“ gespeist -- Änderungen dort erscheinen hier ebenso wie Änderungen, die Sie direkt " +
         "auf dieser Seite vornehmen."
 
 /** D9: per-row cross-link caption back to the Governance Committees screen. */
-const val BOARD_COMMITTEE_CROSS_LINK_CAPTION = "Sitz im Gremium: EXECUTIVE_BOARD (siehe Gremien)"
+const val BOARD_COMMITTEE_CROSS_LINK_CAPTION = "Sitz im Gremium: Vorstand (siehe Gremien)"
 
 /** D9: frames the direct "appoint" action as administrative/supplementary, not competing with the
  * election/co-option paths that also populate this same roster. */

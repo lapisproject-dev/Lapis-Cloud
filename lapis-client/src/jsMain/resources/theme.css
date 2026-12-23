@@ -977,6 +977,22 @@ html body .lapis-navbar .lapis-brand-logo .lapis-brand-mark--dark { display: var
   border-color: var(--lapis-accent-strong);
 }
 
+/* V1.9.385: the boost amount field must not be squeezed by its wrapper: dimensions only. */
+.lapis-boost-amount input {
+  width: 7rem;
+  min-width: 6rem;
+  flex: 0 0 auto;
+}
+
+/* V1.9.385: Bootstrap's outline-warning text is yellow on white (about 1.6:1). The warning TEXT emphasis token is the readable
+   shade of the same hue in both themes (dark brown on light, light gold on dark); the border keeps the plain warning hue. Only the
+   resting colours are set here -- hover, active and disabled stay Bootstrap's. The `:root` prefix lifts the specificity above
+   Bootstrap's own rule whatever the load order. */
+:root .btn-outline-warning {
+  --bs-btn-color: var(--bs-warning-text-emphasis);
+  --bs-btn-border-color: var(--bs-warning);
+}
+
 .card,
 .lapis-surface {
   background-color: var(--lapis-surface);

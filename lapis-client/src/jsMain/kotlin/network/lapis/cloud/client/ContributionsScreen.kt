@@ -576,9 +576,12 @@ private fun orgContributionColumns(): List<DataColumn<ContributionDto>> =
             ->
             cell.moneySpan(contribution.amountDue)
         }),
-        // Known gap (W2): the raw enum name -- the status label/colour pair used in the own table is not
-        // applied here yet.
-        textColumn(title = tr("Status")) { contribution: ContributionDto -> contribution.status.toString() },
+        DataColumn(
+            title = tr("Status"),
+            cell = { container, contribution ->
+                container.statusBadge(contributionStatusLabel(contribution.status), contributionStatusColor(contribution.status))
+            },
+        ),
     )
 
 private fun renderContributionActions(

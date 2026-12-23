@@ -10,7 +10,6 @@ import io.kvision.html.button
 import io.kvision.html.div
 import io.kvision.i18n.gettext
 import io.kvision.i18n.tr
-import io.kvision.utils.rem
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -66,11 +65,11 @@ internal fun ltrBoostControl(
         balanceLine.content = gettext("Freies Guthaben: %1", formatLtr(free))
     }
     row.inlineFieldGroup {
-        // The label keeps its unit: "(LTR)" says what the number is. The field is 8 rem wide, a decimal keypad on phones.
+        // The label keeps its unit: "(LTR)" says what the number is. The field width comes from `.lapis-boost-amount input` in theme.css (an inline width squeezed the input), a decimal keypad on phones.
         amountInput =
             text(label = tr("Boost-Betrag (LTR)")) {
                 placeholder = "LTR"
-                width = 8.rem
+                addCssClass("lapis-boost-amount")
             }
         amountInput.input.setAttribute("inputmode", "decimal")
         amountInput.input.setAttribute("aria-label", gettext("Boost-Betrag in LTR"))

@@ -109,13 +109,13 @@ private fun SimplePanel.renderYearBlock(
     div(tr("Stand und Frist"), className = "fw-bold mt-2") { setAttribute("data-partg-year-block", "1") }
     val status = partgVersionStatusLook(overview.yearStatus)
     div(className = "d-flex flex-wrap align-items-center gap-2") {
-        span(className = "badge rounded-pill text-bg-${status.color}") {
+        span(className = "badge rounded-pill text-bg-${badgeHue(status.color)}") {
             icon(status.icon).setAttribute("aria-hidden", "true")
             span(" " + status.word)
         }
         span(partgDeadlineText(overview.deadline)).setAttribute("data-partg-deadline", "1")
         partgDeadlineLook(overview.deadline.level)?.let { look ->
-            span(className = "badge rounded-pill text-bg-${look.color}") {
+            span(className = "badge rounded-pill text-bg-${badgeHue(look.color)}") {
                 icon(look.icon).setAttribute("aria-hidden", "true")
                 span(" " + look.word)
             }
@@ -194,7 +194,7 @@ private fun SimplePanel.renderVersionCard(
             div(className = "d-flex flex-wrap align-items-center gap-2") {
                 span(gettext("Version %1", version.versionNumber.toString()), className = "fw-semibold")
                 span(partgVersionScopeText(version.scopeKey, units), className = "text-muted")
-                span(className = "badge rounded-pill text-bg-${look.color}") {
+                span(className = "badge rounded-pill text-bg-${badgeHue(look.color)}") {
                     icon(look.icon).setAttribute("aria-hidden", "true")
                     span(" " + look.word)
                 }

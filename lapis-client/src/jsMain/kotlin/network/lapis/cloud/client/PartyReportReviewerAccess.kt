@@ -89,7 +89,7 @@ private fun SimplePanel.renderInvitations(
                     }
                     span(
                         reviewerStatusWord(invitation.status),
-                        className = "badge rounded-pill text-bg-${reviewerStatusColor(invitation.status)}",
+                        className = "badge rounded-pill text-bg-${badgeHue(reviewerStatusColor(invitation.status))}",
                     ) {
                         setAttribute("data-partg-reviewer-status", invitation.status.name)
                     }
@@ -146,7 +146,7 @@ private fun SimplePanel.renderInvitations(
     }
 }
 
-private fun reviewerStatusColor(status: PartgReviewerInvitationStatus): String =
+internal fun reviewerStatusColor(status: PartgReviewerInvitationStatus): String =
     when (status) {
         PartgReviewerInvitationStatus.ACTIVE -> "success"
         PartgReviewerInvitationStatus.EXPIRED -> "secondary"

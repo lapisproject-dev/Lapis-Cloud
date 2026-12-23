@@ -9,6 +9,7 @@ import network.lapis.cloud.shared.domain.CommitteeRole
 import network.lapis.cloud.shared.domain.TransparenzregisterReminderDto
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -260,13 +261,15 @@ class BoardMembershipScreenTest {
 
     @Test
     fun boardMembershipHeaderNote_namesTheExecutiveBoardCommitteeSource() {
-        assertTrue(BOARD_MEMBERSHIP_HEADER_NOTE.contains("EXECUTIVE_BOARD"))
+        assertTrue(BOARD_MEMBERSHIP_HEADER_NOTE.contains("Vorstand"))
+        assertFalse(BOARD_MEMBERSHIP_HEADER_NOTE.contains("EXECUTIVE_BOARD"))
         assertTrue(BOARD_MEMBERSHIP_HEADER_NOTE.contains("Wahlen"))
     }
 
     @Test
     fun boardCommitteeCrossLinkCaption_namesTheExecutiveBoardCommittee() {
-        assertTrue(BOARD_COMMITTEE_CROSS_LINK_CAPTION.contains("EXECUTIVE_BOARD"))
+        assertTrue(BOARD_COMMITTEE_CROSS_LINK_CAPTION.contains("Vorstand"))
+        assertFalse(BOARD_COMMITTEE_CROSS_LINK_CAPTION.contains("EXECUTIVE_BOARD"))
     }
 
     @Test

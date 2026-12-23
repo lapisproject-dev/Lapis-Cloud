@@ -190,7 +190,7 @@ object DevSeedData {
             // center (KOST1), not derivable from the account itself. (MED/LOW confidence.)
             SeedLedgerAccount(
                 accountNumber = "63000",
-                name = "Aufwand (z.B. Miete) -- Sphäre via KOST1",
+                name = "Aufwand (z. B. Miete)",
                 accountClass = 6,
                 type = LedgerAccountType.EXPENSE,
             ),
@@ -202,7 +202,7 @@ object DevSeedData {
             ),
             SeedLedgerAccount(
                 accountNumber = "64200",
-                name = "Sonstiger Aufwand -- Sphäre via KOST1",
+                name = "Sonstiger Aufwand",
                 accountClass = 6,
                 type = LedgerAccountType.EXPENSE,
             ),

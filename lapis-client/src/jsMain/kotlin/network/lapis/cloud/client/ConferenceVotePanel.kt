@@ -520,7 +520,7 @@ internal fun Container.votingBadge(
     faIcon: String,
 ) {
     span {
-        addCssClasses("badge rounded-pill text-bg-$color")
+        addCssClasses("badge rounded-pill text-bg-${badgeHue(color)}")
         icon(faIcon) { addCssClass("me-1") }
         span(text)
     }

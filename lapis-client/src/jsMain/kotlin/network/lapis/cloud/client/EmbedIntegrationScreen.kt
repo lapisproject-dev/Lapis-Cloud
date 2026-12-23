@@ -52,6 +52,16 @@ fun renderEmbedIntegrationScreen(container: SimplePanel) {
     }
 }
 
+/** The plain-language reason why the donation widget is unavailable; the server sends a machine code. */
+internal fun donationWidgetReasonText(code: String?): String =
+    when (code) {
+        "EMBED_DISABLED" -> gettext("Das Einbinden auf fremden Websites ist auf diesem Server ausgeschaltet.")
+        "STRIPE_NOT_CONFIGURED" -> gettext("Stripe ist auf diesem Server nicht eingerichtet.")
+        "GATEWAY_DISABLED" -> gettext("Die Online-Zahlung ist in den Einstellungen ausgeschaltet.")
+        "AMOUNT_RANGE_EMPTY" -> gettext("Für Spenden ist kein gültiger Betragsbereich festgelegt.")
+        else -> gettext("Der Grund ist nicht bekannt.")
+    }
+
 private fun renderStatusBlock(
     panel: SimplePanel,
     status: EmbedAdminStatus,
@@ -59,19 +69,19 @@ private fun renderStatusBlock(
     panel.h2(tr("Zustand")) { addCssClass("h5") }
     panel.p(if (status.enabled) tr("Aktiviert: Ja") else tr("Aktiviert: Nein"))
     if (status.enabled) {
-        panel.p(gettext("%1 freigeschaltete Origin(s):", status.allowedOrigins.size))
+        panel.p(gettext("Freigeschaltete Website-Adressen (%1):", status.allowedOrigins.size))
         val list = panel.ul()
         status.allowedOrigins.forEach { origin -> list.li(origin) }
     }
     panel.p(
         tr(
-            "Diese Liste wird beim Serverstart aus LAPIS_EMBED_ALLOWED_ORIGINS gelesen und lässt sich hier nicht ändern.",
+            "Diese Liste legt der Betreiber des Servers fest; sie lässt sich hier nicht ändern.",
         ),
     ) { addCssClasses("text-muted small") }
     if (status.donationWidgetAvailable) {
         panel.p(tr("Spenden-Widget: verfügbar"))
     } else {
-        panel.p(gettext("Spenden-Widget: nicht verfügbar (Grund: %1)", status.donationWidgetUnavailableReason ?: "?"))
+        panel.p(gettext("Spenden-Widget: nicht verfügbar. %1", donationWidgetReasonText(status.donationWidgetUnavailableReason)))
     }
 }
 

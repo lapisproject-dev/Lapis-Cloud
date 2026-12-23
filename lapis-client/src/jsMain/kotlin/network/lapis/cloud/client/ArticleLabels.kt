@@ -44,12 +44,12 @@ object ArticleLabels {
             ArticleDisplayStatus.UNPUBLISHED -> tr("Depubliziert")
         }
 
-    /** DRAFT #6B7280 (grau), SUBMITTED #2563EB (blau), PUBLISHED #16A34A (grün), REJECTED/UNPUBLISHED #DC2626 (rot). */
-    fun colorHex(status: ArticleDisplayStatus): String =
+    /** DRAFT secondary (grau), SUBMITTED primary (blau), PUBLISHED success (grün), REJECTED/UNPUBLISHED danger (rot). */
+    fun badgeColor(status: ArticleDisplayStatus): String =
         when (status) {
-            ArticleDisplayStatus.DRAFT -> "#6B7280"
-            ArticleDisplayStatus.SUBMITTED -> "#2563EB"
-            ArticleDisplayStatus.PUBLISHED -> "#16A34A"
-            ArticleDisplayStatus.REJECTED, ArticleDisplayStatus.UNPUBLISHED -> "#DC2626"
+            ArticleDisplayStatus.DRAFT -> "secondary"
+            ArticleDisplayStatus.SUBMITTED -> "primary"
+            ArticleDisplayStatus.PUBLISHED -> "success"
+            ArticleDisplayStatus.REJECTED, ArticleDisplayStatus.UNPUBLISHED -> "danger"
         }
 }

@@ -75,7 +75,7 @@ internal fun carpoolBadgeSpec(
 internal fun Container.carpoolStatusBadge(spec: CarpoolBadgeSpec): Span {
     val label = spec.label
     return span {
-        addCssClasses("badge rounded-pill text-bg-${spec.color}")
+        addCssClasses("badge rounded-pill text-bg-${badgeHue(spec.color)}")
         span {
             addCssClasses("${spec.icon} me-1")
             setAttribute("aria-hidden", "true")

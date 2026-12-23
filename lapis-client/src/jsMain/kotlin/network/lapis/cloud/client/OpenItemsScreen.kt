@@ -833,7 +833,7 @@ private fun notifyRetryOutcome(item: OpenItemDto) {
 // Liste (Zeile)
 // ================================================================================================
 
-private fun appendOpenItemRow(
+internal fun appendOpenItemRow(
     table: Table,
     item: OpenItemDto,
     role: AccountRole?,
@@ -849,13 +849,15 @@ private fun appendOpenItemRow(
         val nameCell = cell()
         nameCell.recordLink(item.counterpartyName, Routes.OPEN_ITEMS, item.id, depth)
         nameCell.typeBadge(openItemDirectionLabel(item.direction), openItemDirectionColor(item.direction)).addCssClass("ms-2")
-        textCell(item.reference.orEmpty())
+        textCell(item.reference.orEmpty()) { addCssClass("text-nowrap") }
         val dueCell = numCell()
         dueCell.dateSpan(item.dueDate)
         if (item.daysOverdue > 0 && item.status in OpenItemStatusSets.SETTLEABLE) {
             // Ive: genau ein Badge; die Tageszahl kommt server-berechnet aus `daysOverdue` (S5).
-            dueCell.statusBadge(openItemOverdueLabel(), "danger")
-            dueCell.span(openItemOverdueDaysLabel(item.daysOverdue)) { addCssClasses("text-muted small") }
+            // The badge and the day count sit on their own line under the date and wrap among themselves instead of squeezing the date.
+            val overdue = dueCell.div { addCssClasses("d-flex flex-wrap align-items-center gap-1 mt-1") }
+            overdue.statusBadge(openItemOverdueLabel(), "danger")
+            overdue.span(openItemOverdueDaysLabel(item.daysOverdue)) { addCssClasses("text-muted small") }
         }
         numCell { moneySpan(item.amount) }
         numCell { moneySpan(item.openAmount) }
@@ -925,7 +927,7 @@ private fun renderOpenItemDetail(
         gettext("Belegdatum %1 · fällig am %2", formatDate(item.itemDate), formatDate(item.dueDate)),
     ) { addCssClasses("text-muted small") }
     if (item.daysOverdue > 0 && item.status in OpenItemStatusSets.SETTLEABLE) {
-        val overdueRow = panel.hPanel(spacing = 6) { addCssClasses("align-items-center") }
+        val overdueRow = panel.hPanel(spacing = 6) { addCssClasses("align-items-center flex-wrap gap-1") }
         overdueRow.statusBadge(openItemOverdueLabel(), "danger")
         overdueRow.span(openItemOverdueDaysLabel(item.daysOverdue)) { addCssClasses("text-muted small") }
     }

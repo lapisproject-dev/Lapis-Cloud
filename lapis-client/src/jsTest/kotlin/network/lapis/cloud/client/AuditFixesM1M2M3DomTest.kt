@@ -278,7 +278,7 @@ class AuditFixesM1M2M3DomTest {
                     element().retry().click()
                     awaitUntil(
                         "false -> the disabled notice",
-                    ) { element().textContent.orEmpty().contains("Postversand ist derzeit deaktiviert") }
+                    ) { element().textContent.orEmpty().contains("Postversand ist derzeit ausgeschaltet") }
                     assertTrue(!element().hasErrorBox())
                     assertEquals(0, enabledRendered)
                     assertEquals(2, calls.toRoute(route).size, "the retry asked exactly once more")
@@ -303,7 +303,7 @@ class AuditFixesM1M2M3DomTest {
                 mountedForm("m2-banner") { root, element ->
                     renderPostalMailScreen(root)
                     awaitUntil("error box") { element().hasErrorBox() }
-                    assertTrue(!element().textContent.orEmpty().contains("Postversand ist derzeit deaktiviert"))
+                    assertTrue(!element().textContent.orEmpty().contains("Postversand ist derzeit ausgeschaltet"))
                     assertEquals(0, element().allOf(".alert-warning").size, "no yellow 'disabled' band on a failure")
                     state = settings(postalMailEnabled = false)
                     element().retry().click()
@@ -348,7 +348,7 @@ class AuditFixesM1M2M3DomTest {
                     awaitUntil("the org-wide list failed on the unknown postal state") { calls.toRoute(settingsRoute).isNotEmpty() }
                     delay(200)
                     assertTrue(!element().textContent.orEmpty().contains("Erika Muster"), "no half-known list")
-                    assertTrue(!element().textContent.orEmpty().contains("Postversand ist derzeit deaktiviert"))
+                    assertTrue(!element().textContent.orEmpty().contains("Postversand ist derzeit ausgeschaltet"))
                     assertEquals(0, calls.toRoute(listRoute).size, "no contributions request while the postal state is unknown")
                     settingsState = settings(postalMailEnabled = true)
                     element().allOf("button").filter { it.textContent?.trim() == "Erneut versuchen" }.forEach { it.click() }

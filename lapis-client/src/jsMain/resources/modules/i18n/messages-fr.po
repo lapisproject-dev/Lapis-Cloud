@@ -8603,22 +8603,12 @@ msgstr ""
 "distribuer vous-même."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PostalMailScreen.kt:181
-msgid "Postversand ist derzeit deaktiviert --"
-msgstr "L'envoi postal est actuellement désactivé --"
+msgid "Postversand ist derzeit ausgeschaltet."
+msgstr "L'envoi postal est actuellement désactivé."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PostalMailScreen.kt:62
-msgid ""
-"Postversand ist derzeit deaktiviert (`OrganizationSettings.postalMailEnabled "
-"= false`) -- alle Versandaktionen (Beitragsrechnung, Spendenbescheinigung, "
-"Einladung) schlagen fehl, bis eine Administratorin oder ein Administrator "
-"dies aktiviert. Diese Einstellung hat in dieser Version noch keine eigene "
-"Oberfläche."
-msgstr ""
-"L'envoi postal est actuellement désactivé "
-"(`OrganizationSettings.postalMailEnabled = false`) -- toutes les actions "
-"d'envoi (facture de cotisation, attestation de don, invitation) échouent "
-"tant qu'une administratrice ou un administrateur ne l'a pas activé. Ce "
-"paramètre ne dispose pas encore d'une interface dédiée dans cette version."
+msgid "Postversand ist derzeit ausgeschaltet. Alle Versandaktionen (Beitragsrechnung, Spendenbescheinigung, Einladung) schlagen fehl, solange er ausgeschaltet ist. Einschalten kann ihn derzeit nur der Betreiber des Servers."
+msgstr "L'envoi postal est actuellement désactivé. Toutes les actions d'envoi (facture de cotisation, attestation de don, invitation) échouent tant qu'il est désactivé. Pour l'instant, seul l'exploitant du serveur peut l'activer."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PostalMailScreen.kt:182
 msgid "Postversand-Übersicht"
@@ -11292,12 +11282,12 @@ msgid "Aktiviert: Nein"
 msgstr "Activé : Non"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/EmbedIntegrationScreen.kt:73
-msgid "%1 freigeschaltete Origin(s):"
-msgstr "%1 origine(s) autorisée(s) :"
+msgid "Freigeschaltete Website-Adressen (%1):"
+msgstr "Adresses de sites web autorisées (%1) :"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/EmbedIntegrationScreen.kt:79
-msgid "Diese Liste wird beim Serverstart aus LAPIS_EMBED_ALLOWED_ORIGINS gelesen und lässt sich hier nicht ändern."
-msgstr "Cette liste est lue depuis LAPIS_EMBED_ALLOWED_ORIGINS au démarrage du serveur et ne peut pas être modifiée ici."
+msgid "Diese Liste legt der Betreiber des Servers fest; sie lässt sich hier nicht ändern."
+msgstr "Cette liste est définie par l'exploitant du serveur ; elle ne peut pas être modifiée ici."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/EmbedIntegrationScreen.kt:88
 msgid "Einbindungs-Code"
@@ -11332,8 +11322,8 @@ msgid "Spenden-Widget: verfügbar"
 msgstr "Widget de don : disponible"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/EmbedIntegrationScreen.kt:85
-msgid "Spenden-Widget: nicht verfügbar (Grund: %1)"
-msgstr "Widget de don : indisponible (raison : %1)"
+msgid "Spenden-Widget: nicht verfügbar. %1"
+msgstr "Widget de don : indisponible. %1"
 
 # Welle V1.4.4.1 "Beitragshistorie" -- appended, not interleaved alphabetically (see CLAUDE.md i18n note).
 
@@ -16470,12 +16460,12 @@ msgid "Ich habe das Register aktualisiert"
 msgstr "J'ai mis à jour le registre"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:1
-msgid "Sitz im Gremium: EXECUTIVE_BOARD (siehe Gremien)"
-msgstr "Siège au sein de l'organe : EXECUTIVE_BOARD (voir Organes)"
+msgid "Sitz im Gremium: Vorstand (siehe Gremien)"
+msgstr "Siège au sein de l'organe : Conseil d'administration (voir Organes)"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:1
-msgid "Dieses Vorstandsregister wird automatisch aus Wahlen und aus Gremienmitgliedschaften im Gremium „EXECUTIVE_BOARD\" gespeist -- Änderungen dort erscheinen hier ebenso wie Änderungen, die Sie direkt auf dieser Seite vornehmen."
-msgstr "Ce registre du conseil d'administration est alimenté automatiquement par les élections et par les appartenances à l'organe « EXECUTIVE_BOARD » -- les modifications effectuées à cet endroit apparaissent ici, tout comme celles que vous effectuez directement sur cette page."
+msgid "Dieses Vorstandsregister wird automatisch aus Wahlen und aus Gremienmitgliedschaften im Gremium „Vorstand“ gespeist -- Änderungen dort erscheinen hier ebenso wie Änderungen, die Sie direkt auf dieser Seite vornehmen."
+msgstr "Ce registre du conseil d'administration est alimenté automatiquement par les élections et par les appartenances à l'organe « Conseil d'administration » -- les modifications effectuées à cet endroit apparaissent ici, tout comme celles que vous effectuez directement sur cette page."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/BoardMembershipScreen.kt:1
 msgid "Für reguläre Vorstandswahlen nutzen Sie die Wahlfunktion unter „Anträge\". Diese Eintragung ist für Fälle gedacht, in denen ein Sitz außerhalb einer Wahl besetzt oder korrigiert werden muss (z. B. Kooptierung, Lückenkorrektur)."
@@ -35770,8 +35760,8 @@ msgid "Sitzungsreihen planen"
 msgstr "Planifier les séries de réunions"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesSettings.kt
-msgid "Wenn eingeschaltet, legt der Server für jede aktive Sitzungsreihe die kommenden Sitzungen rechtzeitig an und erinnert an die Ladungsfrist. Ausgeschaltet bleiben bestehende Reihen und Sitzungen unverändert, es werden aber keine neuen Sitzungen angelegt, und Reihen lassen sich nicht ändern. Der Planer selbst läuft nur, wenn er beim Betrieb des Servers freigegeben ist (LAPIS_MEETING_SERIES_POLLER_ENABLED)."
-msgstr "Lorsque cette option est activée, le serveur crée à temps les prochaines réunions de chaque série active et rappelle le délai de convocation. Désactivée, les séries et réunions existantes restent inchangées, mais aucune nouvelle réunion n'est créée et les séries ne peuvent pas être modifiées. Le planificateur ne tourne que s'il est activé dans l'exploitation du serveur (LAPIS_MEETING_SERIES_POLLER_ENABLED)."
+msgid "Wenn eingeschaltet, legt der Server für jede aktive Sitzungsreihe die kommenden Sitzungen rechtzeitig an und erinnert an die Ladungsfrist. Ausgeschaltet bleiben bestehende Reihen und Sitzungen unverändert, es werden aber keine neuen Sitzungen angelegt, und Reihen lassen sich nicht ändern. Der Planer läuft nur, wenn der Betreiber des Servers ihn freigegeben hat."
+msgstr "Lorsque cette option est activée, le serveur crée à temps les prochaines réunions de chaque série active et rappelle le délai de convocation. Désactivée, les séries et réunions existantes restent inchangées, mais aucune nouvelle réunion n'est créée et les séries ne peuvent pas être modifiées. Le planificateur ne fonctionne que si l'exploitant du serveur l'a activé."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesSettings.kt
 msgid "Die Sitzungsreihen sind eingeschaltet."
@@ -35886,8 +35876,8 @@ msgid "Einladung zu Sitzungen per E-Mail"
 msgstr "Invitation aux réunions par e-mail"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
-msgid "Wenn eingeschaltet, kann die Leitung eines Gremiums die Einladung zu einer Sitzung per E-Mail an die Mitglieder des Gremiums versenden lassen, und Sitzungsreihen können sie automatisch versenden. Der Versand selbst läuft nur, wenn er beim Betrieb des Servers freigegeben ist (LAPIS_MEETING_INVITATION_WORKER_ENABLED)."
-msgstr "Si activée, la direction d'un organe peut faire envoyer l'invitation à une réunion par e-mail aux membres de l'organe, et les séries de réunions peuvent l'envoyer automatiquement. L'envoi lui-même ne s'exécute que s'il est activé dans l'exploitation du serveur (LAPIS_MEETING_INVITATION_WORKER_ENABLED)."
+msgid "Wenn eingeschaltet, kann die Leitung eines Gremiums die Einladung zu einer Sitzung per E-Mail an die Mitglieder des Gremiums versenden lassen, und Sitzungsreihen können sie automatisch versenden. Der Versand läuft nur, wenn der Betreiber des Servers ihn freigegeben hat."
+msgstr "Si activée, la direction d'un organe peut faire envoyer l'invitation à une réunion par e-mail aux membres de l'organe, et les séries de réunions peuvent l'envoyer automatiquement. L'envoi ne fonctionne que si l'exploitant du serveur l'a activé."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt
 msgid "Ich bestätige: Die Satzung erlaubt die Einladung zu Sitzungen per E-Mail."
@@ -36627,3 +36617,21 @@ msgstr "Rétabli."
 
 msgid "Zurückgesetzt – Einblendungen aus."
 msgstr "Réinitialisé – incrustations désactivées."
+
+msgid "Das Einbinden auf fremden Websites ist auf diesem Server ausgeschaltet."
+msgstr "L'intégration sur d'autres sites web est désactivée sur ce serveur."
+
+msgid "Stripe ist auf diesem Server nicht eingerichtet."
+msgstr "Stripe n'est pas configuré sur ce serveur."
+
+msgid "Die Online-Zahlung ist in den Einstellungen ausgeschaltet."
+msgstr "Le paiement en ligne est désactivé dans les paramètres."
+
+msgid "Für Spenden ist kein gültiger Betragsbereich festgelegt."
+msgstr "Aucune plage de montants valide n'est définie pour les dons."
+
+msgid "Der Grund ist nicht bekannt."
+msgstr "La raison n'est pas connue."
+
+msgid "Stream-Ziele sind auf diesem Server derzeit nicht verfügbar. Dafür müssen Videokonferenzen und externes Streaming beim Betrieb des Servers eingerichtet sein."
+msgstr "Les destinations de diffusion ne sont actuellement pas disponibles sur ce serveur. Pour cela, les visioconférences et la diffusion externe doivent être configurées lors de l'exploitation du serveur."

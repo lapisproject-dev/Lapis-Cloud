@@ -39,12 +39,12 @@ class ArticleLabelsTest {
     }
 
     @Test
-    fun colorHex_matchesTheFourApprovedHexValues() {
-        assertEquals("#6B7280", ArticleLabels.colorHex(ArticleDisplayStatus.DRAFT))
-        assertEquals("#2563EB", ArticleLabels.colorHex(ArticleDisplayStatus.SUBMITTED))
-        assertEquals("#16A34A", ArticleLabels.colorHex(ArticleDisplayStatus.PUBLISHED))
-        assertEquals("#DC2626", ArticleLabels.colorHex(ArticleDisplayStatus.REJECTED))
-        assertEquals("#DC2626", ArticleLabels.colorHex(ArticleDisplayStatus.UNPUBLISHED))
+    fun badgeColor_usesBootstrapHueNames() {
+        assertEquals("secondary", ArticleLabels.badgeColor(ArticleDisplayStatus.DRAFT))
+        assertEquals("primary", ArticleLabels.badgeColor(ArticleDisplayStatus.SUBMITTED))
+        assertEquals("success", ArticleLabels.badgeColor(ArticleDisplayStatus.PUBLISHED))
+        assertEquals("danger", ArticleLabels.badgeColor(ArticleDisplayStatus.REJECTED))
+        assertEquals("danger", ArticleLabels.badgeColor(ArticleDisplayStatus.UNPUBLISHED))
     }
 
     @Test

@@ -64,7 +64,7 @@ internal class PartyReportStatusLine(
     }
 
     private fun statusPill(look: PartgStatusLook): Span =
-        Span(className = "badge rounded-pill text-bg-${look.color}").apply {
+        Span(className = "badge rounded-pill text-bg-${badgeHue(look.color)}").apply {
             icon(look.icon).setAttribute("aria-hidden", "true")
             span(" " + look.word)
         }

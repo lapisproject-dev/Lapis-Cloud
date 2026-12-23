@@ -32,12 +32,25 @@ import io.kvision.i18n.tr
 fun Container.statusBadge(
     text: String,
     color: String,
-): Span = span(text) { addCssClasses("badge rounded-pill text-bg-$color") }
+): Span = span(text) { addCssClasses("badge rounded-pill text-bg-${badgeHue(color)}") }
 
 fun Container.typeBadge(
     text: String,
     color: String,
-): Span = span(text) { addCssClasses("badge rounded-pill border border-$color text-$color") }
+): Span =
+    span(text) {
+        val hue = badgeHue(color)
+        addCssClasses("badge rounded-pill border border-$hue text-$hue")
+    }
+
+/** The eight Bootstrap 5.3 semantic hues a badge may use. */
+internal val BADGE_HUES: Set<String> = setOf("primary", "secondary", "success", "danger", "warning", "info", "light", "dark")
+
+/**
+ * Guards every dynamic `text-bg-${...}` call site: anything that is not a Bootstrap hue name (for
+ * example a stray hex literal) falls back to `secondary` instead of producing a dead CSS class.
+ */
+internal fun badgeHue(c: String): String = if (c in BADGE_HUES) c else "secondary"
 
 /**
  * Accounting UI wave, design decision D9: promotes the plain `if (active) "Aktiv" else "Inaktiv"`

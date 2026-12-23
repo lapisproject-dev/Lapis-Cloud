@@ -1279,7 +1279,11 @@ private fun journalEntryColumns(showUnit: Boolean = false): List<DataColumn<Jour
             title = tr("Buchung"),
             primary = true,
             sortKey = JOURNAL_SORT_DESCRIPTION,
-            cell = { container, entry -> container.recordLink(entry.description, LEDGER_JOURNAL_BASE, entry.id) },
+            cell = { container, entry ->
+                // The list shows UUIDs shortened; the full text stays in the title and in the detail page.
+                val full = sanitizeUntrustedI18nText(entry.description)
+                container.recordLink(abbreviateUuids(full), LEDGER_JOURNAL_BASE, entry.id).title = full
+            },
         ),
         dateColumn(title = tr("Datum"), numeric = true, sortKey = JOURNAL_SORT_DATE) { entry: JournalEntryDto -> entry.entryDate },
         DataColumn(

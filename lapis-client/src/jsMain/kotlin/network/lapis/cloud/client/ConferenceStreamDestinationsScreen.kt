@@ -1,5 +1,6 @@
 package network.lapis.cloud.client
 
+import io.kvision.core.Widget
 import io.kvision.form.select.Select
 import io.kvision.form.text.Text
 import io.kvision.html.Button
@@ -14,12 +15,14 @@ import io.kvision.modal.Modal
 import io.kvision.panel.SimplePanel
 import io.kvision.panel.hPanel
 import io.kvision.panel.vPanel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.number
 import network.lapis.cloud.shared.domain.ConferenceStreamDestinationDto
 import network.lapis.cloud.shared.domain.ConferenceStreamKeyKind
 import network.lapis.cloud.shared.domain.ConferenceStreamPlatform
+import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.IConferenceStreamingService
 
 /**
@@ -71,7 +74,41 @@ fun renderConferenceStreamDestinationsScreen(container: SimplePanel) {
         listPanel.removeAll()
         listPanel.div(tr("Wird geladen …")) { addCssClasses("text-muted small") }
         AppScope.launch {
-            val destinations = guarded { rpcService<IConferenceStreamingService>().listDestinations() } ?: return@launch
+            val destinations =
+                try {
+                    rpcService<IConferenceStreamingService>().listDestinations()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    listPanel.removeAll()
+                    when (
+                        streamDestinationsLoadState(e) {
+                            rpcService<IConferenceStreamingService>().getStreamingAvailability().enabled
+                        }
+                    ) {
+                        StreamLoadState.UNAVAILABLE -> {
+                            // Not an error: the server has no video conference / streaming set up. Say so, offer no retry and no create button.
+                            (header.actionSlot as? Widget)?.visible = false
+                            listPanel.div(
+                                tr(
+                                    "Stream-Ziele sind auf diesem Server derzeit nicht verfügbar. " +
+                                        "Dafür müssen Videokonferenzen und externes Streaming beim Betrieb des Servers eingerichtet sein.",
+                                ),
+                            ) {
+                                addCssClasses("alert alert-secondary")
+                                setAttribute("role", "status")
+                            }
+                        }
+                        StreamLoadState.ERROR -> {
+                            (header.actionSlot as? Widget)?.visible = true
+                            handleGuardedFailure(e)
+                            ClientVersionWatcher.notifyRpcFailure()
+                            listPanel.dataErrorState(onRetry = ::refreshList)
+                        }
+                    }
+                    return@launch
+                }
+            (header.actionSlot as? Widget)?.visible = true
             listPanel.removeAll()
             if (destinations.isEmpty()) {
                 listPanel.div(tr("Noch keine Stream-Ziele angelegt.")) { addCssClasses("text-muted small") }
@@ -91,6 +128,32 @@ fun renderConferenceStreamDestinationsScreen(container: SimplePanel) {
     ) { _, close -> renderDestinationCreateForm(close, ::refreshList) }
 
     refreshList()
+}
+
+/** How loading the destination list ended when it failed. */
+internal enum class StreamLoadState { UNAVAILABLE, ERROR }
+
+/**
+ * A server `ConflictException` on the list call is ambiguous: it means "streaming is not set up on this server" but ALSO
+ * "Too many requests -- try again later" (rate limit, `requireWithinRate`). Only the first is a permanent configuration state, so on a
+ * conflict the server's own availability signal ([streamingEnabled], `getStreamingAvailability().enabled`, which never throws) decides:
+ * `false` -> [StreamLoadState.UNAVAILABLE]; `true` (or the probe itself failing) -> [StreamLoadState.ERROR] with a retry. Classified by
+ * the exception TYPE, never by the message -- Kilua RPC does not transmit the server's message.
+ */
+internal suspend fun streamDestinationsLoadState(
+    e: Throwable,
+    streamingEnabled: suspend () -> Boolean,
+): StreamLoadState {
+    if (e !is ConflictException) return StreamLoadState.ERROR
+    val enabled =
+        try {
+            streamingEnabled()
+        } catch (c: CancellationException) {
+            throw c
+        } catch (_: Throwable) {
+            true // cannot tell -> treat as a transient error (retry), not as a permanent "not set up"
+        }
+    return if (enabled) StreamLoadState.ERROR else StreamLoadState.UNAVAILABLE
 }
 
 // ================================================================================================

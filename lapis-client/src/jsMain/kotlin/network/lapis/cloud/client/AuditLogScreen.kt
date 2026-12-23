@@ -352,7 +352,12 @@ private fun auditLogColumns(depth: () -> Int): List<DataColumn<AuditLogEntryDto>
         ),
         textColumn(title = tr("Seq."), numeric = true) { entry: AuditLogEntryDto -> entry.sequenceNumber.toString() },
         textColumn(title = tr("Akteur")) { entry: AuditLogEntryDto -> actorDisplayText(entry) },
-        textColumn(title = tr("Entität")) { entry: AuditLogEntryDto -> entry.entityId },
+        DataColumn(
+            title = tr("Entität"),
+            cell = { container, entry ->
+                container.cellText(abbreviateUuids(entry.entityId), TABULAR_NUMS_CLASS).title = entry.entityId
+            },
+        ),
     )
 
 /** `actorMemberId`/`actorRole` are both `null` only for the reserved, currently-unused future

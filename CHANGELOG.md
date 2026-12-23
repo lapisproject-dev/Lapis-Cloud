@@ -6,6 +6,20 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.385 UI quick fixes
+
+No migration; client plus two seed strings. All changes are display only.
+
+- Badges: the article status badge no longer renders a dead class such as `text-bg-#6B7280` (it used hex literals as colours; it now uses the Bootstrap hues secondary, primary, success and danger). Every dynamic `text-bg-*` / `border-*` site goes through `badgeHue(...)`, which falls back to `secondary` for anything that is not a Bootstrap hue.
+- Readable texts: no environment variable names on the meeting series, meeting invitation mail, embed integration and postal mail screens (they say "the operator of the server" instead); the donation widget reason is plain language instead of a code; the board register says "Vorstand" instead of `EXECUTIVE_BOARD`; the organization-wide contribution table shows the status badge instead of the raw enum name; UUIDs in the journal list and the audit log "Entität" column are shortened to eight characters (the full text stays in the tooltip and in the detail views, stored data is unchanged).
+- Seed account names "63000" and "64200" lose the "-- Sphäre via KOST1" suffix. This changes only new seeds; existing databases keep the old names.
+- Stream destinations: a server that has no video conferences or streaming set up shows a neutral "not available" notice (no retry button, no create button) instead of an endless "Wird geladen …"; other failures keep the error state with a retry.
+- Boost: the amount field is no longer squeezed by its wrapper (width now comes from a CSS class).
+- `.btn-outline-warning` text uses the warning text-emphasis token (about 4.5:1 or better in both themes; measured in the test browser by `OutlineWarningContrastDomTest`).
+- Open items: the reference never wraps inside a word; the overdue badge and day count sit on their own line under the due date.
+- Not changed: Impressum "§ 5 TMG" (legal confirmation pending); the public /impressum and /datenschutz still show `LAPIS_LEGAL_*` variable names (server fix, separate wave); stored journal descriptions still contain UUIDs and "(manual)".
+- Not verified: no real browser or screen reader check of the full screens; contrast values come from token values unless measured in the rendered page. Handbuch/Website: not checked.
+
 ### V1.9.384 Group chat push
 
 No migration (`muted`, `left_at`, `dissolved_at`, `direct_message_block`, `push_outbox` and `push_device` exist). Server only; the web client and `sw.js` are unchanged.
@@ -13,7 +27,7 @@ No migration (`muted`, `left_at`, `dissolved_at`, `direct_message_block`, `push_
 #### Added
 
 - A new text message in a group chat queues a Web Push / FCM notification for the other members. The trigger (`PushTrigger.onGroupMessageInTx`, called only from `GroupChatService.sendGroupMessage`) hands `(groupId, senderId)` to the push poller after the commit; no database work happens in the send transaction. The poller resolves the recipients after the commit (`GroupChatStore.pushRecipientIds`, at most 100) and queues one row per device.
-- Recipients are open members of a group that is not dissolved, not muted, not the sender, with a member status of an organization member, not anonymized, and who have not blocked the sender (the block is one-way in groups, as for unread counts). The rule is checked again at delivery time.
+- Recipients are open members of a group that is not dissolved, not muted, not the sender, with a member status of an organization member, not anonymized, and who have not blocked the sender (the block is one-way in groups, as for unread counts). At delivery time only the session, the member status, anonymization and `disabledAt` are checked again; group membership, mute, dissolution and the block are checked only when the notification is queued.
 - Merging and the five-minute throttle per device are shared with direct messages. The notification text stays the fixed "Neue Nachricht": no group name, sender or text in the event, the outbox row, the request or the log.
 - Only active when `group_chat_enabled` and `push_enabled` are on and the operator keys are set. System messages (join, leave, removal, dissolution), retraction, hiding, invitations and reports never push.
 - `PushTriggerSink` now receives `PushEvent` (`Direct`, `GroupMessage`) instead of id pairs.

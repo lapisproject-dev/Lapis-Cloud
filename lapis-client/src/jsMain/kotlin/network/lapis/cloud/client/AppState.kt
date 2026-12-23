@@ -465,7 +465,7 @@ internal fun auctionOfferAnsweredText(answer: AuctionOfferStatus): String =
  * so [guarded] can hook every failure with a single line. Branch ORDER matters and is preserved:
  * the specific `@RpcServiceException` subclasses first, the generic `Throwable` fallback last.
  */
-private fun handleGuardedFailure(e: Throwable) {
+internal fun handleGuardedFailure(e: Throwable) {
     typedRefusalText(e)?.let {
         notifyError(it)
         return

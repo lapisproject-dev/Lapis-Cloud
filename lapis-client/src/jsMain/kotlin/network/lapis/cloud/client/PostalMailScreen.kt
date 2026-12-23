@@ -60,10 +60,9 @@ fun renderPostalMailScreen(container: SimplePanel) {
                 false ->
                     bannerPanel.div(
                         tr(
-                            "Postversand ist derzeit deaktiviert (`OrganizationSettings.postalMailEnabled = false`) -- " +
-                                "alle Versandaktionen (Beitragsrechnung, Spendenbescheinigung, Einladung) schlagen fehl, " +
-                                "bis eine Administratorin oder ein Administrator dies aktiviert. Diese Einstellung hat in " +
-                                "dieser Version noch keine eigene Oberfläche.",
+                            "Postversand ist derzeit ausgeschaltet. Alle Versandaktionen (Beitragsrechnung, " +
+                                "Spendenbescheinigung, Einladung) schlagen fehl, solange er ausgeschaltet ist. " +
+                                "Einschalten kann ihn derzeit nur der Betreiber des Servers.",
                         ),
                     ) { addCssClasses("alert alert-warning") }
                 null -> bannerPanel.dataErrorState(onRetry = ::loadBanner)
@@ -178,7 +177,7 @@ fun SimplePanel.renderPostalMailGate(onEnabled: (SimplePanel) -> Unit) {
 /** D7: replaces a dispatch trigger button at every call site when [isPostalMailEnabled] is false. */
 fun SimplePanel.postalMailDisabledNotice() {
     val row = hPanel(spacing = 4) { addCssClasses("align-items-center") }
-    row.div(tr("Postversand ist derzeit deaktiviert --")) { addCssClasses("text-muted small") }
+    row.div(tr("Postversand ist derzeit ausgeschaltet.")) { addCssClasses("text-muted small") }
     row.link(tr("Postversand-Übersicht"), url = "#${Routes.POSTAL_MAIL}") { addCssClasses("small") }
 }
 
