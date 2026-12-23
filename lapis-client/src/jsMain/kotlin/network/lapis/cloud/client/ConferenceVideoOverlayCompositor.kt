@@ -600,21 +600,6 @@ internal fun overlayFrameProcessor(compositor: VideoOverlayCompositor): (dynamic
         }
     }
 
-/** Draws the ops of a [prepared] scene (not the camera picture) onto a 2D context; used by the panel's static preview. Never throws. */
-internal fun drawPreparedSceneOnto(
-    context: dynamic,
-    prepared: PreparedOverlayScene,
-) {
-    runCatching {
-        for (op in prepared.ops) {
-            val bitmap = op.bitmap as? JsOverlayBitmap ?: continue
-            context.globalAlpha = op.alpha
-            context.drawImage(bitmap.raw, op.rect.x, op.rect.y, op.rect.width, op.rect.height)
-        }
-        context.globalAlpha = 1.0
-    }
-}
-
 /** The aspect ratio a frame (border) picture is designed for; the server only accepts 16:9 frames. */
 private const val OVERLAY_FRAME_ASPECT = 16.0 / 9.0
 

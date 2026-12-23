@@ -21,7 +21,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * V1.9.129 -- the ADMIN part of the card "Videokonferenz": the second switch "Overlays anbieten" (own RPC, follows the server, springs back on
+ * V1.9.129 -- the ADMIN part of the card "Videokonferenz": the second switch "Einblendungen anbieten" (own RPC, follows the server, springs back on
  * a refusal), the library list with its actions, the explanation for an SVG instance logo, and the fixed sentences of every refused upload.
  */
 class ConferenceVideoOverlayLibrarySettingsDomTest {
@@ -86,7 +86,7 @@ class ConferenceVideoOverlayLibrarySettingsDomTest {
                     val overlay = element().switches()[1]
                     assertEquals("false", overlay.getAttribute("aria-checked"))
                     val label = assertNotNull(element().querySelector("#" + overlay.getAttribute("aria-labelledby")))
-                    assertEquals("Overlays anbieten", label.textContent?.trim())
+                    assertEquals("Einblendungen anbieten", label.textContent?.trim())
                     val help = assertNotNull(element().querySelector("#" + overlay.getAttribute("aria-describedby")))
                     assertTrue(help.textContent.orEmpty().contains("Aufnahme und Livestream"), help.textContent)
                     overlay.click()

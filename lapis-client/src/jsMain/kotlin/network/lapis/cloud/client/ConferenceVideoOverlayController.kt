@@ -40,6 +40,8 @@ internal data class VideoOverlayUiState(
 
 private const val DEFAULT_FRAME_WIDTH = 1280
 private const val DEFAULT_FRAME_HEIGHT = 720
+
+/** The size of the throw-away picture the camera-filter panel draws its static preview into (the overlay panel has no picture any more). */
 internal const val OVERLAY_PREVIEW_WIDTH = 320
 internal const val OVERLAY_PREVIEW_HEIGHT = 180
 
@@ -210,22 +212,6 @@ internal class ConferenceVideoOverlayController(
             publish()
         }
         backgroundController.onOverlayChanged(currentTrack())
-    }
-
-    /**
-     * A throw-away scene for the panel's static preview (camera off): prepared for a [OVERLAY_PREVIEW_WIDTH] x [OVERLAY_PREVIEW_HEIGHT]
-     * picture, handed to [draw], and closed again. `null` while nothing is to be drawn.
-     */
-    suspend fun withPreviewScene(draw: (PreparedOverlayScene) -> Unit) {
-        val wanted = scene ?: return
-        if (disposed) return
-        val prepared = compositor.prepare(wanted, OVERLAY_PREVIEW_WIDTH, OVERLAY_PREVIEW_HEIGHT, current = null)
-        try {
-            draw(prepared)
-        } finally {
-            // Nothing of a preview scene is ever shared with the running one (current = null), so everything may close.
-            prepared.bitmaps.values.forEach { runCatching { it.close() } }
-        }
     }
 
     /** Leaving the call: the drawing step ends and every bitmap closes. */

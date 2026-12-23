@@ -1,9 +1,12 @@
 package network.lapis.cloud.client
 
 import io.kvision.html.span
+import kotlinx.browser.document
 import network.lapis.cloud.shared.domain.VideoOverlayItemDto
 import network.lapis.cloud.shared.domain.VideoOverlayKind
 import org.w3c.dom.HTMLElement
+import org.w3c.dom.HTMLSelectElement
+import org.w3c.dom.events.Event
 import org.w3c.dom.events.KeyboardEvent
 import org.w3c.dom.events.KeyboardEventInit
 import kotlin.test.Test
@@ -11,12 +14,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * V1.9.129 -- the overlay panel in a REAL, mounted `Root`: no node at all while the option is off, the radio semantics of every group, the
- * keyboard (arrow keys move AND choose, the corner grid moves by row and column), the honest notice that is shown exactly while something is
- * drawn, and the persisted-state round trip through the `onChange` callback.
+ * The "Einblendungen" panel (draft F) in a REAL, mounted `Root`: no node at all while the option is off, the radio semantics of every group,
+ * the keyboard (arrow keys move AND choose, the corner picker moves by row and column), the hint that describes the switch, the native
+ * selects, the disabled segments of an empty corner, "Alles zurücksetzen" / "Rückgängig" with the one polite status node, and that a hostile
+ * library name only ever lands as text.
  */
 class ConferenceVideoOverlaySectionDomTest {
     private val logoId = "11111111-1111-4111-8111-111111111111"
@@ -35,29 +40,100 @@ class ConferenceVideoOverlaySectionDomTest {
         availability: ConferenceBackgroundAvailability = ConferenceBackgroundAvailability.AVAILABLE,
     ) = VideoOverlayUiState(offered, availability, settings, library, libraryLoaded = true, scene = scene, state = VideoOverlayState())
 
+    /** A delay fake: delay 0 runs at once (the render has happened), longer delays wait until [fireLater]. */
+    private class FakeDelays {
+        val later = mutableListOf<Pair<Int, () -> Unit>>()
+        private var nextId = 1
+
+        val schedule: (Int, () -> Unit) -> Int = { delayMs, action ->
+            val id = nextId++
+            if (delayMs == 0) action() else later += id to action
+            id
+        }
+        val cancel: (Int) -> Unit = { id -> later.removeAll { it.first == id } }
+
+        fun fireLater() {
+            val due = later.toList()
+            later.clear()
+            due.forEach { it.second() }
+        }
+    }
+
     private fun io.kvision.core.Container.section(
         offered: Boolean = true,
         availability: ConferenceBackgroundAvailability = ConferenceBackgroundAvailability.AVAILABLE,
+        delays: FakeDelays = FakeDelays(),
         onChange: (VideoOverlaySettings) -> Unit = {},
-    ) = ConferenceVideoOverlaySection(parent = this, offered = offered, availability = availability, onChange = onChange)
+    ) = ConferenceVideoOverlaySection(
+        parent = this,
+        offered = offered,
+        availability = availability,
+        onChange = onChange,
+        schedule = delays.schedule,
+        cancel = delays.cancel,
+    )
 
     private fun HTMLElement.all(selector: String): List<HTMLElement> {
         val list = querySelectorAll(selector)
         return (0 until list.length).map { list.item(it) as HTMLElement }
     }
 
-    private fun HTMLElement.group(label: String): HTMLElement =
-        assertNotNull(all("[role=radiogroup]").firstOrNull { it.getAttribute("aria-label") == label }, "radiogroup '$label'")
+    /** A radiogroup by its accessible name: `aria-label`, or the text of the element that `aria-labelledby` points at. */
+    private fun HTMLElement.group(name: String): HTMLElement =
+        assertNotNull(
+            all("[role=radiogroup]").firstOrNull { group ->
+                group.getAttribute("aria-label") == name ||
+                    group.getAttribute("aria-labelledby")?.let { id -> querySelector("#$id")?.textContent?.trim() } == name
+            },
+            "radiogroup '$name'",
+        )
 
     private fun HTMLElement.radios(): List<HTMLElement> = all("[role=radio]")
+
+    private fun HTMLElement.contentSelect(): HTMLSelectElement =
+        assertNotNull(querySelector("select#lapis-conference-video-overlay-content") as? HTMLSelectElement)
+
+    private fun HTMLElement.frameSelect(): HTMLSelectElement =
+        assertNotNull(querySelector("select#lapis-conference-video-overlay-frame") as? HTMLSelectElement)
+
+    private fun HTMLSelectElement.choose(value: String) {
+        this.value = value
+        dispatchEvent(Event("change"))
+    }
+
+    private fun HTMLSelectElement.optionTexts(): List<String> =
+        (0 until options.length).map {
+            options
+                .item(it)
+                ?.textContent
+                .orEmpty()
+                .trim()
+        }
+
+    private fun HTMLElement.status(): HTMLElement = assertNotNull(querySelector("[role=status]") as? HTMLElement)
+
+    private fun HTMLElement.buttonNamed(text: String): HTMLElement =
+        assertNotNull(all("button").firstOrNull { it.textContent.orEmpty().trim() == text }, "button '$text'")
+
+    private fun HTMLElement.noteText(id: String): String? = querySelector("#$id")?.takeIf { !it.hasAttribute("hidden") }?.textContent
 
     private fun key(
         element: HTMLElement,
         key: String,
     ) = element.dispatchEvent(KeyboardEvent("keydown", KeyboardEventInit(key = key, cancelable = true, bubbles = true)))
 
-    private val sceneWithName =
-        VideoOverlayScene(mapOf(OverlayCorner.TOP_LEFT to SceneCorner.Name("Erika", OverlaySize.MEDIUM, OverlayOpacity.FULL)), null)
+    private fun ConferenceVideoOverlaySection.open() = toggleButton!!.getElement()!!.click()
+
+    private val configured =
+        VideoOverlaySettings(
+            enabled = true,
+            corners =
+                mapOf(
+                    OverlayCorner.TOP_LEFT to CornerSlot(OverlayContent.Library(logoId), OverlaySize.LARGE, OverlayOpacity.STRONG),
+                    OverlayCorner.TOP_RIGHT to CornerSlot(OverlayContent.OwnName, OverlaySize.SMALL, OverlayOpacity.FULL),
+                ),
+            frame = FrameSlot(frameId, OverlayOpacity.STRONG),
+        )
 
     @Test
     fun optionOff_nothingIsInTheDom() {
@@ -90,30 +166,34 @@ class ConferenceVideoOverlaySectionDomTest {
             val section = root.section()
             section.render(ui())
             val toggle = assertNotNull(section.toggleButton?.getElement())
-            assertTrue(toggle.textContent.orEmpty().contains("Overlays: Aus"), toggle.textContent)
+            assertTrue(toggle.textContent.orEmpty().contains("Einblendungen: Aus"), toggle.textContent)
             assertEquals("false", toggle.getAttribute("aria-expanded"))
             toggle.click()
             assertEquals("true", toggle.getAttribute("aria-expanded"))
             assertNotNull(element().querySelector("#" + toggle.getAttribute("aria-controls")))
             section.render(ui(settings = VideoOverlaySettings(enabled = true)))
-            assertTrue(toggle.textContent.orEmpty().contains("Overlays: An"), toggle.textContent)
+            assertTrue(toggle.textContent.orEmpty().contains("Einblendungen: An"), toggle.textContent)
         }
     }
 
     @Test
-    fun theHonestNoticeIsShownExactlyWhileSomethingIsDrawn() {
+    fun theHintDescribesTheSwitch_andFollowsTheSwitchNotWhatIsDrawn() {
         mounted { root, element ->
             val section = root.section()
             section.render(ui())
-            section.toggleButton!!.getElement()!!.click()
-            // KVision does not render a hidden widget at all: "hidden" means "not in the document".
-            assertNull(element().querySelector(".lapis-conference-overlay-hint"), "nothing is drawn: no notice")
-            section.render(ui(settings = VideoOverlaySettings(enabled = true), scene = sceneWithName))
-            val hint = assertNotNull(element().querySelector(".lapis-conference-overlay-hint") as? HTMLElement)
-            assertTrue(hint.textContent.orEmpty().contains("alle sehen es"), hint.textContent)
-            assertTrue(hint.textContent.orEmpty().contains("Aufnahme und Livestream"), hint.textContent)
+            section.open()
+            val switch = assertNotNull(element().querySelector("button[role=switch]") as? HTMLElement)
+            val describedBy = assertNotNull(switch.getAttribute("aria-describedby"))
+            val note = assertNotNull(element().querySelector("#$describedBy") as? HTMLElement)
+            // Off: the picture stays unchanged -- also with a scene that would be drawn.
+            assertTrue(note.textContent.orEmpty().contains("Ihr Bild bleibt unverändert"), note.textContent)
+            assertTrue(note.textContent.orEmpty().contains("Ihre Einstellungen bleiben gespeichert"), note.textContent)
+            // On, even with nothing drawn (frame-only scene, no scene at all): the honest notice.
             section.render(ui(settings = VideoOverlaySettings(enabled = true), scene = null))
-            assertNull(element().querySelector(".lapis-conference-overlay-hint"), "gone again")
+            assertSame(note, element().querySelector("#$describedBy"), "the node stays")
+            assertTrue(note.textContent.orEmpty().contains("alle sehen es"), note.textContent)
+            assertTrue(note.textContent.orEmpty().contains("Aufnahme und Livestream"), note.textContent)
+            assertTrue(note.querySelector(".lapis-conference-overlay-dim")?.hasAttribute("hidden") == true, "dim line is off while on")
         }
     }
 
@@ -123,24 +203,25 @@ class ConferenceVideoOverlaySectionDomTest {
             val changes = mutableListOf<VideoOverlaySettings>()
             val section = root.section(onChange = { changes += it })
             section.render(ui())
-            section.toggleButton!!.getElement()!!.click()
+            section.open()
             val switch = assertNotNull(element().querySelector("button[role=switch]") as? HTMLElement)
             assertEquals("false", switch.getAttribute("aria-checked"))
             switch.click()
             assertEquals(listOf(VideoOverlaySettings(enabled = true)), changes)
             section.render(ui(settings = VideoOverlaySettings(enabled = true)))
             assertEquals("true", switch.getAttribute("aria-checked"))
+            assertTrue(switch.textContent.orEmpty().contains("An"), switch.textContent)
             switch.click()
             assertEquals(false, changes.last().enabled)
         }
     }
 
     @Test
-    fun theCornerGrid_isARadiogroupOfFour_withRovingTabindex_andMovesByRowAndColumn() {
+    fun theCornerPicker_isARadiogroupOfFour_withRovingTabindex_andMovesByRowAndColumn() {
         mounted { root, element ->
             val section = root.section()
             section.render(ui())
-            section.toggleButton!!.getElement()!!.click()
+            section.open()
             val grid = element().group("Ecke wählen")
             val tiles = grid.radios()
             assertEquals(4, tiles.size)
@@ -158,36 +239,83 @@ class ConferenceVideoOverlaySectionDomTest {
             assertEquals("true", tiles[0].getAttribute("aria-checked"))
             key(tiles[0], "ArrowLeft") // at the edge: nothing moves
             assertEquals("true", tiles[0].getAttribute("aria-checked"))
-            // The tiles say what they hold, in their accessible name.
             assertEquals("Oben links: Leer", tiles[0].getAttribute("aria-label"))
+            // Every tile controls the settings group, which exists and is named by its heading.
+            val settingsId = assertNotNull(tiles[0].getAttribute("aria-controls"))
+            assertTrue(tiles.all { it.getAttribute("aria-controls") == settingsId })
+            val settings = assertNotNull(element().querySelector("#$settingsId") as? HTMLElement)
+            assertEquals("group", settings.getAttribute("role"))
+            val heading = assertNotNull(element().querySelector("#" + settings.getAttribute("aria-labelledby")))
+            assertEquals("Einstellungen für Oben links", heading.textContent?.trim())
+            key(tiles[0], "ArrowRight")
+            assertEquals("Einstellungen für Oben rechts", heading.textContent?.trim(), "the heading is rewritten in place")
         }
     }
 
     @Test
-    fun contentSizeAndOpacityGroups_chooseForTheSelectedCorner() {
+    fun theTiles_sayWhatTheyHold_inTheirAccessibleNameInTheOrderOfTheText() {
+        mounted { root, element ->
+            val section = root.section()
+            section.render(ui(settings = configured))
+            section.open()
+            val tiles = element().group("Ecke wählen").radios()
+            assertEquals("Oben links: Vereinslogo, Groß · 70 %", tiles[0].getAttribute("aria-label"))
+            assertEquals("Oben rechts: Ihr Name, Klein · 100 %", tiles[1].getAttribute("aria-label"))
+            assertEquals("Unten links: Leer", tiles[2].getAttribute("aria-label"))
+            val text = tiles[0].textContent.orEmpty()
+            assertTrue(text.contains("Vereinslogo") && text.contains("Groß") && text.contains("70\u00A0%"), text)
+        }
+    }
+
+    @Test
+    fun contentSizeAndOpacity_chooseForTheSelectedCorner() {
         mounted { root, element ->
             val changes = mutableListOf<VideoOverlaySettings>()
             val section = root.section(onChange = { changes += it })
             section.render(ui())
-            section.toggleButton!!.getElement()!!.click()
-            val content = element().group("Inhalt")
-            assertEquals(listOf("Leer", "Ihr Name", "Vereinslogo"), content.radios().map { it.textContent?.trim() })
-            content.radios()[1].click()
+            section.open()
+            val content = element().contentSelect()
+            assertEquals(listOf("Leer", "Ihr Name", "Vereinslogo"), content.optionTexts())
+            content.choose("name")
             assertEquals(OverlayContent.OwnName, changes.last().slot(OverlayCorner.TOP_LEFT).content)
             // Another corner: its choices are separate.
-            val tiles = element().group("Ecke wählen").radios()
-            tiles[1].click()
-            element().group("Inhalt").radios()[2].click()
+            element().group("Ecke wählen").radios()[1].click()
+            element().contentSelect().choose(logoId)
             assertEquals(OverlayContent.Library(logoId), changes.last().slot(OverlayCorner.TOP_RIGHT).content)
+            section.render(ui(settings = changes.last()))
             val size = element().group("Größe")
-            assertEquals(listOf("Klein", "Mittelgroß", "Groß"), size.radios().map { it.textContent?.trim() })
+            assertEquals(listOf("Klein", "Mittel", "Groß"), size.radios().map { it.textContent?.trim() })
             assertEquals("true", size.radios()[1].getAttribute("aria-checked"), "medium is the default")
             size.radios()[2].click()
             assertEquals(OverlaySize.LARGE, changes.last().slot(OverlayCorner.TOP_RIGHT).size)
             val opacity = element().group("Deckkraft")
-            assertEquals(listOf("100 %", "70 %", "40 %"), opacity.radios().map { it.textContent?.trim() })
+            assertEquals(
+                listOf("100 %", "70 %", "40 %"),
+                opacity.radios().map {
+                    it.textContent
+                        ?.trim()
+                        ?.removePrefix("✓")
+                        ?.trim()
+                },
+            )
             opacity.radios()[2].click()
             assertEquals(OverlayOpacity.LIGHT, changes.last().slot(OverlayCorner.TOP_RIGHT).opacity)
+        }
+    }
+
+    @Test
+    fun aManipulatedSelectValue_changesNothing() {
+        mounted { root, element ->
+            val changes = mutableListOf<VideoOverlaySettings>()
+            val section = root.section(onChange = { changes += it })
+            section.render(ui())
+            section.open()
+            val select = element().contentSelect()
+            val node = document.createElement("option")
+            node.setAttribute("value", "not-a-valid-asset-id")
+            select.appendChild(node)
+            select.choose("not-a-valid-asset-id")
+            assertTrue(changes.isEmpty(), "an id that is no canonical asset id is ignored")
         }
     }
 
@@ -196,65 +324,125 @@ class ConferenceVideoOverlaySectionDomTest {
         mounted { root, element ->
             val changes = mutableListOf<VideoOverlaySettings>()
             val section = root.section(onChange = { changes += it })
-            section.render(ui())
-            section.toggleButton!!.getElement()!!.click()
+            section.render(
+                ui(settings = VideoOverlaySettings(corners = mapOf(OverlayCorner.TOP_LEFT to CornerSlot(OverlayContent.OwnName)))),
+            )
+            section.open()
             val size = element().group("Größe").radios()
             key(size[1], "ArrowRight")
             assertEquals(OverlaySize.LARGE, changes.last().slot(OverlayCorner.TOP_LEFT).size)
             key(size[1], "ArrowLeft")
             assertEquals(OverlaySize.SMALL, changes.last().slot(OverlayCorner.TOP_LEFT).size)
+            key(size[1], "End")
+            assertEquals(OverlaySize.LARGE, changes.last().slot(OverlayCorner.TOP_LEFT).size)
         }
     }
 
     @Test
-    fun theFrameGroup_offersNoFrameAndTheFrames_andItsOpacity() {
+    fun anEmptyCorner_hasDisabledButStillFocusableSegments_withAnExplanation() {
         mounted { root, element ->
             val changes = mutableListOf<VideoOverlaySettings>()
             val section = root.section(onChange = { changes += it })
             section.render(ui())
-            section.toggleButton!!.getElement()!!.click()
-            val frames = element().group("Rahmen")
-            assertEquals(listOf("Kein Rahmen", "Goldrahmen"), frames.radios().map { it.textContent?.trim() })
-            assertEquals("true", frames.radios()[0].getAttribute("aria-checked"))
-            frames.radios()[1].click()
+            section.open()
+            val size = element().group("Größe")
+            assertEquals("true", size.getAttribute("aria-disabled"))
+            val segments = size.radios()
+            assertTrue(segments.all { it.getAttribute("aria-disabled") == "true" && !it.hasAttribute("disabled") })
+            val noteId = assertNotNull(segments[0].getAttribute("aria-describedby"))
+            assertTrue(element().noteText(noteId).orEmpty().contains("sobald die Ecke einen Inhalt hat"))
+            assertTrue(segments.any { it.getAttribute("tabindex") == "0" }, "reachable by keyboard")
+            segments[2].click()
+            key(segments[1], "ArrowRight")
+            assertTrue(changes.isEmpty(), "nothing is chosen for an empty corner")
+            // With content they are live again and the note is gone.
+            section.render(
+                ui(settings = VideoOverlaySettings(corners = mapOf(OverlayCorner.TOP_LEFT to CornerSlot(OverlayContent.OwnName)))),
+            )
+            assertNull(element().group("Größe").getAttribute("aria-disabled"))
+            assertNull(element().noteText(noteId))
+        }
+    }
+
+    @Test
+    fun theFrameGroup_offersNoFrameAndTheFrames_andItsOpacityOnlyWithAFrame() {
+        mounted { root, element ->
+            val changes = mutableListOf<VideoOverlaySettings>()
+            val section = root.section(onChange = { changes += it })
+            section.render(ui())
+            section.open()
+            val frames = element().frameSelect()
+            assertEquals(listOf("Kein Rahmen", "Goldrahmen"), frames.optionTexts())
+            val extra = assertNotNull(element().querySelector(".lapis-conference-overlay-frame-extra") as? HTMLElement)
+            assertTrue(extra.hasAttribute("hidden"), "no frame: no opacity and no 16:9 note")
+            frames.choose(frameId)
             assertEquals(frameId, changes.last().frame?.assetId)
             section.render(ui(settings = changes.last()))
-            assertEquals("true", element().group("Rahmen").radios()[1].getAttribute("aria-checked"))
-            element().group("Deckkraft des Rahmens").radios()[1].click()
+            assertEquals(frameId, element().frameSelect().value)
+            assertFalse(extra.hasAttribute("hidden"))
+            assertTrue(extra.textContent.orEmpty().contains("Querformat (16:9)"))
+            val frameOpacity = element().all("[role=radiogroup]").last()
+            frameOpacity.radios()[1].click()
             assertEquals(OverlayOpacity.STRONG, changes.last().frame?.opacity)
-            element().group("Rahmen").radios()[0].click()
+            element().frameSelect().choose("none")
             assertNull(changes.last().frame)
         }
     }
 
     @Test
-    fun anEmptyLibrary_stillOffersTheName_andSaysThatNothingIsStored() {
+    fun anEmptyLibrary_stillOffersTheName_andSaysThatNothingIsStored_onBothSelects() {
         mounted { root, element ->
             val section = root.section()
             section.render(ui(library = emptyList()))
-            section.toggleButton!!.getElement()!!.click()
-            assertEquals(listOf("Leer", "Ihr Name"), element().group("Inhalt").radios().map { it.textContent?.trim() })
-            assertTrue(element().textContent.orEmpty().contains("noch keine Logos oder Rahmen"))
+            section.open()
+            assertEquals(listOf("Leer", "Ihr Name"), element().contentSelect().optionTexts())
+            assertEquals(listOf("Kein Rahmen"), element().frameSelect().optionTexts())
+            val noteId = assertNotNull(element().contentSelect().getAttribute("aria-describedby")).split(" ").first()
+            assertTrue(element().noteText(noteId).orEmpty().contains("noch keine Logos oder Rahmen"))
+            assertTrue(
+                element()
+                    .frameSelect()
+                    .getAttribute("aria-describedby")
+                    .orEmpty()
+                    .contains(noteId),
+            )
         }
     }
 
     @Test
-    fun anElementThatIsDeletedMeanwhile_isShownAsEmptyInTheCornerTile() {
+    fun anElementThatIsDeletedMeanwhile_isShownAsEmpty_withANotice_andTheStoredValueIsUntouched() {
         mounted { root, element ->
-            val section = root.section()
+            val changes = mutableListOf<VideoOverlaySettings>()
+            val section = root.section(onChange = { changes += it })
             val settings =
                 VideoOverlaySettings(
                     enabled = true,
-                    corners =
-                        mapOf(
-                            OverlayCorner.TOP_LEFT to CornerSlot(OverlayContent.Library(logoId)),
-                        ),
+                    corners = mapOf(OverlayCorner.TOP_LEFT to CornerSlot(OverlayContent.Library(logoId))),
+                    frame = FrameSlot(frameId),
                 )
-            section.render(ui(settings = settings, library = listOf(logo)))
-            section.toggleButton!!.getElement()!!.click()
-            assertEquals("Oben links: Vereinslogo", element().group("Ecke wählen").radios()[0].getAttribute("aria-label"))
+            section.render(ui(settings = settings, library = listOf(logo, frame)))
+            section.open()
+            assertEquals("Oben links: Vereinslogo, Mittel · 100 %", element().group("Ecke wählen").radios()[0].getAttribute("aria-label"))
+            assertEquals(logoId, element().contentSelect().value)
             section.render(ui(settings = settings, library = emptyList()))
             assertEquals("Oben links: Leer", element().group("Ecke wählen").radios()[0].getAttribute("aria-label"))
+            assertEquals("empty", element().contentSelect().value)
+            assertEquals("none", element().frameSelect().value)
+            val logoNote =
+                element()
+                    .contentSelect()
+                    .getAttribute("aria-describedby")
+                    .orEmpty()
+                    .split(" ")
+            assertTrue(logoNote.any { element().noteText(it).orEmpty().contains("Das gespeicherte Logo ist nicht mehr verfügbar.") })
+            val frameNote =
+                element()
+                    .frameSelect()
+                    .getAttribute("aria-describedby")
+                    .orEmpty()
+                    .split(" ")
+            assertTrue(frameNote.any { element().noteText(it).orEmpty().contains("Der gespeicherte Rahmen ist nicht mehr verfügbar.") })
+            assertTrue(changes.isEmpty(), "no silent clean-up of the stored settings")
         }
     }
 
@@ -263,14 +451,249 @@ class ConferenceVideoOverlaySectionDomTest {
         mounted { root, element ->
             val section = root.section()
             section.render(ui())
-            section.toggleButton!!.getElement()!!.click()
+            section.open()
             root.span("an unrelated widget of the call screen")
             root.span("and another one")
             val groups = element().all("[role=radiogroup]")
-            assertEquals(6, groups.size, "corners, content, size, opacity, frame, frame opacity")
-            groups.forEach { g -> assertTrue(!g.getAttribute("aria-label").isNullOrBlank()) }
+            assertEquals(4, groups.size, "corners, size, opacity, frame opacity")
+            groups.forEach { g ->
+                assertTrue(
+                    !g.getAttribute("aria-label").isNullOrBlank() || !g.getAttribute("aria-labelledby").isNullOrBlank(),
+                )
+            }
             assertTrue(element().radios().all { !it.getAttribute("aria-checked").isNullOrBlank() })
             assertEquals(1, element().all("button[role=switch]").size)
+            assertEquals(2, element().all("select").size)
+        }
+    }
+
+    @Test
+    fun aFocusedSelect_keepsItsFocus_whenTheLibraryChangesUnderneath() {
+        mounted { root, element ->
+            val section = root.section()
+            section.render(ui(library = listOf(logo)))
+            section.open()
+            val select = element().contentSelect()
+            select.focus()
+            assertSame(select, document.activeElement)
+            section.render(ui(library = listOf(logo, frame, logo.copy(id = "33333333-3333-4333-8333-333333333333", name = "Neu"))))
+            assertSame(select, element().contentSelect(), "the select node is kept")
+            assertSame(select, document.activeElement, "and so is its focus")
+            assertEquals(listOf("Leer", "Ihr Name", "Vereinslogo", "Neu"), select.optionTexts())
+        }
+    }
+
+    @Test
+    fun aHostileLibraryName_landsOnlyAsText() {
+        mounted { root, element ->
+            val hostile = "<img src=x onerror=alert(1)>"
+            val withControls = "Logo\u0007\u202E<b>x</b>"
+            val items =
+                listOf(
+                    logo.copy(name = hostile),
+                    logo.copy(id = "44444444-4444-4444-8444-444444444444", name = withControls),
+                )
+            val settings =
+                VideoOverlaySettings(
+                    enabled = true,
+                    corners = mapOf(OverlayCorner.TOP_LEFT to CornerSlot(OverlayContent.Library(items[0].id))),
+                )
+            val section = root.section()
+            section.render(ui(settings = settings, library = items))
+            section.open()
+            assertNull(element().querySelector("img"), "no element is created from a name")
+            assertNull(element().contentSelect().querySelector("b"), "no element is created from a name")
+            assertNull(element().querySelector("[onerror]"))
+            val tile = element().group("Ecke wählen").radios()[0]
+            assertTrue(tile.getAttribute("aria-label").orEmpty().contains(hostile), "the label carries the raw string as text")
+            assertTrue(element().contentSelect().optionTexts().contains(hostile))
+            assertTrue(tile.textContent.orEmpty().contains(hostile))
+        }
+    }
+
+    @Test
+    fun aVeryLongLibraryName_isCappedInTilesAndLabels() {
+        mounted { root, element ->
+            val long = "N".repeat(500)
+            val section = root.section()
+            section.render(
+                ui(
+                    settings = VideoOverlaySettings(corners = mapOf(OverlayCorner.TOP_LEFT to CornerSlot(OverlayContent.Library(logoId)))),
+                    library = listOf(logo.copy(name = long)),
+                ),
+            )
+            section.open()
+            val label =
+                element()
+                    .group("Ecke wählen")
+                    .radios()[0]
+                    .getAttribute("aria-label")
+                    .orEmpty()
+            assertTrue(label.length < 150, label.length.toString())
+        }
+    }
+
+    // ---- reset / undo / status --------------------------------------------------------------------------------------------
+
+    @Test
+    fun reset_putsEverythingBack_keepsTheCornerAndTheFocusOnTheButton_andOffersUndo() {
+        mounted { root, element ->
+            val changes = mutableListOf<VideoOverlaySettings>()
+            val section = root.section(onChange = { changes += it })
+            section.render(ui(settings = configured))
+            section.open()
+            element().group("Ecke wählen").radios()[1].click() // view state: the corner
+            val reset = element().buttonNamed("Alles zurücksetzen")
+            val undo = element().buttonNamed("Rückgängig")
+            assertTrue(undo.hasAttribute("hidden"), "nothing to undo yet")
+            reset.focus()
+            reset.click()
+            assertEquals(listOf(VideoOverlaySettings()), changes)
+            assertSame(reset, document.activeElement, "the focus stays on the button")
+            assertEquals("true", element().group("Ecke wählen").radios()[1].getAttribute("aria-checked"), "the selected corner stays")
+            assertFalse(undo.hasAttribute("hidden"))
+            val status = element().status().textContent.orEmpty()
+            assertTrue(status.contains("Zurückgesetzt – Einblendungen aus."), status)
+            assertTrue(status.contains("Rückgängig stellt sie wieder ein."), status)
+        }
+    }
+
+    @Test
+    fun reset_whenTheSwitchWasOff_saysThatUndoRestoresTheSettings() {
+        mounted { root, element ->
+            val section = root.section()
+            section.render(ui(settings = configured.copy(enabled = false)))
+            section.open()
+            element().buttonNamed("Alles zurücksetzen").click()
+            assertTrue(
+                element()
+                    .status()
+                    .textContent
+                    .orEmpty()
+                    .contains("Rückgängig stellt Ihre Einstellungen wieder her."),
+            )
+        }
+    }
+
+    @Test
+    fun undo_restoresTheWholeSnapshot_focusesReset_andSaysSoForAShortTime() {
+        mounted { root, element ->
+            val changes = mutableListOf<VideoOverlaySettings>()
+            val delays = FakeDelays()
+            val section = root.section(delays = delays, onChange = { changes += it })
+            section.render(ui(settings = configured))
+            section.open()
+            element().buttonNamed("Alles zurücksetzen").click()
+            section.render(ui(settings = changes.last()))
+            val undo = element().buttonNamed("Rückgängig")
+            undo.focus()
+            undo.click()
+            assertEquals(configured, changes.last(), "switch, corners, sizes, opacities and the frame are back")
+            assertSame(element().buttonNamed("Alles zurücksetzen"), document.activeElement)
+            assertTrue(undo.hasAttribute("hidden"))
+            assertEquals("Wiederhergestellt.", element().status().textContent?.trim())
+            delays.fireLater()
+            assertEquals(
+                "",
+                element()
+                    .status()
+                    .textContent
+                    .orEmpty()
+                    .trim(),
+                "the message goes after its time",
+            )
+        }
+    }
+
+    @Test
+    fun undo_survivesAChangeOfTheCorner_butNotARealChange() {
+        mounted { root, element ->
+            val changes = mutableListOf<VideoOverlaySettings>()
+            val section = root.section(onChange = { changes += it })
+            section.render(ui(settings = configured))
+            section.open()
+            element().buttonNamed("Alles zurücksetzen").click()
+            section.render(ui(settings = VideoOverlaySettings()))
+            val undo = element().buttonNamed("Rückgängig")
+            assertFalse(undo.hasAttribute("hidden"))
+            element().group("Ecke wählen").radios()[2].click()
+            assertFalse(undo.hasAttribute("hidden"), "a corner is a view, not a setting")
+            assertTrue(
+                element()
+                    .status()
+                    .textContent
+                    .orEmpty()
+                    .contains("Zurückgesetzt"),
+                "and its message stays",
+            )
+            element().contentSelect().choose("name") // a real change
+            assertTrue(undo.hasAttribute("hidden"))
+            assertEquals(
+                "",
+                element()
+                    .status()
+                    .textContent
+                    .orEmpty()
+                    .trim(),
+            )
+        }
+    }
+
+    @Test
+    fun undo_withTheFocusOnIt_handsTheFocusToResetWhenARealChangeRemovesIt() {
+        mounted { root, element ->
+            val section = root.section()
+            section.render(ui(settings = configured))
+            section.open()
+            element().buttonNamed("Alles zurücksetzen").click()
+            section.render(ui(settings = VideoOverlaySettings()))
+            val undo = element().buttonNamed("Rückgängig")
+            undo.focus()
+            element().all("button[role=switch]")[0].click()
+            assertSame(element().buttonNamed("Alles zurücksetzen"), document.activeElement)
+        }
+    }
+
+    @Test
+    fun reset_withNothingToReset_saysSoForAShortTime_andChangesNothing() {
+        mounted { root, element ->
+            val changes = mutableListOf<VideoOverlaySettings>()
+            val delays = FakeDelays()
+            val section = root.section(delays = delays, onChange = { changes += it })
+            section.render(ui())
+            section.open()
+            element().buttonNamed("Alles zurücksetzen").click()
+            assertTrue(changes.isEmpty())
+            assertEquals("Es gibt nichts zurückzusetzen.", element().status().textContent?.trim())
+            assertTrue(element().buttonNamed("Rückgängig").hasAttribute("hidden"))
+            delays.fireLater()
+            assertEquals(
+                "",
+                element()
+                    .status()
+                    .textContent
+                    .orEmpty()
+                    .trim(),
+            )
+        }
+    }
+
+    @Test
+    fun theStatusRegion_isOneNodeThatIsAlwaysThere_empty_andNeverDisplayNone() {
+        mounted { root, element ->
+            val section = root.section()
+            section.render(ui(settings = configured))
+            section.open()
+            val status = element().status()
+            assertEquals("", status.textContent.orEmpty().trim())
+            assertEquals(1, element().all("[role=status]").size)
+            assertTrue(!status.hasAttribute("hidden"))
+            element().buttonNamed("Alles zurücksetzen").click()
+            section.render(ui(settings = VideoOverlaySettings()))
+            element().buttonNamed("Rückgängig").click()
+            element().buttonNamed("Alles zurücksetzen").click()
+            assertSame(status, element().status(), "the same node through every message")
+            assertEquals(1, element().all("[role=status]").size)
         }
     }
 }

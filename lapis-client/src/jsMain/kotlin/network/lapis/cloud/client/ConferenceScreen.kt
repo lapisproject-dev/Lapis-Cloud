@@ -1980,31 +1980,14 @@ private fun enterCall(
 
     // V1.9.129 "Video-Overlays" -- EINGEKLAPPTE Zeile direkt NACH dem Hintergrund-Abschnitt und VOR der Rauschunterdrückung (DOM-Reihenfolge im
     // `moreSheet`). Ist die Option für diese Instanz aus (`joinToken.videoOverlaysOffered == false`, immer auch für Gäste), wird NICHTS gebaut --
-    // kein Knoten im DOM. Die Vorschau hängt über eine Brücke am lokalen Kamera-Track, der erst weiter unten deklariert wird (Vorwärtsreferenz).
+    // kein Knoten im DOM. Die Einblendungen haben keine Kamera-Vorschau mehr (nur eine kleine Marker-Skizze im Panel).
     var onOverlayChange: (VideoOverlaySettings) -> Unit = {}
-    val overlayPreviewBridge =
-        object : OverlayPreviewHost {
-            var delegate: OverlayPreviewHost? = null
-
-            override fun cameraOn(): Boolean = delegate?.cameraOn() ?: false
-
-            override fun attachPreview(video: HTMLVideoElement): Boolean = delegate?.attachPreview(video) ?: false
-
-            override fun detachPreview(video: HTMLVideoElement) {
-                delegate?.detachPreview(video)
-            }
-
-            override fun drawStaticScene(canvas: HTMLCanvasElement) {
-                delegate?.drawStaticScene(canvas)
-            }
-        }
     val overlaySection =
         ConferenceVideoOverlaySection(
             parent = moreSheet,
             offered = joinToken.videoOverlaysOffered,
             availability = backgroundAvailability,
             onChange = { settings -> onOverlayChange(settings) },
-            previewHost = overlayPreviewBridge,
         )
 
     // V1.9.142 "Kamera-Filter" -- EINGEKLAPPTE Zeile direkt NACH den Overlays und VOR der Rauschunterdrückung. V1.9.257: Der Filter läuft rein lokal
@@ -5882,7 +5865,6 @@ private fun enterCall(
             notifyFailure = ::notifyError,
             onProcessedStreamSwapped = {
                 callPanel.getElement()?.let { el -> resumeStalledVideos(el) }
-                runCatching { overlaySection.refreshPreview() }
                 runCatching { cameraFilterSection.refreshPreview() }
             },
             // Audit-Befund N7: `render(...)` ist DOM-Arbeit ausserhalb des controller-eigenen try/catch --
@@ -5944,27 +5926,6 @@ private fun enterCall(
                 },
             )
         onOverlayChange = { settings -> AppScope.launch { runCatching { overlayController.update(settings) } } }
-        overlayPreviewBridge.delegate =
-            object : OverlayPreviewHost {
-                override fun cameraOn(): Boolean = localCameraTrack != null
-
-                override fun attachPreview(video: HTMLVideoElement): Boolean =
-                    localCameraTrack?.let { track ->
-                        runCatching { track.attach(video) }.isSuccess
-                    } ?: false
-
-                override fun detachPreview(video: HTMLVideoElement) {
-                    runCatching { localCameraTrack?.detach(video) }
-                }
-
-                override fun drawStaticScene(canvas: HTMLCanvasElement) {
-                    AppScope.launch {
-                        runCatching {
-                            overlayController.withPreviewScene { prepared -> drawPreparedSceneOnto(canvas.getContext("2d"), prepared) }
-                        }
-                    }
-                }
-            }
         AppScope.launch { runCatching { overlayController.start() } }
     }
     if (cameraFilterStage != null) {
@@ -6408,7 +6369,6 @@ private fun enterCall(
                         runCatching { cameraFilterController?.onCameraTrack() }
                     }
                 }
-                runCatching { overlaySection.refreshPreview() }
             },
             // V1.4.23 -- Gürtel und Hosenträger: (Re-)Publish der eigenen Kamera (Reconnect, Geräte-Restart);
             // ein gesetzter Prozessor überlebt das ohnehin, die Anwendung ist idempotent. KEIN zweites

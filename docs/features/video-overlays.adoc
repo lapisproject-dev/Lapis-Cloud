@@ -1,4 +1,4 @@
-= Video overlays: logos, name and frame in your own camera image (V1.9.129)
+= Video overlays ("Einblendungen"): logos, name and frame in your own camera image (V1.9.129, panel redesigned in V1.9.383)
 :toc:
 
 == Purpose
@@ -9,24 +9,28 @@ the livestream**, because both are composed from the raw per-person tracks that 
 
 This is the opposite of the DOM overlays of V1.9.127 (reactions, hand badges): those live only in the client page and never reach a recording or a
 stream (`ConferenceReactionsRecordingTripwireTest`). In code and text the two are kept apart: `VideoOverlay*` is the feature here, "overlays in the
-client page" means the V1.9.127 kind.
+client page" means the V1.9.127 kind. The German name in the user interface is "Einblendungen".
 
 == What a member can do
 
-* Switch the overlays on or off (switch "Overlays einblenden", remembered in the browser only).
-* Per corner (top left, top right, bottom left, bottom right): empty, "Ihr Name", or a logo of the library; size small, medium, large (10 %, 15 %, 22 % of
-  the short edge of the picture); opacity 100 %, 70 %, 40 %.
-* One frame ("Rahmen") of the library with its own opacity, or none.
-* A preview: the own, processed camera stream (what others see), or -- with the camera off -- a static picture with a neutral silhouette. While anything
-  is drawn the panel says "Verändert Ihr Bild -- alle sehen es, auch in Aufnahme und Livestream.", and the own tile carries "So sehen andere Sie".
+* Switch the overlays on or off (switch "Einblendungen anzeigen", remembered in the browser only). The hint under the switch follows the switch: off says that the picture stays unchanged and
+  that the settings stay saved; on says "Verändert Ihr Bild -- alle sehen es, auch in Aufnahme und Livestream."
+* Choose a corner in a 2x2 picker. Each tile says what the corner holds (corner, content, and -- when filled -- "Mittel · 70 %"); a small decorative preview next to it shows the four markers in the real
+  proportions (it is never the camera). While the switch is off the preview is dashed and says that it is not yet visible to others.
+* "Einstellungen für [Ecke]": content (empty, "Ihr Name", or a logo of the library; a native select), size small, medium, large (10 %, 15 %, 22 % of the short edge of the picture) and opacity 100 %,
+  70 %, 40 % (segmented radio groups; both are disabled -- still focusable, with an explanation -- while the corner is empty).
+* "Bildrahmen (gilt für das ganze Bild)": one frame of the library with its own opacity, or "Kein Rahmen".
+* "Alles zurücksetzen" (switch, corners, frame; the selected corner is a view and stays) with one level of "Rückgängig" until the next real change. The status line is read aloud politely.
+* A stored element that was deleted from the library meanwhile is shown as "Leer" / "Kein Rahmen" with a notice; the stored setting itself is left alone (the drawing step ignores the unknown element).
+* The own tile carries "So sehen andere Sie" while anything is drawn.
 
 The panel is one collapsed row in the "Mehr" sheet, directly after the background effects and before the noise suppression. If the instance does not
-offer overlays the row is **not in the document at all**; in a browser without the processor support it stays, disabled, with an explanation.
+offer the overlays the row is **not in the document at all**; in a browser without the processor support it stays, disabled, with an explanation.
 Guests without an account never get it (`videoOverlaysOffered` is always `false` for them).
 
 == What an ADMIN can do
 
-In the section "Videokonferenz" of the page Organisation (ADMIN): the switch "Overlays anbieten" (`IOrganizationSettingsService.updateVideoOverlaysOffered`,
+In the section "Videokonferenz" of the page Organisation (ADMIN): the switch "Einblendungen anbieten" (`IOrganizationSettingsService.updateVideoOverlaysOffered`,
 audited on change) and the library: upload a logo or a frame, rename, move up or down, delete. Library and switch are ADMIN-only (BOARD is not enough,
 exactly like the other branding settings).
 
@@ -103,8 +107,8 @@ sequenceDiagram(name = "Video overlay: upload to drawing step (V1.9.129)") {
 
 == Limits (honest)
 
-* Not seen in a real call with several people; tested by unit, service and headless-Chromium DOM tests only. Only the Chromium path was exercised.
-* A frame is a 16:9 picture. It is only drawn on a camera image that is (almost) 16:9; on a portrait phone camera or a 4:3 webcam it is left out (it would be stretched), while logos and the name are still drawn. When a frame is the only element, the panel shows no "changes your image" hint and the own tile no note, because nothing is drawn. There is no dedicated explanation in the panel yet.
+* The panel no longer shows the live camera or a canvas silhouette; the preview is a small drawing. Not seen in a real call with several people; tested by unit, service and headless-Chromium DOM tests only. Only the Chromium path was exercised.
+* A frame is a 16:9 picture. It is only drawn on a camera image that is (almost) 16:9; on a portrait phone camera or a 4:3 webcam it is left out (it would be stretched), while logos and the name are still drawn. The panel says so next to the frame ("Der Rahmen wird nur bei Querformat (16:9) angezeigt."). When a frame is the only element, the own tile shows no note, because nothing is drawn; the hint under the switch follows the switch, not the drawing.
 * Recording and livestream contain the overlay (see above) -- there is no way to hide it from them.
 * No own uploads by members, no SVG, no function or office badge, no filters, no per-room moderation.
 * Small simulcast layers make a logo blurry; the highest layer is sharp.

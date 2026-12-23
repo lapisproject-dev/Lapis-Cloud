@@ -163,7 +163,7 @@ msgstr "User ID"
 msgid "Bereits exportiert"
 msgstr "Already exported"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2304
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2287
 msgid ""
 "Bereits verbundene Gäste, auch Freund-Konten, werden sofort aus der "
 "Besprechung entfernt. Neue Gäste können nicht mehr beitreten. Mitglieder "
@@ -566,7 +566,7 @@ msgstr "Confirm TAN"
 msgid " · gemeldet am %1"
 msgstr " · reported on %1"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8388
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8348
 msgid " · Moderator"
 msgstr " · Moderator"
 
@@ -574,7 +574,7 @@ msgstr " · Moderator"
 msgid " (%1)"
 msgstr " (%1)"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8387
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8347
 msgid " (Sie)"
 msgstr " (You)"
 
@@ -804,7 +804,7 @@ msgstr "The statement is inconsistent: opening balance plus transactions does no
 msgid "Der IBAN-Abgleich gegen SEPA-Mandate ist auf diesem Server derzeit nicht verfügbar."
 msgstr "The IBAN match against SEPA mandates is currently unavailable on this server."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8301
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8261
 msgid "Die Audio- und Videoverbindung konnte nicht aufgebaut werden -- auch nicht über einen Relay-Server. Häufigste Ursachen: eine strenge Datenschutz-Einstellung des Browsers (z. B. Braves Schutzschilde) oder ein Netzwerk, das Videoverbindungen blockiert. Bitte lockern Sie diese Einstellung für diese Seite oder versuchen Sie es in einem anderen Netzwerk oder Browser."
 msgstr "The audio and video connection could not be established -- not even over a relay server. Most common causes: a strict browser privacy setting (e.g. Brave's Shields) or a network that blocks video connections. Please relax this setting for this site, or try a different network or browser."
 
@@ -825,7 +825,7 @@ msgstr "The file could not be read."
 msgid "Die Kontokennung des Auszugs ist keine gültige IBAN (Altformat?) -- Kontoprüfung übersprungen."
 msgstr "The statement's account identifier is not a valid IBAN (legacy format?) -- the account check was skipped."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8305
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8265
 msgid "Die Verbindung zur Videokonferenz konnte nicht hergestellt werden. Bitte versuchen Sie es erneut."
 msgstr "The connection to the video conference could not be established. Please try again."
 
@@ -1161,7 +1161,7 @@ msgstr "Unknown error (HTTP %1)."
 msgid "Veranstaltung"
 msgstr "Event"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:6708
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:6668
 msgid "Verbindung wird über einen Relay-Server erneut aufgebaut …"
 msgstr "Reconnecting via a relay server …"
 
@@ -1348,11 +1348,11 @@ msgstr ""
 "Do you really want to deactivate \"%1 · %2\"? Existing entries will be "
 "retained, but the cost center will no longer be available for new entries."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7577
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7537
 msgid "\"%1\" aus der Besprechung entfernen?"
 msgstr "Remove \"%1\" from the meeting?"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7502
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7462
 msgid "\"%1\" wird sofort geschlossen -- alle Verbindungen werden getrennt."
 msgstr ""
 "\"%1\" will be closed immediately -- all connections will be disconnected."
@@ -1501,8 +1501,8 @@ msgstr "%1 (%2 bytes)"
 #: src/jsMain/kotlin/network/lapis/cloud/client/AccountingExportScreen.kt:386
 #: src/jsMain/kotlin/network/lapis/cloud/client/App.kt:739
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuditLogScreen.kt:363
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7738
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7874
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7698
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7834
 #: src/jsMain/kotlin/network/lapis/cloud/client/DsgvoRightsScreen.kt:597
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberFamiliesScreen.kt:534
 #: src/jsMain/kotlin/network/lapis/cloud/client/MotionScheduleLogic.kt:31
@@ -1530,9 +1530,9 @@ msgstr "%1 (friend account since %2)"
 msgid "%1 (Gast)"
 msgstr "%1 (Guest)"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3163
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3266
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5135
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3146
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3249
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5118
 msgid "%1 (Sie)"
 msgstr "%1 (You)"
 
@@ -1565,7 +1565,7 @@ msgstr "%1 to %2"
 msgid "%1 bps"
 msgstr "%1 bps"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2674
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2657
 msgid "%1 Breakout-Räume erstellt und Teilnehmende verteilt."
 msgstr "%1 breakout rooms created and participants distributed."
 
@@ -1645,7 +1645,7 @@ msgstr ""
 msgid "%1 Tabelle(n), %2 Zeile(n), %3 Datei(en) wiederhergestellt."
 msgstr "%1 table(s), %2 row(s), %3 file(s) restored."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5579
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5562
 msgid "%1 teilt den Bildschirm"
 msgstr "%1 is sharing their screen"
 
@@ -1690,8 +1690,8 @@ msgstr "%1 was admitted."
 msgid "%1–%2"
 msgstr "%1–%2"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2483
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5615
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2466
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5598
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingsScreen.kt:1538
 #: src/jsMain/kotlin/network/lapis/cloud/client/MotionsScreen.kt:318
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartyReportConsolidationTab.kt:93
@@ -1730,11 +1730,11 @@ msgstr "← Back to timeline"
 msgid "↳ Fortsetzung"
 msgstr "↳ Continued"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8724
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8694
 msgid "◆ Live-Stream %1 → %2"
 msgstr "◆ Live stream %1 → %2"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8717
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8687
 msgid "● Aufzeichnung läuft"
 msgstr "● Recording in progress"
 
@@ -1777,18 +1777,18 @@ msgstr "Unsubscribed on %1"
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceProtocolFinalSection.kt:294
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceRoomPollPanel.kt:430
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:1314
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2971
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7507
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7578
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7670
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7709
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7740
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7777
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7811
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7942
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8026
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8051
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8076
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2954
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7467
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7538
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7630
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7669
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7700
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7737
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7771
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7902
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7986
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8011
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8036
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceStreamDestinationsScreen.kt:375
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceVideoOverlayLibrarySettings.kt:260
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceWhiteboardController.kt:621
@@ -1816,9 +1816,9 @@ msgstr "Unsubscribed on %1"
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventSeriesExtendDialog.kt:60
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventVolunteerShiftsScreen.kt:227
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:752
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatCreateForm.kt:26
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatMessageActions.kt:190
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatMessageActions.kt:35
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatCreateForm.kt:25
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatMessageActions.kt:203
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatMessageActions.kt:38
 #: src/jsMain/kotlin/network/lapis/cloud/client/ImageGalleryEditor.kt:583
 #: src/jsMain/kotlin/network/lapis/cloud/client/KeycloakLinkScreen.kt:144
 #: src/jsMain/kotlin/network/lapis/cloud/client/LanguageChange.kt:57
@@ -1968,7 +1968,7 @@ msgstr "Remedial measures (optional)"
 #: src/jsMain/kotlin/network/lapis/cloud/client/CrowdfundingScreen.kt:449
 #: src/jsMain/kotlin/network/lapis/cloud/client/CrowdfundingScreen.kt:492
 #: src/jsMain/kotlin/network/lapis/cloud/client/DsgvoRightsScreen.kt:444
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatListRows.kt:75
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatListRows.kt:77
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberAdministrationScreen.kt:261
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberAdministrationScreen.kt:482
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberEmailCard.kt:145
@@ -2045,7 +2045,7 @@ msgstr "Voting stake"
 msgid "Abwickeln"
 msgstr "Settle"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8508
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8478
 msgid "Administration"
 msgstr "Administration"
 
@@ -2251,7 +2251,7 @@ msgstr "All (persisted status)"
 msgid "Alle abwählen"
 msgstr "Deselect all"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7610
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7570
 msgid ""
 "Alle aktuell anwesenden Teilnehmenden sehen sofort, dass aufgezeichnet wird "
 "-- unabhängig davon, wer die Aufzeichnung startet."
@@ -2309,7 +2309,7 @@ msgstr ""
 msgid "Alle Status"
 msgstr "All statuses"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7809
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7769
 msgid ""
 "Alle Teilnehmenden werden sofort aus ihren Breakout-Räumen in den Hauptraum "
 "zurückgeholt."
@@ -2317,7 +2317,7 @@ msgstr ""
 "All participants are immediately brought back from their breakout rooms to "
 "the main room."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2690
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2673
 msgid "Alle Teilnehmenden wurden in den Hauptraum zurückgeholt."
 msgstr "All participants have been brought back to the main room."
 
@@ -2329,9 +2329,9 @@ msgstr ""
 "All drawings on the whiteboard will be removed immediately for all "
 "participants."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2650
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7807
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7813
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2633
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7767
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7773
 msgid "Alle zurückholen"
 msgstr "Bring back all"
 
@@ -2480,7 +2480,7 @@ msgstr "Notify"
 msgid "Ankündigungsfrist: %1 Tage"
 msgstr "Notice period: %1 days"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatCreateForm.kt:27
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatCreateForm.kt:26
 #: src/jsMain/kotlin/network/lapis/cloud/client/MailingListCreateForm.kt:78
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberFamiliesScreen.kt:347
 msgid "Anlegen"
@@ -2505,7 +2505,7 @@ msgstr "Login failed."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuctionOfferUi.kt:194
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuctionOfferUi.kt:323
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatListRows.kt:76
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatListRows.kt:78
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberAdministrationScreen.kt:241
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberAdministrationScreen.kt:444
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberFinderScreen.kt:483
@@ -2660,7 +2660,7 @@ msgstr "Record attendance"
 msgid "Anwesenheit von %1 gespeichert."
 msgstr "Attendance of %1 saved."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7776
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7736
 msgid "Anzahl der Breakout-Räume"
 msgstr "Number of breakout rooms"
 
@@ -2724,27 +2724,27 @@ msgid "Aufzeichnung"
 msgstr "Recording"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceControlBar.kt:185
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7699
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7711
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7659
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7671
 #: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterVocabulary.kt:437
 msgid "Aufzeichnung beenden"
 msgstr "Stop recording"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8560
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8530
 msgid "Aufzeichnung gestartet von %1 um %2:%3"
 msgstr "Recording started by %1 at %2:%3"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3212
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3195
 msgid "Aufzeichnung gestartet."
 msgstr "Recording started."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7672
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7632
 msgid "Aufzeichnung jetzt starten"
 msgstr "Start recording now"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceControlBar.kt:203
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:1866
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7605
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7565
 #: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterVocabulary.kt:435
 msgid "Aufzeichnung starten"
 msgstr "Start recording"
@@ -2753,7 +2753,7 @@ msgstr "Start recording"
 msgid "Aufzeichnung wird beendet …"
 msgstr "Recording is being stopped …"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3226
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3209
 msgid "Aufzeichnung wird beendet."
 msgstr "Recording is being stopped."
 
@@ -3032,8 +3032,8 @@ msgstr "Requested by %1 on %2"
 msgid "Bearbeiten"
 msgstr "Edit"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8751
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8776
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8721
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8746
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventOnlineUi.kt:59
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:859
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingSeriesScreen.kt:88
@@ -3123,7 +3123,7 @@ msgstr ""
 "view the saved whiteboard later -- select \"Members\" if it should be "
 "accessible to all participants."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7656
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7616
 msgid ""
 "Bei \"Vorstand\" können anwesende Mitglieder, die nicht dem Vorstand "
 "angehören, die Aufzeichnung später NICHT ansehen -- wählen Sie "
@@ -3305,7 +3305,7 @@ msgstr ""
 "for the selected month (day is ignored, normalized to the first of the "
 "month). Running this again for the same month does not create duplicates."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8485
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8455
 #: src/jsMain/kotlin/network/lapis/cloud/client/PartnerServersLogic.kt:366
 msgid "Bereit"
 msgstr "Ready"
@@ -3409,16 +3409,16 @@ msgstr "Description"
 msgid "Besetzung: %1"
 msgstr "Composition: %1"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7158
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7118
 msgid "Besprechung \"%1\" wurde für alle beendet."
 msgstr "Meeting \"%1\" was ended for everyone."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7500
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7460
 msgid "Besprechung für alle beenden"
 msgstr "End meeting for everyone"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceControlBar.kt:608
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4752
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4735
 msgid "Besprechung ganz verlassen"
 msgstr "Leave meeting entirely"
 
@@ -3431,12 +3431,12 @@ msgstr "Leave meeting entirely"
 msgid "Besprechung jetzt starten"
 msgstr "Start meeting now"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2741
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2761
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2724
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2744
 msgid "Besprechung verlassen"
 msgstr "Leave meeting"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8108
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8068
 msgid "Besprechung vom %1.%2.%3, %4:%5"
 msgstr "Meeting of %1.%2.%3, %4:%5"
 
@@ -3536,7 +3536,7 @@ msgstr "Affected person: %1"
 msgid "Betroffene Personen benachrichtigt am (JJJJ-MM-TTTHH:MM:SS, optional)"
 msgstr "Data subjects notified on (YYYY-MM-DDTHH:MM:SS, optional)"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8025
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7985
 msgid "Betroffene Ziele: %1"
 msgstr "Affected targets: %1"
 
@@ -3589,7 +3589,7 @@ msgid "Bilanz NICHT ausgeglichen"
 msgstr "Balance sheet NOT balanced"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:1865
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4748
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4731
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventGuestCallView.kt:279
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventGuestCallView.kt:294
 msgid "Bildschirm teilen"
@@ -3623,7 +3623,7 @@ msgid ""
 "live ab."
 msgstr "Bitcoin uses three free, keyless sources (Coinbase/Kraken/Bitstamp). Minimum quorum: %1. No refresh interval -- every request fetches live."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7955
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7915
 msgid "Bitte 1 bis %1 Ziele auswählen."
 msgstr "Please select 1 to %1 targets."
 
@@ -3723,8 +3723,8 @@ msgstr "Please provide a duration in whole hours (greater than 0)."
 msgid "Bitte eine Option und einen positiven LTR-Einsatz angeben."
 msgstr "Please provide an option and a positive LTR stake."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7678
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7962
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7638
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7922
 msgid "Bitte eine Person für \"Einzelne Person\" auswählen."
 msgstr "Please select a person for \"Single person\"."
 
@@ -3740,7 +3740,7 @@ msgstr "Please provide a session and a valid position."
 msgid "Bitte eine Tätigkeitsbeschreibung mit mindestens %1 Zeichen angeben."
 msgstr "Please provide an activity description of at least %1 characters."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7787
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7747
 msgid "Bitte eine Zahl zwischen 1 und %1 angeben."
 msgstr "Please provide a number between 1 and %1."
 
@@ -3906,7 +3906,7 @@ msgstr ""
 msgid "Bitte vergeben Sie Ihr neues Passwort."
 msgstr "Please set your new password."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8837
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8807
 msgid "Bitte wählen Sie mindestens ein Ziel aus."
 msgstr "Please select at least one target."
 
@@ -3948,11 +3948,11 @@ msgstr "Boost amount (LTR)"
 msgid "Boosten"
 msgstr "Boost"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7770
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7730
 msgid "Breakout-Räume erstellen"
 msgstr "Create breakout rooms"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2647
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2630
 msgid "Breakout-Räume:"
 msgstr "Breakout rooms:"
 
@@ -4039,10 +4039,10 @@ msgid "Charakterisierung: %1"
 msgstr "Characterization: %1"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt:262
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4404
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4410
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4479
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7336
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4387
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4393
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4462
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7296
 #: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterChatPanel.kt:40
 #: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterRoom.kt:722
 #: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterRoom.kt:730
@@ -4288,7 +4288,7 @@ msgid ""
 "Der Sofortkaufpreis muss, falls angegeben, ein positiver LTR-Betrag sein."
 msgstr "The buy-it-now price, if specified, must be a positive LTR amount."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8046
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8006
 msgid ""
 "Der Stream wird neu verbunden -- die Zielplattform sieht dies unter "
 "Umständen erneut als neue Übertragung."
@@ -4367,7 +4367,7 @@ msgstr ""
 msgid "Die Aufzeichnung ist fehlgeschlagen."
 msgstr "The recording failed."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7701
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7661
 msgid ""
 "Die Aufzeichnung wird beendet und danach automatisch zu einer Videodatei "
 "zusammengeführt."
@@ -4394,7 +4394,7 @@ msgstr ""
 "The meeting \"%1\" currently does not allow guests from other servers. "
 "Please ask the moderators to enable guest access for this room."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8020
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7980
 msgid ""
 "Die Besprechung läuft weiter. Die Zielplattform sieht eine Unterbrechung -- "
 "YouTube kann die Übertragung dabei beenden, sodass ein neuer Link nötig wird."
@@ -4402,7 +4402,7 @@ msgstr ""
 "The meeting continues. The target platform sees an interruption -- YouTube "
 "may end the broadcast in the process, making a new link necessary."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8075
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8035
 msgid "Die Besprechung selbst läuft für alle Teilnehmenden unverändert weiter."
 msgstr "The meeting itself continues unchanged for all participants."
 
@@ -4418,7 +4418,7 @@ msgstr "The BIC is invalid."
 msgid "Die IBAN ist ungültig."
 msgstr "The IBAN is invalid."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7773
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7733
 msgid ""
 "Die laufende Aufzeichnung/der Live-Stream im Hauptraum erfasst kein Audio/"
 "Video in Breakout-Räumen."
@@ -4505,7 +4505,7 @@ msgid ""
 "Diese Aktion mintet echtes LTR und kann nicht rückgängig gemacht werden."
 msgstr "This action mints real LTR and cannot be undone."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7607
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7567
 msgid ""
 "Diese Aufzeichnung kann NICHT rückgängig gemacht werden, sobald Teilnehmende "
 "gesprochen haben."
@@ -4557,15 +4557,15 @@ msgstr ""
 "These two values are identical in the first fiscal year and deliberately "
 "diverge from the second year onward -- see the explanation in the data model."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8416
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8386
 msgid "Diese Besprechung wird ab jetzt aufgezeichnet."
 msgstr "This meeting is being recorded from now on."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8889
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8859
 msgid "Diese Besprechung wird ab jetzt live gestreamt."
 msgstr "This meeting is being live-streamed from now on."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7501
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7461
 msgid "Diese Besprechung wird für alle Teilnehmenden beendet. Fortfahren?"
 msgstr "This meeting will be ended for all participants. Continue?"
 
@@ -4684,7 +4684,7 @@ msgstr "This mailing is FINAL and incurs real costs per letter."
 msgid "Dieser Versand ist ENDGÜLTIG und verursacht reale Kosten."
 msgstr "This mailing is FINAL and incurs real costs."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7704
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7664
 msgid ""
 "Dieser Vorgang lässt sich nicht wiederholen -- schlägt er fehl, bleiben die "
 "Rohaufnahmen erhalten und ein Administrator kann helfen."
@@ -4917,7 +4917,7 @@ msgid "Einladung"
 msgstr "Invitation"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:1342
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2274
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2257
 msgid "Einladung kopieren"
 msgstr "Copy invitation"
 
@@ -4986,8 +4986,8 @@ msgstr "Entries"
 msgid "Eintrittswahrscheinlichkeit"
 msgstr "Likelihood"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8441
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8796
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8411
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8766
 msgid "Einzelne Person"
 msgstr "Single person"
 
@@ -5070,8 +5070,8 @@ msgstr "Discovered on: %1 · Affected data categories: %2"
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceNotesController.kt:297
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferencePauseMediaSettings.kt:143
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferencePauseMediaSettings.kt:95
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5161
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7580
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5144
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7540
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConsensusOptions.kt:112
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConsensusOptions.kt:117
 #: src/jsMain/kotlin/network/lapis/cloud/client/DirectMessageComposerAttachments.kt:113
@@ -5081,7 +5081,7 @@ msgstr "Discovered on: %1 · Affected data categories: %2"
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:1069
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:1120
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventsScreen.kt:947
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatMembersPanel.kt:123
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatMembersPanel.kt:125
 #: src/jsMain/kotlin/network/lapis/cloud/client/ImageGalleryEditor.kt:582
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:2136
 #: src/jsMain/kotlin/network/lapis/cloud/client/LupaSyncCredentialsSection.kt:112
@@ -5468,9 +5468,9 @@ msgstr "failed"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommunicationScreen.kt:492
 #: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt:471
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8486
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8752
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8777
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8456
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8722
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8747
 #: src/jsMain/kotlin/network/lapis/cloud/client/PaymentLabels.kt:18
 #: src/jsMain/kotlin/network/lapis/cloud/client/PaymentLabels.kt:33
 #: src/jsMain/kotlin/network/lapis/cloud/client/PostalMailScreen.kt:129
@@ -5595,18 +5595,18 @@ msgstr "Leading: You"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceControlBar.kt:599
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceControlBar.kt:621
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7510
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7470
 msgid "Für alle beenden"
 msgstr "End for everyone"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8794
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8764
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceViewSwitcher.kt:41
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceViewSwitcher.kt:49
 msgid "Galerie"
 msgstr "Gallery"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceMeetingPanel.kt:647
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5384
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5367
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventRegistrationsSection.kt:197
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingRewardClientSupport.kt:99
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingsScreen.kt:1842
@@ -5641,11 +5641,11 @@ msgstr "Guest weight (pure vote count, unweighted)"
 msgid "Gäste"
 msgstr "Guests"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2261
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2244
 msgid "Gäste und Freunde zulassen"
 msgstr "Allow guests and friends"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2257
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2240
 msgid "Gäste und Freunde zugelassen"
 msgstr "Guests and friends allowed"
 
@@ -5657,17 +5657,17 @@ msgstr "Host of this meeting: %1"
 msgid "Gastzugang"
 msgstr "Guest access"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2290
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2273
 msgid "Gastzugang aktiviert."
 msgstr "Guest access activated."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2261
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2302
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2309
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2244
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2285
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2292
 msgid "Gastzugang beenden"
 msgstr "End guest access"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2290
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2273
 msgid "Gastzugang beendet."
 msgstr "Guest access ended."
 
@@ -5675,7 +5675,7 @@ msgstr "Guest access ended."
 msgid "Gastzugang offen"
 msgstr "Guest access open"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2250
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2233
 msgid "Gastzugang:"
 msgstr "Guest access:"
 
@@ -6328,7 +6328,7 @@ msgid "Inaktive Spender anzeigen"
 msgstr "Show inactive donors"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceNotesController.kt:437
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceVideoOverlaySection.kt:336
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceVideoOverlaySection.kt:532
 #: src/jsMain/kotlin/network/lapis/cloud/client/SocialNetworkScreen.kt:289
 msgid "Inhalt"
 msgstr "Content"
@@ -6346,15 +6346,15 @@ msgstr "Content was removed."
 msgid "Inklusive ehemaliger Profile"
 msgstr "Including former profiles"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8693
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8663
 msgid "ist beendet"
 msgstr "has ended"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8689
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8659
 msgid "ist unterbrochen"
 msgstr "is paused"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8686
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8656
 msgid "ist wegen geheimer Abstimmung unterbrochen"
 msgstr "is paused because of a secret ballot"
 
@@ -6416,7 +6416,7 @@ msgstr "Annual total"
 msgid "Jemand hat diesen Block bereits aktualisiert (zuletzt von %1)."
 msgstr "Someone has already updated this block (most recently by %1)."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7950
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7910
 msgid "Jetzt live gehen"
 msgstr "Go live now"
 
@@ -6623,7 +6623,7 @@ msgstr "No due contributions with an active mandate found."
 msgid "Keine fehlenden Angaben für das Transparenzregister."
 msgstr "No missing information for the transparency register."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3256
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3239
 msgid ""
 "Keine freigegebenen Stream-Ziele vorhanden -- bitte eine Administratorin "
 "oder einen Administrator kontaktieren."
@@ -6642,7 +6642,7 @@ msgstr ""
 "No scheduled meeting available for this committee -- first create one under "
 "\"Meetings\"."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2432
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2415
 msgid "Keine geplanten Sitzungen vorhanden."
 msgstr "No planned meetings available."
 
@@ -6915,7 +6915,7 @@ msgstr ""
 msgid "Land (optional)"
 msgstr "Country (optional)"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7937
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7897
 msgid "Latenz"
 msgstr "Latency"
 
@@ -6960,15 +6960,15 @@ msgid "laufend"
 msgstr "ongoing"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AccountingExportScreen.kt:666
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8683
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8653
 msgid "läuft"
 msgstr "in progress"
 
 msgid "Laufzeit in Stunden (z. B. 24)"
 msgstr "Duration in hours (e.g. 24)"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7621
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7923
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7581
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7883
 msgid "Layout"
 msgstr "Layout"
 
@@ -6995,8 +6995,8 @@ msgstr "Like: %1 · Dislike: %2 · Distribution basket: %3"
 msgid "Liste verwalten"
 msgstr "Manage list"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8747
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8775
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8717
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8745
 #: src/jsMain/kotlin/network/lapis/cloud/client/PriceOracleScreen.kt:1186
 msgid "Live"
 msgstr "Live"
@@ -7008,24 +7008,24 @@ msgid "Live-Stream"
 msgstr "Live stream"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceControlBar.kt:237
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8071
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8078
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8031
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8038
 msgid "Live-Stream beenden"
 msgstr "End live stream"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3691
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3674
 msgid "Live-Stream beendet."
 msgstr "Live stream ended."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3689
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3672
 msgid "Live-Stream fehlgeschlagen."
 msgstr "Live stream failed."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8949
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8919
 msgid "Live-Stream gestartet von %1 um %2:%3 · %4"
 msgstr "Live stream started by %1 at %2:%3 · %4"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7852
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7812
 msgid "Live-Stream starten"
 msgstr "Start live stream"
 
@@ -7034,11 +7034,11 @@ msgstr "Start live stream"
 msgid "Live-Stream starten …"
 msgstr "Starting live stream …"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3404
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3387
 msgid "Live-Stream wird beendet."
 msgstr "Live stream is ending."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3334
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3317
 msgid "Live-Stream wird gestartet."
 msgstr "Live stream is starting."
 
@@ -7318,7 +7318,7 @@ msgid "Melde-/Offenlegungspflichten pro Spender"
 msgstr "Reporting/disclosure obligations per donor"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ActivismDetailScreen.kt:463
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatMessageActions.kt:124
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatMessageActions.kt:137
 #: src/jsMain/kotlin/network/lapis/cloud/client/SocialNetworkScreen.kt:585
 #: src/jsMain/kotlin/network/lapis/cloud/client/SocialNetworkScreen.kt:613
 msgid "Melden"
@@ -7344,7 +7344,7 @@ msgstr "Report submitted"
 msgid "Meldung übermittelt."
 msgstr "Report submitted."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatView.kt:185
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatView.kt:306
 #: src/jsMain/kotlin/network/lapis/cloud/client/SocialModerationScreen.kt:50
 msgid "Meldungen"
 msgstr "Reports"
@@ -7394,7 +7394,7 @@ msgstr "At least two members required."
 #: src/jsMain/kotlin/network/lapis/cloud/client/DonorsScreen.kt:542
 #: src/jsMain/kotlin/network/lapis/cloud/client/DunningCasesScreen.kt:328
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventRegistrationsSection.kt:197
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatTexts.kt:48
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatTexts.kt:47
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1781
 #: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1796
 #: src/jsMain/kotlin/network/lapis/cloud/client/LtrLedgerScreen.kt:688
@@ -7473,8 +7473,8 @@ msgstr "Member has been added."
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:235
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:758
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceRoomPollResultView.kt:45
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8506
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatView.kt:177
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8476
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatView.kt:297
 #: src/jsMain/kotlin/network/lapis/cloud/client/MailingRuleBuilder.kt:113
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberFamiliesScreen.kt:315
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberMapScreen.kt:116
@@ -7527,8 +7527,10 @@ msgstr "Membership of %1 has been ended."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt:593
 #: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt:613
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceVideoOverlayPanelModel.kt:24
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceVideoOverlaySection.kt:142
 msgid "Mittel"
-msgstr "Funds"
+msgstr "Medium"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/NonprofitComplianceReportsScreen.kt:119
 msgid "Mittelverwendung"
@@ -7570,7 +7572,7 @@ msgstr ""
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceControlBar.kt:543
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceModerationAudio.kt:419
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatTexts.kt:47
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatTexts.kt:46
 #: src/jsMain/kotlin/network/lapis/cloud/client/NavRegistry.kt:237
 #: src/jsMain/kotlin/network/lapis/cloud/client/SocialModerationScreen.kt:48
 #: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterControlBar.kt:275
@@ -7578,7 +7580,7 @@ msgstr ""
 msgid "Moderation"
 msgstr "Moderation"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5153
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5136
 msgid "Moderator"
 msgstr "Moderator"
 
@@ -7615,7 +7617,7 @@ msgstr "After"
 #: src/jsMain/kotlin/network/lapis/cloud/client/DirectMessageComposeView.kt:236
 #: src/jsMain/kotlin/network/lapis/cloud/client/DirectMessageReplyForm.kt:27
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventRegistrationsSection.kt:186
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatView.kt:291
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatView.kt:399
 #: src/jsMain/kotlin/network/lapis/cloud/client/NoticeBoardScreen.kt:391
 msgid "Nachricht"
 msgstr "Message"
@@ -7634,7 +7636,7 @@ msgstr "Send message"
 #: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolMessagesUi.kt:76
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommunicationScreen.kt:361
 #: src/jsMain/kotlin/network/lapis/cloud/client/DirectMessagePartnerList.kt:62
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatView.kt:232
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatView.kt:248
 #: src/jsMain/kotlin/network/lapis/cloud/client/MessagesScreen.kt:66
 #: src/jsMain/kotlin/network/lapis/cloud/client/NavRegistry.kt:130
 #: src/jsMain/kotlin/network/lapis/cloud/client/NavbarUnreadIndicator.kt:22
@@ -7900,11 +7902,11 @@ msgstr "not configured"
 msgid "Niedrig"
 msgstr "Low"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8805
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8775
 msgid "Niedrige Latenz"
 msgstr "Low latency"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2479
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2462
 msgid "niemand zugewiesen"
 msgstr "no one assigned"
 
@@ -8014,7 +8016,7 @@ msgstr "No members in this committee yet."
 #: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolMessagesUi.kt:250
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommunicationScreen.kt:399
 #: src/jsMain/kotlin/network/lapis/cloud/client/DirectMessagePartnerList.kt:81
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatView.kt:235
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatView.kt:249
 msgid "Noch keine Nachrichten."
 msgstr "No messages yet."
 
@@ -8074,7 +8076,7 @@ msgstr "Not yet set"
 msgid "Noch nicht genutzt"
 msgstr "Not yet used"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5121
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5104
 msgid "Noch niemand verbunden."
 msgstr "No one connected yet."
 
@@ -8116,7 +8118,7 @@ msgstr "Notepad is too long (max. %1 characters)."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceNotesController.kt:158
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:1930
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4755
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4738
 msgid "Notizen"
 msgstr "Notes"
 
@@ -8164,7 +8166,7 @@ msgstr "Only selectable for account type \"Asset account\"."
 msgid "Nur bei Kontotyp „Eigenkapitalkonto\" wählbar."
 msgstr "Only selectable for account type \"Equity account\"."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2257
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2240
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventLabels.kt:32
 #: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterSpaceScreen.kt:531
 msgid "Nur Mitglieder"
@@ -8366,7 +8368,7 @@ msgstr "Peg: units of the anchor asset per LTR"
 msgid "Per Post versenden"
 msgstr "Send by mail"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7928
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7888
 msgid "Person (nur bei \"Einzelne Person\")"
 msgstr "Person (only for \"Individual person\")"
 
@@ -8672,8 +8674,8 @@ msgstr "Eraser"
 msgid "Raum-Kennung aus Ihrer Einladung"
 msgstr "Room identifier from your invitation"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2648
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7779
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2631
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7739
 msgid "Räume erstellen und verteilen"
 msgstr "Create and distribute rooms"
 
@@ -8713,7 +8715,7 @@ msgstr "Removed legally"
 msgid "Rechtsgrundlage: %1"
 msgstr "Legal basis: %1"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatTexts.kt:55
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatTexts.kt:54
 #: src/jsMain/kotlin/network/lapis/cloud/client/SocialModerationScreen.kt:377
 msgid "Rechtswidriger Inhalt"
 msgstr "Unlawful content"
@@ -8923,7 +8925,7 @@ msgstr "Self-administration"
 #: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolScreen.kt:394
 #: src/jsMain/kotlin/network/lapis/cloud/client/ChatComposer.kt:48
 #: src/jsMain/kotlin/network/lapis/cloud/client/DirectMessageReplyForm.kt:28
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatView.kt:292
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatView.kt:400
 #: src/jsMain/kotlin/network/lapis/cloud/client/MailingListRows.kt:141
 #: src/jsMain/kotlin/network/lapis/cloud/client/MailingListRows.kt:95
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberFinderScreen.kt:597
@@ -9037,7 +9039,7 @@ msgstr "Visibility weight (LTR)"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuctionOfferUi.kt:433
 #: src/jsMain/kotlin/network/lapis/cloud/client/CarpoolMessagesUi.kt:298
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7031
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:6991
 #: src/jsMain/kotlin/network/lapis/cloud/client/DirectMessageConversation.kt:208
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventGuestCallView.kt:685
 #: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterTables.kt:311
@@ -9128,7 +9130,7 @@ msgstr ""
 "You are signed in via your own home server. Enter the room identifier from "
 "your invitation to join a meeting on this server."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8839
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8809
 msgid ""
 "Sie starten jetzt einen Live-Stream zu: %1. Diese Ziele sind sofort "
 "öffentlich sichtbar -- die Übertragung kann NICHT zurückgeholt werden, "
@@ -9162,11 +9164,11 @@ msgstr ""
 "You are transferring %1 from %2 to %3 (%4). Arbitration order reference: "
 "\"%5\"."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:6628
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:6588
 msgid "Sie wurden dem Breakout-Raum \"%1\" zugewiesen."
 msgstr "You have been assigned to breakout room \"%1\"."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:6676
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:6636
 msgid "Sie wurden in den Hauptraum zurückgeholt."
 msgstr "You have been brought back to the main room."
 
@@ -9183,7 +9185,7 @@ msgstr ""
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceMeetingPanel.kt:80
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceMeetingPanel.kt:98
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceMeetingPanel.kt:99
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7739
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7699
 #: src/jsMain/kotlin/network/lapis/cloud/client/LtrLedgerScreen.kt:972
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingEventLinkUi.kt:268
 #: src/jsMain/kotlin/network/lapis/cloud/client/MotionsScreen.kt:769
@@ -9219,27 +9221,27 @@ msgstr "Meeting marked as held."
 msgid "Sitzung anlegen"
 msgstr "Create meeting"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2417
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2400
 msgid "Sitzung zugeordnet."
 msgstr "Meeting linked."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2382
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2427
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2438
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7737
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2365
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2410
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2421
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7697
 msgid "Sitzung zuordnen"
 msgstr "Link meeting"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2353
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2336
 msgid "Sitzung:"
 msgstr "Meeting:"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2374
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2357
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingsScreen.kt:298
 msgid "Sitzung: %1"
 msgstr "Meeting: %1"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2374
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2357
 msgid "Sitzung: nicht zugeordnet"
 msgstr "Meeting: not linked"
 
@@ -9262,7 +9264,7 @@ msgstr "Trigger snapshot"
 msgid "Snapshot für %1 Profil(e) berechnet."
 msgstr "Snapshot calculated for %1 profile(s)."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8866
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8836
 msgid ""
 "Sobald aus dieser Sitzung heraus eine geheime Abstimmung geöffnet wird, "
 "unterbricht der Server den Stream automatisch und setzt ihn nach dem Ende "
@@ -9348,7 +9350,7 @@ msgstr "Other"
 msgid "Soziales Netzwerk"
 msgstr "Social network"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatTexts.kt:53
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatTexts.kt:52
 #: src/jsMain/kotlin/network/lapis/cloud/client/NoticeBoardTexts.kt:46
 #: src/jsMain/kotlin/network/lapis/cloud/client/SocialModerationScreen.kt:382
 msgid "Spam"
@@ -9366,7 +9368,7 @@ msgstr "Spam"
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceNotesController.kt:294
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceNotesController.kt:515
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceProtocolDraftSection.kt:764
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2970
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2953
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceStreamDestinationsScreen.kt:378
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceVideoOverlayLibrarySettings.kt:259
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceWhiteboardController.kt:655
@@ -9522,7 +9524,7 @@ msgstr "Donor type"
 msgid "Sphäre"
 msgstr "Sphere"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8795
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8765
 msgid "Sprecher"
 msgstr "Speaker view"
 
@@ -9542,7 +9544,7 @@ msgstr "As of: %1"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/BankAccountsScreen.kt:142
 #: src/jsMain/kotlin/network/lapis/cloud/client/BankAccountsScreen.kt:149
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8804
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8774
 msgid "Standard"
 msgstr "Default"
 
@@ -9713,24 +9715,24 @@ msgstr "Cancelled: %1"
 msgid "Straße (optional)"
 msgstr "Street (optional)"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8072
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8032
 msgid "Stream beenden? Die Übertragung zu %1 endet sofort."
 msgstr "End stream? The broadcast to %1 ends immediately."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:1888
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3371
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8044
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8053
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3354
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8004
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8013
 msgid "Stream fortsetzen"
 msgstr "Resume stream"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:1887
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8018
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8028
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7978
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7988
 msgid "Stream unterbrechen"
 msgstr "Pause stream"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3354
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3337
 msgid "Stream unterbrochen."
 msgstr "Stream paused."
 
@@ -9738,8 +9740,8 @@ msgstr "Stream paused."
 msgid "Stream wird beendet …"
 msgstr "Stream is ending …"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3367
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3376
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3350
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:3359
 msgid "Stream wird fortgesetzt …"
 msgstr "Stream is resuming …"
 
@@ -9785,7 +9787,7 @@ msgid "Streaming-Ziel"
 msgstr "Streaming destination"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceModerationAudio.kt:118
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5365
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5348
 msgid "Stumm"
 msgstr "Muted"
 
@@ -9849,9 +9851,9 @@ msgid "Technisch-organisatorische Maßnahmen (TOM)"
 msgstr "Technical and organizational measures (TOM)"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:1871
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4204
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4494
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7337
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4187
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4477
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7297
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberFinderBoardCard.kt:75
 #: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterVocabulary.kt:48
 msgid "Teilnehmende"
@@ -9861,7 +9863,7 @@ msgstr "Attendees"
 msgid "Teilnehmende: %1"
 msgstr "Attendees: %1"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7576
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7536
 msgid "Teilnehmer entfernen"
 msgstr "Remove participant"
 
@@ -9939,7 +9941,7 @@ msgstr "Timeline"
 msgid "Titel"
 msgstr "Title"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2977
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2960
 msgid "Titel darf nicht leer sein und höchstens %1 Zeichen haben."
 msgstr "Title must not be empty and must not exceed %1 characters."
 
@@ -10045,7 +10047,7 @@ msgstr "Defamation"
 msgid "Unbekannter Fehler"
 msgstr "Unknown error"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8720
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8690
 msgid "unbekanntes Ziel"
 msgstr "unknown destination"
 
@@ -10081,7 +10083,7 @@ msgstr "Invalid request."
 msgid "Unsichtbar machen"
 msgstr "Hide"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8749
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8719
 msgid "Unterbrochen"
 msgstr "Paused"
 
@@ -10158,20 +10160,20 @@ msgstr "Processing purpose"
 msgid "Verbindlichkeiten"
 msgstr "Liabilities"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5637
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5620
 msgid "Verbindung unterbrochen -- wird automatisch neu verbunden …"
 msgstr "Connection lost -- reconnecting automatically …"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5649
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5632
 msgid "Verbindung wird geprüft …"
 msgstr "Checking connection …"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceDockBar.kt:89
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceDockBar.kt:90
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceFloatWindow.kt:87
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5633
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8746
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8774
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:5616
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8716
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8744
 msgid "Verbindung wird hergestellt …"
 msgstr "Establishing connection …"
 
@@ -10193,10 +10195,10 @@ msgstr "Sold to %1 for %2."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceControlBar.kt:608
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceControlBar.kt:686
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4752
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4735
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventGuestCallView.kt:268
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatView.kt:316
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatView.kt:321
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatView.kt:424
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatView.kt:429
 #: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterRoom.kt:790
 msgid "Verlassen"
 msgstr "Leave"
@@ -10267,8 +10269,8 @@ msgstr "Version uploaded."
 msgid "Versionen"
 msgstr "Versions"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2739
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2760
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2722
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2743
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConsensusOpenForm.kt:126
 msgid "Verstanden"
 msgstr "Understood"
@@ -10332,18 +10334,18 @@ msgstr "Video conferences could not be loaded."
 msgid "Vier-Sphären-Ergebnisrechnung"
 msgstr "Four-sphere income statement"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4735
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4718
 #: src/jsMain/kotlin/network/lapis/cloud/client/EventGuestCallView.kt:263
 #: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterRoom.kt:754
 #: src/jsMain/kotlin/network/lapis/cloud/client/encounter/EncounterRoom.kt:757
 msgid "Vollbild"
 msgstr "Full screen"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4735
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4718
 msgid "Vollbild beenden"
 msgstr "Exit full screen"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:6998
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:6958
 msgid "Vollbildmodus wurde vom Browser abgelehnt."
 msgstr "Full-screen mode was refused by the browser."
 
@@ -10390,7 +10392,7 @@ msgid "Vorsitz"
 msgstr "Chair"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:901
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8507
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8477
 #: src/jsMain/kotlin/network/lapis/cloud/client/MailingRulePresets.kt:27
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberPublicProfileCard.kt:326
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberStatusLabels.kt:81
@@ -10473,7 +10475,7 @@ msgid "Wertobergrenze:"
 msgstr "Value cap:"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:1906
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4754
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4737
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceWhiteboardController.kt:186
 msgid "Whiteboard"
 msgstr "Whiteboard"
@@ -10559,15 +10561,15 @@ msgstr "Welcome, %1"
 msgid "Willkommen, %1."
 msgstr "Welcome, %1."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8691
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8661
 msgid "wird angehalten"
 msgstr "is being paused"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8748
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8718
 msgid "Wird angehalten …"
 msgstr "Being paused …"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8482
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8452
 msgid "Wird aufgezeichnet"
 msgstr "Recording"
 
@@ -10585,12 +10587,12 @@ msgstr "Executing …"
 msgid "Wird automatisch auf dieselbe Sitzung terminiert wie \"%1\"."
 msgstr "Is automatically scheduled to the same meeting as \"%1\"."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8692
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8662
 msgid "wird beendet"
 msgstr "is ending"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8483
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8750
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8453
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8720
 msgid "Wird beendet …"
 msgstr "Ending …"
 
@@ -10614,7 +10616,7 @@ msgstr ""
 #: src/jsMain/kotlin/network/lapis/cloud/client/AuctionScreen.kt:452
 #: src/jsMain/kotlin/network/lapis/cloud/client/CommitteesScreen.kt:287
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceRecordingsPanel.kt:247
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2174
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2157
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:456
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:734
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceStreamDestinationsScreen.kt:72
@@ -10671,7 +10673,7 @@ msgstr ""
 msgid "Wird geladen …"
 msgstr "Loading …"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8682
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8652
 msgid "wird gestartet"
 msgstr "is starting"
 
@@ -10679,7 +10681,7 @@ msgstr "is starting"
 msgid "Wird gestartet …"
 msgstr "Starting …"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8484
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:8454
 msgid "Wird zusammengeführt …"
 msgstr "Merging …"
 
@@ -10753,7 +10755,7 @@ msgstr "Timestamp: %1"
 msgid "Ziel überschreiben (Zielorganisation enthält bereits Daten)"
 msgstr "Overwrite target (target organization already contains data)"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7855
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7815
 msgid "Ziele auswählen (max. %1):"
 msgstr "Select destinations (max. %1):"
 
@@ -10781,7 +10783,7 @@ msgid "Zugangskontrolle"
 msgstr "System access control"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceNotesController.kt:505
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7653
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7613
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceWhiteboardController.kt:645
 msgid "Zugriffsebene"
 msgstr "Access level"
@@ -10824,15 +10826,15 @@ msgstr "To LTR account ->"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/AccountingExportScreen.kt:395
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceMeetingMotions.kt:320
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7742
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:7702
 msgid "Zuordnen"
 msgstr "Link"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2417
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2400
 msgid "Zuordnung aufgehoben."
 msgstr "Link removed."
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2387
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:2370
 msgid "Zuordnung aufheben"
 msgstr "Remove link"
 
@@ -10850,7 +10852,7 @@ msgid "Zur Anmeldung"
 msgstr "To sign-in"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceControlBar.kt:591
-#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4753
+#: src/jsMain/kotlin/network/lapis/cloud/client/ConferenceScreen.kt:4736
 msgid "Zurück zum Hauptraum"
 msgstr "Back to main room"
 
@@ -10874,8 +10876,8 @@ msgstr "Reset failed."
 #: src/jsMain/kotlin/network/lapis/cloud/client/ElectionBoardUi.kt:221
 #: src/jsMain/kotlin/network/lapis/cloud/client/ElectionBoardUi.kt:230
 #: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatMembersPanel.kt:40
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatMessageActions.kt:108
-#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatMessageActions.kt:109
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatMessageActions.kt:121
+#: src/jsMain/kotlin/network/lapis/cloud/client/GroupChatMessageActions.kt:122
 #: src/jsMain/kotlin/network/lapis/cloud/client/MeetingAttendanceRecognitionSettings.kt:182
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberEmailChangeProposal.kt:181
 #: src/jsMain/kotlin/network/lapis/cloud/client/MemberFinderScreen.kt:732
@@ -24033,10 +24035,10 @@ msgstr "Applause, heart and other reactions. The list of raised hands is not aff
 msgid "Hand von %1 senken"
 msgstr "Lower the hand of %1"
 
-msgid "Ein Overlay konnte nicht geladen werden – die Kamera läuft ohne dieses Overlay weiter."
+msgid "Eine Einblendung konnte nicht geladen werden – die Kamera läuft ohne diese Einblendung weiter."
 msgstr "An overlay could not be loaded – the camera keeps running without it."
 
-msgid "Die Overlays konnten nicht gezeichnet werden – die Kamera läuft ohne Overlays weiter."
+msgid "Die Einblendungen konnten nicht gezeichnet werden – die Kamera läuft ohne Einblendungen weiter."
 msgstr "The overlays could not be drawn – the camera keeps running without overlays."
 
 msgid "Oben links"
@@ -24054,9 +24056,6 @@ msgstr "Bottom right"
 msgid "Klein"
 msgstr "Small"
 
-msgid "Mittelgroß"
-msgstr "Medium"
-
 msgid "Groß"
 msgstr "Large"
 
@@ -24069,22 +24068,22 @@ msgstr "70 %"
 msgid "40 %"
 msgstr "40 %"
 
-msgid "Overlays: Aus"
+msgid "Einblendungen: Aus"
 msgstr "Overlays: Off"
 
-msgid "Overlays: An"
+msgid "Einblendungen: An"
 msgstr "Overlays: On"
 
-msgid "Overlays werden in der App noch nicht unterstützt – im Browser dieses Geräts stehen sie zur Verfügung."
+msgid "Einblendungen werden in der App noch nicht unterstützt – im Browser dieses Geräts stehen sie zur Verfügung."
 msgstr "Overlays are not yet supported in the app – they are available in this device's browser."
 
-msgid "Overlays werden von diesem Browser oder Gerät nicht unterstützt."
+msgid "Einblendungen werden von diesem Browser oder Gerät nicht unterstützt."
 msgstr "Overlays are not supported by this browser or device."
 
 msgid "Verändert Ihr Bild – alle sehen es, auch in Aufnahme und Livestream."
 msgstr "Changes your picture – everyone sees it, also in the recording and the livestream."
 
-msgid "Overlays einblenden"
+msgid "Einblendungen anzeigen"
 msgstr "Show overlays"
 
 msgid "Ecke wählen"
@@ -24095,9 +24094,6 @@ msgstr "Opacity"
 
 msgid "Rahmen"
 msgstr "Frame"
-
-msgid "Deckkraft des Rahmens"
-msgstr "Opacity of the frame"
 
 msgid "Es sind noch keine Logos oder Rahmen hinterlegt – Ihr Name steht trotzdem zur Verfügung."
 msgstr "No logos or frames have been stored yet – your name is still available."
@@ -24138,19 +24134,19 @@ msgstr "The library is full – please delete an element first."
 msgid "Der Name muss 1 bis 60 Zeichen lang sein und darf keine Steuerzeichen enthalten."
 msgstr "The name must be 1 to 60 characters long and must not contain control characters."
 
-msgid "Overlays anbieten"
+msgid "Einblendungen anbieten"
 msgstr "Offer overlays"
 
 msgid "Mitglieder können Logos, ihren Namen und einen Rahmen in ihr eigenes Kamerabild legen. Das veränderte Bild sehen alle Teilnehmer, auch in Aufnahme und Livestream."
 msgstr "Members can place logos, their name and a frame in their own camera picture. All participants see the changed picture, also in the recording and the livestream."
 
-msgid "Overlays werden angeboten."
+msgid "Einblendungen werden angeboten."
 msgstr "Overlays are offered."
 
-msgid "Overlays werden nicht mehr angeboten."
+msgid "Einblendungen werden nicht mehr angeboten."
 msgstr "Overlays are no longer offered."
 
-msgid "Bibliothek der Overlays"
+msgid "Bibliothek der Einblendungen"
 msgstr "Overlay library"
 
 msgid "Noch keine Logos oder Rahmen hinterlegt."
@@ -24159,7 +24155,7 @@ msgstr "No logos or frames stored yet."
 msgid "Das Logo der Instanz steht allen Mitgliedern als erstes Logo zur Verfügung."
 msgstr "The instance logo is available to all members as the first logo."
 
-msgid "Das Logo der Instanz ist eine SVG-Datei und steht deshalb nicht als Overlay zur Verfügung. Laden Sie es bei Bedarf als PNG hoch."
+msgid "Das Logo der Instanz ist eine SVG-Datei und steht deshalb nicht als Einblendung zur Verfügung. Laden Sie es bei Bedarf als PNG hoch."
 msgstr "The instance logo is an SVG file and is therefore not available as an overlay. Upload it as a PNG if needed."
 
 msgid "Logo oder Rahmen hinzufügen"
@@ -27415,7 +27411,7 @@ msgstr "off"
 msgid "Zeitzone: %1 · Mitgliederzahl öffentlich: %2 · Online-Mitgliedsantrag: %3 · Mailsprache: %4"
 msgstr "Time zone: %1 · Member count public: %2 · Online membership application: %3 · Mail language: %4"
 
-msgid "Rauschunterdrückung: %1 · Overlays: %2"
+msgid "Rauschunterdrückung: %1 · Einblendungen: %2"
 msgstr "Noise suppression: %1 · Overlays: %2"
 
 msgid "Pulpit-Aufzeichnung: %1 · Veranstaltungen: %2"
@@ -36661,3 +36657,54 @@ msgstr "This group chat is full."
 #: src/jsMain/kotlin/network/lapis/cloud/client/SocialModerationScreen.kt
 msgid "Gruppenchat-Meldungen an den Vorstand"
 msgstr "Group chat reports to the board"
+
+msgid "Alles zurücksetzen"
+msgstr "Reset everything"
+
+msgid "An"
+msgstr "On"
+
+msgid "Aus: Ihr Bild bleibt unverändert. Sobald Sie die Einblendungen anzeigen, sehen es alle – auch in Aufnahme und Livestream."
+msgstr "Off: your picture stays unchanged. As soon as you show the overlays, everyone sees it – also in the recording and the livestream."
+
+msgid "Bildrahmen (gilt für das ganze Bild)"
+msgstr "Picture frame (applies to the whole picture)"
+
+msgid "Das gespeicherte Logo ist nicht mehr verfügbar."
+msgstr "The saved logo is no longer available."
+
+msgid "Der Rahmen wird nur bei Querformat (16:9) angezeigt."
+msgstr "The frame is only shown in landscape format (16:9)."
+
+msgid "Der gespeicherte Rahmen ist nicht mehr verfügbar."
+msgstr "The saved frame is no longer available."
+
+msgid "Einstellungen für %1"
+msgstr "Settings for %1"
+
+msgid "Es gibt nichts zurückzusetzen."
+msgstr "There is nothing to reset."
+
+msgid "Größe und Deckkraft gelten, sobald die Ecke einen Inhalt hat."
+msgstr "Size and opacity apply as soon as the corner has content."
+
+msgid "Ihre Einstellungen bleiben gespeichert."
+msgstr "Your settings stay saved."
+
+msgid "Rückgängig"
+msgstr "Undo"
+
+msgid "Rückgängig stellt Ihre Einstellungen wieder her."
+msgstr "Undo restores your settings."
+
+msgid "Rückgängig stellt sie wieder ein."
+msgstr "Undo turns them on again."
+
+msgid "Vorschau – noch nicht für andere sichtbar. Oben einschalten."
+msgstr "Preview – not yet visible to others. Turn on above."
+
+msgid "Wiederhergestellt."
+msgstr "Restored."
+
+msgid "Zurückgesetzt – Einblendungen aus."
+msgstr "Reset – overlays off."

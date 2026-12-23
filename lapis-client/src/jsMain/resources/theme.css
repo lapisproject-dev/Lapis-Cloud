@@ -58,6 +58,7 @@
   --lapis-muted:           #5A626E;
   --lapis-border:          #E3E6EB;
   --lapis-border-strong:   #C9CFD8;
+  --lapis-control-border:  #737B88; /* border of form controls: >= 3:1 on the surface (border-strong is only ~1.5:1) */
   /* V1.9.6 Vorstands-Karte: MapLibre-Wasserflaeche -- eigenes Token, weil kein bestehendes Token eine
      dezent bläuliche Wasserfarbe traegt (Border-/Muted-Toene sind neutral-grau). */
   --lapis-map-water:       #DCE3EC;
@@ -167,6 +168,7 @@
     --lapis-muted:           #9AA1AC;
     --lapis-border:          #333A44;
     --lapis-border-strong:   #454D59;
+    --lapis-control-border:  #818A98;
     --lapis-map-water:       #1B2533;
     --lapis-flag-outline:    #FFFFFF33;
     --lapis-map-border-country: #C7CCD4;
@@ -242,6 +244,7 @@
   --lapis-muted:           #9AA1AC;
   --lapis-border:          #333A44;
   --lapis-border-strong:   #454D59;
+  --lapis-control-border:  #818A98;
   --lapis-map-water:       #1B2533;
   --lapis-flag-outline:    #FFFFFF33;
   --lapis-map-border-country: #C7CCD4;
@@ -1514,13 +1517,27 @@ html.lapis-conference-call-visible .lapis-conference-call-panel {
   z-index: 6;
   width: min(420px, 100%);
   max-height: 60vh;
+  max-height: 85dvh; /* the "Einblendungen" panel is tall; the vh line above stays as the fallback */
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* The panel's layout follows the sheet's WIDTH, not the window's (container queries). Inline-size containment: the width never depends
+     on the content (`min(420px, 100%)`, or left/right 0 on a phone). */
+  container-type: inline-size;
+  container-name: lapis-overlay-sheet;
+  /* A focused control scrolls into view ABOVE the sticky footer of the "Einblendungen" panel (its height is measured by a ResizeObserver). */
+  --lapis-overlay-foot-min: 4rem;
+  scroll-padding-block-end: max(var(--lapis-overlay-foot-min), calc(var(--lapis-overlay-foot-h, 0px) + 8px));
   background-color: var(--lapis-surface);
   border: 1px solid var(--lapis-border-strong);
   border-radius: 8px;
   padding: 12px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+@media (pointer: coarse) {
+  .lapis-conference-more-sheet {
+    --lapis-overlay-foot-min: 5rem;
+  }
 }
 
 /* V1.9.184 -- the settings panel (devices, noise suppression, tones) that the gear at the start of the bar opens: the left twin of the
@@ -1609,17 +1626,592 @@ html.lapis-conference-call-visible .lapis-conference-call-panel {
   cursor: not-allowed;
 }
 
-/* V1.9.129 Video-Overlays -- wie die Hintergrund-Gruppe bewusst OHNE `.lapis-conference-config-row` (überlebt den Vollbildmodus). */
+/* "Einblendungen" (V1.9.129, Entwurf F) -- das Panel im "Mehr"-Blatt. Bewusst OHNE `.lapis-conference-config-row` (überlebt den Vollbildmodus).
+   Nur Tokens; das eine neue Token `--lapis-control-border` (Rand von Bedienelementen, >= 3:1) steht in den drei Theme-Blöcken oben. KEINE
+   Transition und KEINE Animation (R54: es gibt nichts, was unter prefers-reduced-motion abzuschalten wäre). Keine festen Pixelbreiten in
+   Kotlin (R55): Breite und Größen der Vorschau kommen allein aus diesem Abschnitt und aus Container Queries auf der Breite des Blatts. */
 .lapis-conference-video-overlay-group {
   display: flex;
   flex-direction: column;
+  gap: 5px;
+  font-size: 0.875rem;
+}
+
+.lapis-conference-video-overlay-group [hidden] {
+  display: none !important;
+}
+
+.lapis-conference-overlay-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  width: 100%;
+  padding: 2px 10px;
+  font: inherit;
+  color: inherit;
+  background: var(--lapis-surface);
+  border: 1px solid var(--lapis-control-border);
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: start;
+}
+
+.lapis-conference-overlay-switch-state {
+  font-weight: 600;
+}
+
+.lapis-conference-overlay-switch[aria-checked="true"] {
+  background: var(--lapis-accent);
+  color: var(--lapis-accent-contrast);
+  border-color: var(--lapis-accent);
+}
+
+.lapis-conference-overlay-switch[aria-checked="true"] .lapis-conference-overlay-switch-state::before {
+  content: "\2713\00a0";
+  content: "\2713\00a0" / "";
+}
+
+.lapis-conference-overlay-switch-note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .lapis-conference-overlay-hint {
   border-left: 3px solid var(--lapis-accent);
   padding-left: 8px;
+  margin: 0;
+  font-size: 0.8125rem;
 }
 
+.lapis-conference-overlay-dim {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--lapis-muted);
+}
+
+.lapis-conference-overlay-top {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.lapis-conference-overlay-picker {
+  flex: 1 1 170px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.lapis-conference-overlay-tile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 3px 6px;
+  font: inherit;
+  font-size: 0.78125rem;
+  color: var(--lapis-text);
+  background: var(--lapis-surface);
+  border: 1px solid var(--lapis-control-border);
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: start;
+}
+
+.lapis-conference-overlay-tile-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  line-height: 1.15;
+  overflow-wrap: normal;
+  hyphens: none;
+}
+
+.lapis-conference-overlay-tile-text b {
+  font-weight: 600;
+}
+
+.lapis-conference-overlay-tile-text span {
+  color: var(--lapis-muted);
+  font-size: 0.75rem;
+}
+
+.lapis-conference-overlay-tile[aria-checked="true"] {
+  border-color: var(--lapis-accent);
+  box-shadow: inset 0 0 0 1px var(--lapis-accent);
+  background: color-mix(in srgb, var(--lapis-accent) 14%, var(--lapis-surface));
+}
+
+/* The mini icon (28 x 20): the corner as a frame, the content as a small glyph in that corner. Drawn with borders and gradients only. */
+.lapis-conference-overlay-tile-icon {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 28px;
+  height: 20px;
+  color: var(--lapis-muted);
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+}
+
+.lapis-conference-overlay-tile-icon::before {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 8px;
+  border-radius: 1.5px;
+  background: radial-gradient(circle at center, var(--lapis-surface) 0 2px, currentColor 2.5px);
+}
+
+.lapis-conference-overlay-tile-icon.is-tl::before {
+  top: 2px;
+  left: 2px;
+}
+
+.lapis-conference-overlay-tile-icon.is-tr::before {
+  top: 2px;
+  right: 2px;
+}
+
+.lapis-conference-overlay-tile-icon.is-bl::before {
+  bottom: 2px;
+  left: 2px;
+}
+
+.lapis-conference-overlay-tile-icon.is-br::before {
+  bottom: 2px;
+  right: 2px;
+}
+
+.lapis-conference-overlay-tile-icon.is-name::before {
+  border-radius: 4px;
+  background: linear-gradient(var(--lapis-surface), var(--lapis-surface)) center / 5px 1.4px no-repeat, currentColor;
+}
+
+.lapis-conference-overlay-tile-icon.is-empty::before {
+  background: none;
+  border: 1px dashed currentColor;
+  box-sizing: border-box;
+}
+
+.lapis-conference-overlay-tile[aria-checked="true"] .lapis-conference-overlay-tile-icon {
+  color: var(--lapis-accent);
+}
+
+.lapis-conference-overlay-tile-check {
+  display: none;
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--lapis-accent);
+  color: var(--lapis-accent-contrast);
+  font-size: 9px;
+  line-height: 13px;
+  text-align: center;
+}
+
+.lapis-conference-overlay-tile-check::before {
+  content: "\2713";
+  content: "\2713" / "";
+}
+
+.lapis-conference-overlay-tile[aria-checked="true"] .lapis-conference-overlay-tile-check {
+  display: block;
+}
+
+/* The preview: decorative (aria-hidden), the markers keep the real proportions (height = share of the SHORT edge, margin 4 %). */
+.lapis-conference-overlay-pvw {
+  flex: 0 0 var(--pv-w, 120px);
+  width: var(--pv-w, 120px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lapis-conference-overlay-pv-caption {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: var(--lapis-muted);
+}
+
+.lapis-conference-overlay-pv {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  container-type: size;
+  background: var(--lapis-surface-sunken);
+  border: 1px solid var(--lapis-border-strong);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.lapis-conference-overlay-pv-head,
+.lapis-conference-overlay-pv-body {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: var(--lapis-muted);
+  opacity: 0.7;
+}
+
+.lapis-conference-overlay-pv-head {
+  top: 26%;
+  width: 20cqh;
+  aspect-ratio: 1;
+}
+
+.lapis-conference-overlay-pv-body {
+  top: 60%;
+  width: 44cqh;
+  height: 60cqh;
+}
+
+.lapis-conference-overlay-mark {
+  --f: 0.15;
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--f) * 100cqh);
+  background: var(--lapis-accent);
+  border-radius: 2px;
+  opacity: var(--ov-opacity, 1);
+}
+
+.lapis-conference-overlay-mark.is-size-s {
+  --f: 0.1;
+}
+
+.lapis-conference-overlay-mark.is-size-m {
+  --f: 0.15;
+}
+
+.lapis-conference-overlay-mark.is-size-l {
+  --f: 0.22;
+}
+
+.lapis-conference-overlay-mark.is-logo {
+  aspect-ratio: 2 / 1;
+}
+
+.lapis-conference-overlay-mark.is-logo::after {
+  content: "";
+  width: 34%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--lapis-surface);
+}
+
+.lapis-conference-overlay-mark.is-name {
+  border-radius: 99px;
+  width: calc(var(--f) * 100cqh * 3.2);
+}
+
+.lapis-conference-overlay-mark.is-name::after {
+  content: "";
+  width: 60%;
+  height: 14%;
+  border-radius: 9px;
+  background: var(--lapis-accent-contrast);
+}
+
+.lapis-conference-overlay-mark.is-tl {
+  top: 4cqh;
+  left: 4cqh;
+}
+
+.lapis-conference-overlay-mark.is-tr {
+  top: 4cqh;
+  right: 4cqh;
+}
+
+.lapis-conference-overlay-mark.is-bl {
+  bottom: 4cqh;
+  left: 4cqh;
+}
+
+.lapis-conference-overlay-mark.is-br {
+  bottom: 4cqh;
+  right: 4cqh;
+}
+
+.lapis-conference-overlay-mark.is-none {
+  display: none;
+}
+
+.lapis-conference-overlay-mark.is-selected {
+  outline: 1px dashed var(--lapis-text);
+  outline-offset: 1px;
+}
+
+/* An empty but selected corner: a dashed placeholder where something would go. */
+.lapis-conference-overlay-mark.is-ph {
+  background: none;
+  outline: 2px dashed var(--lapis-text);
+  outline-offset: -2px;
+  aspect-ratio: 2 / 1;
+  opacity: 0.55;
+}
+
+.lapis-conference-overlay-pv-frame {
+  display: none;
+  position: absolute;
+  inset: 0;
+  border: 5cqh solid var(--lapis-accent);
+  border-radius: 3px;
+  opacity: var(--ov-opacity, 1);
+}
+
+.lapis-conference-overlay-pv-frame.is-shown {
+  display: block;
+}
+
+/* Switched off: the markers show what WOULD be drawn (dashed, never fainter than .55), not what others see. */
+.lapis-conference-overlay-pv.is-off .lapis-conference-overlay-mark:not(.is-ph) {
+  background: color-mix(in srgb, var(--lapis-accent) 25%, transparent);
+  outline: 1px dashed var(--lapis-accent);
+  outline-offset: -1px;
+  opacity: max(0.55, var(--ov-opacity, 1));
+}
+
+.lapis-conference-overlay-pv.is-off .lapis-conference-overlay-mark.is-logo::after,
+.lapis-conference-overlay-pv.is-off .lapis-conference-overlay-mark.is-name::after {
+  background: var(--lapis-accent);
+}
+
+.lapis-conference-overlay-pv.is-off .lapis-conference-overlay-pv-frame {
+  border-style: dashed;
+  opacity: max(0.55, var(--ov-opacity, 1));
+}
+
+.lapis-conference-overlay-grp {
+  margin: 0;
+  padding: 4px 0 0;
+  border-top: 1px solid var(--lapis-border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lapis-conference-overlay-grp > h3 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.lapis-conference-overlay-field {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.lapis-conference-overlay-label {
+  color: var(--lapis-muted);
+}
+
+.lapis-conference-overlay-select {
+  min-height: 28px;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: var(--lapis-text);
+  background: var(--lapis-surface);
+  border: 1px solid var(--lapis-control-border);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+
+/* The segments: NO overflow:hidden (the focus ring must not be cut); the outer buttons carry the rounding. */
+.lapis-conference-overlay-seg {
+  display: flex;
+  border-radius: 6px;
+}
+
+.lapis-conference-overlay-segment {
+  flex: 1;
+  min-height: 28px;
+  min-width: 0;
+  font: inherit;
+  color: var(--lapis-text);
+  background: var(--lapis-surface);
+  border: 1px solid var(--lapis-control-border);
+  margin-inline-start: -1px;
+  padding: 2px 3px;
+  cursor: pointer;
+  overflow-wrap: normal;
+  line-height: 1.15;
+}
+
+.lapis-conference-overlay-segment:first-child {
+  margin-inline-start: 0;
+  border-radius: 6px 0 0 6px;
+}
+
+.lapis-conference-overlay-segment:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.lapis-conference-overlay-segment[aria-checked="true"] {
+  background: var(--lapis-accent);
+  border-color: var(--lapis-accent);
+  color: var(--lapis-accent-contrast);
+  font-weight: 600;
+  position: relative;
+  z-index: 1;
+}
+
+.lapis-conference-overlay-segment[aria-checked="true"]::before {
+  content: "\2713\00a0";
+  content: "\2713\00a0" / "";
+}
+
+.lapis-conference-overlay-segment[aria-disabled="true"] {
+  cursor: default;
+  color: var(--lapis-muted);
+  background: var(--lapis-surface-sunken);
+}
+
+.lapis-conference-overlay-segment[aria-checked="true"][aria-disabled="true"] {
+  background: var(--lapis-surface-sunken);
+  color: var(--lapis-muted);
+  border-color: var(--lapis-control-border);
+}
+
+.lapis-conference-overlay-segment[aria-checked="true"][aria-disabled="true"]::before {
+  content: "";
+}
+
+.lapis-conference-video-overlay-group :focus-visible {
+  outline: 2px solid var(--lapis-accent);
+  outline-offset: 2px;
+  position: relative;
+  z-index: 2;
+}
+
+.lapis-conference-overlay-segment[aria-checked="true"]:focus-visible,
+.lapis-conference-overlay-switch[aria-checked="true"]:focus-visible {
+  outline-color: var(--lapis-text);
+  box-shadow: 0 0 0 2px var(--lapis-surface);
+}
+
+.lapis-conference-overlay-note {
+  margin: 0;
+  color: var(--lapis-muted);
+  font-size: 0.8125rem;
+  overflow-wrap: normal;
+}
+
+.lapis-conference-overlay-frame-extra {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* The sticky footer: reset, the one polite status line, undo. It sticks to the bottom of the scrolling sheet (the sheet's padding is 12px). */
+.lapis-conference-overlay-foot {
+  position: sticky;
+  bottom: -12px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
+  margin: 4px -12px 0;
+  padding: 8px 12px 12px;
+  background: var(--lapis-surface);
+  border-top: 1px solid var(--lapis-border-strong);
+}
+
+.lapis-conference-overlay-btn {
+  min-height: 28px;
+  font: inherit;
+  color: var(--lapis-text);
+  background: var(--lapis-surface);
+  border: 1px solid var(--lapis-control-border);
+  border-radius: 6px;
+  padding: 2px 12px;
+  cursor: pointer;
+  flex: none;
+}
+
+.lapis-conference-overlay-status {
+  margin: 0;
+  color: var(--lapis-text);
+  font-size: 0.8125rem;
+  min-width: 7rem;
+  flex: 1 1 0;
+}
+
+.lapis-conference-overlay-status.is-empty {
+  flex: 0 0 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.lapis-conference-overlay-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .lapis-conference-overlay-select,
+  .lapis-conference-overlay-segment,
+  .lapis-conference-overlay-switch,
+  .lapis-conference-overlay-btn,
+  .lapis-conference-overlay-tile {
+    min-height: 44px;
+  }
+}
+
+/* A narrow sheet (container < 380px): the tiles stand upright, the preview shrinks. */
+@container lapis-overlay-sheet (max-width: 380px) {
+  .lapis-conference-overlay-tile {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 3px 4px;
+    text-align: center;
+    min-height: 56px;
+  }
+
+  .lapis-conference-overlay-tile-text {
+    align-items: center;
+    flex: none;
+    max-width: 100%;
+  }
+
+  .lapis-conference-overlay-top {
+    --pv-w: 96px;
+  }
+}
+
+@container lapis-overlay-sheet (max-width: 300px) {
+  .lapis-conference-overlay-field {
+    grid-template-columns: 1fr;
+  }
+
+  .lapis-conference-overlay-top {
+    --pv-w: 80px;
+  }
+}
+
+/* The live preview of the camera-filter panel (`ConferenceCameraFilterSection`); the "Einblendungen" panel no longer has one. */
 .lapis-conference-overlay-preview {
   display: flex;
   flex-direction: column;
@@ -1635,36 +2227,6 @@ html.lapis-conference-call-visible .lapis-conference-call-panel {
   border: 1px solid var(--lapis-border-strong);
   border-radius: 6px;
   object-fit: cover; /* die Vorschau spiegelt nie: kein scaleX(-1) irgendwo in diesem Bild */
-}
-
-.lapis-conference-overlay-corners {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  max-width: 320px;
-}
-
-.lapis-conference-overlay-corner {
-  text-align: start;
-  white-space: normal;
-}
-
-.lapis-conference-overlay-corner.active,
-.lapis-conference-overlay-radio.active {
-  border-color: var(--lapis-accent);
-  box-shadow: inset 0 0 0 1px var(--lapis-accent);
-}
-
-.lapis-conference-overlay-corner:focus-visible,
-.lapis-conference-overlay-radio:focus-visible {
-  outline: 2px solid var(--lapis-accent);
-  outline-offset: 2px;
-}
-
-.lapis-conference-overlay-radios {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 
 /* Der Hinweis auf der eigenen Kachel, solange Overlays gezeichnet werden: "So sehen andere Sie". */

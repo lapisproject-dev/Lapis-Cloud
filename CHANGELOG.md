@@ -6,6 +6,29 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.383 "Einblendungen" panel redesigned (draft F)
+
+No migration. Client only: no server, database, RPC or stored-settings change (the browser storage format stays version 1).
+
+#### Changed
+
+- The video overlay panel in the "Mehr" sheet is now called "Einblendungen" everywhere a user sees it (row, switch, hint, admin switch and library, organization summary, two error messages, docs).
+- New layout: switch with a hint that follows the switch (off: "Ihr Bild bleibt unverändert"), a 2x2 corner picker whose tiles say what each corner holds, "Einstellungen für [Ecke]" with a native select for the content and segmented controls for size and opacity (disabled but focusable for an empty corner), "Bildrahmen (gilt für das ganze Bild)" with a note that the frame only shows at 16:9, and a sticky footer.
+- The live camera preview and the canvas silhouette are gone; a small decorative `aria-hidden` preview shows the four markers in the real proportions. `withPreviewScene`-style drawing for this panel and the bridge in `ConferenceScreen` were removed (the camera filter panel keeps its own preview).
+- The "Mehr" sheet is `max-height: 85dvh` (was 60vh) and a container (`container-type: inline-size`): the layout follows the sheet's width (breaks at 380 px and 300 px).
+- A stored logo or frame that was deleted from the library shows as "Leer" / "Kein Rahmen" with a notice instead of a silent empty choice; the stored setting is not rewritten.
+- The Spanish, French, Italian, Dutch, Polish and Russian catalogs now translate the msgid "Mittel" as "medium" (it was "funds"; it is also the risk level label in the compliance screens).
+
+#### Added
+
+- "Alles zurücksetzen" (switch, all four corners, frame) with one level of "Rückgängig" and a polite status line (one `role="status"` node, 4 s for short messages).
+- Token `--lapis-control-border` (light `#737B88`, dark `#818A98`, at least 3:1 on the surface) for the border of form controls.
+- Tests: `ConferenceVideoOverlayPanelModelTest`, the rewritten `ConferenceVideoOverlaySectionDomTest` (selects, segmented controls, disabled segments, reset/undo with a timer fake, focus, hostile library names).
+
+#### Not verified
+
+- Real screen readers (NVDA, VoiceOver, TalkBack), Forced Colors, Safari and Firefox, a real touch device (the 44 px targets were measured with the coarse-pointer rule forced on in headless Chromium), and a real call with the overlays seen by a second participant. The design had no fourth independent review before this wave.
+
 ### V1.9.382 Group chats, part 1b: web client and live signal
 
 No migration.

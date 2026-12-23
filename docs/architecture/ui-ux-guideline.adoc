@@ -2630,6 +2630,27 @@ Two segmented controls, two jobs; do not mix them up.
   of the old choice cannot survive). The raw text of the choice being left is kept in a per-choice draft and restored when the member returns to it.
 * No animation (R54); all CSS stays above the single `prefers-reduced-motion` block.
 
+== "Einblendungen" panel in the conference sheet (V1.9.383, draft F)
+
+Client only, no migration. The panel (`ConferenceVideoOverlaySection.kt`, pure part in `ConferenceVideoOverlayPanelModel.kt`) is the first user of these patterns:
+
+* **Segmented radiogroup with a visible label.** Size and opacity are `role="radiogroup"` named by `aria-labelledby` (the visible label), three `role="radio"` buttons without their own `aria-label`,
+  roving tabindex, arrow keys that move and choose (wrapping), Home/End. The tick is CSS (`::before`, empty alternative text), never the only sign of the state: the segment is also filled. There is no
+  `overflow: hidden` on the group, so the focus ring is not cut; the outer buttons carry the rounding.
+* **`aria-disabled`, never `disabled`, for a control that cannot act yet.** Size and opacity of an empty corner stay in the tab order and name the reason through `aria-describedby`; a click or a key changes
+  nothing.
+* **Native `<select>` for a flat list** (content, frame) with a visible `<label for>`. Options are plain text (`overlayDisplayName`: sanitised, capped at 80 characters), rebuilt only when the library
+  changes, never on a focused select by replacing the node. A stored choice that is no longer in the loaded library shows as empty plus a described notice; the stored value is not rewritten.
+* **Hint as the description of the switch.** The honest sentence is `aria-describedby` of the switch and follows the switch (on/off), not what is drawn.
+* **One status node.** `role="status"`, always in the DOM, emptied instead of hidden (`display: none` would drop it from the accessibility tree), text written after the render (the timer seam in the section
+  constructor), transient messages for 4 s.
+* **Reset with one level of undo.** "Alles zurücksetzen" snapshots the whole setting (not the selected corner), the focus stays on the button, "Rückgängig" appears next to it; any real change drops the snapshot.
+* **Sticky footer in a scrolling sheet.** `position: sticky; bottom: -12px` inside `.lapis-conference-more-sheet` (the sheet is the scroller, the panel has no `overflow`). A `ResizeObserver` writes the footer height to
+  `--lapis-overlay-foot-h` on the sheet; `scroll-padding-block-end` keeps a focused control above it (WCAG 2.4.11). The sheet is `max-height: 85dvh` (all "Mehr" panels share it).
+* **Container queries on the sheet** (`container-type: inline-size`, name `lapis-overlay-sheet`; breaks at 380 px and 300 px of the sheet's width): the layout follows the width of the sheet, not of the window.
+* **New token `--lapis-control-border`** (`#737B88` light, `#818A98` dark; at least 3:1 on the surface) for the border of form controls. `--lapis-border-strong` is about 1.5:1 and stays for dividers and cards.
+* No transition and no animation (R54). Touch targets are at least 24 px (fine pointer) and 44 px (`pointer: coarse`), measured on the rendered page.
+
 == Master-detail: table plus detail page (V1.9.192)
 
 One pattern for "a list of records, each with its own page" (first used by Gremien and Sitzungen; Umfragen and Konsensieren use its back button). The

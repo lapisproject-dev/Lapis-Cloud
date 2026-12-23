@@ -552,6 +552,12 @@ internal fun videoOverlayShouldNotify(
 /** Two fixed, translated sentences -- never a raw error text, a URL or a file name (logging/privacy rule). */
 internal fun videoOverlayFailureMessage(failure: VideoOverlayFailure): String =
     when (failure) {
-        VideoOverlayFailure.LOAD_FAILED -> gettext("Ein Overlay konnte nicht geladen werden – die Kamera läuft ohne dieses Overlay weiter.")
-        VideoOverlayFailure.DRAW_FAILED -> gettext("Die Overlays konnten nicht gezeichnet werden – die Kamera läuft ohne Overlays weiter.")
+        VideoOverlayFailure.LOAD_FAILED ->
+            gettext(
+                "Eine Einblendung konnte nicht geladen werden – die Kamera läuft ohne diese Einblendung weiter.",
+            )
+        VideoOverlayFailure.DRAW_FAILED ->
+            gettext(
+                "Die Einblendungen konnten nicht gezeichnet werden – die Kamera läuft ohne Einblendungen weiter.",
+            )
     }

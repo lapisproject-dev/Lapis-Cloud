@@ -38,6 +38,7 @@ class ConferenceBackgroundI18nCatalogTest :
                 "ConferenceVideoOverlays.kt",
                 "ConferenceVideoOverlayController.kt",
                 "ConferenceVideoOverlaySection.kt",
+                "ConferenceVideoOverlayPanelModel.kt",
                 "ConferenceVideoOverlayLibrarySettings.kt",
                 // V1.9.142 "Kamera-Filter (Licht, Farbe, Hautglättung) im eigenen Kamerabild".
                 "ConferenceCameraFilterSection.kt",

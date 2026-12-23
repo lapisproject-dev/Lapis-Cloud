@@ -35,7 +35,7 @@ import org.w3c.files.File
 import org.w3c.xhr.FormData
 
 /*
- * V1.9.129 "Video-Overlays" -- the ADMIN part of the card "Videokonferenz": the switch "Overlays anbieten", the library (thumbnails of the
+ * V1.9.129 "Video-Overlays" -- the ADMIN part of the card "Videokonferenz": the switch "Einblendungen anbieten", the library (thumbnails of the
  * stored elements, rename, order, delete) and the two uploads (logo, frame). Everything is ADMIN-only on the server as well; the screen
  * only does not offer what the server would refuse.
  *
@@ -103,7 +103,7 @@ internal suspend fun loadVideoOverlayLibrary(): VideoOverlayLibraryDto? =
         rpcService<IVideoOverlayService>().getLibrary()
     }.getOrNull()
 
-/** The switch "Overlays anbieten", same shape as the noise-suppression switch above it. */
+/** The switch "Einblendungen anbieten", same shape as the noise-suppression switch above it. */
 internal fun renderVideoOverlaysOfferedSwitch(
     panel: SimplePanel,
     initial: Boolean,
@@ -113,7 +113,7 @@ internal fun renderVideoOverlaysOfferedSwitch(
     val labelId = "lapis-overlay-admin-label-$serial"
     val helpId = "lapis-overlay-admin-help-$serial"
     val line = panel.div(className = "lapis-noise-suppression-line")
-    val label = line.span(tr("Overlays anbieten"))
+    val label = line.span(tr("Einblendungen anbieten"))
     label.setAttribute("id", labelId)
     val switch: Button = line.button("", className = "lapis-noise-switch")
     switch.setAttribute("type", "button")
@@ -139,9 +139,9 @@ internal fun renderVideoOverlaysOfferedSwitch(
                 switch.setAttribute("aria-checked", saved.videoOverlaysOffered.toString())
                 notifySuccess(
                     if (saved.videoOverlaysOffered) {
-                        gettext("Overlays werden angeboten.")
+                        gettext("Einblendungen werden angeboten.")
                     } else {
-                        gettext("Overlays werden nicht mehr angeboten.")
+                        gettext("Einblendungen werden nicht mehr angeboten.")
                     },
                 )
                 onChanged()
@@ -168,7 +168,7 @@ private fun renderLibraryBody(
     dto: VideoOverlayAdminLibraryDto,
     reload: () -> Unit,
 ) {
-    body.div(tr("Bibliothek der Overlays")) { addCssClasses("fw-bold") }
+    body.div(tr("Bibliothek der Einblendungen")) { addCssClasses("fw-bold") }
     val list = body.vPanel(spacing = 4)
     if (dto.items.isEmpty() && !dto.instanceLogoOffered) {
         list.div(tr("Noch keine Logos oder Rahmen hinterlegt.")) { addCssClasses("text-muted small") }
@@ -178,7 +178,7 @@ private fun renderLibraryBody(
     } else if (dto.instanceLogoReason == "svg") {
         list.div(
             tr(
-                "Das Logo der Instanz ist eine SVG-Datei und steht deshalb nicht als Overlay zur Verfügung. Laden Sie es bei Bedarf als PNG hoch.",
+                "Das Logo der Instanz ist eine SVG-Datei und steht deshalb nicht als Einblendung zur Verfügung. Laden Sie es bei Bedarf als PNG hoch.",
             ),
         ) { addCssClasses("text-muted small") }
     }

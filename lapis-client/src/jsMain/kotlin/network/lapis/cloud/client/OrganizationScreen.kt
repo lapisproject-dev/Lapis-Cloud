@@ -133,7 +133,11 @@ private fun organizationSections(): List<OrganizationSection> =
             title = tr("Videokonferenz"),
             summary = { state ->
                 state.settings?.let {
-                    gettext("Rauschunterdrückung: %1 · Overlays: %2", onOff(it.noiseSuppressionDefault), onOff(it.videoOverlaysOffered))
+                    gettext(
+                        "Rauschunterdrückung: %1 · Einblendungen: %2",
+                        onOff(it.noiseSuppressionDefault),
+                        onOff(it.videoOverlaysOffered),
+                    )
                 } ?: ""
             },
             build = { panel, refresh -> renderConferenceVideoSettings(panel) { refresh() } },

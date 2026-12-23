@@ -161,7 +161,7 @@ class OrganizationScreenDomTest {
                     "Zeitzone: Europe/Berlin · Mitgliederzahl öffentlich: an · Online-Mitgliedsantrag: an · Mailsprache: Deutsch",
                     page.summaryOf("allgemein"),
                 )
-                assertEquals("Rauschunterdrückung: an · Overlays: aus", page.summaryOf("videokonferenz"))
+                assertEquals("Rauschunterdrückung: an · Einblendungen: aus", page.summaryOf("videokonferenz"))
                 assertEquals("Pulpit-Aufzeichnung: aus · Veranstaltungen: aus · Standardansicht: Raster", page.summaryOf("aufzeichnung"))
                 assertEquals("Mitglieder-Finder: aus", page.summaryOf("mitglieder-finder"))
                 assertTrue(page.summaryOf("ausschreibungen").contains("Verdeckt bis zur Frist"))

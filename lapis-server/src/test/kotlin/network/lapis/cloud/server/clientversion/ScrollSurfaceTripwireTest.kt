@@ -333,6 +333,9 @@ class ScrollSurfaceTripwireTest :
                     ".partg-annex-nav",
                     // V1.9.310 (R6b): the header of the auditor's page (/pruefung) stays in view; a plain block (no overflow, no max-height).
                     ".lapis-reviewer-header",
+                    // V1.9.383: the footer of the "Einblendungen" panel (reset, status, undo) sticks to the bottom edge of the "Mehr" sheet, which is
+                    // the E1 scroller that already stands in the ledger; the footer itself is a plain flex row (no overflow, no max-height).
+                    ".lapis-conference-overlay-foot",
                 )
             for (selector in listOf(".lapis-encounter-dock", ".lapis-room-bar-dock")) {
                 val dock = sticky.single { it.selector == selector }
