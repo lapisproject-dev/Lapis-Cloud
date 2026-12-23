@@ -24,6 +24,7 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
 import org.slf4j.LoggerFactory
 import java.io.File
+import kotlin.reflect.full.primaryConstructor
 import kotlin.uuid.Uuid
 
 private fun projectDir(relative: String): File =
@@ -53,6 +54,17 @@ class PushTripwireTest :
             val callers = sources.filterValues { it.contains("insertDirectMessageRow(") }
             callers.isNotEmpty() shouldBe true
             callers.filterValues { !it.contains("PushTrigger.onDirectMessageInTx(") }.keys.shouldBeEmpty()
+        }
+
+        test("every caller of GroupChatStore.insertText also calls the group push trigger, and only the service does") {
+            val callers = sources.filterValues { it.contains("GroupChatStore.insertText(") }
+            callers.isNotEmpty() shouldBe true
+            callers.filterValues { !it.contains("PushTrigger.onGroupMessageInTx(") }.keys.shouldBeEmpty()
+            filesMatching(Regex("""PushTrigger\.onGroupMessageInTx\(""")).single() shouldBe "rpc/GroupChatService.kt"
+        }
+
+        test("a group push event carries exactly the group and the sender, never a name or a text") {
+            PushEvent.GroupMessage::class.primaryConstructor!!.parameters.map { it.name } shouldBe listOf("groupId", "senderId")
         }
 
         test("the after-commit hook does no database work and the senders never touch a transaction") {
@@ -145,7 +157,7 @@ class PushTripwireTest :
                             ),
                         fcm = null,
                     )
-                val events = mutableListOf<Pair<Uuid, Uuid>>()
+                val events = mutableListOf<PushEvent>()
                 PushTrigger.sink = PushTriggerSink { events += it }
                 transaction { insertDirectMessage(senderId = a, recipientId = b, body = marker) }
                 PushTrigger.sink = null

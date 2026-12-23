@@ -27,6 +27,7 @@ import network.lapis.cloud.server.groupchat.REDACTION_RETRACTED
 import network.lapis.cloud.server.groupchat.visibilityOf
 import network.lapis.cloud.server.messaging.DirectMessageBlockStore
 import network.lapis.cloud.server.messaging.MessagingEventTrigger
+import network.lapis.cloud.server.push.PushTrigger
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.shared.domain.AuditAction
@@ -200,6 +201,8 @@ class GroupChatService(
             val trimmed = validateDirectMessageBody(body)
             val id = GroupChatStore.insertText(groupId = group, senderId = caller, body = trimmed, now = now)
             notifyGroupInTx(group)
+            // V1.9.384: hands (group, sender) to the push poller AFTER the commit; ids only, never fails the send.
+            PushTrigger.onGroupMessageInTx(groupId = group, senderId = caller)
             toMessageDtos(
                 rows = listOf(checkNotNull(GroupChatStore.findMessage(groupId = group, messageId = id))),
                 caller = caller,

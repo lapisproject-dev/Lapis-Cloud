@@ -21,6 +21,8 @@ import network.lapis.cloud.server.crypto.SecretBox
 import network.lapis.cloud.server.crypto.SecretBoxException
 import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.MemberTable
+import network.lapis.cloud.server.groupchat.GroupChatStore
+import network.lapis.cloud.server.groupchat.GroupChatSwitch
 import network.lapis.cloud.server.messaging.DirectMessageBlockStore
 import network.lapis.cloud.shared.domain.MemberStatusSets
 import org.jetbrains.exposed.v1.core.eq
@@ -47,7 +49,7 @@ internal class PushOutboxPoller(
     private val batchSize: Int = 50,
     private val clock: () -> LocalDateTime = { DbClock.nowLocalDateTime() },
 ) : PushTriggerSink {
-    private val handoff = Channel<List<Pair<Uuid, Uuid>>>(capacity = HANDOFF_CAPACITY)
+    private val handoff = Channel<List<PushEvent>>(capacity = HANDOFF_CAPACITY)
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private var persisterJob: Job? = null
     private var pollerJob: Job? = null
@@ -57,7 +59,7 @@ internal class PushOutboxPoller(
         val claimed: Int,
     )
 
-    override fun offer(events: List<Pair<Uuid, Uuid>>) {
+    override fun offer(events: List<PushEvent>) {
         if (handoff.trySend(events).isFailure) logger.warn { "Push notifications dropped, hand-off saturated: ${events.size}" }
     }
 
@@ -91,13 +93,49 @@ internal class PushOutboxPoller(
     }
 
     /** One transaction per recipient, so that one failure does not lose the others (a group send has many). */
-    internal fun persist(events: List<Pair<Uuid, Uuid>>) {
-        for ((sender, recipient) in events.distinct()) {
+    internal fun persist(events: List<PushEvent>) {
+        for (event in events.distinct()) {
+            when (event) {
+                is PushEvent.Direct -> persistDirect(sender = event.senderId, recipient = event.recipientId)
+                is PushEvent.GroupMessage -> persistGroupMessage(event)
+            }
+        }
+    }
+
+    private fun persistDirect(
+        sender: Uuid,
+        recipient: Uuid,
+    ) {
+        try {
+            transaction {
+                if (PushEnabledSwitch.load() && mayNotify(sender = sender, recipient = recipient)) {
+                    PushDeviceStore.enqueueForMemberInTx(memberId = recipient, now = clock())
+                }
+            }
+        } catch (e: Exception) {
+            logger.warn { "Push notification could not be enqueued (${e::class.simpleName})" }
+        }
+    }
+
+    /** V1.9.384 -- one bounded read (at most MAX_MEMBERS ids), then one transaction per recipient (a failure loses only that one). */
+    private fun persistGroupMessage(event: PushEvent.GroupMessage) {
+        val recipients =
             try {
                 transaction {
-                    if (PushEnabledSwitch.load() && mayNotify(sender = sender, recipient = recipient)) {
-                        PushDeviceStore.enqueueForMemberInTx(memberId = recipient, now = clock())
+                    if (!PushEnabledSwitch.load() || !GroupChatSwitch.load()) {
+                        emptyList()
+                    } else {
+                        GroupChatStore.pushRecipientIds(groupId = event.groupId, senderId = event.senderId)
                     }
+                }
+            } catch (e: Exception) {
+                logger.warn { "Group push recipients could not be resolved (${e::class.simpleName})" }
+                return
+            }
+        for (recipient in recipients) {
+            try {
+                transaction {
+                    if (PushEnabledSwitch.load()) PushDeviceStore.enqueueForMemberInTx(memberId = recipient, now = clock())
                 }
             } catch (e: Exception) {
                 logger.warn { "Push notification could not be enqueued (${e::class.simpleName})" }

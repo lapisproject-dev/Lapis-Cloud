@@ -63,9 +63,11 @@ sessions.
 
 == Trigger, throttling and retry
 
-`insertDirectMessage` (and the group send) call `PushTrigger`. One interceptor per transaction collects the (sender, recipient) pairs and
-hands them to the poller *after the commit*; the hook does no database work. The poller checks the switch, the recipient's status and
-blocks, then queues one row per device.
+`insertDirectMessage` (and the committee broadcast of direct messages) call `PushTrigger.onDirectMessageInTx`; `GroupChatService.sendGroupMessage`
+calls `PushTrigger.onGroupMessageInTx` (V1.9.384). One interceptor per transaction collects the events (ids only) and hands them to the poller
+*after the commit*; the hook does no database work. For a direct message the poller checks the switch, the recipient's status and blocks. For a
+group message it resolves the recipients itself (open, unmuted organization members who have not blocked the sender, at most 100) and checks
+the switches again. Then it queues one row per device.
 
 * At most one notification per device in five minutes; a message arriving during a send re-arms the row.
 * Retries after 1, 5, 30 and 30 minutes; dropped after five attempts or 24 hours. Five failures in a row disable the device.

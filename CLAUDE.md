@@ -846,12 +846,14 @@ Details: Abschnitt "Stage 3 wave 7" in `docs/architecture/encounter-space.adoc`.
 - V1.9.381: Eine Nachricht mit offener Meldung ist eingefroren (`openReportState`, nichts gespeichert; Zurückziehen/Ausblenden -> `GroupChatUnavailableException`, eskalierte nur durch den Vorstand); höchstens 200 offene Mitgliedschaften je Person (`MAX_ACTIVE_MEMBERSHIPS`, nicht bei `inviteToGroup` prüfen). `GroupChatBoardReview` bekommt bewusst keinen Gruppen-Lock.
 - Teil 1a ist nur Server. V1.9.382 (Teil 1b): Web-Oberfläche (`GroupChat*.kt`) und SSE-Signal `GET /api/messaging/events` (nur Cookie, Frames konstant `{}`; `get {}` + `respondBytesWriter` statt `ktor-server-sse`). Siehe `docs/architecture/group-chat.adoc`.
 - Signale nur über `MessagingEventTrigger` (kein DB-Zugriff im Hook; jede schreibende Gruppenmethode muss signalisieren, Tripwire `MessagingEventTripwireTest`). Direktnachrichten laufen über `insertDirectMessageRow`.
+- V1.9.384: Push für Gruppennachrichten nur über `PushTrigger.onGroupMessageInTx` in `GroupChatService.sendGroupMessage` (einzige Stelle, Tripwire); die Empfänger löst der Poller nach dem Commit über `GroupChatStore.pushRecipientIds` auf (Sperre einseitig, Stummschaltung beachtet).
 - Client: Timer nur in `MessagingEvents.kt` (und der Debounce in `MemberPersonSearch.kt`); fremder Text nur über `untrustedDiv/-Span`; keine Gruppen-ID/-Namen in URL, Titel, Toast oder Log. Ein verweigertes Zurückziehen zeigt immer `groupFrozenText()`.
 
 ## Push-Benachrichtigungen (V1.9.379, V195)
 
 - Einzige Schreiber: `PushDeviceStore` (`push_device`, `push_outbox`) und `PushEnabledSwitch` (`organization_settings.push_enabled`); ein Restore schaltet aus, beide Tabellen sind nicht im Backup (Tripwire `PushTripwireTest`).
-- Ausgelöst wird nur über `insertDirectMessage`; wer `insertDirectMessageRow` direkt aufruft, muss `PushTrigger.onDirectMessageInTx` selbst aufrufen.
+- Gruppennachrichten lösen Push nur über `PushTrigger.onGroupMessageInTx` in `GroupChatService.sendGroupMessage` aus; die Empfänger löst der Poller nach dem Commit über `GroupChatStore.pushRecipientIds` auf.
+- Direktnachrichten: Ausgelöst wird nur über `insertDirectMessage`; wer `insertDirectMessageRow` direkt aufruft, muss `PushTrigger.onDirectMessageInTx` selbst aufrufen.
 - Im After-Commit-Hook keine DB-Arbeit; nie innerhalb von `transaction {}` senden.
 - Ziele nur aus der festen Hostliste und nach `checkWebhookUrl`; nie Token oder Endpunkt ins Log.
 - Der Service Worker liegt in `lapis-server/src/main/resources/push/sw.js` und nur unter `/app/sw.js`, nie in den Client-Ressourcen.

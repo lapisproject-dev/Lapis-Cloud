@@ -9,9 +9,23 @@ import kotlin.uuid.Uuid
 
 private val logger = KotlinLogging.logger {}
 
-/** Receives (sender, recipient) pairs of committed direct messages. Must not block and must not touch the database. */
+/** What a committed message hands to the push poller: ids only, never a name or a text. */
+internal sealed interface PushEvent {
+    data class Direct(
+        val senderId: Uuid,
+        val recipientId: Uuid,
+    ) : PushEvent
+
+    /** V1.9.384 -- recipients are resolved by the poller after the commit (current open, unmuted, eligible members only). */
+    data class GroupMessage(
+        val groupId: Uuid,
+        val senderId: Uuid,
+    ) : PushEvent
+}
+
+/** Receives the events of committed messages. Must not block and must not touch the database. */
 internal fun interface PushTriggerSink {
-    fun offer(events: List<Pair<Uuid, Uuid>>)
+    fun offer(events: List<PushEvent>)
 }
 
 /**
@@ -29,12 +43,20 @@ internal object PushTrigger {
     fun onDirectMessageInTx(
         senderId: Uuid,
         recipientId: Uuid,
-    ) {
+    ) = collect(PushEvent.Direct(senderId = senderId, recipientId = recipientId))
+
+    /** V1.9.384 -- the ONLY push entry of the group chat; called by GroupChatService.sendGroupMessage after insertText. */
+    fun onGroupMessageInTx(
+        groupId: Uuid,
+        senderId: Uuid,
+    ) = collect(PushEvent.GroupMessage(groupId = groupId, senderId = senderId))
+
+    private fun collect(event: PushEvent) {
         val target = sink ?: return
         try {
             val transaction = TransactionManager.current()
             val collector = transaction.getOrCreate(COLLECTOR) { Collector(target).also { transaction.registerInterceptor(it) } }
-            collector.events += senderId to recipientId
+            collector.events += event
         } catch (e: Exception) {
             logger.warn { "Push trigger could not be registered (${e::class.simpleName})" }
         }
@@ -43,7 +65,7 @@ internal object PushTrigger {
     private class Collector(
         private val target: PushTriggerSink,
     ) : StatementInterceptor {
-        val events = LinkedHashSet<Pair<Uuid, Uuid>>()
+        val events = LinkedHashSet<PushEvent>()
 
         override fun afterCommit(transaction: Transaction) {
             if (events.isEmpty()) return

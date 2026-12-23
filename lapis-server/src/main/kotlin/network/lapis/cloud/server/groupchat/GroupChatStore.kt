@@ -7,7 +7,9 @@ import network.lapis.cloud.server.db.generated.ChatGroupMemberTable
 import network.lapis.cloud.server.db.generated.ChatGroupMessageTable
 import network.lapis.cloud.server.db.generated.ChatGroupReportTable
 import network.lapis.cloud.server.db.generated.ChatGroupTable
+import network.lapis.cloud.server.db.generated.DirectMessageBlockTable
 import network.lapis.cloud.server.db.generated.DirectMessageTable
+import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.isUniqueViolation
 import network.lapis.cloud.server.db.withSavepoint
 import network.lapis.cloud.shared.domain.ChatGroupMessageKind
@@ -16,6 +18,7 @@ import network.lapis.cloud.shared.domain.ChatGroupReportReason
 import network.lapis.cloud.shared.domain.ChatGroupRole
 import network.lapis.cloud.shared.domain.ChatGroupSystemEvent
 import network.lapis.cloud.shared.domain.GroupChatRules
+import network.lapis.cloud.shared.domain.MemberStatusSets
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
@@ -25,6 +28,7 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.greaterEq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
@@ -257,6 +261,39 @@ internal object GroupChatStore {
             .select(ChatGroupMemberTable.memberId)
             .where { (ChatGroupMemberTable.groupId eq groupId) and ChatGroupMemberTable.leftAt.isNull() }
             .map { it[ChatGroupMemberTable.memberId] }
+
+    /**
+     * V1.9.384 -- who gets a push for a new TEXT message of [senderId] in [groupId]: open membership in a group that is not dissolved, not
+     * muted, not the sender, member status in ORGANIZATION_MEMBER, not anonymized, and NOT having blocked the sender (the block is one-way in
+     * groups, as for unread counts). Ids only, ordered, capped at MAX_MEMBERS. Read only; two bounded statements.
+     */
+    fun pushRecipientIds(
+        groupId: Uuid,
+        senderId: Uuid,
+    ): List<Uuid> {
+        val candidates =
+            ChatGroupMemberTable
+                .join(ChatGroupTable, JoinType.INNER, ChatGroupMemberTable.groupId, ChatGroupTable.id)
+                .join(MemberTable, JoinType.INNER, ChatGroupMemberTable.memberId, MemberTable.id)
+                .select(ChatGroupMemberTable.memberId)
+                .where {
+                    (ChatGroupMemberTable.groupId eq groupId) and ChatGroupMemberTable.leftAt.isNull() and
+                        ChatGroupTable.dissolvedAt.isNull() and (ChatGroupMemberTable.muted eq false) and
+                        (ChatGroupMemberTable.memberId neq senderId) and
+                        (MemberTable.status inList MemberStatusSets.ORGANIZATION_MEMBER) and MemberTable.anonymizedAt.isNull()
+                }.orderBy(ChatGroupMemberTable.memberId to SortOrder.ASC)
+                .limit(GroupChatRules.MAX_MEMBERS)
+                .map { it[ChatGroupMemberTable.memberId] }
+        if (candidates.isEmpty()) return candidates
+        val blockers =
+            DirectMessageBlockTable
+                .select(DirectMessageBlockTable.blockerMemberId)
+                .where {
+                    (DirectMessageBlockTable.blockedMemberId eq senderId) and (DirectMessageBlockTable.blockerMemberId inList candidates)
+                }.map { it[DirectMessageBlockTable.blockerMemberId] }
+                .toSet()
+        return candidates.filterNot { it in blockers }
+    }
 
     /**
      * V1.9.382 -- the OWNER and MODERATOR ids of the group (who may see its reports), without [excluding]: the sender of a reported message never

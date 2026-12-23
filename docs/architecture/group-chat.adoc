@@ -5,7 +5,7 @@
 
 Organization members can create groups, invite other members and write to the group. This wave is the *server only*: migration V196, the
 shared types, `IGroupChatService`, the store, the DSGVO contributor, backup and restore, tests and tripwires. There is no web UI, no live
-update (SSE), no push notification, no attachment, no mention and no editing yet.
+update (SSE), no attachment, no mention and no editing yet.
 
 The whole feature is off until an administrator switches `organization_settings.group_chat_enabled` on (default off). With the switch off
 every method of the service answers `GroupChatDisabledException`; the data stays and the retention of dissolved groups keeps running.
@@ -202,9 +202,18 @@ group is in-memory state, like the compose view.
 Buffering and compression must be off for `/api/messaging/events`. The application sends `X-Accel-Buffering: no` and excludes the content type from
 compression. Caddy needs `flush_interval -1` for the path (see `deploy/example/README.adoc`). Not checked on the real instances.
 
+== Push (V1.9.384)
+
+A new text message calls `PushTrigger.onGroupMessageInTx(groupId, senderId)` in `sendGroupMessage` (the only push entry of the group chat). The
+event carries ids only. After the commit the poller reads the recipients with `GroupChatStore.pushRecipientIds`: open membership in a group that
+is not dissolved, not muted, not the sender, organization member status, not anonymized, and not having blocked the sender. The block is
+one-way here, as for unread counts: a sender who blocked someone does not silence that person's push. At most 100 recipients, one transaction
+per recipient. Merging and the five-minute throttle per device are shared with direct messages; the text is the fixed "Neue Nachricht".
+System messages, retraction, hiding, invitations and reports do not push. Muting has an RPC (`setGroupMuted`) but no web control yet.
+
 == Not in this wave
 
-Attachments, mentions, editing, push triggers for groups, a staging seed.
+Attachments, mentions, editing, a staging seed.
 
 == Known limitations
 

@@ -6,6 +6,23 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.384 Group chat push
+
+No migration (`muted`, `left_at`, `dissolved_at`, `direct_message_block`, `push_outbox` and `push_device` exist). Server only; the web client and `sw.js` are unchanged.
+
+#### Added
+
+- A new text message in a group chat queues a Web Push / FCM notification for the other members. The trigger (`PushTrigger.onGroupMessageInTx`, called only from `GroupChatService.sendGroupMessage`) hands `(groupId, senderId)` to the push poller after the commit; no database work happens in the send transaction. The poller resolves the recipients after the commit (`GroupChatStore.pushRecipientIds`, at most 100) and queues one row per device.
+- Recipients are open members of a group that is not dissolved, not muted, not the sender, with a member status of an organization member, not anonymized, and who have not blocked the sender (the block is one-way in groups, as for unread counts). The rule is checked again at delivery time.
+- Merging and the five-minute throttle per device are shared with direct messages. The notification text stays the fixed "Neue Nachricht": no group name, sender or text in the event, the outbox row, the request or the log.
+- Only active when `group_chat_enabled` and `push_enabled` are on and the operator keys are set. System messages (join, leave, removal, dissolution), retraction, hiding, invitations and reports never push.
+- `PushTriggerSink` now receives `PushEvent` (`Direct`, `GroupMessage`) instead of id pairs.
+- Tests: `GroupChatPushScenarios` (H2 and PostgreSQL), new tripwires in `PushTripwireTest` and a replaced rule in `GroupChatTripwireTest`.
+
+Muting a group works through the RPC `setGroupMuted` only; the web client has no control for it yet.
+
+Not verified: no real push service or device (fakes only); no legal review (Art. 9 group names, push providers as third parties); a crash between commit and enqueue loses the notification, not the message.
+
 ## [0.62.0] — 2026-12-23
 
 Feature release on `0.61.1` (waves V1.9.372 to V1.9.383, database schema V196, eight additive migrations V189 to V196). Meeting series with triggers and invitation mails, agenda item attachments, consent to e-mail invitations, the Web Push core, group chats, the redesigned "Einblendungen" panel in video conferences and a fix for guest initials in conference tiles. New server features are off by default (meeting series, invitation mails, automatic invitation, push, group chats), with these exceptions: agenda item attachments have no switch and are available at once; the consent requirement for invitation mails is on by default (an instance that sends invitation mails sends nothing to members without a recorded consent); the "Einblendungen" layout and the guest-initials fix apply to everyone; `createMeeting` and `updateMeetingStatus` now write `MEETING` audit entries on every instance. Nothing changes for the off-by-default features until an administrator switches them on (see the wave notes for the operator variables, notably `LAPIS_WEBPUSH_VAPID_PRIVATE_KEY` for push). **For operators:** backups made before `V196` cannot be restored by this version (schema checksum), so take a backup of every instance before updating.

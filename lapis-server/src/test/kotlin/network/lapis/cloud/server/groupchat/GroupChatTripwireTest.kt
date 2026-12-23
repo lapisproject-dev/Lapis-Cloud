@@ -67,8 +67,18 @@ class GroupChatTripwireTest :
             review shouldNotContain "GroupRow"
         }
 
-        test("the group chat does not use push (1a has no triggers)") {
-            (groupFiles() + "rpc/GroupChatService.kt").forEach { code(it) shouldNotContain "server.push" }
+        test("the group chat reaches push only through PushTrigger.onGroupMessageInTx") {
+            (groupFiles() + "dsgvo/GroupChatPersonalData.kt").forEach { code(it) shouldNotContain "server.push" }
+            val service = code("rpc/GroupChatService.kt")
+            service.lines().filter { it.contains("server.push") }.map { it.trim() } shouldBe
+                listOf("import network.lapis.cloud.server.push.PushTrigger")
+            Regex("""PushTrigger\.onGroupMessageInTx\(""").findAll(service).count() shouldBe 1
+            val forbidden = listOf("PushDeviceStore", "PushOutbox", "PushEnabledSwitch", "PushEvent", "onDirectMessageInTx")
+            forbidden.forEach { service shouldNotContain it }
+            val send = service.substring(service.indexOf("override suspend fun sendGroupMessage("))
+            send.substringBefore("override suspend fun markGroupRead(").let {
+                it shouldContain "PushTrigger.onGroupMessageInTx("
+            }
         }
 
         test("no name, body or display name is interpolated into a log line or an exception text") {

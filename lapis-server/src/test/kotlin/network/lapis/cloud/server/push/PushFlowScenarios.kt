@@ -101,7 +101,7 @@ abstract class PushFlowScenarios(
             recipient: Uuid,
             via: PushOutboxPoller,
         ) {
-            val events = mutableListOf<Pair<Uuid, Uuid>>()
+            val events = mutableListOf<PushEvent>()
             PushTrigger.sink = PushTriggerSink { events += it }
             transaction { insertDirectMessage(senderId = sender, recipientId = recipient, body = "hallo") }
             PushTrigger.sink = null
@@ -113,14 +113,14 @@ abstract class PushFlowScenarios(
         test("the trigger hands over only after the commit, once per pair, and nothing after a rollback") {
             val a = fx.member()
             val b = fx.member()
-            val batches = mutableListOf<List<Pair<Uuid, Uuid>>>()
+            val batches = mutableListOf<List<PushEvent>>()
             PushTrigger.sink = PushTriggerSink { batches += it }
             transaction {
                 insertDirectMessage(senderId = a, recipientId = b, body = "eins")
                 insertDirectMessage(senderId = a, recipientId = b, body = "zwei")
                 batches.shouldBeEmpty()
             }
-            batches shouldContainExactly listOf(listOf(a to b))
+            batches shouldContainExactly listOf(listOf(PushEvent.Direct(senderId = a, recipientId = b)))
             batches.clear()
             shouldThrow<IllegalStateException> {
                 transaction {
@@ -131,13 +131,13 @@ abstract class PushFlowScenarios(
             }
             batches.shouldBeEmpty()
             transaction { insertDirectMessage(senderId = b, recipientId = a, body = "vier") }
-            batches shouldContainExactly listOf(listOf(b to a))
+            batches shouldContainExactly listOf(listOf(PushEvent.Direct(senderId = b, recipientId = a)))
         }
 
         test("a retried transaction hands over once") {
             val a = fx.member()
             val b = fx.member()
-            val batches = mutableListOf<List<Pair<Uuid, Uuid>>>()
+            val batches = mutableListOf<List<PushEvent>>()
             PushTrigger.sink = PushTriggerSink { batches += it }
             var attempts = 0
             transaction {
@@ -148,7 +148,7 @@ abstract class PushFlowScenarios(
                 if (attempts++ == 0) throw java.sql.SQLException("transient", "40001")
             }
             attempts shouldBe 2
-            batches shouldContainExactly listOf(listOf(a to b))
+            batches shouldContainExactly listOf(listOf(PushEvent.Direct(senderId = a, recipientId = b)))
         }
 
         test("a sink that throws leaves the message sent; without a sink nothing happens") {
@@ -173,7 +173,7 @@ abstract class PushFlowScenarios(
 
             fun persisted(recipient: Uuid): Int {
                 transaction { PushDeviceStore.deleteAllOutboxInTx() }
-                poller.persist(listOf(a to recipient))
+                poller.persist(listOf(PushEvent.Direct(senderId = a, recipientId = recipient)))
                 return outbox(recipient).size
             }
 
@@ -231,7 +231,7 @@ abstract class PushFlowScenarios(
             fx.device(memberId = b)
             val poller = poller()
             send(a, b, poller)
-            http.onPost = { poller.persist(listOf(a to b)) }
+            http.onPost = { poller.persist(listOf(PushEvent.Direct(senderId = a, recipientId = b))) }
             poller.tick().claimed shouldBe 1
             val row = outbox(b).single()
             row[PushOutboxTable.status] shouldBe "QUEUED"
@@ -247,7 +247,7 @@ abstract class PushFlowScenarios(
             val poller = poller()
             send(a, b, poller)
             http.status = 400
-            http.onPost = { poller.persist(listOf(a to b)) }
+            http.onPost = { poller.persist(listOf(PushEvent.Direct(senderId = a, recipientId = b))) }
             poller.tick().claimed shouldBe 1
             val row = outbox(b).single()
             row[PushOutboxTable.status] shouldBe "QUEUED"
@@ -435,7 +435,7 @@ abstract class PushFlowScenarios(
             recipients.forEach { fx.device(memberId = it) }
             val first = poller()
             val second = poller()
-            first.persist(recipients.map { a to it })
+            first.persist(recipients.map { PushEvent.Direct(senderId = a, recipientId = it) })
             http.onPost = { delay(20) }
             val claimed = coroutineScope { listOf(async { first.tick() }, async { second.tick() }).awaitAll() }
             claimed.sumOf { it.claimed } shouldBe 12
