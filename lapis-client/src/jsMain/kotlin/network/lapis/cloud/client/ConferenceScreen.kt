@@ -8390,15 +8390,25 @@ internal fun conferenceTileLabel(
 }
 
 /** Two-letter initials for the D4 camera-off avatar placeholder -- "Anna Muster" -> "AM", a single
- * name "Anna" -> "AN", blank/whitespace-only -> "?". */
+ * name "Anna" -> "AN", blank/whitespace-only -> "?". A trailing parenthesised note such as the
+ * server's " (Gast)" suffix on guest names is not part of the name and is ignored, and only
+ * letters count, so "Uta Ogilvie (Gast)" -> "UO" (never "U("). */
 internal fun conferenceInitials(displayName: String): String {
-    val parts = displayName.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+    val words =
+        displayName
+            .replace(TRAILING_NOTE, "")
+            .trim()
+            .split(Regex("\\s+"))
+            .map { word -> word.filter { it.isLetter() } }
+            .filter { it.isNotEmpty() }
     return when {
-        parts.isEmpty() -> "?"
-        parts.size == 1 -> parts.first().take(2).uppercase()
-        else -> (parts.first().take(1) + parts.last().take(1)).uppercase()
+        words.isEmpty() -> "?"
+        words.size == 1 -> words.first().take(2).uppercase()
+        else -> (words.first().take(1) + words.last().take(1)).uppercase()
     }
 }
+
+private val TRAILING_NOTE = Regex("(\\s*\\([^)]*\\))+\\s*$")
 
 // ------------------------------------------------------------------------------------------------
 // Wave 2 "Aufzeichnung" -- pure recording helpers. `internal`, not `private`, so

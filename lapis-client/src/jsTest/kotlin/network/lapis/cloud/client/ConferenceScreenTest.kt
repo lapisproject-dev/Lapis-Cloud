@@ -173,6 +173,24 @@ class ConferenceScreenTest {
         assertEquals("?", conferenceInitials("   "))
     }
 
+    @Test
+    fun conferenceInitials_guestSuffixIsIgnored() {
+        assertEquals("UO", conferenceInitials("Uta Ogilvie (Gast)"))
+        assertEquals("UT", conferenceInitials("Uta (Gast)"))
+    }
+
+    @Test
+    fun conferenceInitials_specialCharactersAreSkipped() {
+        assertEquals("AM", conferenceInitials("(Anna) \"Muster\""))
+        assertEquals("?", conferenceInitials("(Gast)"))
+        assertEquals("?", conferenceInitials("--- 123"))
+    }
+
+    @Test
+    fun conferenceInitials_umlautsAreLetters() {
+        assertEquals("ÖÜ", conferenceInitials("Österreich Übel (Gast)"))
+    }
+
     // ---------------------------------------------------------------------------------------
     // ConferenceChatMessage -- encode/decode round trip against the same codec
     // LiveKitRoomSession.sendChat / its DataReceived handler use on the wire (see that class's own
