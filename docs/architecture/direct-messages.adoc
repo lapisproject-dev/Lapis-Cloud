@@ -252,6 +252,9 @@ it. Details: `push-notifications.adoc`.
 The block of a sender (`direct_message_block`) also hides his messages in group chats from the blocker (read only, `blockedBy`) and
 prevents invitations in either direction. See `group-chat.adoc`.
 
+Since V1.9.382 the compose view calls the committee mode "An ein Gremium", the unread counters add the group chat total, and a direct-message send
+also signals the live stream (`insertDirectMessageRow` is the one place that signals, so the committee distribution is covered as well).
+
 == Personal data
 
 Message text and the names of both sides are personal data. In the new files they reach the screen only through `untrustedDiv`/`textCell`/

@@ -251,6 +251,26 @@ internal object GroupChatStore {
             .orderBy(ChatGroupMemberTable.joinedAt to SortOrder.ASC, ChatGroupMemberTable.id to SortOrder.ASC)
             .map { it.toMembership() }
 
+    /** V1.9.382 -- the member ids of the open memberships (read only; the live signal's audience). */
+    fun activeMemberIds(groupId: Uuid): List<Uuid> =
+        ChatGroupMemberTable
+            .select(ChatGroupMemberTable.memberId)
+            .where { (ChatGroupMemberTable.groupId eq groupId) and ChatGroupMemberTable.leftAt.isNull() }
+            .map { it[ChatGroupMemberTable.memberId] }
+
+    /**
+     * V1.9.382 -- the OWNER and MODERATOR ids of the group (who may see its reports), without [excluding]: the sender of a reported message never
+     * sees the report, so a signal to them would reveal that one exists.
+     */
+    fun leadershipIds(
+        groupId: Uuid,
+        excluding: Uuid? = null,
+    ): List<Uuid> =
+        activeMembers(groupId)
+            .filter { it.groupRole == ChatGroupRole.OWNER || it.groupRole == ChatGroupRole.MODERATOR }
+            .map { it.memberId }
+            .filter { it != excluding }
+
     fun countActiveMembers(groupId: Uuid): Int =
         ChatGroupMemberTable
             .select(ChatGroupMemberTable.id)

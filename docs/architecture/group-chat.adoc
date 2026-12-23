@@ -169,9 +169,42 @@ When the owner leaves, the longest-serving *ACTIVE* member becomes the owner (st
   leave every open group with the reason `ERASED` (ownership is handed over or the group dissolved), withdraw pending invitations, delete own
   reports; in the hard-delete mode own texts are emptied (`ERASED`), otherwise they stay.
 
-== Not in this wave (part 1b and later)
+== Web client (part 1b, V1.9.382)
 
-Web UI, live updates, push triggers for groups, attachments, mentions, editing, i18n catalogs (`messages.pot`/`.po` are unchanged), staging seed.
+The client lives in `lapis-client` (`GroupChat*.kt`, `MemberPersonSearch.kt`, `OrganizationGroupChatSettings.kt`). The "Gruppenchats" block sits above
+the conversations on the Nachrichten page (its own block, reloaded by the live signal). No group id or name travels in the address: opening a
+group is in-memory state, like the compose view.
+
+* Text of other people (group name, sender, message) reaches the screen only through `untrustedDiv`/`untrustedSpan`/`sanitizeUntrustedI18nText`.
+* A retraction the server refuses shows ONE fixed sentence (`groupFrozenText`), identical for "frozen" and "unknown".
+* The escalated reports of the board are in the moderation screen, for the BASE role BOARD only; the server decides again.
+* The instance switch (ADMIN) is off by default; with it off the block, the group part of the counters and the stream are gone.
+
+== Live signal (SSE)
+
+`GET /api/messaging/events` (`messaging/MessagingEventRoutes.kt`) keeps one `text/event-stream` per tab. Both frames (`changed`, `ping`) carry
+`data: {}`; a client that receives one asks the normal RPC again, so the normal authorisation applies.
+
+* Implementation: a plain `get {}` does every check first (`Sec-Fetch-Site`, the session cookie, a read-only session lookup, the switch -- `404`
+  when off --, the member status) and only then calls `respondBytesWriter`. The `ktor-server-sse` module is deliberately not used: its `sse {}`
+  route writes the `200` before the handler can refuse, and the module is not in the offline dependency set.
+* Authentication is the cookie only. There is no Bearer/mobile variant; the mobile client keeps polling.
+* Recipients: `MessagingEventTrigger.onMembersChangedInTx` collects member ids in the transaction and notifies after the commit (a rollback drops
+  them; no database work in the hook). A report signals the leadership only.
+* Limits: 5 streams per member, 2000 per server (`429`/`503`), a 25 s heartbeat that re-checks session, switch and status. Logout, "log out
+  everywhere" and switching the group chats off close the streams.
+* Single-server limit: the hub is in memory. A second server instance would not see the signals of the first; the client then falls back to its poll.
+* CSP: `connect-src 'self'` is assumed to cover the same-origin `EventSource`; not checked against a browser enforcing the production CSP.
+* Client (`MessagingEvents.kt`): one `EventSource`, 500 ms debounce, 60 s watchdog, then a 60 s poll only while the tab is visible.
+
+=== Reverse proxy
+
+Buffering and compression must be off for `/api/messaging/events`. The application sends `X-Accel-Buffering: no` and excludes the content type from
+compression. Caddy needs `flush_interval -1` for the path (see `deploy/example/README.adoc`). Not checked on the real instances.
+
+== Not in this wave
+
+Attachments, mentions, editing, push triggers for groups, a staging seed.
 
 == Known limitations
 
@@ -184,3 +217,9 @@ Web UI, live updates, push triggers for groups, attachments, mentions, editing, 
   (follow-up).
 * `listMyGroups` builds each summary with a few small indexed queries (count, unread, last activity): with 200 groups a N+1 pattern; batching is
   a follow-up.
+* Part 1b: the board cannot hide an escalated message, it can only close the report (open design question).
+* Part 1b: the live signal is per JVM; mobile clients get no stream.
+* Part 1b: the reverse-proxy setting and the live behaviour behind Caddy were not verified on the instances.
+* Part 1b: the group block is separate from the conversation list, not one merged list.
+* Part 1b: the group screens have few automated browser tests (list, texts, live client); the chat view, members panel and message actions have
+  none, and nothing was tried with a real screen reader.

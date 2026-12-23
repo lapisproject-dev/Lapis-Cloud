@@ -21,6 +21,7 @@ import network.lapis.cloud.server.groupchat.GroupChatSwitch
 import network.lapis.cloud.server.mail.MembershipDecisionTexts
 import network.lapis.cloud.server.memberfinder.MemberFinderLifecycle
 import network.lapis.cloud.server.memberfinder.MemberFinderNotice
+import network.lapis.cloud.server.messaging.MessagingEventTrigger
 import network.lapis.cloud.server.payment.sepa.BicValidator
 import network.lapis.cloud.server.payment.sepa.IbanValidator
 import network.lapis.cloud.server.push.PushEnabledSwitch
@@ -556,7 +557,9 @@ class OrganizationSettingsService(
         val current = resolveCurrentMember(call)
         current.requireRole(AccountRole.ADMIN)
         return transaction {
-            GroupChatSwitch.setInTx(enabled = enabled, actor = current, now = DbClock.nowLocalDateTime())
+            val changed = GroupChatSwitch.setInTx(enabled = enabled, actor = current, now = DbClock.nowLocalDateTime())
+            // V1.9.382: switching off ends every live-signal stream after the commit.
+            if (changed && !enabled) MessagingEventTrigger.onSwitchOffInTx()
             loadOrganizationSettings().withInfrastructure()
         }
     }

@@ -37,6 +37,8 @@ internal fun Nav.navbarUnreadIndicator(session: SessionInfoDto) {
     val link = Tag(TAG.A, rich = true, className = "nav-link lapis-navbar-unread")
     link.setAttribute("href", "#${Routes.MESSAGES}")
     add(link)
+    // V1.9.382: the live signal follows the session (on while the group chats are on); idempotent across navbar rebuilds.
+    MessagingEvents.sync(session.groupChatEnabled)
     UnreadMessages.register(NAVBAR_UNREAD_DISPLAY_KEY) { count ->
         val text = unreadPillText(count)
         val pill = if (text == null) "" else """<span class="badge rounded-pill text-bg-danger lapis-unread-pill">$text</span>"""

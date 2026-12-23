@@ -86,8 +86,19 @@ class GroupChatTripwireTest :
         test("every public service method goes through groupTx, which starts with requireActiveMembership") {
             val service = code("rpc/GroupChatService.kt")
             val methods = Regex("""override suspend fun (\w+)\(""").findAll(service).map { it.groupValues[1] }.toList()
-            methods.size shouldBe 25
-            methods.forEach { name ->
+            methods.size shouldBe 26
+            // V1.9.382: unreadGroupTotal answers 0 (not an exception) while the switch is off, so it runs the same two steps itself.
+            val own = methods.filter { it == "unreadGroupTotal" }
+            own.forEach { name ->
+                val body =
+                    service.substring(
+                        service.indexOf("override suspend fun $name("),
+                        service.indexOf("private suspend fun <T> groupTx("),
+                    )
+                body shouldContain "GroupChatSwitch.load()"
+                body shouldContain "requireActiveMembership(memberId = caller"
+            }
+            methods.filterNot { it in own }.forEach { name ->
                 val start = service.indexOf("override suspend fun $name(")
                 val next = service.indexOf("override suspend fun ", start + 10).let { if (it < 0) service.length else it }
                 service.substring(start, next) shouldContain "groupTx("

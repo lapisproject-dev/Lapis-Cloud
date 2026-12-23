@@ -3,6 +3,7 @@ package network.lapis.cloud.server.groupchat
 import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.server.audit.AuditLogRecorder
 import network.lapis.cloud.server.db.generated.MemberTable
+import network.lapis.cloud.server.messaging.MessagingEventTrigger
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.AuditAction
@@ -63,6 +64,8 @@ internal object GroupChatBoardReview {
         // A board member never rules on a report about their own message (same rule as inside the group).
         if (row.messageSenderId == current.memberId) throw GroupChatUnavailableException()
         if (!GroupChatStore.resolveReport(id = reportId, by = current.memberId, now = now)) throw GroupChatUnavailableException()
+        // V1.9.382: the "with the board" badge disappears for the group's leadership only; the board itself gets no signal.
+        MessagingEventTrigger.onMembersChangedInTx(GroupChatStore.leadershipIds(groupId = row.groupId, excluding = row.messageSenderId))
         AuditLogRecorder.record(
             actorMemberId = current.memberId,
             actorRole = current.role,

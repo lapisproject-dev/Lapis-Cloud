@@ -277,6 +277,9 @@ import network.lapis.cloud.server.membermap.PostalCodeCentroidIndex
 import network.lapis.cloud.server.memberphoto.MemberPhotoStorage
 import network.lapis.cloud.server.messaging.DirectMessageAttachmentPendingPoller
 import network.lapis.cloud.server.messaging.DirectMessageRateLimiter
+import network.lapis.cloud.server.messaging.MessagingEventHub
+import network.lapis.cloud.server.messaging.MessagingEventTrigger
+import network.lapis.cloud.server.messaging.registerMessagingEventRoutes
 import network.lapis.cloud.server.openitem.dunning.ReceivableDunningConfig
 import network.lapis.cloud.server.openitem.dunning.ReceivableDunningPoller
 import network.lapis.cloud.server.openitem.dunning.ReceivableDunningService
@@ -2098,6 +2101,13 @@ internal fun Application.module(
     val pushConfig: PushConfig? = PushConfig.load(secretBoxAvailable = pushSecretBox != null)
     val pushRegisterRateLimiter = FederationInboxRateLimiter(maxRequests = 10, window = 1.minutes)
     val groupChatRateLimiter = GroupChatRateLimiter()
+    // V1.9.382: the live signal. One in-process hub per application; the trigger is reset on stop so tests never see a stale hub.
+    val messagingEventHub = MessagingEventHub()
+    MessagingEventTrigger.hub = messagingEventHub
+    monitor.subscribe(ApplicationStopping) {
+        MessagingEventTrigger.hub = null
+        messagingEventHub.closeAll()
+    }
     PushTrigger.sink = null
     if (pushConfig != null && pushSecretBox != null) {
         val pushHttp = KtorPushHttp()
@@ -2817,6 +2827,8 @@ internal fun Application.module(
         excludeContentType(ContentType.Image.JPEG)
         // V1.9.216: theme fonts are WOFF2, already compressed (the route also calls suppressCompression()).
         excludeContentType(WOFF2_CONTENT_TYPE)
+        // V1.9.382: the live-signal stream must reach the browser frame by frame, never buffered or gzipped (the route also calls suppressCompression()).
+        excludeContentType(ContentType.Text.EventStream)
         // Welle V1.9.5 "Vorstands-Karte": the PMTiles basemap route (registerMemberMapRoutes) calls
         // `call.suppressCompression()` itself, on every response, before this route needed a
         // global exclusion here -- see that function's own KDoc for why a 206 partial-content
@@ -4063,6 +4075,7 @@ internal fun Application.module(
         get("/app") { serveIndexHtml(call = call, shell = clientShell) }
         // V1.9.379: before get("/app/"); 404 while push is not configured.
         registerPushServiceWorkerRoute(enabled = pushConfig?.webPushConfigured == true)
+        registerMessagingEventRoutes(hub = messagingEventHub)
         get("/app/") { call.respondPublicCanonicalRedirect(canonicalUrl = "${FederationConfig.publicBaseUrl.trimEnd('/')}/app") }
         get("/index.html") { serveIndexHtml(call = call, shell = clientShell) }
         // V1.9.310 (R6b): the auditor's page. The SPA shell, entered by its own app (the link carries a token in the FRAGMENT, which the browser never

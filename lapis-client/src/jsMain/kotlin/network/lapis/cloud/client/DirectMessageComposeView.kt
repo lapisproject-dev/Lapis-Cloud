@@ -76,7 +76,7 @@ internal fun nameInitials(name: String): String {
 
 /**
  * V1.9.237 "Neue Nachricht" -- replaces the list area of the Nachrichten page (no id ever goes into the URL). Two modes behind a segment control
- * ("An eine Person" / "An eine Gruppe"):
+ * ("An eine Person" / "An ein Gremium"):
  * - **Person**: a name search (at least [DirectMessageRules.RECIPIENT_QUERY_MIN] characters, 300 ms debounce; shorter input makes NO call), the hits as
  *   buttons, a chip for the chosen recipient and then the same form as a reply, with attachments. Changing the recipient discards the drafts
  *   (pending uploads are bound to the recipient).
@@ -96,13 +96,20 @@ internal fun SimplePanel.directMessageComposeView(
     val segment = div(className = "btn-group lapis-dm-segment") { setAttribute("role", "radiogroup") }
     segment.setAttribute("aria-label", gettext("Empfänger"))
     val personTab = Button(tr("An eine Person"), style = ButtonStyle.OUTLINESECONDARY)
-    val groupTab = Button(tr("An eine Gruppe"), style = ButtonStyle.OUTLINESECONDARY)
+    val groupTab = Button(tr("An ein Gremium"), style = ButtonStyle.OUTLINESECONDARY)
     personTab.setAttribute("id", COMPOSE_SEGMENT_PERSON_ID)
     groupTab.setAttribute("id", COMPOSE_SEGMENT_GROUP_ID)
     listOf(personTab, groupTab).forEach {
         it.setAttribute("role", "radio")
         it.setAttribute("type", "button")
         segment.add(it)
+    }
+    // V1.9.382: with group chats on, say how a committee message differs from a group chat (one fixed sentence).
+    if (AppState.session?.groupChatEnabled == true) {
+        div(
+            tr("Eine Nachricht an ein Gremium geht einzeln an jedes Mitglied. Für einen gemeinsamen Verlauf nutzen Sie einen Gruppenchat."),
+            className = "text-muted small my-1",
+        )
     }
     val personPanel = simplePanel()
     val groupPanel = simplePanel()
@@ -217,18 +224,18 @@ private fun SimplePanel.groupComposeSection(
 ) {
     var selected: DirectMessageGroupDto? = null
     dataSection<List<DirectMessageGroupDto>>(
-        emptyText = tr("Sie gehören keiner Gruppe an, an die Sie schreiben können."),
+        emptyText = tr("Sie gehören keinem Gremium an, an das Sie schreiben können."),
         isEmpty = { it.isEmpty() },
         load = { guarded { rpc.listMessageGroups() } },
         render = { panel, groups ->
             val radios = mutableMapOf<String, Button>()
             val list = panel.div(className = "d-grid gap-1 mb-2") { setAttribute("role", "radiogroup") }
-            list.setAttribute("aria-label", gettext("Gruppe"))
+            list.setAttribute("aria-label", gettext("Gremium"))
             val summary = panel.div(className = "text-muted mb-2") { setAttribute("role", "status") }
             val form = panel.lapisForm()
             val body = form.textAreaField(label = tr("Nachricht"), rows = 3, required = true)
             form.panel.div(tr("Anhänge sind bei Gruppennachrichten nicht möglich."), className = "text-muted small")
-            val send = newActionButton(ActionIcon.SEND, tr("An Gruppe senden"), ButtonStyle.OUTLINEPRIMARY)
+            val send = newActionButton(ActionIcon.SEND, tr("An Gremium senden"), ButtonStyle.OUTLINEPRIMARY)
             send.disabled = true
             form.buttons(primary = send)
             groups.forEach { group ->
@@ -247,7 +254,11 @@ private fun SimplePanel.groupComposeSection(
                     selected = group
                     radios.forEach { (id, button) -> button.setAttribute("aria-checked", (id == group.committeeId).toString()) }
                     summary.content =
-                        gettext("Ihre Nachricht geht einzeln an alle Mitglieder der Gruppe „%1“ (Empfänger: %2).", name, group.memberCount)
+                        gettext(
+                            "Ihre Nachricht geht einzeln an alle Mitglieder des Gremiums „%1“ (Empfänger: %2).",
+                            name,
+                            group.memberCount,
+                        )
                     send.disabled = false
                 }
                 radios[group.committeeId] = radio
@@ -258,7 +269,7 @@ private fun SimplePanel.groupComposeSection(
                 form.submit(send) {
                     val result = guarded { rpc.sendGroupMessage(group.committeeId, body.value.trim()) }
                     if (result != null) {
-                        notifySuccess(gettext("An die Gruppe „%1“ gesendet.", sanitizeUntrustedI18nText(result.committeeName)))
+                        notifySuccess(gettext("An das Gremium „%1“ gesendet.", sanitizeUntrustedI18nText(result.committeeName)))
                         onSent(result.committeeName)
                     }
                 }

@@ -40,6 +40,8 @@ internal class MessagesScreenDependencies(
     val attachmentHttp: DirectMessageAttachmentHttp = DirectMessageHttp,
     val pushBrowser: PushBrowser = DefaultPushBrowser,
     val pushApi: PushApi = RpcPushApi,
+    val groupRpc: GroupChatRpc = liveGroupChatRpc(),
+    val groupChatsOn: () -> Boolean = { AppState.session?.groupChatEnabled == true },
 )
 
 /** `?view=new` on [Routes.MESSAGES]: the compose view. The URL carries no id -- who the message goes to is never in the address. */
@@ -59,6 +61,7 @@ internal fun renderMessagesScreen(
     val root = container.pageShell(PageWidth.WIDE, spacing = 14)
     lateinit var showList: (String?) -> Unit
     lateinit var showCompose: () -> Unit
+    lateinit var showGroup: (String, Boolean) -> Unit
     root.pageHeader(
         tr("Nachrichten"),
         intro = PageIntros.forRoute(Routes.MESSAGES),
@@ -85,6 +88,10 @@ internal fun renderMessagesScreen(
         replaceHash("#${Routes.MESSAGES}")
         host.removeAll()
         val panel = host.simplePanel()
+        // V1.9.382: the group chats come first (own block, own reload on the live signal); off by default, hidden when off.
+        if (deps.groupChatsOn()) {
+            panel.groupChatSection(deps.groupRpc) { groupId, withMembers -> showGroup(groupId, withMembers) }
+        }
         renderDirectMessagePartnerList(
             panel,
             rpc = deps.listRpc,
@@ -95,6 +102,16 @@ internal fun renderMessagesScreen(
             blockSender = deps.blockSender,
         )
         renderDirectMessageDiscoverabilitySection(panel, deps.discoverabilityRpc)
+    }
+    showGroup = { groupId, withMembers ->
+        replaceHash("#${Routes.MESSAGES}")
+        host.removeAll()
+        host.simplePanel().groupChatView(
+            groupId = groupId,
+            rpc = deps.groupRpc,
+            onBack = { showList(null) },
+            openInviteOnLoad = withMembers,
+        )
     }
     showCompose = {
         replaceHash("#${Routes.MESSAGES}?$MESSAGES_VIEW_PARAM=$MESSAGES_VIEW_NEW")

@@ -26,6 +26,7 @@ import network.lapis.cloud.server.groupchat.REDACTION_MODERATED
 import network.lapis.cloud.server.groupchat.REDACTION_RETRACTED
 import network.lapis.cloud.server.groupchat.visibilityOf
 import network.lapis.cloud.server.messaging.DirectMessageBlockStore
+import network.lapis.cloud.server.messaging.MessagingEventTrigger
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.shared.domain.AuditAction
@@ -111,6 +112,7 @@ class GroupChatService(
                 now = now,
             )
             val group = checkNotNull(GroupChatStore.findGroup(groupId))
+            MessagingEventTrigger.onMembersChangedInTx(listOf(caller))
             summaryOf(
                 group = group,
                 membership = checkNotNull(GroupChatStore.activeMembership(groupId = groupId, memberId = caller)),
@@ -197,6 +199,7 @@ class GroupChatService(
             GroupChatAccess.activeMembershipOrUnavailable(groupId = group, memberId = caller, lockGroup = true)
             val trimmed = validateDirectMessageBody(body)
             val id = GroupChatStore.insertText(groupId = group, senderId = caller, body = trimmed, now = now)
+            notifyGroupInTx(group)
             toMessageDtos(
                 rows = listOf(checkNotNull(GroupChatStore.findMessage(groupId = group, messageId = id))),
                 caller = caller,
@@ -216,7 +219,10 @@ class GroupChatService(
             val active = GroupChatAccess.activeMembershipOrUnavailable(groupId = group, memberId = caller, lockGroup = false)
             val message = GroupChatStore.findMessage(groupId = group, messageId = messageId)
             if (message == null || message.sentAt < active.membership.joinedAt) throw GroupChatUnavailableException()
-            GroupChatStore.advanceReadPointer(membershipId = active.membership.id, messageId = message.id, sentAt = message.sentAt)
+            // Signal only when the pointer moved; otherwise the caller's own signal would trigger a reload loop.
+            if (GroupChatStore.advanceReadPointer(membershipId = active.membership.id, messageId = message.id, sentAt = message.sentAt)) {
+                MessagingEventTrigger.onMembersChangedInTx(listOf(caller))
+            }
             val fresh = checkNotNull(GroupChatStore.activeMembership(groupId = group, memberId = caller))
             GroupChatStore.unreadCount(membership = fresh, ignoredSenders = DirectMessageBlockStore.blockedBy(caller))
         }
@@ -242,6 +248,7 @@ class GroupChatService(
             // it is the same fixed answer as for any other unavailable action (no reporter, reason or count is disclosed).
             if (GroupChatStore.openReportState(messageId = row.id) != OpenReportState.NONE) throw GroupChatUnavailableException()
             GroupChatStore.redact(messageId = row.id, redaction = REDACTION_RETRACTED, now = now)
+            notifyGroupInTx(group)
         }
     }
 
@@ -278,6 +285,7 @@ class GroupChatService(
             val activeCount = GroupChatStore.countActiveMembers(group)
             if (activeCount + GroupChatStore.countPendingInvitations(group) >= GroupChatRules.MAX_MEMBERS) throw GroupChatFullException()
             val id = GroupChatStore.insertPendingInvitation(groupId = group, inviterId = caller, inviteeId = invitee, now = now)
+            MessagingEventTrigger.onMembersChangedInTx(listOf(invitee) + GroupChatStore.leadershipIds(groupId = group))
             val row =
                 checkNotNull(
                     if (id !=
@@ -300,6 +308,9 @@ class GroupChatService(
             val moderates = GroupChatStore.activeMembership(groupId = invitation.groupId, memberId = caller)?.groupRole in ownerOrModerator
             if (invitation.inviterId != caller && !moderates) throw GroupChatInvitationUnavailableException()
             GroupChatStore.respondToInvitation(id = id, status = INVITATION_WITHDRAWN, now = now)
+            MessagingEventTrigger.onMembersChangedInTx(
+                listOf(invitation.inviteeId) + GroupChatStore.leadershipIds(groupId = invitation.groupId),
+            )
         }
     }
 
@@ -342,6 +353,7 @@ class GroupChatService(
             GroupChatStore.insertMembership(groupId = group.id, memberId = caller, role = ChatGroupRole.MEMBER, now = now)
             GroupChatStore.respondToInvitation(id = id, status = INVITATION_ACCEPTED, now = now)
             GroupChatStore.insertSystem(groupId = group.id, event = ChatGroupSystemEvent.JOINED, subjectMemberId = caller, now = now)
+            notifyGroupInTx(group.id)
             summaryOf(
                 group = group,
                 membership = checkNotNull(GroupChatStore.activeMembership(groupId = group.id, memberId = caller)),
@@ -354,8 +366,11 @@ class GroupChatService(
         val id = parseInvitationId(invitationId)
         groupTx(write = true) { current, now ->
             if (GroupChatStore.findInvitation(id)?.inviteeId != current.memberId) throw GroupChatInvitationUnavailableException()
-            lockedPendingInvitation(id)
+            val (invitation, _) = lockedPendingInvitation(id)
             GroupChatStore.respondToInvitation(id = id, status = INVITATION_DECLINED, now = now)
+            MessagingEventTrigger.onMembersChangedInTx(
+                listOf(current.memberId) + GroupChatStore.leadershipIds(groupId = invitation.groupId),
+            )
         }
     }
 
@@ -363,6 +378,8 @@ class GroupChatService(
         val group = parseGroupId(groupId)
         groupTx(write = true) { current, now ->
             GroupChatAccess.activeMembershipOrUnavailable(groupId = group, memberId = current.memberId, lockGroup = true)
+            // Read BEFORE the change: the leaver and everybody who stays (or who sees the group dissolve) get the signal.
+            notifyGroupInTx(group)
             GroupChatMembership.leaveInTx(groupId = group, memberId = current.memberId, reason = LEFT_LEFT, now = now)
         }
     }
@@ -372,6 +389,7 @@ class GroupChatService(
         groupTx(write = true) { current, now ->
             val active = GroupChatAccess.activeMembershipOrUnavailable(groupId = group, memberId = current.memberId, lockGroup = true)
             if (active.membership.groupRole != ChatGroupRole.OWNER) throw ForbiddenException()
+            notifyGroupInTx(group)
             GroupChatMembership.dissolveInTx(groupId = group, actorMemberId = current.memberId, now = now)
         }
     }
@@ -390,6 +408,7 @@ class GroupChatService(
             if (role == ChatGroupRole.OWNER || target == caller) throw ConflictException("Use the ownership transfer")
             val membership = GroupChatStore.activeMembership(groupId = group, memberId = target) ?: throw GroupChatUnavailableException()
             GroupChatStore.setRole(membershipId = membership.id, role = role)
+            notifyGroupInTx(group)
             GroupChatAudit.record(
                 actorMemberId = caller,
                 groupId = group,
@@ -415,6 +434,7 @@ class GroupChatService(
             if (lockedMemberStatus(target) != MemberStatus.ACTIVE) throw ConflictException("This member cannot take over the group")
             GroupChatStore.setRole(membershipId = membership.id, role = ChatGroupRole.OWNER)
             GroupChatStore.setRole(membershipId = active.membership.id, role = ChatGroupRole.MODERATOR)
+            notifyGroupInTx(group)
             GroupChatStore.insertSystem(
                 groupId = group,
                 event = ChatGroupSystemEvent.OWNER_TRANSFERRED,
@@ -448,6 +468,7 @@ class GroupChatService(
             if (targetRole == ChatGroupRole.OWNER || (callerRole == ChatGroupRole.MODERATOR && targetRole != ChatGroupRole.MEMBER)) {
                 throw ForbiddenException()
             }
+            notifyGroupInTx(group)
             GroupChatMembership.leaveInTx(groupId = group, memberId = target, reason = LEFT_REMOVED, now = now)
             GroupChatAudit.record(
                 actorMemberId = caller,
@@ -478,6 +499,7 @@ class GroupChatService(
                 throw GroupChatUnavailableException()
             }
             if (!GroupChatStore.redact(messageId = row.id, redaction = REDACTION_MODERATED, now = now)) return@groupTx
+            notifyGroupInTx(group)
             GroupChatAudit.record(
                 actorMemberId = current.memberId,
                 groupId = group,
@@ -511,6 +533,8 @@ class GroupChatService(
                 escalated = senderRole in ownerOrModerator,
                 now = now,
             )
+            // Only the leadership sees reports: a signal to anybody else (or to the sender) would reveal that one exists.
+            MessagingEventTrigger.onMembersChangedInTx(GroupChatStore.leadershipIds(groupId = group, excluding = row.senderId))
         }
     }
 
@@ -563,6 +587,7 @@ class GroupChatService(
                 throw GroupChatUnavailableException()
             }
             if (!GroupChatStore.resolveReport(id = report, by = caller, now = now)) throw GroupChatUnavailableException()
+            MessagingEventTrigger.onMembersChangedInTx(GroupChatStore.leadershipIds(groupId = group, excluding = row.messageSenderId))
             GroupChatAudit.record(
                 actorMemberId = caller,
                 groupId = group,
@@ -589,6 +614,24 @@ class GroupChatService(
         groupTx(write = false) { current, _ ->
             val active = GroupChatAccess.activeMembershipOrUnavailable(groupId = group, memberId = current.memberId, lockGroup = false)
             GroupChatStore.setMuted(membershipId = active.membership.id, muted = muted)
+            MessagingEventTrigger.onMembersChangedInTx(listOf(current.memberId))
+        }
+    }
+
+    override suspend fun unreadGroupTotal(): Int {
+        val current = resolveCurrentMember(call)
+        val caller = current.memberId
+        // A switched-off instance answers 0 (not an exception): the navigation badge must keep working for direct messages.
+        if (!transaction { GroupChatSwitch.load() }) return 0
+        return transaction {
+            requireActiveMembership(memberId = caller, forUpdate = false)
+            val blocked = DirectMessageBlockStore.blockedBy(caller)
+            var sum = 0
+            for (membership in GroupChatStore.activeMembershipsOf(memberId = caller)) {
+                sum += GroupChatStore.unreadCount(membership = membership, ignoredSenders = blocked)
+                if (sum >= GroupChatRules.UNREAD_CAP) break
+            }
+            minOf(sum, GroupChatRules.UNREAD_CAP)
         }
     }
 
@@ -615,6 +658,9 @@ class GroupChatService(
             block(current, DbClock.nowLocalDateTime())
         }
     }
+
+    /** V1.9.382 -- the live signal to every open member of [groupId] (read inside the transaction, signalled after the commit). */
+    private fun notifyGroupInTx(groupId: Uuid) = MessagingEventTrigger.onMembersChangedInTx(GroupChatStore.activeMemberIds(groupId))
 
     /** Loads a PENDING invitation under the lock of its group; every failure (unknown, answered, dissolved group) is the same exception. */
     private fun lockedPendingInvitation(id: Uuid): Pair<InvitationRow, GroupRow> {

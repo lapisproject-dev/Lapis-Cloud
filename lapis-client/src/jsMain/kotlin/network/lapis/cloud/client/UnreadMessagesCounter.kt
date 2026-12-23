@@ -5,13 +5,34 @@ import kotlinx.browser.window
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import network.lapis.cloud.shared.rpc.IDirectMessageService
+import network.lapis.cloud.shared.rpc.IGroupChatService
 
 /** The one call the unread indicator needs -- an interface so Karma tests can replace it. */
 internal fun interface UnreadCountRpc {
     suspend fun unreadCount(): Int
 }
 
-internal fun liveUnreadCountRpc(): UnreadCountRpc = UnreadCountRpc { rpcService<IDirectMessageService>().unreadCount() }
+/**
+ * V1.9.382: the direct-message count plus (while the group chats are on) `unreadGroupTotal`. A failing group call counts as 0, never as a
+ * failure of the whole figure; a failing direct-message call is a failure, as before. No timer here (a tripwire pins that).
+ */
+internal fun liveUnreadCountRpc(): UnreadCountRpc =
+    UnreadCountRpc {
+        val direct = rpcService<IDirectMessageService>().unreadCount()
+        val groups =
+            if (AppState.session?.groupChatEnabled == true) {
+                try {
+                    rpcService<IGroupChatService>().unreadGroupTotal()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    0
+                }
+            } else {
+                0
+            }
+        direct + groups
+    }
 
 /** Coming back to the tab refreshes at most once per this many milliseconds (a plain timestamp comparison, no timer). */
 internal const val TAB_RETURN_REFRESH_THROTTLE_MS = 30_000.0
@@ -61,6 +82,7 @@ internal object UnreadMessages {
 
     /** Logout / empty shell: no display, no value. */
     fun clear() {
+        MessagingEvents.stop()
         displays.clear()
         count = null
         again = false

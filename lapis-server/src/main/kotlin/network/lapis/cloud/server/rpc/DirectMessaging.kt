@@ -6,6 +6,7 @@ import network.lapis.cloud.server.db.generated.DirectMessageTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.memberfinder.MemberFinderBlockStore
 import network.lapis.cloud.server.messaging.DirectMessageBlockStore
+import network.lapis.cloud.server.messaging.MessagingEventTrigger
 import network.lapis.cloud.server.push.PushTrigger
 import network.lapis.cloud.shared.domain.DirectMessageDto
 import network.lapis.cloud.shared.domain.MemberStatusSets
@@ -83,6 +84,8 @@ internal fun insertDirectMessageRow(
         it[DirectMessageTable.body] = trimmedBody
         it[DirectMessageTable.sentAt] = sentAt
     }
+    // V1.9.382: the live signal goes to the two people whose view changes (covers every entry point incl. the committee distribution).
+    MessagingEventTrigger.onMembersChangedInTx(listOf(recipientId, senderId))
     return id
 }
 

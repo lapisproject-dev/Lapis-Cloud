@@ -9,6 +9,7 @@ import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.AccountTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.generated.SessionTable
+import network.lapis.cloud.server.messaging.MessagingEventTrigger
 import network.lapis.cloud.server.push.PushDeviceStore
 import network.lapis.cloud.shared.domain.LoginMethod
 import org.jetbrains.exposed.v1.core.and
@@ -129,6 +130,26 @@ object SessionStore {
         }
     }
 
+    /**
+     * V1.9.382 -- the same predicate as [resolve], by the token HASH, but WITHOUT touching [SessionTable.lastUsedAt]. For the live-signal stream:
+     * its heartbeat would otherwise mark every open tab as permanently active (and write one row per stream every 25 s), which would falsify the
+     * online-session counts. Must run on its own (opens a transaction).
+     */
+    fun resolveReadOnlyByHash(tokenHash: String): CurrentMember? {
+        val now = nowLocalDateTime()
+        return transaction {
+            val row =
+                (SessionTable innerJoin MemberTable innerJoin AccountTable)
+                    .selectAll()
+                    .where {
+                        (SessionTable.tokenHash eq tokenHash) and
+                            SessionTable.revokedAt.isNull() and
+                            (SessionTable.expiresAt greater now)
+                    }.singleOrNull() ?: return@transaction null
+            AccountRights.currentMember(row = row, status = row[MemberTable.status])
+        }
+    }
+
     /** Revokes the session identified by [rawToken]. Idempotent: an unknown or already-revoked token is a silent no-op, never an error (logout must always succeed from the caller's point of view). */
     fun revoke(rawToken: String) {
         val tokenHash = SessionTokens.hash(rawToken)
@@ -140,6 +161,8 @@ object SessionStore {
             SessionTable.update({ predicate }) { it[revokedAt] = now }
             PushDeviceStore.deleteForSessionsInTx(ids)
         }
+        // V1.9.382: the live-signal stream of this session ends with it.
+        MessagingEventTrigger.closeSessionStream(tokenHash)
     }
 
     /**
@@ -184,7 +207,7 @@ object SessionStore {
             val revoked = SessionTable.update({ predicate }) { it[revokedAt] = now }
             PushDeviceStore.deleteForSessionsInTx(ids)
             revoked
-        }
+        }.also { MessagingEventTrigger.closeMemberStreams(memberId = memberId, exceptSessionTokenHash = exceptHash) }
     }
 
     /** V1.9.379 -- the id of the still-live session of [rawToken], or `null` if it is unknown, revoked or expired. */

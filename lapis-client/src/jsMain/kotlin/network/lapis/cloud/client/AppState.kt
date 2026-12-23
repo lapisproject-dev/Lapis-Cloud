@@ -95,6 +95,12 @@ import network.lapis.cloud.shared.rpc.FoundingMemberNotSetException
 import network.lapis.cloud.shared.rpc.FoundingMemberRateLimitedException
 import network.lapis.cloud.shared.rpc.GalleryLockedException
 import network.lapis.cloud.shared.rpc.GalleryOrderMismatchException
+import network.lapis.cloud.shared.rpc.GroupChatDisabledException
+import network.lapis.cloud.shared.rpc.GroupChatFullException
+import network.lapis.cloud.shared.rpc.GroupChatInvitationUnavailableException
+import network.lapis.cloud.shared.rpc.GroupChatMembershipLimitException
+import network.lapis.cloud.shared.rpc.GroupChatOwnedLimitException
+import network.lapis.cloud.shared.rpc.GroupChatUnavailableException
 import network.lapis.cloud.shared.rpc.InvalidPasswordException
 import network.lapis.cloud.shared.rpc.LupaBbAuthRejectedException
 import network.lapis.cloud.shared.rpc.LupaBbCredentialsMissingException
@@ -261,6 +267,13 @@ suspend fun <T> guarded(block: suspend () -> T): T? =
 internal fun typedRefusalText(e: Throwable): String? =
     when (e) {
         is RateLimitedException -> tr("Zu viele Anfragen – bitte kurz warten.")
+        // V1.9.382 group chats: fixed texts; a "not available" never says whether it was unknown, dissolved, or a membership problem.
+        is GroupChatUnavailableException -> tr("Dieser Gruppenchat ist nicht verfügbar.")
+        is GroupChatInvitationUnavailableException -> tr("Diese Einladung ist nicht mehr verfügbar.")
+        is GroupChatDisabledException -> tr("Gruppenchats sind auf dieser Plattform nicht eingeschaltet.")
+        is GroupChatFullException -> tr("Dieser Gruppenchat ist voll.")
+        is GroupChatOwnedLimitException -> tr("Sie leiten bereits so viele Gruppenchats, wie möglich sind.")
+        is GroupChatMembershipLimitException -> tr("Sie sind bereits in so vielen Gruppenchats, wie möglich sind.")
         // V1.9.379 push registration.
         is PushDeviceRejectedException -> tr("Dieses Gerät konnte nicht angemeldet werden.")
         is PushDeviceLimitReachedException ->

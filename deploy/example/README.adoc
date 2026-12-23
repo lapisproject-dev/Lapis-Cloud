@@ -77,6 +77,23 @@ PROD_HOST {
 }
 ----
 
+The live signal of the Nachrichten (`/api/messaging/events`, Server-Sent Events, V1.9.382) is a long-lived response. Caddy's `reverse_proxy` needs
+`flush_interval -1` for that path:
+
+[source,caddyfile]
+----
+PROD_HOST {
+    @sse path /api/messaging/events
+    reverse_proxy @sse 127.0.0.1:8080 {
+        flush_interval -1
+    }
+    reverse_proxy 127.0.0.1:8080
+}
+----
+
+This has not been checked on the running instances. Without it the stream may be buffered; the client then notices the missing frames through its
+watchdog and polls once a minute instead.
+
 That's the entire vhost -- no separate HTTP-vs-HTTPS block, no manual `RewriteCond` for the ACME
 challenge, no `SSLCertificateFile`/`SSLCertificateKeyFile` paths to track: `systemctl reload caddy`
 after any edit (graceful, zero-downtime) picks up new/changed site blocks, obtains and renews

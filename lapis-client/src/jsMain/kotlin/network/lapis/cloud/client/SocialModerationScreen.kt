@@ -50,6 +50,12 @@ fun renderSocialModerationScreen(container: SimplePanel) {
     root.h2(tr("Meldungen")) { addCssClass("h5") }
     renderReportQueueSection(root)
 
+    // V1.9.382: escalated group chat reports -- the BOARD (base role) works them; the server checks again.
+    if (groupChatBoardReportsVisible()) {
+        root.h2(tr("Gruppenchat-Meldungen an den Vorstand")) { addCssClass("h5") }
+        root.groupChatBoardReportsSection(liveGroupChatRpc())
+    }
+
     if (AppState.hasRole(AccountRole.ADMIN)) {
         root.h2(tr("Beitrags-Löschanträge")) { addCssClass("h5") }
         root.div(

@@ -6,6 +6,32 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.382 Group chats, part 1b: web client and live signal
+
+No migration.
+
+#### Added
+
+- Web client for the group chats (only while the instance switch is on): a "Gruppenchats" block on the Nachrichten page (invitations, list, "Gruppenchat anlegen"), the chat view (history, input, members panel, reports for the leadership, leave/dissolve with inline confirmations), report/retract/hide/block per message, and the escalated reports for the board in the moderation screen.
+- Admin switch "Gruppenchats erlauben" in the organization settings (off by default).
+- Live signal `GET /api/messaging/events` (Server-Sent Events, session cookie only, no mobile/Bearer variant). Both frames (`changed`, `ping`) carry `{}`; a `changed` makes the open screens ask again over the normal RPC. At most 5 streams per member and 2000 per server, a 25 s heartbeat that re-checks session, switch and member status. Logout, "log out everywhere" and switching the group chats off close the streams.
+- `IGroupChatService.unreadGroupTotal()` (last method of the interface): the navbar and sidebar counters add the group chats to the direct messages.
+- Client: one `EventSource` per tab (`MessagingEvents.kt`, the only messaging file with timers), 500 ms debounce, 60 s watchdog, a 60 s poll only while the tab is visible.
+
+#### Changed
+
+- "An eine Gruppe" in the compose view is now "An ein Gremium" (it addresses a committee), with a one-sentence hint pointing to the group chats.
+- Fixed texts for the group chat refusals in `typedRefusalText`; all new texts are in the eight catalogs.
+
+#### Security
+
+- The SSE route checks `Sec-Fetch-Site`, the cookie, the session (read only, no `lastUsedAt` write), the switch and the member status before it answers `200`. Recipients are only the members whose own view changes (reports: the leadership). The stream carries no identifiers, names or counts.
+- Tripwires for the trigger, the route, the timers and the untrusted-text rule of the group screens.
+
+#### Not verified
+
+- The reverse proxy behaviour (Caddy `flush_interval -1`) and the live stream on the real instances; use with a real screen reader; the Postgres lane and the full build are reported separately by the wave.
+
 ### V1.9.381 Group chats: reports freeze the message
 
 No migration.

@@ -207,8 +207,12 @@ private fun readsOutsideStateRegions(files: List<File>): Map<String, Int> =
  * `getMeetingInvitationGaps(` fetch behind the additional hint of a Sitzung page; a refusal or failure simply leaves the hint out.
  *
  * V1.9.379 (push) adds THREE reads (235 -> 238): the two of `PushNotificationSection.kt` and the one of `OrganizationPushSettings.kt`, see below.
+ *
+ * V1.9.382 (group chats, web) adds TWO reads in TWO new files (238 -> 240, files 81 -> 83), measured: one in `GroupChatRpc.kt` (the thin RPC adapter;
+ * the screens call it through `guarded` and own their loading in the chat view / list block) and the one-shot `getOrganizationSettings(` of
+ * `OrganizationGroupChatSettings.kt` (the switch row; a failure toasts through `guarded` and the row is simply absent).
  */
-private const val READ_OUTSIDE_STATE_REGION_MAX = 238
+private const val READ_OUTSIDE_STATE_REGION_MAX = 240
 
 // +1 V1.9.327 (bank payment of the reference-date conversion), in the (already counted) `PriceOracleReferenceDateForm.kt`: `listDonationPaymentCandidates(` is the one-shot
 // read behind the member choice (a request counter drops answers of a member that was left meanwhile; a failure toasts through `guarded` and leaves the choice
@@ -241,7 +245,7 @@ private const val READ_OUTSIDE_STATE_REGION_MAX = 238
 // +1 V1.9.378: `InvitationGapDisclosure.kt` (the quiet gap fetch). 78 -> 79.
 // +2 V1.9.379: `PushNotificationSection.kt` (renders nothing at all while push is unavailable and there is no device, a failed read toasts
 // through `guarded`) and `OrganizationPushSettings.kt` (the switch is absent without operator configuration; same). 79 -> 81.
-private const val FILES_OUTSIDE_STATE_REGION_MAX = 81
+private const val FILES_OUTSIDE_STATE_REGION_MAX = 83
 
 /**
  * A `when` branch that returns a raw German label (`X -> "Geplant"`) shows German in every language: a label goes through
@@ -265,6 +269,9 @@ class ClientDataStateTripwireTest :
         test("R34 ratchet: read calls in files without any state block only ever go down, and the scanner is not vacuous") {
             val findings = readsOutsideStateRegions(files)
             val total = findings.values.sum()
+            println(
+                "R34 measured: total=$total files=${findings.size} (limits $READ_OUTSIDE_STATE_REGION_MAX / $FILES_OUTSIDE_STATE_REGION_MAX)",
+            )
             (total <= READ_OUTSIDE_STATE_REGION_MAX) shouldBe true
             (total >= READ_OUTSIDE_STATE_REGION_MAX - 5) shouldBe true
             (findings.size <= FILES_OUTSIDE_STATE_REGION_MAX) shouldBe true

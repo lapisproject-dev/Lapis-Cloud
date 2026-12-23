@@ -13,6 +13,7 @@ import network.lapis.cloud.server.db.generated.ChatGroupTable
 import network.lapis.cloud.server.groupchat.GroupChatMembership
 import network.lapis.cloud.server.groupchat.GroupChatStore
 import network.lapis.cloud.server.groupchat.LEFT_ERASED
+import network.lapis.cloud.server.messaging.MessagingEventTrigger
 import network.lapis.cloud.shared.domain.ErasureMode
 import kotlin.uuid.Uuid
 
@@ -101,6 +102,12 @@ object GroupChatPersonalData : MemberPersonalDataContributor {
             }
         }
 
+    /** Tells the group's active members (before the leaver is removed) that the roster changes; always true. */
+    private fun signalGroupMembers(groupId: Uuid): Boolean {
+        MessagingEventTrigger.onMembersChangedInTx(GroupChatStore.activeMemberIds(groupId))
+        return true
+    }
+
     override fun eraseMember(
         memberId: Uuid,
         mode: ErasureMode,
@@ -110,6 +117,7 @@ object GroupChatPersonalData : MemberPersonalDataContributor {
         var membershipsLeft = 0
         GroupChatStore.openMembershipsOf(memberId).forEach { membership ->
             if (GroupChatStore.lockGroup(membership.groupId) != null &&
+                signalGroupMembers(membership.groupId) &&
                 GroupChatMembership.leaveInTx(groupId = membership.groupId, memberId = memberId, reason = LEFT_ERASED, now = now)
             ) {
                 membershipsLeft++

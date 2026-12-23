@@ -126,7 +126,7 @@ class DirectMessageComposeViewDomTest {
         withView("cv-segment", FakeComposeRpc()) { el ->
             val group = assertNotNull(el().allOf("[role=radiogroup]").firstOrNull())
             val radios = group.allOf("[role=radio]")
-            assertEquals(listOf("An eine Person", "An eine Gruppe"), radios.map { it.textContent?.trim() })
+            assertEquals(listOf("An eine Person", "An ein Gremium"), radios.map { it.textContent?.trim() })
             assertEquals(listOf("true", "false"), radios.map { it.getAttribute("aria-checked") })
             assertTrue(el().textContent.orEmpty().contains("Mindestens 3 Zeichen"))
         }
@@ -220,13 +220,13 @@ class DirectMessageComposeViewDomTest {
         var sentGroup: String? = null
         return withView("cv-group", rpc, onGroup = { sentGroup = it }) { el ->
             assertTrue(rpc.groupLoads.isEmpty(), "groups load only when the segment is opened")
-            el().buttonNamed("An eine Gruppe").click()
+            el().buttonNamed("An ein Gremium").click()
             awaitUntil("groups") { el().textContent.orEmpty().contains("Vorstand") }
-            assertEquals("true", el().buttonNamed("An eine Gruppe").getAttribute("aria-checked"))
+            assertEquals("true", el().buttonNamed("An ein Gremium").getAttribute("aria-checked"))
             assertTrue(el().textContent.orEmpty().contains("Anhänge sind bei Gruppennachrichten nicht möglich."))
             assertTrue(el().textContent.orEmpty().contains("Empfänger: 3"))
             assertFalse(el().textContent.orEmpty().contains("Mitglieder:"), "the count is labelled as recipients")
-            val send = el().buttonNamed("An Gruppe senden")
+            val send = el().buttonNamed("An Gremium senden")
             assertTrue(send.hasAttribute("disabled"), "nothing to send to before a group is chosen")
             val radios = el().allOf("[role=radiogroup] [role=radio]").filter { it.textContent.orEmpty().contains("Empfänger:") }
             assertEquals(2, radios.size)
@@ -241,16 +241,16 @@ class DirectMessageComposeViewDomTest {
             )
             radios.first { it.textContent.orEmpty().contains("Vorstand") }.click()
             assertEquals(listOf("true", "false"), radios.map { it.getAttribute("aria-checked") })
-            val summary = el().allOf("[role=status]").first { it.textContent.orEmpty().contains("Gruppe") }
+            val summary = el().allOf("[role=status]").first { it.textContent.orEmpty().contains("Gremium") }
             assertTrue(summary.textContent.orEmpty().contains("Vorstand") && summary.textContent.orEmpty().contains("3"))
             assertTrue(summary.textContent.orEmpty().contains("(Empfänger: 3)"), summary.textContent.orEmpty())
             assertFalse(summary.textContent.orEmpty().contains("Mitglieder:"))
-            assertFalse(el().buttonNamed("An Gruppe senden").hasAttribute("disabled"))
+            assertFalse(el().buttonNamed("An Gremium senden").hasAttribute("disabled"))
             (el().controlOf("Nachricht") as HTMLTextAreaElement).let {
                 it.value = " Sitzung verschoben "
                 it.dispatchEvent(Event("input"))
             }
-            el().buttonNamed("An Gruppe senden").click()
+            el().buttonNamed("An Gremium senden").click()
             awaitUntil("sent") { sentGroup != null }
             assertEquals("Vorstand", sentGroup)
             assertEquals(listOf("c1" to "Sitzung verschoben"), rpc.groupSends)
@@ -261,8 +261,8 @@ class DirectMessageComposeViewDomTest {
     @Test
     fun noGroups_showTheEmptyState(): Promise<Unit> =
         withView("cv-nogroup", FakeComposeRpc()) { el ->
-            el().buttonNamed("An eine Gruppe").click()
-            awaitUntil("empty") { el().textContent.orEmpty().contains("Sie gehören keiner Gruppe an, an die Sie schreiben können.") }
+            el().buttonNamed("An ein Gremium").click()
+            awaitUntil("empty") { el().textContent.orEmpty().contains("Sie gehören keinem Gremium an, an das Sie schreiben können.") }
         }
 
     @Test

@@ -14,6 +14,7 @@ import network.lapis.cloud.server.messaging.DirectMessageBlockStore
 import network.lapis.cloud.server.messaging.DirectMessageGroups
 import network.lapis.cloud.server.messaging.DirectMessageRateLimiter
 import network.lapis.cloud.server.messaging.DirectMessageRecipientSearch
+import network.lapis.cloud.server.messaging.MessagingEventTrigger
 import network.lapis.cloud.server.push.PushTrigger
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.server.time.OrganizationTimeZone
@@ -189,11 +190,13 @@ class DirectMessageService(
         val now = DbClock.nowLocalDateTime()
         transaction {
             requireActiveMembership(memberId = current.memberId)
-            DirectMessageTable.update(
-                { (DirectMessageTable.id eq id) and (DirectMessageTable.recipientId eq current.memberId) },
-            ) {
-                it[readAt] = now
-            }
+            val updated =
+                DirectMessageTable.update(
+                    { (DirectMessageTable.id eq id) and (DirectMessageTable.recipientId eq current.memberId) },
+                ) {
+                    it[readAt] = now
+                }
+            if (updated > 0) MessagingEventTrigger.onMembersChangedInTx(listOf(current.memberId))
         }
     }
 
@@ -312,15 +315,16 @@ class DirectMessageService(
         val now = DbClock.nowLocalDateTime()
         return transaction {
             requireActiveMembership(memberId = current.memberId)
-            DirectMessageTable.update(
-                {
-                    (DirectMessageTable.recipientId eq current.memberId) and
-                        (DirectMessageTable.senderId eq other) and
-                        DirectMessageTable.readAt.isNull()
-                },
-            ) {
-                it[readAt] = now
-            }
+            DirectMessageTable
+                .update(
+                    {
+                        (DirectMessageTable.recipientId eq current.memberId) and
+                            (DirectMessageTable.senderId eq other) and
+                            DirectMessageTable.readAt.isNull()
+                    },
+                ) {
+                    it[readAt] = now
+                }.also { if (it > 0) MessagingEventTrigger.onMembersChangedInTx(listOf(current.memberId)) }
         }
     }
 
@@ -408,6 +412,7 @@ class DirectMessageService(
             requireActiveMembership(memberId = current.memberId)
             if (MemberTable.selectAll().where { MemberTable.id eq target }.any()) {
                 DirectMessageBlockStore.block(blocker = current.memberId, blocked = target, now = now)
+                MessagingEventTrigger.onMembersChangedInTx(listOf(current.memberId))
             }
         }
     }
@@ -474,6 +479,7 @@ class DirectMessageService(
         transaction {
             requireActiveMembership(memberId = current.memberId)
             if (!DirectMessageBlockStore.unblock(id = id, blocker = current.memberId)) throw NotFoundException("Not found")
+            MessagingEventTrigger.onMembersChangedInTx(listOf(current.memberId))
         }
     }
 

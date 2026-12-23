@@ -135,4 +135,10 @@ interface IGroupChatService {
         groupId: String,
         muted: Boolean,
     )
+
+    /**
+     * V1.9.382: the sum of the caller's unread group messages, capped at [network.lapis.cloud.shared.domain.GroupChatRules.UNREAD_CAP]; 0 while
+     * the instance switch is off. Always the LAST method of this interface (Kilua numbers the methods by position).
+     */
+    suspend fun unreadGroupTotal(): Int
 }

@@ -122,6 +122,9 @@ private fun organizationSections(): List<OrganizationSection> =
                 renderOrganizationTranslationSwitch(panel) { refresh() }
                 // V1.9.379: renders nothing unless the operator configured push.
                 renderOrganizationPushSwitch(panel, onChanged = { refresh() })
+                // V1.9.382: the instance switch of the group chats (off by default).
+                panel.h3(tr("Gruppenchats")) { addCssClasses("h6 mt-3") }
+                renderOrganizationGroupChatSwitch(panel, onChanged = { refresh() })
             },
         ),
         OrganizationSection(

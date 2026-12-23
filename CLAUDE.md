@@ -844,7 +844,9 @@ Details: Abschnitt "Stage 3 wave 7" in `docs/architecture/encounter-space.adoc`.
 - Kein Existenz-Orakel: `GroupChatUnavailableException` für alles Unbekannte oder Fremde. Audit nutzt `VOID` für Auflösen/Löschen und enthält nie Namen oder Text.
 - `IGroupChatService` ist der zuletzt registrierte Service, `updateGroupChatEnabled` die letzte Methode von `IOrganizationSettingsService`.
 - V1.9.381: Eine Nachricht mit offener Meldung ist eingefroren (`openReportState`, nichts gespeichert; Zurückziehen/Ausblenden -> `GroupChatUnavailableException`, eskalierte nur durch den Vorstand); höchstens 200 offene Mitgliedschaften je Person (`MAX_ACTIVE_MEMBERSHIPS`, nicht bei `inviteToGroup` prüfen). `GroupChatBoardReview` bekommt bewusst keinen Gruppen-Lock.
-- Teil 1a ist nur Server (kein UI, SSE, Push); Teil 1b folgt. Siehe `docs/architecture/group-chat.adoc`.
+- Teil 1a ist nur Server. V1.9.382 (Teil 1b): Web-Oberfläche (`GroupChat*.kt`) und SSE-Signal `GET /api/messaging/events` (nur Cookie, Frames konstant `{}`; `get {}` + `respondBytesWriter` statt `ktor-server-sse`). Siehe `docs/architecture/group-chat.adoc`.
+- Signale nur über `MessagingEventTrigger` (kein DB-Zugriff im Hook; jede schreibende Gruppenmethode muss signalisieren, Tripwire `MessagingEventTripwireTest`). Direktnachrichten laufen über `insertDirectMessageRow`.
+- Client: Timer nur in `MessagingEvents.kt` (und der Debounce in `MemberPersonSearch.kt`); fremder Text nur über `untrustedDiv/-Span`; keine Gruppen-ID/-Namen in URL, Titel, Toast oder Log. Ein verweigertes Zurückziehen zeigt immer `groupFrozenText()`.
 
 ## Push-Benachrichtigungen (V1.9.379, V195)
 
