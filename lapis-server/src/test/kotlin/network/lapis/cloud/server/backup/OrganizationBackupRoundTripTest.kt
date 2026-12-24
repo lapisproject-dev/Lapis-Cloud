@@ -522,20 +522,26 @@ class OrganizationBackupRoundTripTest :
             val bundleFile = File.createTempFile("roundtrip-bundle-", ".zip")
             try {
                 bundleFile.outputStream().use { out ->
-                    OrganizationExportService(database = sourceDb, documentStorageRoot = sourceStorageRoot)
-                        .streamExport(
-                            actor = CurrentMember(memberId = adminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE),
-                            sink = out,
-                        )
+                    OrganizationExportService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                        database = sourceDb,
+                        documentStorageRoot = sourceStorageRoot,
+                    ).streamExport(
+                        actor = CurrentMember(memberId = adminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE),
+                        sink = out,
+                    )
                 }
 
                 val restoreResult =
-                    OrganizationRestoreService(database = targetDb, documentStorageRoot = targetStorageRoot)
-                        .restore(
-                            actor = CurrentMember(memberId = adminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE),
-                            bundleFile = bundleFile,
-                            allowNonEmptyTarget = false,
-                        )
+                    OrganizationRestoreService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                        database = targetDb,
+                        documentStorageRoot = targetStorageRoot,
+                    ).restore(
+                        actor = CurrentMember(memberId = adminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE),
+                        bundleFile = bundleFile,
+                        allowNonEmptyTarget = false,
+                    )
 
                 val liveTables = transaction(sourceDb) { OrganizationSchemaCatalog.exportableTables(this) }
                 restoreResult.tablesRestored.map { it.tableName }.toSet() shouldBe liveTables.map { it.tableName }.toSet()
@@ -658,12 +664,15 @@ class OrganizationBackupRoundTripTest :
                 // Idempotency: re-running the identical restore against the now-populated target
                 // requires allowNonEmptyTarget=true, succeeds, and does not duplicate rows.
                 val secondRestore =
-                    OrganizationRestoreService(database = targetDb, documentStorageRoot = targetStorageRoot)
-                        .restore(
-                            actor = CurrentMember(memberId = adminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE),
-                            bundleFile = bundleFile,
-                            allowNonEmptyTarget = true,
-                        )
+                    OrganizationRestoreService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                        database = targetDb,
+                        documentStorageRoot = targetStorageRoot,
+                    ).restore(
+                        actor = CurrentMember(memberId = adminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE),
+                        bundleFile = bundleFile,
+                        allowNonEmptyTarget = true,
+                    )
                 secondRestore.tablesRestored.map { it.tableName }.toSet() shouldBe liveTables.map { it.tableName }.toSet()
 
                 liveTables.forEach { table ->
@@ -714,6 +723,7 @@ class OrganizationBackupRoundTripTest :
             try {
                 bundleFile.outputStream().use { out ->
                     OrganizationExportService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
                         database = sourceDb,
                         documentStorageRoot = storageRoot,
                     ).streamExport(
@@ -725,6 +735,7 @@ class OrganizationBackupRoundTripTest :
                 // a non-empty target -- must be rejected without allowNonEmptyTarget=true.
                 try {
                     OrganizationRestoreService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
                         database = sourceDb,
                         documentStorageRoot = storageRoot,
                     ).restore(

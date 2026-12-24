@@ -94,16 +94,24 @@ class OrganizationExportService(
     private val database: Database,
     private val documentStorageRoot: File,
     private val assetRoots: BackupAssetRoots = BackupAssetRoots.under(documentStorageRoot),
+    /** V1.9.388: the key that seals the private texts; `null` makes the bundle an [PrivateContentMode.OMITTED] one. */
+    private val contentKeys: BackupContentKeys? = null,
+    /** Explicit omission although a key exists is not offered; `OMITTED` is what a keyless instance writes. */
+    private val privateContent: PrivateContentMode = if (contentKeys != null) PrivateContentMode.ENCRYPTED else PrivateContentMode.OMITTED,
 ) {
+    init {
+        require(privateContent == PrivateContentMode.OMITTED || contentKeys != null) { "An ENCRYPTED backup needs a content key" }
+    }
+
     companion object {
         /**
          * The bundle format this service writes. Format 2 (V1.9.65) adds the `assets/` entries (chapter crests, event and article
          * covers); format 1 bundles carry none and are still accepted by [OrganizationRestoreService] ([SUPPORTED_FORMAT_VERSIONS]).
          */
-        const val FORMAT_VERSION = 2
+        const val FORMAT_VERSION = 3
 
         /** Bundle formats [OrganizationRestoreService] accepts -- bump [FORMAT_VERSION] on an incompatible shape change, extend this on a compatible one. */
-        val SUPPORTED_FORMAT_VERSIONS: Set<Int> = setOf(1, 2)
+        val SUPPORTED_FORMAT_VERSIONS: Set<Int> = setOf(1, 2, 3)
     }
 
     /**
@@ -125,6 +133,7 @@ class OrganizationExportService(
         var blobBytesTotal = 0L
         var assetCount = 0
         var assetBytesTotal = 0L
+        var sealedBlobCount = 0
         val countingSink = CountingOutputStream(sink)
         try {
             ZipOutputStream(countingSink).use { zip ->
@@ -134,6 +143,7 @@ class OrganizationExportService(
 
                 val tableEntries = mutableListOf<TableManifestEntry>()
                 val blobStorageKeys = mutableListOf<String>()
+                val sealedBlobKeys = mutableSetOf<String>()
                 val assetIds = BACKUP_ASSET_KINDS.associateWith { mutableSetOf<String>() }
 
                 for (table in tables) {
@@ -142,6 +152,7 @@ class OrganizationExportService(
                             zip = zip,
                             table = table,
                             blobStorageKeys = blobStorageKeys,
+                            sealedBlobKeys = sealedBlobKeys,
                             assetIds = assetIds,
                         )
                     totalRowCount += rowCount
@@ -157,11 +168,24 @@ class OrganizationExportService(
                 blobStorageKeys.forEach { storageKey ->
                     val file = resolveBlobFile(storageKey)
                     if (file != null && file.isFile) {
-                        zip.putNextEntry(ZipEntry(BLOB_ENTRY_PREFIX + storageKey))
-                        file.inputStream().use { it.copyTo(zip) }
-                        zip.closeEntry()
-                        blobCount++
-                        blobBytesTotal += file.length()
+                        if (storageKey in sealedBlobKeys) {
+                            // V1.9.388: a direct-message attachment never leaves the instance in plain form.
+                            val sealed =
+                                contentKeys!!.currentBox().sealBytes(
+                                    plaintext = file.readBytes(),
+                                    aad = BackupPrivateContent.blobAad(storageKey),
+                                )
+                            zip.putNextEntry(ZipEntry(SEALED_BLOB_ENTRY_PREFIX + storageKey))
+                            zip.write(sealed)
+                            zip.closeEntry()
+                            sealedBlobCount++
+                        } else {
+                            zip.putNextEntry(ZipEntry(BLOB_ENTRY_PREFIX + storageKey))
+                            file.inputStream().use { it.copyTo(zip) }
+                            zip.closeEntry()
+                            blobCount++
+                            blobBytesTotal += file.length()
+                        }
                     }
                     // else: a document_version row references a file that is not present on this
                     // server's storageRoot (e.g. dev/demo data seeded without ever uploading real
@@ -191,6 +215,17 @@ class OrganizationExportService(
                         blobBytesTotal = blobBytesTotal,
                         assetCount = assetCount,
                         assetBytesTotal = assetBytesTotal,
+                        privateContent = privateContent.name,
+                        contentKeyId = if (privateContent == PrivateContentMode.ENCRYPTED) contentKeys!!.currentKeyId else null,
+                        sealedColumns =
+                            if (privateContent ==
+                                PrivateContentMode.ENCRYPTED
+                            ) {
+                                BackupPrivateContent.SEALED_COLUMNS
+                            } else {
+                                emptyMap()
+                            },
+                        sealedBlobCount = sealedBlobCount,
                     )
                 zip.putNextEntry(ZipEntry(MANIFEST_ENTRY_NAME))
                 zip.write(Json.encodeToString(BackupManifest.serializer(), manifest).toByteArray(Charsets.UTF_8))
@@ -231,6 +266,7 @@ class OrganizationExportService(
         zip: ZipOutputStream,
         table: TableMetadata,
         blobStorageKeys: MutableList<String>,
+        sealedBlobKeys: MutableSet<String>,
         assetIds: Map<BackupAssetKind, MutableSet<String>>,
     ): Pair<Long, String> {
         val assetKinds = BACKUP_ASSET_KINDS.filter { it.tableName == table.tableName }
@@ -250,7 +286,19 @@ class OrganizationExportService(
                 statement.fetchSize = JDBC_FETCH_SIZE
                 statement.executeQuery().use { rs ->
                     while (rs.next()) {
-                        val read = JdbcRowCodec.rowToJson(rs = rs, columns = table.columns)
+                        val readRaw = JdbcRowCodec.rowToJson(rs = rs, columns = table.columns)
+                        // V1.9.388: private texts are sealed (ENCRYPTED) or replaced/dropped (OMITTED) before anything else sees the row.
+                        val read =
+                            if (privateContent == PrivateContentMode.OMITTED) {
+                                BackupPrivateContent.omit(table = table.tableName, row = readRaw) ?: continue
+                            } else {
+                                BackupPrivateContent.seal(
+                                    table = table.tableName,
+                                    primaryKeyColumns = table.primaryKeyColumns,
+                                    row = readRaw,
+                                    box = contentKeys!!.currentBox(),
+                                )
+                            }
                         // V1.9.274: key material never leaves the instance -- see OrganizationSchemaCatalog.REDACTED_COLUMNS.
                         val row =
                             if (redactions == null) {
@@ -259,7 +307,10 @@ class OrganizationExportService(
                                 JsonObject(read.mapValues { (name, value) -> redactions[name]?.replacement ?: value })
                             }
                         if (table.tableName in BLOB_TABLES) {
-                            (row[STORAGE_KEY_COLUMN] as? JsonPrimitive)?.contentOrNull?.let { blobStorageKeys += it }
+                            (row[STORAGE_KEY_COLUMN] as? JsonPrimitive)?.contentOrNull?.let {
+                                blobStorageKeys += it
+                                if (table.tableName in BackupPrivateContent.SEALED_BLOB_TABLES) sealedBlobKeys += it
+                            }
                         }
                         for (kind in assetKinds) {
                             (row[kind.idColumn] as? JsonPrimitive)?.contentOrNull?.let { assetIds.getValue(kind) += it }

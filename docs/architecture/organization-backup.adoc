@@ -1,0 +1,57 @@
+= Organisation Backup: Format 3, Sealed Private Content, Password Confirmation
+:description: How the full-organisation backup protects the private texts (V1.9.388) and who may export and restore.
+:toc:
+:toc-placement: preamble
+:icons: font
+
+== Purpose
+
+The backup is an ADMIN-only export of every table (`OrganizationExportService`) and the matching restore (`OrganizationRestoreService`). Until
+V1.9.387 the file held the private texts in plain form, so an administrator could read all direct messages, group chats and preparation notes from it
+although no screen shows them. V1.9.388 closes that path.
+
+== Format 3
+
+[kuml, backup-export-v3, svg]
+----
+sequenceDiagram(name = "Backup export, format 3") {
+    val admin = participant(name = "Administrator (browser)")
+    val route = participant(name = "GET /api/backup/export")
+    val grants = participant(name = "StepUpGrants")
+    val export = participant(name = "OrganizationExportService")
+
+    message(from = admin, to = route, text = "POST /api/auth/step-up (password, purpose) before; 120 s, single use")
+    message(from = admin, to = route, text = "GET export (session cookie)")
+    message(from = route, to = route, text = "ADMIN, rate limit 3 per hour, content key present or 409 BACKUP_CONTENT_KEY_MISSING")
+    message(from = route, to = grants, text = "consume(session, member, purpose): once, bound to the session")
+    message(from = route, to = export, text = "stream ZIP: private columns sealed (AES-256-GCM), attachments under sealed-blobs/")
+    message(from = route, to = admin, text = "ZIP, Cache-Control no-store; every administrator is told by mail")
+}
+----
+
+* `manifest.formatVersion = 3`; `privateContent` is `ENCRYPTED` or `OMITTED`. There is no plain mode: the server writes only these two, and a restore refuses a format 3 file that declares neither.
+* `ENCRYPTED`: the columns `direct_message.body`, `direct_message_attachment.{original_filename,name_key,sha256}`, `chat_group_message.body` and `meeting_preparation_note.body` are sealed with `SecretBox`; the attachment files are sealed and stored under `sealed-blobs/`. The AAD names table, column and primary key (`lapis-backup-v3|col|<table>|<column>|<pk>`) respectively the storage key (`lapis-backup-v3|blob|<key>`), so a sealed value cannot be moved to another row.
+* `OMITTED` (only when the instance has no key): direct messages carry a placeholder text, text messages of group chats become erased messages, preparation notes and direct-message attachments are left out.
+* The key is `LAPIS_BACKUP_CONTENT_KEY` (base64 of 32 bytes), deliberately not `LAPIS_SECRET_ENCRYPTION_KEY`. `LAPIS_BACKUP_CONTENT_KEY_PREVIOUS` only opens older files after a rotation. A set but invalid value stops the start.
+* `schemaChecksum` is unchanged; no migration.
+
+== Restore
+
+* The restore opens every sealed value and every sealed file BEFORE the first row is written: a wrong key, a manipulated file or a plain value in a sealed column (downgrade) is refused with the target untouched.
+* A format 3 manifest must list exactly the sealed columns this server knows; a format 1/2 file is plain by definition, so seal-shaped text in it is ordinary data.
+* An `OMITTED` file restores only with `acknowledgeOmitted=true` (answer `409 RESTORE_OMITTED_ACK_REQUIRED` otherwise); the Backup screen has a checkbox for it.
+* The crypto error text is never passed to the caller.
+
+== Password confirmation (step-up)
+
+Export and restore need a fresh password confirmation: `POST /api/auth/step-up` (ADMIN, a real session cookie, JSON, same origin) checks the administrator's own password and grants ONE
+confirmation for ONE purpose (`BACKUP_EXPORT`, `BACKUP_EXPORT_WITHOUT_PRIVATE`, `BACKUP_RESTORE`), bound to that session and valid for 120 seconds. Five wrong passwords in 15
+minutes lock the confirmation (429), audit the event and mail every administrator. Logout and every `revokeAllForMember` (password change, peer actions) drop open confirmations. An account without a local
+password, or with Keycloak and no emergency login, gets `409 STEP_UP_UNAVAILABLE` and cannot use the backup functions. The test header and API keys are no session and never pass.
+
+== Known limits
+
+* Restore is not yet four-eyes: a single confirmed administrator can restore (planned: approval by a second administrator, held in memory).
+* The sealed attachment files are processed in memory; the size is bounded by the attachment limit, not streamed.
+* The database dump of `deploy/example/backup.sh` is not affected and contains the texts in plain form.
+* Whoever holds the key AND the backup file can read everything: keep them apart.

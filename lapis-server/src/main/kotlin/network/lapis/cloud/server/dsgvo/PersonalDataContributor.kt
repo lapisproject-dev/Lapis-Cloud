@@ -65,6 +65,13 @@ interface PersonalDataContributor {
     fun export(subject: DataSubject): JsonElement
 
     /**
+     * V1.9.388 (SEC-01) -- the export for someone other than the data subject (an administrator). Default: identical to [export].
+     * A contributor that holds private communication or private notes MUST override this and return counts/metadata only, each such
+     * section carrying `"contentWithheld": true` (pinned by `DsgvoThirdPartyExportTripwireTest`).
+     */
+    fun exportForThirdParty(subject: DataSubject): JsonElement = export(subject)
+
+    /**
      * De-identifies/deletes this contributor's data for [subject] per [mode]; returns one
      * [TableErasureOutcome] per table in [coveredTables] the contributor actually touched.
      */
@@ -88,6 +95,9 @@ interface MemberPersonalDataContributor : PersonalDataContributor {
     /** Reads all of [memberId]'s data this contributor owns. Runs inside the caller's transaction. */
     fun exportMember(memberId: Uuid): JsonElement
 
+    /** V1.9.388 -- the member variant of [PersonalDataContributor.exportForThirdParty]; default: identical to [exportMember]. */
+    fun exportMemberForThirdParty(memberId: Uuid): JsonElement = exportMember(memberId)
+
     /**
      * De-identifies/deletes this contributor's data for [memberId] per [mode]; returns one
      * [TableErasureOutcome] per table in [coveredTables] the contributor actually touched.
@@ -100,6 +110,8 @@ interface MemberPersonalDataContributor : PersonalDataContributor {
     override val handledSubjects: Set<DsgvoSubjectKind> get() = setOf(DsgvoSubjectKind.MEMBER)
 
     override fun export(subject: DataSubject): JsonElement = exportMember(memberId = subject.asMember())
+
+    override fun exportForThirdParty(subject: DataSubject): JsonElement = exportMemberForThirdParty(memberId = subject.asMember())
 
     override fun erase(
         subject: DataSubject,

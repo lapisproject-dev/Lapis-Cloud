@@ -1,6 +1,7 @@
 package network.lapis.cloud.client
 
 import io.kvision.i18n.gettext
+import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.await
@@ -29,11 +30,55 @@ object BackupHttp {
 
     private const val RESTORE_URL = "/api/backup/restore"
 
+    /**
+     * V1.9.388: downloads the backup AFTER a password confirmation ([stepUpDialog]) -- a plain link can no longer do it (the confirmation is
+     * checked and consumed by this very request). [withoutPrivateContent] asks for the bundle without the private texts (only offered when the
+     * server holds no content key). Returns the bytes as a browser download or the failure.
+     */
+    suspend fun export(withoutPrivateContent: Boolean): ExportOutcome =
+        try {
+            val url = if (withoutPrivateContent) "$EXPORT_URL?privateContent=omit" else EXPORT_URL
+            val response = window.fetch(url, RequestInit(method = "GET", credentials = RequestCredentials.INCLUDE)).await()
+            when (response.status.toInt()) {
+                200 -> {
+                    val blob = response.blob().await()
+                    val objectUrl =
+                        org.w3c.dom.url.URL
+                            .createObjectURL(blob)
+                    val anchor = document.createElement("a") as org.w3c.dom.HTMLAnchorElement
+                    anchor.href = objectUrl
+                    anchor.download = "lapis-cloud-backup.zip"
+                    document.body?.appendChild(anchor)
+                    anchor.click()
+                    anchor.remove()
+                    org.w3c.dom.url.URL
+                        .revokeObjectURL(objectUrl)
+                    ExportOutcome.Downloaded
+                }
+                409 ->
+                    if (response.text().await().trim() ==
+                        "BACKUP_CONTENT_KEY_MISSING"
+                    ) {
+                        ExportOutcome.ContentKeyMissing
+                    } else {
+                        ExportOutcome.Failed(409)
+                    }
+                else -> ExportOutcome.Failed(response.status.toInt())
+            }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (
+            @Suppress("TooGenericExceptionCaught") failure: Throwable,
+        ) {
+            ExportOutcome.Failed(NETWORK_FAILURE_STATUS)
+        }
+
     suspend fun restore(
         file: File,
         allowNonEmptyTarget: Boolean,
+        acknowledgeOmitted: Boolean = false,
     ): RestoreOutcome {
-        val url = "$RESTORE_URL?allowNonEmptyTarget=$allowNonEmptyTarget"
+        val url = "$RESTORE_URL?allowNonEmptyTarget=$allowNonEmptyTarget&acknowledgeOmitted=$acknowledgeOmitted"
         // Ein abgebrochenes Netz ist ein ERGEBNIS, keine Ausnahme: eine entweichende Exception ließe den Auslöser still
         // wieder frei und ohne Meldung -- bei einer destruktiven Aktion, die das Ziel schon teilweise beschrieben haben
         // kann. [CancellationException] bleibt davon unberührt (Abbruch der Coroutine ist kein Netzfehler).
@@ -57,6 +102,18 @@ object BackupHttp {
 
     /** [RestoreOutcome.Other.status] für "keine Antwort" (Netz abgebrochen, Server nicht erreichbar): es gibt keinen HTTP-Status. */
     const val NETWORK_FAILURE_STATUS = 0
+}
+
+/** Result of [BackupHttp.export]. */
+sealed interface ExportOutcome {
+    data object Downloaded : ExportOutcome
+
+    /** The server holds no `LAPIS_BACKUP_CONTENT_KEY`: only a bundle WITHOUT the private texts is possible. */
+    data object ContentKeyMissing : ExportOutcome
+
+    data class Failed(
+        val status: Int,
+    ) : ExportOutcome
 }
 
 /**
@@ -132,7 +189,24 @@ fun parseRestoreOutcome(
                     },
                 )
         400 -> RestoreOutcome.IncompatibleBundle(bodyText)
-        409 -> RestoreOutcome.NonEmptyTarget(bodyText)
+        403 ->
+            if (bodyText.trim() == "STEP_UP_REQUIRED") {
+                RestoreOutcome.Other(status, gettext("Die Passwort-Bestätigung fehlt oder ist abgelaufen. Bitte versuchen Sie es erneut."))
+            } else {
+                RestoreOutcome.Other(status, bodyText.ifBlank { gettext("Unbekannter Fehler (HTTP %1).", status) })
+            }
+        409 ->
+            if (bodyText.trim() == "RESTORE_OMITTED_ACK_REQUIRED") {
+                RestoreOutcome.Other(
+                    status,
+                    gettext(
+                        "Diese Sicherung enthält keine privaten Texte (Direktnachrichten, Gruppenchats, Vorbereitungsnotizen, Anhänge). " +
+                            "Aktivieren Sie „Sicherung ohne private Texte akzeptieren\", wenn Sie trotzdem wiederherstellen wollen.",
+                    ),
+                )
+            } else {
+                RestoreOutcome.NonEmptyTarget(bodyText)
+            }
         422 -> RestoreOutcome.Incomplete(bodyText)
         else -> RestoreOutcome.Other(status, bodyText.ifBlank { gettext("Unbekannter Fehler (HTTP %1).", status) })
     }

@@ -132,6 +132,42 @@ class SecretBox(
     }
 
     /**
+     * V1.9.388 -- AES-256-GCM over raw bytes (backup blobs): returns `iv || ciphertext || tag`, [aad] authenticated. A fresh IV and Cipher per call.
+     * The whole array is processed in memory; callers cap the size of what they seal.
+     */
+    fun sealBytes(
+        plaintext: ByteArray,
+        aad: String,
+    ): ByteArray {
+        val iv = ByteArray(IV_SIZE_BYTES).also(secureRandom::nextBytes)
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_SIZE_BITS, iv))
+        cipher.updateAAD(aad.toByteArray(Charsets.UTF_8))
+        return iv + cipher.doFinal(plaintext)
+    }
+
+    /** Reverses [sealBytes]; any failure (short input, wrong key, wrong [aad], tampering) is a [SecretBoxException] with the fixed generic message. */
+    fun openBytes(
+        sealed: ByteArray,
+        aad: String,
+    ): ByteArray {
+        if (sealed.size < IV_SIZE_BYTES + TAG_SIZE_BITS / 8) throw SecretBoxException(DECRYPTION_FAILURE_MESSAGE)
+        return try {
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                SecretKeySpec(key, "AES"),
+                GCMParameterSpec(TAG_SIZE_BITS, sealed.copyOfRange(0, IV_SIZE_BYTES)),
+            )
+            cipher.updateAAD(aad.toByteArray(Charsets.UTF_8))
+            cipher.doFinal(sealed, IV_SIZE_BYTES, sealed.size - IV_SIZE_BYTES)
+        } catch (e: GeneralSecurityException) {
+            logger.warn { "SecretBox.openBytes failed (${e::class.simpleName ?: "unknown GeneralSecurityException"})" }
+            throw SecretBoxException(DECRYPTION_FAILURE_MESSAGE)
+        }
+    }
+
+    /**
      * Welle V1.9.226 -- a keyed, domain-separated HMAC-SHA256 (lower case hex) of [data], for a value that must be MATCHED later but never
      * stored in clear (the LupaBB erasure suppression list keeps the HMAC of a person number). The HMAC key is derived from this box's key
      * and [purpose] (`HMAC(key, "lapis:hmac:" + purpose)`), so the AES key itself is never used as an HMAC key and two purposes never share

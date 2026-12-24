@@ -11,6 +11,7 @@ import network.lapis.cloud.server.governance.invitation.MeetingInvitationDispatc
 import network.lapis.cloud.server.governance.invitation.MeetingInvitationMailSwitch
 import network.lapis.cloud.server.governance.invitation.consent.InvitationConsentSwitch
 import network.lapis.cloud.server.security.CurrentMember
+import network.lapis.cloud.server.security.governanceReader
 import network.lapis.cloud.server.security.requireRole
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.shared.domain.AccountRole
@@ -39,6 +40,8 @@ private const val MEETING_NOT_FOUND = "Sitzung nicht gefunden"
  */
 class MeetingInvitationMailService(
     private val memberSource: () -> CurrentMember,
+    /** The ADMIN-only organization switches carry no governance data and so are not behind the governance read gate. */
+    private val adminSource: () -> CurrentMember = memberSource,
     private val rateLimiter: FederationInboxRateLimiter,
     private val durableOutbox: () -> Boolean,
     private val clock: () -> LocalDateTime = { DbClock.nowLocalDateTime() },
@@ -49,7 +52,9 @@ class MeetingInvitationMailService(
         call: ApplicationCall,
         rateLimiter: FederationInboxRateLimiter,
         durableOutbox: () -> Boolean,
-    ) : this(memberSource = { resolveCurrentMember(call) }, rateLimiter = rateLimiter, durableOutbox = durableOutbox)
+    ) : this(memberSource = {
+        governanceReader(call)
+    }, adminSource = { resolveCurrentMember(call) }, rateLimiter = rateLimiter, durableOutbox = durableOutbox)
 
     private val dispatcher = MeetingInvitationDispatcher(clock = clock, publicBaseUrl = publicBaseUrl, language = language)
 
@@ -60,7 +65,7 @@ class MeetingInvitationMailService(
     private fun parseId(raw: String): Uuid = runCatching { Uuid.parse(raw) }.getOrNull() ?: throw NotFoundException(MEETING_NOT_FOUND)
 
     override suspend fun getMeetingInvitationMailSwitch(): MeetingInvitationMailSwitchDto {
-        val current = memberSource()
+        val current = adminSource()
         current.requireRole(AccountRole.ADMIN)
         return transaction { switchDto() }
     }
@@ -81,7 +86,7 @@ class MeetingInvitationMailService(
         enabled: Boolean,
         statuteAcknowledged: Boolean,
     ): MeetingInvitationMailSwitchDto {
-        val current = memberSource()
+        val current = adminSource()
         current.requireRole(AccountRole.ADMIN)
         throttle(current)
         if (enabled && !durableOutbox()) {
@@ -140,7 +145,7 @@ class MeetingInvitationMailService(
         enabled: Boolean,
         write: () -> Boolean,
     ): MeetingInvitationMailSwitchDto {
-        val current = memberSource()
+        val current = adminSource()
         current.requireRole(AccountRole.ADMIN)
         throttle(current)
         return transaction {

@@ -92,6 +92,13 @@ class PeerPolicyMatrixTest :
                         AccountRole.BOARD to "A A F F F S",
                         AccountRole.ADMIN to "A A A A R S",
                     ),
+                PeerAction.DSGVO_EXPORT to
+                    mapOf(
+                        AccountRole.MEMBER to "F F F F F A",
+                        AccountRole.TREASURER to "F F F F F A",
+                        AccountRole.BOARD to "F F F F F A",
+                        AccountRole.ADMIN to "An An An An T A",
+                    ),
                 PeerAction.NON_BLOCKING_STATUS to
                     mapOf(
                         AccountRole.MEMBER to "F F F F F S",

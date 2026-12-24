@@ -45,4 +45,12 @@ data class BackupManifest(
     /** Bundle format 2 (V1.9.65): number and total size of the `assets/` entries (crests, event and article covers). Absent (0) in format 1. */
     val assetCount: Int = 0,
     val assetBytesTotal: Long = 0,
+    /** Format 3 (V1.9.388): `ENCRYPTED` or `OMITTED` ([PrivateContentMode]); absent in formats 1 and 2 (their private texts are plain). */
+    val privateContent: String? = null,
+    /** Format 3, ENCRYPTED: identifier of the content key that sealed the bundle. */
+    val contentKeyId: String? = null,
+    /** Format 3, ENCRYPTED: the sealed columns per table; restore compares it with its own catalog (a shortened list would smuggle plain text in). */
+    val sealedColumns: Map<String, List<String>> = emptyMap(),
+    /** Format 3, ENCRYPTED: number of entries under `sealed-blobs/`. */
+    val sealedBlobCount: Int = 0,
 )

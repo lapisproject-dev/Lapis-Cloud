@@ -244,6 +244,7 @@ import network.lapis.cloud.server.mail.SmtpMeetingInvitationReminderMailer
 import network.lapis.cloud.server.mail.SmtpMembershipDecisionMailer
 import network.lapis.cloud.server.mail.SmtpPasswordResetMailer
 import network.lapis.cloud.server.mail.SmtpPeerNotificationMailer
+import network.lapis.cloud.server.mail.SmtpPrivateDataAccessMailer
 import network.lapis.cloud.server.mail.SmtpTenderPayoutNotificationMailer
 import network.lapis.cloud.server.mail.TenderPayoutNotificationMailer
 import network.lapis.cloud.server.mail.budget.MailBudgetStore
@@ -315,6 +316,7 @@ import network.lapis.cloud.server.push.PushOutboxPoller
 import network.lapis.cloud.server.push.PushService
 import network.lapis.cloud.server.push.PushTrigger
 import network.lapis.cloud.server.push.WebPushSender
+import network.lapis.cloud.server.routes.DsgvoExportRateLimits
 import network.lapis.cloud.server.routes.EmbedFeedTranslation
 import network.lapis.cloud.server.routes.PartgReviewerRateLimits
 import network.lapis.cloud.server.routes.PublicNavAvailabilityProvider
@@ -379,6 +381,7 @@ import network.lapis.cloud.server.routes.registerPublicTransparencyRoutes
 import network.lapis.cloud.server.routes.registerPushServiceWorkerRoute
 import network.lapis.cloud.server.routes.registerSepaRoutes
 import network.lapis.cloud.server.routes.registerSocialPublicRoutes
+import network.lapis.cloud.server.routes.registerStepUpRoutes
 import network.lapis.cloud.server.routes.registerTravelExpenseAttachmentRoutes
 import network.lapis.cloud.server.routes.registerTravelExpenseDocumentRoutes
 import network.lapis.cloud.server.routes.registerTravelExpenseReceiptRoutes
@@ -1157,6 +1160,14 @@ internal fun Application.module(
             branding = mailBranding,
             mailLanguage = { MailLanguageStore.loadOrDefault() },
         )
+    // V1.9.388 -- notices around administrator access to private data (DSGVO export of a third party, backup export/restore, step-up lock-out).
+    val privateDataAccessMailer =
+        SmtpPrivateDataAccessMailer(
+            dispatcher = mailDispatcher,
+            branding = mailBranding,
+            mailLanguage = { MailLanguageStore.loadOrDefault() },
+        )
+    val dsgvoExportRateLimits = DsgvoExportRateLimits()
     val privilegedActionActorRateLimiter = FederationInboxRateLimiter(maxRequests = 10, window = 60.minutes)
     val privilegedActionTargetRateLimiter = FederationInboxRateLimiter(maxRequests = 3, window = 24.hours)
     val privilegedActionLinkIpRateLimiter = LoginRateLimiter(maxFailures = 20, window = 60.minutes)
@@ -3693,7 +3704,7 @@ internal fun Application.module(
             rateLimiter = memberCardIssueRateLimiter,
         )
         registerConferenceRecordingRoutes(documentStorageRoot)
-        registerDsgvoRoutes()
+        registerDsgvoRoutes(exportLimiter = dsgvoExportRateLimits, notifier = privateDataAccessMailer)
         registerCrmRoutes()
         registerMailmergeRoutes(documentStorageRoot)
         registerSepaRoutes(documentStorageRoot = documentStorageRoot, sepaConfig = sepaConfig)
@@ -3711,6 +3722,8 @@ internal fun Application.module(
         // V1.9.204 -- CSV export of an event's registrations (BOARD/ADMIN).
         registerEventRegistrationCsvRoutes(exportRateLimiter = eventRegistrationExportRateLimiter)
         registerBackupRoutes(
+            canonicalOrigin = FederationConfig.publicBaseUrl.trimEnd('/'),
+            notifier = privateDataAccessMailer,
             database = DatabaseConfig.connect(),
             documentStorageRoot = documentStorageRoot,
             assetRoots =
@@ -3721,6 +3734,12 @@ internal fun Application.module(
                     videoOverlays = videoOverlayStorageRoot,
                     attachedImages = attachedImageStorage.canonicalRoot,
                 ),
+        )
+        // V1.9.388 -- the password confirmation before a backup export / restore.
+        registerStepUpRoutes(
+            canonicalOrigin = FederationConfig.publicBaseUrl.trimEnd('/'),
+            keycloakConfig = keycloakConfig,
+            notifier = privateDataAccessMailer,
         )
         registerAuthRoutes(
             rateLimiter = loginRateLimiter,

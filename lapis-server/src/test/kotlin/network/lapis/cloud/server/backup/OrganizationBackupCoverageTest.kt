@@ -43,6 +43,7 @@ class OrganizationBackupCoverageTest :
                 ByteArrayOutputStream()
                     .also { out ->
                         OrganizationExportService(
+                            contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
                             database = database,
                             documentStorageRoot = storageRoot,
                         ).streamExport(

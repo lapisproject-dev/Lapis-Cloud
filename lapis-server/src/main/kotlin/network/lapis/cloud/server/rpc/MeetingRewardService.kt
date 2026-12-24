@@ -10,6 +10,7 @@ import network.lapis.cloud.server.meetingreward.MeetingRewardPayout
 import network.lapis.cloud.server.meetingreward.MeetingRewardPolicyOperations
 import network.lapis.cloud.server.meetingreward.MeetingRewardSettlementOperations
 import network.lapis.cloud.server.security.CurrentMember
+import network.lapis.cloud.server.security.requireGovernanceReader
 import network.lapis.cloud.server.security.requireRole
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.shared.domain.AuditAction
@@ -35,10 +36,14 @@ class MeetingRewardService(
     private val call: ApplicationCall,
 ) : IMeetingRewardService {
     private fun policyActor(): CurrentMember =
-        resolveCurrentMember(call).also { it.requireRole(*MEETING_REWARD_POLICY_ROLES.toTypedArray()) }
+        resolveCurrentMember(
+            call,
+        ).also { it.requireGovernanceReader() }.also { it.requireRole(*MEETING_REWARD_POLICY_ROLES.toTypedArray()) }
 
     private fun settlementActor(): CurrentMember =
-        resolveCurrentMember(call).also { it.requireRole(*MEETING_REWARD_SETTLEMENT_ROLES.toTypedArray()) }
+        resolveCurrentMember(
+            call,
+        ).also { it.requireGovernanceReader() }.also { it.requireRole(*MEETING_REWARD_SETTLEMENT_ROLES.toTypedArray()) }
 
     override suspend fun getMeetingRewardPolicy(): MeetingRewardPolicyViewDto {
         val current = policyActor()

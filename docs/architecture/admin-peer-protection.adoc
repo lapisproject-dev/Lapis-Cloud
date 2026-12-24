@@ -41,6 +41,7 @@ ADMIN, oneself. Against oneself the existing own-account flows stay as they are;
 | `EMAIL_OVERRIDE` (emergency e-mail change, path C of V1.9.56) | forbidden | forbidden | allowed | *refused*
 | `READ_PROTECTED_DATA` (address, date of birth, nationality) | forbidden | allowed, audited; *masked* for an ADMIN target | allowed, audited | allowed, audited
 | `WRITE_PROTECTED_DATA` | forbidden | allowed; *refused* for an ADMIN target | allowed | allowed, the target is notified
+| `DSGVO_EXPORT` (V1.9.388, a member export of ANOTHER person) | forbidden | forbidden | allowed, the person is notified by mail and sees it in their own list; the export carries counts instead of private texts | *refused* (the administrator exports their own data)
 |===
 
 *Why the emergency e-mail path is closed against another ADMIN (deviation from the first design, which listed only the password actions):* its only

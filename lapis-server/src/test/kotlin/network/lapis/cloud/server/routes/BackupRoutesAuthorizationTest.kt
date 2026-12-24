@@ -64,7 +64,16 @@ class BackupRoutesAuthorizationTest :
                         }
                         exception<ForbiddenException> { call, cause -> call.respondText(cause.message, status = HttpStatusCode.Forbidden) }
                     }
-                    routing { registerBackupRoutes(database = DatabaseConfig.connect(), documentStorageRoot = storageRoot) }
+                    routing {
+                        registerBackupRoutes(
+                            database = DatabaseConfig.connect(),
+                            documentStorageRoot = storageRoot,
+                            contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                            exportLimiter =
+                                network.lapis.cloud.server.federation
+                                    .FederationInboxRateLimiter(maxRequests = 1000),
+                        )
+                    }
                 }
 
                 client.get("/api/backup/export").status shouldBe HttpStatusCode.Unauthorized
@@ -72,7 +81,30 @@ class BackupRoutesAuthorizationTest :
                 client.get("/api/backup/export") { header("X-Member-Id", TREASURER_ID) }.status shouldBe HttpStatusCode.Forbidden
                 client.get("/api/backup/export") { header("X-Member-Id", MEMBER_ID) }.status shouldBe HttpStatusCode.Forbidden
 
-                val response = client.get("/api/backup/export") { header("X-Member-Id", ADMIN_ID) }
+                // V1.9.388: header auth is no session, and a session without a fresh password confirmation is refused as well.
+                client.get("/api/backup/export") { header("X-Member-Id", ADMIN_ID) }.status shouldBe HttpStatusCode.Forbidden
+                val token =
+                    network.lapis.cloud.server.security.SessionStore
+                        .createSession(kotlin.uuid.Uuid.parse(ADMIN_ID))
+                        .rawToken
+                client.get("/api/backup/export") { header("Cookie", "lapis_session=$token") }.status shouldBe HttpStatusCode.Forbidden
+                network.lapis.cloud.server.security.StepUpGrants.shared.grant(
+                    sessionTokenHash =
+                        network.lapis.cloud.server.security.SessionTokens
+                            .hash(token),
+                    memberId = kotlin.uuid.Uuid.parse(ADMIN_ID),
+                    purpose = network.lapis.cloud.shared.domain.StepUpPurpose.BACKUP_EXPORT_WITHOUT_PRIVATE,
+                )
+                // a confirmation for the other purpose does not open this export
+                client.get("/api/backup/export") { header("Cookie", "lapis_session=$token") }.status shouldBe HttpStatusCode.Forbidden
+                network.lapis.cloud.server.security.StepUpGrants.shared.grant(
+                    sessionTokenHash =
+                        network.lapis.cloud.server.security.SessionTokens
+                            .hash(token),
+                    memberId = kotlin.uuid.Uuid.parse(ADMIN_ID),
+                    purpose = network.lapis.cloud.shared.domain.StepUpPurpose.BACKUP_EXPORT,
+                )
+                val response = client.get("/api/backup/export") { header("Cookie", "lapis_session=$token") }
                 response.status shouldBe HttpStatusCode.OK
                 response.contentType()?.withoutParameters() shouldBe ContentType.Application.Zip
 

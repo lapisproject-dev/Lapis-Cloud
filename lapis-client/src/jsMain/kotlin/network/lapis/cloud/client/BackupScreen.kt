@@ -6,7 +6,6 @@ import io.kvision.html.Button
 import io.kvision.html.ButtonStyle
 import io.kvision.html.div
 import io.kvision.html.h2
-import io.kvision.html.link
 import io.kvision.html.p
 import io.kvision.i18n.gettext
 import io.kvision.i18n.tr
@@ -16,6 +15,7 @@ import io.kvision.panel.hPanel
 import io.kvision.panel.vPanel
 import kotlinx.coroutines.launch
 import network.lapis.cloud.shared.domain.BackupOperationLogDto
+import network.lapis.cloud.shared.domain.StepUpPurpose
 import network.lapis.cloud.shared.rpc.IBackupService
 import org.w3c.files.File
 
@@ -47,10 +47,43 @@ fun renderBackupScreen(container: SimplePanel) {
     root.div(
         tr(
             "Lädt ein vollständiges ZIP-Backup aller Organisationsdaten herunter. Rein lesend und nicht " +
-                "destruktiv -- daher ohne Bestätigungsdialog.",
+                "destruktiv; vorab ist die Bestätigung mit Ihrem Passwort nötig.",
         ),
     ) { addCssClasses("text-muted small") }
-    root.link(tr("Backup exportieren (.zip)"), url = BackupHttp.EXPORT_URL, target = "_blank")
+    val exportStatus = root.div("") { addCssClasses("small mt-1") }
+    exportStatus.setAttribute("role", "status")
+    val exportButton = newActionButton(ActionIcon.DOWNLOAD, tr("Backup exportieren (.zip)"), ButtonStyle.PRIMARY)
+    root.add(exportButton)
+
+    // `confirmed`: the password was already confirmed for this click (keyless instance: the server answered 409 without using the grant up and
+    // accepts it for the export without private content), so the second step does not ask again.
+    fun runExport(
+        withoutPrivateContent: Boolean,
+        confirmed: Boolean = false,
+    ) {
+        val purpose = if (withoutPrivateContent) StepUpPurpose.BACKUP_EXPORT_WITHOUT_PRIVATE else StepUpPurpose.BACKUP_EXPORT
+        val start = {
+            exportButton.disabled = true
+            exportStatus.content = tr("Das Backup wird erstellt ...")
+            AppScope.launch {
+                val outcome = BackupHttp.export(withoutPrivateContent)
+                exportButton.disabled = false
+                exportStatus.content = ""
+                when (outcome) {
+                    ExportOutcome.Downloaded -> notifySuccess(tr("Das Backup wurde heruntergeladen."))
+                    ExportOutcome.ContentKeyMissing ->
+                        exportWithoutPrivateDialog { runExport(withoutPrivateContent = true, confirmed = true) }
+                    is ExportOutcome.Failed ->
+                        notifyError(
+                            tr("Das Backup konnte nicht erstellt werden. Bitte versuchen Sie es später erneut."),
+                        )
+                }
+            }
+            Unit
+        }
+        if (confirmed) start() else stepUpDialog(purpose) { start() }
+    }
+    exportButton.onClick { runExport(withoutPrivateContent = false) }
 
     // ---- Operations log (declared before the restore panel so its `loadOperations`/refresh
     // closure can be passed down as a callback) ------------------------------------------------
@@ -108,6 +141,14 @@ private fun renderRestorePanel(
             "Ohne diese Option lehnt der Server die Wiederherstellung ab, sobald die Zielorganisation nicht " +
                 "leer ist -- das ist der sichere Standardpfad. Aktivieren Sie diese Option nur, wenn Sie " +
                 "absichtlich in eine bereits befüllte Organisation wiederherstellen wollen.",
+        ),
+    ) { addCssClasses("text-muted small") }
+
+    val acknowledgeOmittedField = form.checkField(label = tr("Sicherung ohne private Texte akzeptieren"))
+    form.panel.div(
+        tr(
+            "Eine Sicherung kann ohne die privaten Texte (Direktnachrichten, Gruppenchats, Vorbereitungsnotizen, Anhänge) erstellt " +
+                "worden sein. Sie lässt sich nur wiederherstellen, wenn Sie dies bewusst akzeptieren; die Texte fehlen danach.",
         ),
     ) { addCssClasses("text-muted small") }
 
@@ -203,27 +244,53 @@ private fun renderRestorePanel(
             return@onClick
         }
         val allowNonEmptyTarget = (allowNonEmptyTargetField.control as CheckBox).value
+        val acknowledgeOmitted = (acknowledgeOmittedField.control as CheckBox).value
 
         restoreConfirmDialog(nativeFile, allowNonEmptyTarget) {
-            // The confirm modal itself hides on the first click of "Endgültig wiederherstellen", which leaves this
-            // "Wiederherstellen" button clickable again while the upload is still in flight -- disable it for the duration
-            // so an impatient double-click cannot fire a second concurrent restore attempt against the same target, same
-            // idiom `postingConfirmDialog`'s call site already establishes.
-            incompleteWarningPanel.removeAll()
-            successSummaryPanel.removeAll()
-            // Der Knopf wird erst NACH der sichtbaren Meldung wieder frei ([BackupHttp.restore] wirft bei Netzfehlern nicht, es
-            // liefert `RestoreOutcome.Other`); `aria-busy` wie bei jedem Formular-Absenden.
-            form.runBusy(restoreButton) {
-                val outcome = BackupHttp.restore(nativeFile, allowNonEmptyTarget)
-                handleRestoreOutcome(outcome)
-                onCompleted()
-                // Nur nach Erfolg: bei einem Fehlschlag bleibt die Datei für den nächsten Versuch gewählt. `reset()` statt
-                // `clearInput()` am Feld vorbei: es setzt auch "angefasst/abgesendet" zurück, sonst stünde später ein
-                // Pflichtfehler an einem ungerührten Feld.
-                if (outcome is RestoreOutcome.Success) fileField.reset()
+            // V1.9.388: the password confirmation comes AFTER the warning dialog and directly before the upload (valid 120 s, single use).
+            stepUpDialog(StepUpPurpose.BACKUP_RESTORE) {
+                // The confirm modal itself hides on the first click of "Endgültig wiederherstellen", which leaves this
+                // "Wiederherstellen" button clickable again while the upload is still in flight -- disable it for the duration
+                // so an impatient double-click cannot fire a second concurrent restore attempt against the same target, same
+                // idiom `postingConfirmDialog`'s call site already establishes.
+                incompleteWarningPanel.removeAll()
+                successSummaryPanel.removeAll()
+                // Der Knopf wird erst NACH der sichtbaren Meldung wieder frei ([BackupHttp.restore] wirft bei Netzfehlern nicht, es
+                // liefert `RestoreOutcome.Other`); `aria-busy` wie bei jedem Formular-Absenden.
+                form.runBusy(restoreButton) {
+                    val outcome = BackupHttp.restore(nativeFile, allowNonEmptyTarget, acknowledgeOmitted)
+                    handleRestoreOutcome(outcome)
+                    onCompleted()
+                    // Nur nach Erfolg: bei einem Fehlschlag bleibt die Datei für den nächsten Versuch gewählt. `reset()` statt
+                    // `clearInput()` am Feld vorbei: es setzt auch "angefasst/abgesendet" zurück, sonst stünde später ein
+                    // Pflichtfehler an einem ungerührten Feld.
+                    if (outcome is RestoreOutcome.Success) fileField.reset()
+                }
             }
         }
     }
+}
+
+/** V1.9.388: the instance holds no content key, so a backup can only be made WITHOUT the private texts -- say so before doing it. */
+private fun exportWithoutPrivateDialog(onConfirm: () -> Unit) {
+    val modal = Modal(caption = tr("Backup ohne private Texte"))
+    modal.div(
+        tr(
+            "Auf diesem Server ist kein Schlüssel für private Inhalte hinterlegt. Das Backup kann deshalb nur ohne Direktnachrichten, " +
+                "Gruppenchats, Vorbereitungsnotizen und Anhänge erstellt werden; diese Texte fehlen dann bei einer Wiederherstellung.",
+        ),
+    )
+    modal.div(tr("Hinterlegen Sie LAPIS_BACKUP_CONTENT_KEY, um sie verschlüsselt mitzusichern.")) { addCssClasses("text-muted small mt-1") }
+    modal.addButton(newActionButton(ActionIcon.CANCEL, tr("Abbrechen"), ButtonStyle.SECONDARY).apply { onClick { modal.hide() } })
+    modal.addButton(
+        Button(tr("Ohne private Texte exportieren"), style = ButtonStyle.PRIMARY).apply {
+            onClick {
+                modal.hide()
+                onConfirm()
+            }
+        },
+    )
+    modal.show()
 }
 
 /**

@@ -3,7 +3,7 @@ package network.lapis.cloud.server.rpc
 import io.ktor.server.application.ApplicationCall
 import network.lapis.cloud.server.governance.session.MeetingProtocolOperations
 import network.lapis.cloud.server.member.VotingRightPolicy
-import network.lapis.cloud.server.security.resolveCurrentMember
+import network.lapis.cloud.server.security.governanceReader
 import network.lapis.cloud.shared.domain.MeetingProtocolDraftDto
 import network.lapis.cloud.shared.domain.MeetingProtocolPreviewDto
 import network.lapis.cloud.shared.domain.MeetingProtocolVersionsDto
@@ -27,36 +27,36 @@ internal class MeetingProtocolService(
         MeetingProtocolOperations(votingRightPolicy = votingRightPolicy, storageRoot = storageRoot),
 ) : IMeetingProtocolService {
     override suspend fun previewMeetingProtocol(meetingId: String): MeetingProtocolPreviewDto =
-        operations.preview(current = resolveCurrentMember(call), meetingId = meetingId)
+        operations.preview(current = governanceReader(call), meetingId = meetingId)
 
     override suspend fun getMeetingProtocolVersions(meetingId: String): MeetingProtocolVersionsDto =
-        operations.versions(current = resolveCurrentMember(call), meetingId = meetingId)
+        operations.versions(current = governanceReader(call), meetingId = meetingId)
 
     override suspend fun finaliseMeetingProtocol(
         meetingId: String,
         expectedContentSha256: String,
     ): ProtocolFinaliseResultDto =
-        operations.finalise(current = resolveCurrentMember(call), meetingId = meetingId, expectedContentSha256 = expectedContentSha256)
+        operations.finalise(current = governanceReader(call), meetingId = meetingId, expectedContentSha256 = expectedContentSha256)
 
     override suspend fun confirmMeetingProtocolVersion(
         meetingId: String,
         versionId: String,
-    ): ProtocolConfirmResultDto = operations.confirm(current = resolveCurrentMember(call), meetingId = meetingId, versionId = versionId)
+    ): ProtocolConfirmResultDto = operations.confirm(current = governanceReader(call), meetingId = meetingId, versionId = versionId)
 
     override suspend fun startMeetingProtocolCorrection(
         meetingId: String,
         note: String,
-    ): MeetingProtocolDraftDto = operations.startCorrection(current = resolveCurrentMember(call), meetingId = meetingId, note = note)
+    ): MeetingProtocolDraftDto = operations.startCorrection(current = governanceReader(call), meetingId = meetingId, note = note)
 
     override suspend fun recordProtocolApproval(
         agendaItemId: String,
         result: ProtocolApprovalResult,
-    ): ProtocolApprovalDto = operations.recordApproval(current = resolveCurrentMember(call), agendaItemId = agendaItemId, result = result)
+    ): ProtocolApprovalDto = operations.recordApproval(current = governanceReader(call), agendaItemId = agendaItemId, result = result)
 
-    override suspend fun getMyProtocolTasks(): List<MyProtocolTaskDto> = operations.myTasks(current = resolveCurrentMember(call))
+    override suspend fun getMyProtocolTasks(): List<MyProtocolTaskDto> = operations.myTasks(current = governanceReader(call))
 
     override suspend fun setMyProtocolTaskDone(
         taskKey: String,
         done: Boolean,
-    ): MyProtocolTaskDto = operations.setTaskDone(current = resolveCurrentMember(call), taskKey = taskKey, done = done)
+    ): MyProtocolTaskDto = operations.setTaskDone(current = governanceReader(call), taskKey = taskKey, done = done)
 }

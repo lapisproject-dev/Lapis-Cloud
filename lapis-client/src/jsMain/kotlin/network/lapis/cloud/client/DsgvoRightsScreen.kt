@@ -134,6 +134,23 @@ private fun renderSelfServiceSection(root: SimplePanel) {
         }
     }
     root.link(tr("Vollständigen Datenexport herunterladen (JSON)"), url = dsgvoExportUrl(myMemberId), target = "_blank")
+    root.div(
+        tr(
+            "Enthält Ihre eigenen Texte sowie an Sie gerichtete Direktnachrichten. Fremde Beiträge in Gruppenchats sind nur als Anzahl enthalten.",
+        ),
+    ) { addCssClasses("text-muted small") }
+
+    // V1.9.388: every export of the own data made by an administrator is listed (without naming the administrator).
+    root.h2(tr("Auskünfte durch Administratoren")) { addCssClass("h5") }
+    val adminExportsPanel = root.vPanel(spacing = 2)
+    AppScope.launch {
+        val notices = guarded { rpcService<IDsgvoService>().listExportsAboutMe() } ?: return@launch
+        if (notices.isEmpty()) {
+            adminExportsPanel.p(tr("Bisher hat kein Administrator eine Auskunft über Sie erstellt.")) { addCssClasses("text-muted small") }
+        } else {
+            notices.forEach { adminExportsPanel.div(formatSystemDateTime(it.occurredAt)) { addCssClass("small") } }
+        }
+    }
 
     // V1.3.0 "Öffentliche Transparenz-Startseite" -- additive, stacked BETWEEN "Auskunft" and
     // "Löschung beantragen" (D10 idiom: never a second tab).

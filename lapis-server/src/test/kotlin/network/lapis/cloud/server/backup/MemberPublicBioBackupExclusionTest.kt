@@ -81,6 +81,7 @@ class MemberPublicBioBackupExclusionTest :
             try {
                 bundle.outputStream().use { out ->
                     OrganizationExportService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
                         database = sourceDb,
                         documentStorageRoot = sourceStorage,
                     ).streamExport(actor = actor, sink = out)
@@ -103,8 +104,11 @@ class MemberPublicBioBackupExclusionTest :
                     all.contains("Beschreibung reist mit") shouldBe true
                 }
 
-                OrganizationRestoreService(database = targetDb, documentStorageRoot = targetStorage)
-                    .restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
+                OrganizationRestoreService(
+                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                    database = targetDb,
+                    documentStorageRoot = targetStorage,
+                ).restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
                 transaction(targetDb) { MemberPublicBioTable.selectAll().count() } shouldBe 0L
                 val restored = transaction(targetDb) { RegionalChapterTable.selectAll().single() }
                 restored[RegionalChapterTable.description] shouldBe "Beschreibung reist mit"

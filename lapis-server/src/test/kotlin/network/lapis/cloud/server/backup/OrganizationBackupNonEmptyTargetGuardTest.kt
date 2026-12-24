@@ -67,20 +67,26 @@ class OrganizationBackupNonEmptyTargetGuardTest :
             val bundleFile = File.createTempFile("guard-bundle-", ".zip")
             try {
                 bundleFile.outputStream().use { out ->
-                    OrganizationExportService(database = sourceDb, documentStorageRoot = sourceStorageRoot)
-                        .streamExport(
-                            actor = CurrentMember(memberId = sourceAdminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE),
-                            sink = out,
-                        )
+                    OrganizationExportService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                        database = sourceDb,
+                        documentStorageRoot = sourceStorageRoot,
+                    ).streamExport(
+                        actor = CurrentMember(memberId = sourceAdminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE),
+                        sink = out,
+                    )
                 }
 
                 try {
-                    OrganizationRestoreService(database = targetDb, documentStorageRoot = targetStorageRoot)
-                        .restore(
-                            actor = CurrentMember(memberId = sourceAdminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE),
-                            bundleFile = bundleFile,
-                            allowNonEmptyTarget = false,
-                        )
+                    OrganizationRestoreService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                        database = targetDb,
+                        documentStorageRoot = targetStorageRoot,
+                    ).restore(
+                        actor = CurrentMember(memberId = sourceAdminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE),
+                        bundleFile = bundleFile,
+                        allowNonEmptyTarget = false,
+                    )
                     throw AssertionError("Expected NonEmptyTargetException")
                 } catch (e: NonEmptyTargetException) {
                     (e.message?.contains("member") == true) shouldBe true
@@ -94,12 +100,15 @@ class OrganizationBackupNonEmptyTargetGuardTest :
                 // The explicit escape hatch: allowNonEmptyTarget=true proceeds (accepting the
                 // consequences -- this is a deliberate operator decision, not a default).
                 val result =
-                    OrganizationRestoreService(database = targetDb, documentStorageRoot = targetStorageRoot)
-                        .restore(
-                            actor = CurrentMember(memberId = sourceAdminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE),
-                            bundleFile = bundleFile,
-                            allowNonEmptyTarget = true,
-                        )
+                    OrganizationRestoreService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                        database = targetDb,
+                        documentStorageRoot = targetStorageRoot,
+                    ).restore(
+                        actor = CurrentMember(memberId = sourceAdminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE),
+                        bundleFile = bundleFile,
+                        allowNonEmptyTarget = true,
+                    )
                 (result.tablesRestored.isNotEmpty()) shouldBe true
 
                 val targetMemberIdsAfter = transaction(targetDb) { MemberTable.selectAll().map { it[MemberTable.id] }.toSet() }
@@ -137,6 +146,7 @@ class OrganizationBackupNonEmptyTargetGuardTest :
             try {
                 bundleFile.outputStream().use { out ->
                     OrganizationExportService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
                         database = sourceDb,
                         documentStorageRoot = sourceStorageRoot,
                     ).streamExport(
@@ -147,12 +157,15 @@ class OrganizationBackupNonEmptyTargetGuardTest :
                 // targetDb is freshly migrated -- only the two Flyway-seeded singleton rows exist,
                 // no explicit allowNonEmptyTarget needed.
                 val result =
-                    OrganizationRestoreService(database = targetDb, documentStorageRoot = targetStorageRoot)
-                        .restore(
-                            actor = CurrentMember(memberId = adminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE),
-                            bundleFile = bundleFile,
-                            allowNonEmptyTarget = false,
-                        )
+                    OrganizationRestoreService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                        database = targetDb,
+                        documentStorageRoot = targetStorageRoot,
+                    ).restore(
+                        actor = CurrentMember(memberId = adminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE),
+                        bundleFile = bundleFile,
+                        allowNonEmptyTarget = false,
+                    )
                 (result.tablesRestored.isNotEmpty()) shouldBe true
             } finally {
                 bundleFile.delete()

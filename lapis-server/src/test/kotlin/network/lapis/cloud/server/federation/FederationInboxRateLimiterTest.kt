@@ -129,4 +129,14 @@ class FederationInboxRateLimiterTest :
             // retryAfterSeconds() had itself consumed budget or reset the window, this could pass.
             limiter.checkAndRecord(host) shouldBe false
         }
+
+        test("release() gives a recorded slot back, so a cheaply refused request does not use up the budget") {
+            val limiter = FederationInboxRateLimiter(maxRequests = 1)
+            val host = "203.0.113.50"
+            limiter.checkAndRecord(host) shouldBe true
+            limiter.release(host)
+            limiter.checkAndRecord(host) shouldBe true
+            limiter.checkAndRecord(host) shouldBe false
+            limiter.release("never-seen")
+        }
     })

@@ -117,7 +117,11 @@ class AuctionFederationRestoreResetTest :
         ): File {
             val bundle = File.createTempFile("auction-reset-bundle-", ".zip")
             bundle.outputStream().use { out ->
-                OrganizationExportService(database = sourceDb, documentStorageRoot = storage).streamExport(actor = actor, sink = out)
+                OrganizationExportService(
+                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                    database = sourceDb,
+                    documentStorageRoot = storage,
+                ).streamExport(actor = actor, sink = out)
             }
             return bundle
         }
@@ -137,8 +141,11 @@ class AuctionFederationRestoreResetTest :
             val actor = CurrentMember(memberId = s.adminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE)
             val bundle = export(sourceDb, actor, sourceStorage)
             try {
-                OrganizationRestoreService(database = freshDb, documentStorageRoot = freshStorage)
-                    .restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
+                OrganizationRestoreService(
+                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                    database = freshDb,
+                    documentStorageRoot = freshStorage,
+                ).restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
                 transaction(freshDb) { AuctionFederationStore.settings().enabled } shouldBe false
                 transaction(freshDb) { AuctionFederationStore.countOptIns() } shouldBe 0L
                 transaction(freshDb) { AuctionFederationStore.optInAt(s.stale) } shouldBe null
@@ -172,8 +179,11 @@ class AuctionFederationRestoreResetTest :
             val bundle = export(sourceDb, actor, sourceStorage)
             try {
                 AuctionFederationKey.configure(null)
-                OrganizationRestoreService(database = freshDb, documentStorageRoot = freshStorage)
-                    .restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
+                OrganizationRestoreService(
+                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                    database = freshDb,
+                    documentStorageRoot = freshStorage,
+                ).restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
                 transaction(freshDb) { AuctionFederationStore.countOptIns() } shouldBe 0L
                 globalTombstones(freshDb) shouldBe emptyList()
             } finally {
@@ -194,8 +204,11 @@ class AuctionFederationRestoreResetTest :
             val bundle = export(sourceDb, actor, sourceStorage)
             try {
                 shouldThrow<NonEmptyTargetException> {
-                    OrganizationRestoreService(database = targetDb, documentStorageRoot = targetStorage)
-                        .restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
+                    OrganizationRestoreService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                        database = targetDb,
+                        documentStorageRoot = targetStorage,
+                    ).restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
                 }
                 transaction(targetDb) { AuctionFederationStore.settings().enabled } shouldBe true
                 transaction(targetDb) { AuctionFederationStore.optIn(t.open) } shouldBe true

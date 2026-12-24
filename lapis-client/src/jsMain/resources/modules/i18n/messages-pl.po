@@ -36731,3 +36731,69 @@ msgstr "Notatki przygotowawcze (tylko przewodniczący i protokolant)"
 
 msgid "Keine Vorbereitungsnotizen vorhanden."
 msgstr "Brak notatek przygotowawczych."
+
+msgid "Nur für Mitglieder"
+msgstr "Tylko dla członków"
+
+msgid "Dieser Bereich steht nur Mitgliedern der Organisation offen."
+msgstr "Ten obszar jest dostępny tylko dla członków organizacji."
+
+msgid "Diese Aktion gibt Zugriff auf sämtliche Daten der Organisation. Bitte bestätigen Sie sie mit Ihrem Passwort."
+msgstr "To działanie daje dostęp do wszystkich danych organizacji. Potwierdź je swoim hasłem."
+
+msgid "Bitte geben Sie Ihr Passwort ein."
+msgstr "Wpisz swoje hasło."
+
+msgid "Zu viele Fehlversuche. Bitte versuchen Sie es in 15 Minuten erneut."
+msgstr "Zbyt wiele nieudanych prób. Spróbuj ponownie za 15 minut."
+
+msgid "Für Ihr Konto ist keine Passwort-Bestätigung möglich. Backup-Funktionen stehen deshalb nicht zur Verfügung."
+msgstr "Dla Twojego konta potwierdzenie hasłem nie jest możliwe. Funkcje kopii zapasowej są dlatego niedostępne."
+
+msgid "Die Bestätigung ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+msgstr "Potwierdzenie nie powiodło się. Spróbuj ponownie."
+
+msgid "Das Backup wird erstellt ..."
+msgstr "Kopia zapasowa jest tworzona ..."
+
+msgid "Das Backup wurde heruntergeladen."
+msgstr "Kopia zapasowa została pobrana."
+
+msgid "Das Backup konnte nicht erstellt werden. Bitte versuchen Sie es später erneut."
+msgstr "Nie udało się utworzyć kopii zapasowej. Spróbuj ponownie później."
+
+msgid "Backup ohne private Texte"
+msgstr "Kopia zapasowa bez tekstów prywatnych"
+
+msgid "Auf diesem Server ist kein Schlüssel für private Inhalte hinterlegt. Das Backup kann deshalb nur ohne Direktnachrichten, Gruppenchats, Vorbereitungsnotizen und Anhänge erstellt werden; diese Texte fehlen dann bei einer Wiederherstellung."
+msgstr "Na tym serwerze nie ustawiono klucza dla treści prywatnych. Kopię zapasową można więc utworzyć tylko bez wiadomości bezpośrednich, czatów grupowych, notatek przygotowawczych i załączników; tych tekstów zabraknie po przywróceniu."
+
+msgid "Hinterlegen Sie LAPIS_BACKUP_CONTENT_KEY, um sie verschlüsselt mitzusichern."
+msgstr "Ustaw LAPIS_BACKUP_CONTENT_KEY, aby dołączyć je w postaci zaszyfrowanej."
+
+msgid "Ohne private Texte exportieren"
+msgstr "Eksportuj bez tekstów prywatnych"
+
+msgid "Sicherung ohne private Texte akzeptieren"
+msgstr "Zaakceptuj kopię bez tekstów prywatnych"
+
+msgid "Eine Sicherung kann ohne die privaten Texte (Direktnachrichten, Gruppenchats, Vorbereitungsnotizen, Anhänge) erstellt worden sein. Sie lässt sich nur wiederherstellen, wenn Sie dies bewusst akzeptieren; die Texte fehlen danach."
+msgstr "Kopia zapasowa mogła zostać utworzona bez tekstów prywatnych (wiadomości bezpośrednie, czaty grupowe, notatki przygotowawcze, załączniki). Można ją przywrócić tylko po świadomej akceptacji; tekstów potem zabraknie."
+
+msgid "Die Passwort-Bestätigung fehlt oder ist abgelaufen. Bitte versuchen Sie es erneut."
+msgstr "Brak potwierdzenia hasłem lub wygasło. Spróbuj ponownie."
+
+msgid "Diese Sicherung enthält keine privaten Texte (Direktnachrichten, Gruppenchats, Vorbereitungsnotizen, Anhänge). Aktivieren Sie „Sicherung ohne private Texte akzeptieren\", wenn Sie trotzdem wiederherstellen wollen."
+msgstr "Ta kopia nie zawiera tekstów prywatnych (wiadomości bezpośrednie, czaty grupowe, notatki przygotowawcze, załączniki). Włącz „Zaakceptuj kopię bez tekstów prywatnych\", jeśli mimo to chcesz ją przywrócić."
+
+msgid "Lädt ein vollständiges ZIP-Backup aller Organisationsdaten herunter. Rein lesend und nicht destruktiv; vorab ist die Bestätigung mit Ihrem Passwort nötig."
+msgstr "Pobiera pełną kopię ZIP wszystkich danych organizacji. Tylko do odczytu i nieniszcząca; wcześniej wymagane jest potwierdzenie hasłem."
+
+msgid "Enthält Ihre eigenen Texte sowie an Sie gerichtete Direktnachrichten. Fremde Beiträge in Gruppenchats sind nur als Anzahl enthalten."
+msgstr "Zawiera Twoje własne teksty oraz skierowane do Ciebie wiadomości bezpośrednie. Wpisy innych osób w czatach grupowych są uwzględnione tylko jako liczba."
+
+msgid "Auskünfte durch Administratoren"
+msgstr "Wglądy dokonane przez administratorów"
+
+msgid "Bisher hat kein Administrator eine Auskunft über Sie erstellt."
+msgstr "Dotąd żaden administrator nie utworzył wglądu dotyczącego Ciebie."

@@ -737,3 +737,19 @@ part of the organization export; a restore writes the instance switch off.
 * *Export (Art. 15):* per attachment `state` (PENDING/SUBMITTED), `motionId`, `fileName`, `mimeType`, `sizeBytes` and `createdAt`. Never the file, the `storage_key` or the hash.
 * *Erasure:* pending uploads are deleted in every `ErasureMode` (row and file). Under `HARD_DELETE_WHERE_UNCONSTRAINED` all uploads of the subject are deleted. In the default mode submitted attachments stay with the motion, like its text, and the outcome names the retention reason.
 * The files are removed inside the erasure transaction; after a rollback a row may lack its file (download answers 404, a repeated erasure cleans up). The table is part of the organisation export (`BLOB_TABLES`).
+
+== Export by a third party (V1.9.388)
+
+`GET /api/dsgvo/members/{id}/export` serves two audiences. The person themselves gets everything the contributors hold (own texts, direct
+messages addressed to them, with the name of the other side). An administrator exporting ANOTHER person gets a `THIRD_PARTY` bundle: where a
+contributor holds private texts of the person (direct messages and their attachments, group chat texts, carpool messages, member-finder notes,
+MCP drafts) it supplies counts and metadata instead (`PersonalDataContributor.exportForThirdParty`, default: the same as `export`).
+`DsgvoThirdPartyExportTripwireTest` lists every contributor key as `METADATA_ONLY` or `SAME_AS_SELF`; a new key without a decision fails the build.
+
+Guards: `PeerAction.DSGVO_EXPORT` (a non-administrator is refused, an ADMIN target is refused: the administrator exports their own data), a rate limit
+(10 per hour for a third party, 5 for oneself, 429), `Cache-Control: no-store`. The person is told by mail (`PrivateDataAccessNotice.DSGVO_EXPORT_ABOUT_YOU`)
+and sees every such export in their own list (`IDsgvoService.listExportsAboutMe`, the administrator is not named). The audit entry carries
+`audience=THIRD_PARTY` in its legal basis.
+
+Not covered: an export is not the only way an administrator can read the database; the backup (see `organization-backup.adoc`) and direct
+database access are separate.

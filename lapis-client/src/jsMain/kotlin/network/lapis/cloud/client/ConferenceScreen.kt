@@ -2406,6 +2406,11 @@ private fun enterCall(
         var loadingMeetings = false
         assignMeetingButton.onClick {
             if (loadingMeetings) return@onClick
+            // V1.9.388: the list of Sitzungen is for members of the organization only (no call, no error toast for anybody else).
+            if (AppState.session?.status !in network.lapis.cloud.shared.domain.MemberStatusSets.GOVERNANCE_READER) {
+                notifyError(tr("Dieser Bereich steht nur Mitgliedern der Organisation offen."))
+                return@onClick
+            }
             loadingMeetings = true
             assignMeetingButton.showBusy(true, busyText = gettext("Sitzungen werden geladen …"), idleText = gettext("Sitzung zuordnen"))
             AppScope.launch {

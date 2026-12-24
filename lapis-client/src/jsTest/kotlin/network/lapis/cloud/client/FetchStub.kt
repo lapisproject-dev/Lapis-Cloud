@@ -130,7 +130,9 @@ private fun newResponse(response: StubResponse): dynamic {
     val options = js("({})")
     options.status = response.status
     options.headers = js("({ 'Content-Type': 'application/json' })")
-    return js("Reflect").construct(window.asDynamic().Response, arrayOf<dynamic>(response.text, options))
+    // A response with a "null body status" (204, 205, 304) must not carry a body at all -- `new Response("", {status: 204})` throws.
+    val body: dynamic = if (response.status == 204 || response.status == 205 || response.status == 304) null else response.text
+    return js("Reflect").construct(window.asDynamic().Response, arrayOf<dynamic>(body, options))
 }
 
 /**

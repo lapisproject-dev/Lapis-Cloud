@@ -78,6 +78,12 @@ object MemberStatusSets {
     val ORGANIZATION_MEMBER: Set<MemberStatus> = setOf(MemberStatus.ACTIVE)
 
     /**
+     * V1.9.388 (SEC-03) -- may read the governance data (committees, meetings, motions, votes, resolutions, protocols). Exactly
+     * [ORGANIZATION_MEMBER]; friends, donors, applicants and federated guests read nothing there, whatever their role flag says.
+     */
+    val GOVERNANCE_READER: Set<MemberStatus> = ORGANIZATION_MEMBER
+
+    /**
      * V1.9.246 "Aktionen A1" -- may see, report to, signal for and propose actions. Today exactly [ORGANIZATION_MEMBER]; this is THE extension point
      * should FRIEND or GUEST ever be allowed to take part (open question F1). Used ONLY by the activism files (`ActivismTripwireTest`).
      */

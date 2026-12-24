@@ -43,94 +43,101 @@ object MemberFinderPersonalData : MemberPersonalDataContributor {
     override val displayName = "Mitglieder-Finder"
     override val coveredTables = setOf(MemberFinderConsentEventTable, MemberFinderRequestTable, MemberFinderBlockTable)
 
-    override fun exportMember(memberId: Uuid) =
-        buildJsonObject {
-            val events =
-                MemberFinderConsentEventTable
-                    .selectAll()
-                    .where { MemberFinderConsentEventTable.memberId eq memberId }
-                    .orderBy(MemberFinderConsentEventTable.occurredAt, SortOrder.DESC)
-                    .limit(MAX_EXPORTED_EVENTS + 1)
-                    .toList()
-            put("truncated", events.size > MAX_EXPORTED_EVENTS)
-            putJsonArray("consentEvents") {
-                events.take(MAX_EXPORTED_EVENTS).forEach { row ->
+    override fun exportMember(memberId: Uuid) = build(memberId = memberId, thirdParty = false)
+
+    /** V1.9.388 -- for an administrator: the free-text note of an incoming request is withheld. */
+    override fun exportMemberForThirdParty(memberId: Uuid) = build(memberId = memberId, thirdParty = true)
+
+    private fun build(
+        memberId: Uuid,
+        thirdParty: Boolean,
+    ) = buildJsonObject {
+        val events =
+            MemberFinderConsentEventTable
+                .selectAll()
+                .where { MemberFinderConsentEventTable.memberId eq memberId }
+                .orderBy(MemberFinderConsentEventTable.occurredAt, SortOrder.DESC)
+                .limit(MAX_EXPORTED_EVENTS + 1)
+                .toList()
+        put("truncated", events.size > MAX_EXPORTED_EVENTS)
+        putJsonArray("consentEvents") {
+            events.take(MAX_EXPORTED_EVENTS).forEach { row ->
+                add(
+                    buildJsonObject {
+                        put("eventType", row[MemberFinderConsentEventTable.eventType].name)
+                        put("occurredAt", row[MemberFinderConsentEventTable.occurredAt].toString())
+                        put("supersededAt", row[MemberFinderConsentEventTable.supersededAt]?.toString())
+                        put("consentVersion", row[MemberFinderConsentEventTable.consentVersion])
+                        put("consentSha256", row[MemberFinderConsentEventTable.consentSha256])
+                        put("interest", row[MemberFinderConsentEventTable.interest]?.name)
+                        put("adultConfirmed", row[MemberFinderConsentEventTable.adultConfirmed])
+                        put("revokeReason", row[MemberFinderConsentEventTable.revokeReason]?.name)
+                    },
+                )
+            }
+        }
+        val now = ServerClock.now()
+        putJsonArray("outgoingRequests") {
+            MemberFinderRequestTable
+                .selectAll()
+                .where { MemberFinderRequestTable.fromMemberId eq memberId }
+                .orderBy(MemberFinderRequestTable.createdAt, SortOrder.DESC)
+                .limit(MAX_EXPORTED_REQUESTS)
+                .forEach { result ->
+                    val row = result.toRequestRow()
                     add(
                         buildJsonObject {
-                            put("eventType", row[MemberFinderConsentEventTable.eventType].name)
-                            put("occurredAt", row[MemberFinderConsentEventTable.occurredAt].toString())
-                            put("supersededAt", row[MemberFinderConsentEventTable.supersededAt]?.toString())
-                            put("consentVersion", row[MemberFinderConsentEventTable.consentVersion])
-                            put("consentSha256", row[MemberFinderConsentEventTable.consentSha256])
-                            put("interest", row[MemberFinderConsentEventTable.interest]?.name)
-                            put("adultConfirmed", row[MemberFinderConsentEventTable.adultConfirmed])
-                            put("revokeReason", row[MemberFinderConsentEventTable.revokeReason]?.name)
+                            put("purpose", row.purpose.name)
+                            // The note of an OUTGOING request is deliberately not exported: it is nulled by retention, opt-out and erasure of the
+                            // addressee while the sender still sees PENDING, so exporting it would be an oracle about the other side (E6).
+                            // The sender's view, never the stored status.
+                            put("state", MemberFinderRequestStore.outgoingStateOf(row = row, now = now).name)
+                            put("sentAt", row.createdAt.toString())
+                            put("expiresAt", row.expiresAt.toString())
                         },
                     )
                 }
-            }
-            val now = ServerClock.now()
-            putJsonArray("outgoingRequests") {
-                MemberFinderRequestTable
-                    .selectAll()
-                    .where { MemberFinderRequestTable.fromMemberId eq memberId }
-                    .orderBy(MemberFinderRequestTable.createdAt, SortOrder.DESC)
-                    .limit(MAX_EXPORTED_REQUESTS)
-                    .forEach { result ->
-                        val row = result.toRequestRow()
-                        add(
-                            buildJsonObject {
-                                put("purpose", row.purpose.name)
-                                // The note of an OUTGOING request is deliberately not exported: it is nulled by retention, opt-out and erasure of the
-                                // addressee while the sender still sees PENDING, so exporting it would be an oracle about the other side (E6).
-                                // The sender's view, never the stored status.
-                                put("state", MemberFinderRequestStore.outgoingStateOf(row = row, now = now).name)
-                                put("sentAt", row.createdAt.toString())
-                                put("expiresAt", row.expiresAt.toString())
-                            },
-                        )
-                    }
-            }
-            putJsonArray("incomingRequests") {
-                MemberFinderRequestTable
-                    .selectAll()
-                    .where { MemberFinderRequestTable.toMemberId eq memberId }
-                    .orderBy(MemberFinderRequestTable.createdAt, SortOrder.DESC)
-                    .limit(MAX_EXPORTED_REQUESTS)
-                    .forEach { result ->
-                        val row = result.toRequestRow()
-                        add(
-                            buildJsonObject {
-                                put("purpose", row.purpose.name)
-                                put("note", row.note)
-                                // Only the member's OWN decision; a withdrawal or expiry by the other side is not reported.
-                                put(
-                                    "decision",
-                                    when (row.status) {
-                                        MemberFinderRequestStatus.ACCEPTED -> "ACCEPTED"
-                                        MemberFinderRequestStatus.DECLINED -> "DECLINED"
-                                        else -> "NONE"
-                                    },
-                                )
-                                put("receivedAt", row.createdAt.toString())
-                            },
-                        )
-                    }
-            }
-            put(
-                "connectionCount",
-                MemberFinderRequestTable
-                    .selectAll()
-                    .where {
-                        (MemberFinderRequestTable.status eq MemberFinderRequestStatus.ACCEPTED) and
-                            ((MemberFinderRequestTable.fromMemberId eq memberId) or (MemberFinderRequestTable.toMemberId eq memberId))
-                    }.count(),
-            )
-            put(
-                "ownBlockCount",
-                MemberFinderBlockTable.selectAll().where { MemberFinderBlockTable.blockerMemberId eq memberId }.count(),
-            )
         }
+        putJsonArray("incomingRequests") {
+            MemberFinderRequestTable
+                .selectAll()
+                .where { MemberFinderRequestTable.toMemberId eq memberId }
+                .orderBy(MemberFinderRequestTable.createdAt, SortOrder.DESC)
+                .limit(MAX_EXPORTED_REQUESTS)
+                .forEach { result ->
+                    val row = result.toRequestRow()
+                    add(
+                        buildJsonObject {
+                            put("purpose", row.purpose.name)
+                            if (thirdParty) put("noteWithheld", row.note != null) else put("note", row.note)
+                            // Only the member's OWN decision; a withdrawal or expiry by the other side is not reported.
+                            put(
+                                "decision",
+                                when (row.status) {
+                                    MemberFinderRequestStatus.ACCEPTED -> "ACCEPTED"
+                                    MemberFinderRequestStatus.DECLINED -> "DECLINED"
+                                    else -> "NONE"
+                                },
+                            )
+                            put("receivedAt", row.createdAt.toString())
+                        },
+                    )
+                }
+        }
+        put(
+            "connectionCount",
+            MemberFinderRequestTable
+                .selectAll()
+                .where {
+                    (MemberFinderRequestTable.status eq MemberFinderRequestStatus.ACCEPTED) and
+                        ((MemberFinderRequestTable.fromMemberId eq memberId) or (MemberFinderRequestTable.toMemberId eq memberId))
+                }.count(),
+        )
+        put(
+            "ownBlockCount",
+            MemberFinderBlockTable.selectAll().where { MemberFinderBlockTable.blockerMemberId eq memberId }.count(),
+        )
+    }
 
     override fun eraseMember(
         memberId: Uuid,

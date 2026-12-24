@@ -310,6 +310,12 @@ IMPORTANT: **`LAPIS_SECRET_ENCRYPTION_KEY` must be backed up separately from the
 tokens, streaming keys and SEPA IBANs cannot be decrypted after a restore. Keep it where the `.env` is kept, and never in the same
 place as the dump.
 
+IMPORTANT: **`LAPIS_BACKUP_CONTENT_KEY` (V1.9.388).** The backup file written by the application (Backup screen) seals direct messages, group chat
+texts, preparation notes and direct-message attachments with this key (AES-256-GCM, `openssl rand -base64 32`). Keep it apart from the backup file:
+whoever holds both can read everything. Without the key the application writes a backup WITHOUT those texts (the screen says so), and a sealed
+backup cannot be restored without the key. After a key rotation put the old key into `LAPIS_BACKUP_CONTENT_KEY_PREVIOUS` for as long as you
+want to restore older files. The shell script `backup.sh` dumps the database and is not affected: it contains the texts in plain form, protect it accordingly.
+
 Rules and details:
 
 * **The files must be part of every backup.** The database holds only the metadata (an id, a token, a content type); the bytes are in

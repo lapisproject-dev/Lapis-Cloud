@@ -36842,3 +36842,69 @@ msgstr "Preparation notes (chair and minute taker only)"
 
 msgid "Keine Vorbereitungsnotizen vorhanden."
 msgstr "There are no preparation notes."
+
+msgid "Nur für Mitglieder"
+msgstr "Members only"
+
+msgid "Dieser Bereich steht nur Mitgliedern der Organisation offen."
+msgstr "This area is open to members of the organization only."
+
+msgid "Diese Aktion gibt Zugriff auf sämtliche Daten der Organisation. Bitte bestätigen Sie sie mit Ihrem Passwort."
+msgstr "This action gives access to all data of the organization. Please confirm it with your password."
+
+msgid "Bitte geben Sie Ihr Passwort ein."
+msgstr "Please enter your password."
+
+msgid "Zu viele Fehlversuche. Bitte versuchen Sie es in 15 Minuten erneut."
+msgstr "Too many failed attempts. Please try again in 15 minutes."
+
+msgid "Für Ihr Konto ist keine Passwort-Bestätigung möglich. Backup-Funktionen stehen deshalb nicht zur Verfügung."
+msgstr "A password confirmation is not possible for your account. Backup functions are therefore not available."
+
+msgid "Die Bestätigung ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+msgstr "The confirmation failed. Please try again."
+
+msgid "Das Backup wird erstellt ..."
+msgstr "The backup is being created ..."
+
+msgid "Das Backup wurde heruntergeladen."
+msgstr "The backup has been downloaded."
+
+msgid "Das Backup konnte nicht erstellt werden. Bitte versuchen Sie es später erneut."
+msgstr "The backup could not be created. Please try again later."
+
+msgid "Backup ohne private Texte"
+msgstr "Backup without private texts"
+
+msgid "Auf diesem Server ist kein Schlüssel für private Inhalte hinterlegt. Das Backup kann deshalb nur ohne Direktnachrichten, Gruppenchats, Vorbereitungsnotizen und Anhänge erstellt werden; diese Texte fehlen dann bei einer Wiederherstellung."
+msgstr "No key for private content is set on this server. The backup can therefore only be created without direct messages, group chats, preparation notes and attachments; these texts will be missing after a restore."
+
+msgid "Hinterlegen Sie LAPIS_BACKUP_CONTENT_KEY, um sie verschlüsselt mitzusichern."
+msgstr "Set LAPIS_BACKUP_CONTENT_KEY to include them in encrypted form."
+
+msgid "Ohne private Texte exportieren"
+msgstr "Export without private texts"
+
+msgid "Sicherung ohne private Texte akzeptieren"
+msgstr "Accept a backup without private texts"
+
+msgid "Eine Sicherung kann ohne die privaten Texte (Direktnachrichten, Gruppenchats, Vorbereitungsnotizen, Anhänge) erstellt worden sein. Sie lässt sich nur wiederherstellen, wenn Sie dies bewusst akzeptieren; die Texte fehlen danach."
+msgstr "A backup may have been created without the private texts (direct messages, group chats, preparation notes, attachments). It can only be restored if you knowingly accept this; the texts will be missing afterwards."
+
+msgid "Die Passwort-Bestätigung fehlt oder ist abgelaufen. Bitte versuchen Sie es erneut."
+msgstr "The password confirmation is missing or has expired. Please try again."
+
+msgid "Diese Sicherung enthält keine privaten Texte (Direktnachrichten, Gruppenchats, Vorbereitungsnotizen, Anhänge). Aktivieren Sie „Sicherung ohne private Texte akzeptieren\", wenn Sie trotzdem wiederherstellen wollen."
+msgstr "This backup contains no private texts (direct messages, group chats, preparation notes, attachments). Enable \"Accept a backup without private texts\" if you still want to restore it."
+
+msgid "Lädt ein vollständiges ZIP-Backup aller Organisationsdaten herunter. Rein lesend und nicht destruktiv; vorab ist die Bestätigung mit Ihrem Passwort nötig."
+msgstr "Downloads a complete ZIP backup of all organization data. Read-only and non-destructive; confirmation with your password is required first."
+
+msgid "Enthält Ihre eigenen Texte sowie an Sie gerichtete Direktnachrichten. Fremde Beiträge in Gruppenchats sind nur als Anzahl enthalten."
+msgstr "Contains your own texts and direct messages addressed to you. Other people's posts in group chats are included only as a count."
+
+msgid "Auskünfte durch Administratoren"
+msgstr "Disclosures by administrators"
+
+msgid "Bisher hat kein Administrator eine Auskunft über Sie erstellt."
+msgstr "So far no administrator has created a disclosure about you."

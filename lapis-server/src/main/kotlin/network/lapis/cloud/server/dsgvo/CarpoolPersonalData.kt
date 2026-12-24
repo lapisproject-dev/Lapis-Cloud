@@ -43,109 +43,129 @@ object CarpoolPersonalData : MemberPersonalDataContributor {
     override val displayName = "Mitfahrzentrale"
     override val coveredTables = setOf(CarpoolPostingTable, CarpoolParticipationTable, CarpoolMessageTable, CarpoolMessageThreadTable)
 
-    override fun exportMember(memberId: Uuid) =
-        buildJsonObject {
-            putJsonArray("carpoolPostings") {
-                CarpoolPostingTable
-                    .selectAll()
-                    .where { CarpoolPostingTable.authorMemberId eq memberId }
-                    .forEach { row ->
-                        add(
-                            buildJsonObject {
-                                put("id", row[CarpoolPostingTable.id].toString())
-                                put("type", row[CarpoolPostingTable.type].name)
-                                put("fromPlace", row[CarpoolPostingTable.fromPlace])
-                                put("toPlace", row[CarpoolPostingTable.toPlace])
-                                put("departureDate", row[CarpoolPostingTable.departureDate].toString())
-                                put("departureTime", row[CarpoolPostingTable.departureTime]?.toString())
-                                put("seatsOffered", row[CarpoolPostingTable.seatsOffered])
-                                put("notes", row[CarpoolPostingTable.notes])
-                                put("meetingNote", row[CarpoolPostingTable.meetingNote])
-                                put("federationOptIn", row[CarpoolPostingTable.federationOptIn])
-                                put("federationOptInAt", row[CarpoolPostingTable.federationOptInAt]?.toString())
-                                // V1.9.347: the author's decision about the machine translation of the note, and when.
-                                put("translationConsent", row[CarpoolPostingTable.translationConsent])
-                                put("translationConsentAt", row[CarpoolPostingTable.translationConsentAt]?.toString())
-                                put(
-                                    "participantCount",
-                                    CarpoolParticipationTable
-                                        .selectAll()
-                                        .where { CarpoolParticipationTable.postingId eq row[CarpoolPostingTable.id] }
-                                        .count(),
-                                )
-                                put("createdAt", row[CarpoolPostingTable.createdAt].toString())
-                                put("updatedAt", row[CarpoolPostingTable.updatedAt].toString())
-                            },
-                        )
-                    }
-            }
-            // V1.9.347: the stored machine translations of the member's own notes (a derived copy of their text).
-            putJsonArray("carpoolNoteTranslations") {
-                val ownIds =
-                    CarpoolPostingTable
-                        .select(CarpoolPostingTable.id)
-                        .where { CarpoolPostingTable.authorMemberId eq memberId }
-                        .map { it[CarpoolPostingTable.id] }
-                CarpoolTranslationCleanup.exportFor(ownIds).forEach { translation ->
+    override fun exportMember(memberId: Uuid) = build(memberId = memberId, thirdParty = false)
+
+    /** V1.9.388 -- for an administrator: the private ride messages are a count only; offers (their notes are visible to every member) stay. */
+    override fun exportMemberForThirdParty(memberId: Uuid) = build(memberId = memberId, thirdParty = true)
+
+    private fun build(
+        memberId: Uuid,
+        thirdParty: Boolean,
+    ) = buildJsonObject {
+        putJsonArray("carpoolPostings") {
+            CarpoolPostingTable
+                .selectAll()
+                .where { CarpoolPostingTable.authorMemberId eq memberId }
+                .forEach { row ->
                     add(
                         buildJsonObject {
-                            put("postingId", translation.contentId.toString())
-                            put("field", translation.field.name)
-                            put("sourceLang", translation.sourceLang)
-                            put("targetLang", translation.targetLang)
-                            put("translatedText", translation.translatedText)
-                            put("createdAt", translation.createdAt?.toString())
+                            put("id", row[CarpoolPostingTable.id].toString())
+                            put("type", row[CarpoolPostingTable.type].name)
+                            put("fromPlace", row[CarpoolPostingTable.fromPlace])
+                            put("toPlace", row[CarpoolPostingTable.toPlace])
+                            put("departureDate", row[CarpoolPostingTable.departureDate].toString())
+                            put("departureTime", row[CarpoolPostingTable.departureTime]?.toString())
+                            put("seatsOffered", row[CarpoolPostingTable.seatsOffered])
+                            put("notes", row[CarpoolPostingTable.notes])
+                            put("meetingNote", row[CarpoolPostingTable.meetingNote])
+                            put("federationOptIn", row[CarpoolPostingTable.federationOptIn])
+                            put("federationOptInAt", row[CarpoolPostingTable.federationOptInAt]?.toString())
+                            // V1.9.347: the author's decision about the machine translation of the note, and when.
+                            put("translationConsent", row[CarpoolPostingTable.translationConsent])
+                            put("translationConsentAt", row[CarpoolPostingTable.translationConsentAt]?.toString())
+                            put(
+                                "participantCount",
+                                CarpoolParticipationTable
+                                    .selectAll()
+                                    .where { CarpoolParticipationTable.postingId eq row[CarpoolPostingTable.id] }
+                                    .count(),
+                            )
+                            put("createdAt", row[CarpoolPostingTable.createdAt].toString())
+                            put("updatedAt", row[CarpoolPostingTable.updatedAt].toString())
+                        },
+                    )
+                }
+        }
+        // V1.9.347: the stored machine translations of the member's own notes (a derived copy of their text).
+        putJsonArray("carpoolNoteTranslations") {
+            val ownIds =
+                CarpoolPostingTable
+                    .select(CarpoolPostingTable.id)
+                    .where { CarpoolPostingTable.authorMemberId eq memberId }
+                    .map { it[CarpoolPostingTable.id] }
+            CarpoolTranslationCleanup.exportFor(ownIds).forEach { translation ->
+                add(
+                    buildJsonObject {
+                        put("postingId", translation.contentId.toString())
+                        put("field", translation.field.name)
+                        put("sourceLang", translation.sourceLang)
+                        put("targetLang", translation.targetLang)
+                        put("translatedText", translation.translatedText)
+                        put("createdAt", translation.createdAt?.toString())
+                    },
+                )
+            }
+        }
+        putJsonArray("carpoolParticipations") {
+            CarpoolParticipationTable
+                .join(CarpoolPostingTable, JoinType.INNER, CarpoolParticipationTable.postingId, CarpoolPostingTable.id)
+                .selectAll()
+                .where { CarpoolParticipationTable.personId eq memberId }
+                .forEach { row ->
+                    add(
+                        buildJsonObject {
+                            put("id", row[CarpoolParticipationTable.id].toString())
+                            put("postingId", row[CarpoolParticipationTable.postingId].toString())
+                            put("fromPlace", row[CarpoolPostingTable.fromPlace])
+                            put("toPlace", row[CarpoolPostingTable.toPlace])
+                            put("departureDate", row[CarpoolPostingTable.departureDate].toString())
+                            put("role", "PASSENGER")
+                            put("initiator", row[CarpoolParticipationTable.initiator].name)
+                            put("status", row[CarpoolParticipationTable.status].name)
+                            put("createdAt", row[CarpoolParticipationTable.createdAt].toString())
+                            put("decidedAt", row[CarpoolParticipationTable.decidedAt]?.toString())
+                        },
+                    )
+                }
+        }
+        if (thirdParty) {
+            put(
+                "carpoolMessagesSent",
+                buildJsonObject {
+                    put("contentWithheld", true)
+                    put("messageCount", sentMessageRows(memberId).count())
+                },
+            )
+        } else {
+            putJsonArray("carpoolMessagesSent") {
+                sentMessageRows(memberId).forEach { row ->
+                    add(
+                        buildJsonObject {
+                            put("participationId", row[CarpoolMessageTable.participationId].toString())
+                            put("sentAt", row[CarpoolMessageTable.sentAt].toString())
+                            put("body", row[CarpoolMessageTable.body])
                         },
                     )
                 }
             }
-            putJsonArray("carpoolParticipations") {
-                CarpoolParticipationTable
-                    .join(CarpoolPostingTable, JoinType.INNER, CarpoolParticipationTable.postingId, CarpoolPostingTable.id)
-                    .selectAll()
-                    .where { CarpoolParticipationTable.personId eq memberId }
-                    .forEach { row ->
-                        add(
-                            buildJsonObject {
-                                put("id", row[CarpoolParticipationTable.id].toString())
-                                put("postingId", row[CarpoolParticipationTable.postingId].toString())
-                                put("fromPlace", row[CarpoolPostingTable.fromPlace])
-                                put("toPlace", row[CarpoolPostingTable.toPlace])
-                                put("departureDate", row[CarpoolPostingTable.departureDate].toString())
-                                put("role", "PASSENGER")
-                                put("initiator", row[CarpoolParticipationTable.initiator].name)
-                                put("status", row[CarpoolParticipationTable.status].name)
-                                put("createdAt", row[CarpoolParticipationTable.createdAt].toString())
-                                put("decidedAt", row[CarpoolParticipationTable.decidedAt]?.toString())
-                            },
-                        )
-                    }
-            }
-            putJsonArray("carpoolMessagesSent") {
-                CarpoolMessageTable
-                    .join(CarpoolParticipationTable, JoinType.INNER, CarpoolMessageTable.participationId, CarpoolParticipationTable.id)
-                    .join(CarpoolPostingTable, JoinType.INNER, CarpoolParticipationTable.postingId, CarpoolPostingTable.id)
-                    .selectAll()
-                    .where {
-                        (
-                            (CarpoolMessageTable.senderSide eq CarpoolMessageSide.PASSENGER) and
-                                (CarpoolParticipationTable.personId eq memberId)
-                        ) or
-                            (
-                                (CarpoolMessageTable.senderSide eq CarpoolMessageSide.DRIVER) and
-                                    (CarpoolPostingTable.authorMemberId eq memberId)
-                            )
-                    }.forEach { row ->
-                        add(
-                            buildJsonObject {
-                                put("participationId", row[CarpoolMessageTable.participationId].toString())
-                                put("sentAt", row[CarpoolMessageTable.sentAt].toString())
-                                put("body", row[CarpoolMessageTable.body])
-                            },
-                        )
-                    }
-            }
         }
+    }
+
+    private fun sentMessageRows(memberId: Uuid) =
+        CarpoolMessageTable
+            .join(CarpoolParticipationTable, JoinType.INNER, CarpoolMessageTable.participationId, CarpoolParticipationTable.id)
+            .join(CarpoolPostingTable, JoinType.INNER, CarpoolParticipationTable.postingId, CarpoolPostingTable.id)
+            .selectAll()
+            .where {
+                (
+                    (CarpoolMessageTable.senderSide eq CarpoolMessageSide.PASSENGER) and
+                        (CarpoolParticipationTable.personId eq memberId)
+                ) or
+                    (
+                        (CarpoolMessageTable.senderSide eq CarpoolMessageSide.DRIVER) and
+                            (CarpoolPostingTable.authorMemberId eq memberId)
+                    )
+            }
 
     override fun eraseMember(
         memberId: Uuid,

@@ -127,7 +127,11 @@ class CarpoolFederationRestoreTombstoneTest :
         ): File {
             val bundle = File.createTempFile("carpool-tombstone-bundle-", ".zip")
             bundle.outputStream().use { out ->
-                OrganizationExportService(database = db, documentStorageRoot = storage).streamExport(actor = actor, sink = out)
+                OrganizationExportService(
+                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                    database = db,
+                    documentStorageRoot = storage,
+                ).streamExport(actor = actor, sink = out)
             }
             return bundle
         }
@@ -169,8 +173,11 @@ class CarpoolFederationRestoreTombstoneTest :
                 val storage = Files.createTempDirectory("carpool-restore-tomb-target").toFile()
                 try {
                     withWithdrawalKey {
-                        OrganizationRestoreService(database = targetDb, documentStorageRoot = storage)
-                            .restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
+                        OrganizationRestoreService(
+                            contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                            database = targetDb,
+                            documentStorageRoot = storage,
+                        ).restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
                     }
                     val rows = tombstones(targetDb)
                     rows shouldHaveSize 1
@@ -199,8 +206,11 @@ class CarpoolFederationRestoreTombstoneTest :
                 val storage = Files.createTempDirectory("carpool-restore-tomb-nokey").toFile()
                 try {
                     CarpoolWithdrawalKey.resetForTest()
-                    OrganizationRestoreService(database = targetDb, documentStorageRoot = storage)
-                        .restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
+                    OrganizationRestoreService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                        database = targetDb,
+                        documentStorageRoot = storage,
+                    ).restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
                     tombstones(targetDb) shouldHaveSize 0
                     CarpoolWithdrawalKey.skippedNoKey.get() shouldBeGreaterThan 0L
                 } finally {
@@ -218,8 +228,11 @@ class CarpoolFederationRestoreTombstoneTest :
                     seed(targetDb)
                     withWithdrawalKey {
                         shouldThrow<NonEmptyTargetException> {
-                            OrganizationRestoreService(database = targetDb, documentStorageRoot = storage)
-                                .restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
+                            OrganizationRestoreService(
+                                contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                                database = targetDb,
+                                documentStorageRoot = storage,
+                            ).restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
                         }
                     }
                     tombstones(targetDb) shouldHaveSize 0
@@ -265,8 +278,11 @@ class CarpoolFederationRestoreTombstoneTest :
                     }
                     withWithdrawalKey {
                         shouldThrow<RestoreIncompleteException> {
-                            OrganizationRestoreService(database = targetDb, documentStorageRoot = storage)
-                                .restore(actor = actor, bundleFile = tampered, allowNonEmptyTarget = false)
+                            OrganizationRestoreService(
+                                contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                                database = targetDb,
+                                documentStorageRoot = storage,
+                            ).restore(actor = actor, bundleFile = tampered, allowNonEmptyTarget = false)
                         }
                     }
                     tombstones(targetDb).map { it[CarpoolTeaserTombstoneTable.teaserId] } shouldBe listOf(TEST_IDS.of(s.open))
@@ -304,8 +320,11 @@ class CarpoolFederationRestoreTombstoneTest :
                         )
                     }
                     bundle = export(sourceDb, sourceStorage, actor)
-                    OrganizationRestoreService(database = targetDb, documentStorageRoot = storage)
-                        .restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
+                    OrganizationRestoreService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                        database = targetDb,
+                        documentStorageRoot = storage,
+                    ).restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
                 }
                 optIn(targetDb, s.open) shouldBe false
                 transaction(targetDb) {

@@ -99,6 +99,7 @@ class CarpoolMessageBackupExclusionTest :
             try {
                 bundle.outputStream().use { out ->
                     OrganizationExportService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
                         database = sourceDb,
                         documentStorageRoot = sourceStorage,
                     ).streamExport(actor = actor, sink = out)
@@ -116,8 +117,11 @@ class CarpoolMessageBackupExclusionTest :
                         String(content, Charsets.ISO_8859_1).contains(secret) shouldBe false
                     }
                 }
-                OrganizationRestoreService(database = targetDb, documentStorageRoot = targetStorage)
-                    .restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
+                OrganizationRestoreService(
+                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                    database = targetDb,
+                    documentStorageRoot = targetStorage,
+                ).restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
                 transaction(targetDb) { CarpoolParticipationTable.selectAll().count() } shouldBe 1L
                 transaction(targetDb) { CarpoolMessageTable.selectAll().count() } shouldBe 0L
                 transaction(targetDb) { CarpoolMessageThreadTable.selectAll().count() } shouldBe 0L

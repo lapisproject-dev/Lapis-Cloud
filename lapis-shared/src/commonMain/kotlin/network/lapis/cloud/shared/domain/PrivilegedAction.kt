@@ -34,6 +34,9 @@ enum class PeerAction {
     EMAIL_OVERRIDE,
     READ_PROTECTED_DATA,
     WRITE_PROTECTED_DATA,
+
+    /** V1.9.388 -- an administrator exports the personal data of someone else (Art. 15 DSGVO); never against another administrator. */
+    DSGVO_EXPORT,
 }
 
 /** Welle V1.9.57 -- why [PeerDecisionKind.DENY] was decided. */

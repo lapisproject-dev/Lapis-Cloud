@@ -203,7 +203,13 @@ class OrganizationSnapshotJourneyTest :
                         module()
                         routing {
                             registerScenario6TestRoutes()
-                            route("/e2e6") { registerBackupRoutes(database = sourceDb, documentStorageRoot = sourceStorageRoot) }
+                            route("/e2e6") {
+                                registerBackupRoutes(
+                                    database = sourceDb,
+                                    documentStorageRoot = sourceStorageRoot,
+                                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                                )
+                            }
                         }
                     }
                     DevSeedData.seedIfEmpty(force = true)
@@ -316,7 +322,19 @@ class OrganizationSnapshotJourneyTest :
                     (sourceSessionCount >= 1) shouldBe true
 
                     // ── Step 12: ADMIN exports the full organization (V0.5.4) ──────────────────────
-                    val exportResponse = client.get("/e2e6/api/backup/export") { header("X-Member-Id", ADMIN_ID) }
+                    // V1.9.388: a real session plus a fresh password confirmation (single use) -- header auth is no longer enough for a backup.
+                    val exportToken =
+                        network.lapis.cloud.server.security.SessionStore
+                            .createSession(Uuid.parse(ADMIN_ID))
+                            .rawToken
+                    network.lapis.cloud.server.security.StepUpGrants.shared.grant(
+                        sessionTokenHash =
+                            network.lapis.cloud.server.security.SessionTokens
+                                .hash(exportToken),
+                        memberId = Uuid.parse(ADMIN_ID),
+                        purpose = network.lapis.cloud.shared.domain.StepUpPurpose.BACKUP_EXPORT,
+                    )
+                    val exportResponse = client.get("/e2e6/api/backup/export") { header("Cookie", "lapis_session=$exportToken") }
                     exportResponse.status shouldBe HttpStatusCode.OK
                     exportBytes = exportResponse.bodyAsBytes()
                     (exportBytes.isNotEmpty()) shouldBe true
@@ -349,12 +367,29 @@ class OrganizationSnapshotJourneyTest :
                     }
                 }
 
+                val restoreToken =
+                    network.lapis.cloud.server.security.SessionStore
+                        .createSession(Uuid.parse(ADMIN_ID))
+                        .rawToken
+                network.lapis.cloud.server.security.StepUpGrants.shared.grant(
+                    sessionTokenHash =
+                        network.lapis.cloud.server.security.SessionTokens
+                            .hash(restoreToken),
+                    memberId = Uuid.parse(ADMIN_ID),
+                    purpose = network.lapis.cloud.shared.domain.StepUpPurpose.BACKUP_RESTORE,
+                )
                 testApplication {
                     application {
                         module()
                         routing {
                             registerScenario6TestRoutes()
-                            route("/e2e6") { registerBackupRoutes(database = targetDb, documentStorageRoot = targetStorageRoot) }
+                            route("/e2e6") {
+                                registerBackupRoutes(
+                                    database = targetDb,
+                                    documentStorageRoot = targetStorageRoot,
+                                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                                )
+                            }
                         }
                     }
 
@@ -366,7 +401,7 @@ class OrganizationSnapshotJourneyTest :
                     // ── allowNonEmptyTarget=true, see class KDoc's chicken-and-egg finding ─────────
                     val restoreResponse =
                         client.post("/e2e6/api/backup/restore?allowNonEmptyTarget=true") {
-                            header("X-Member-Id", ADMIN_ID)
+                            header("Cookie", "lapis_session=$restoreToken")
                             setBody(exportBytes)
                         }
                     val restoreBody = restoreResponse.bodyAsText()
@@ -427,7 +462,11 @@ class OrganizationSnapshotJourneyTest :
                     // ── authenticates a real RPC call it was never issued against. Checked BEFORE ───
                     // ── step 18's OWN fresh login below, which would otherwise add a second, ────────
                     // ── genuinely-new session and make this count comparison vacuous. ───────────────
-                    (transaction(targetDb) { SessionTable.selectAll().count() }) shouldBe sourceSessionCount
+                    (
+                        transaction(targetDb) {
+                            SessionTable.selectAll().count()
+                        }
+                    ) shouldBe sourceSessionCount + 2 // + the export and restore confirmation sessions (V1.9.388)
                     client.get("/e2e6/my-balance") { withSession(applicantRawToken) }.status shouldBe HttpStatusCode.OK
 
                     // ── Step 18: the restored member's own password credentials are genuinely ──────

@@ -212,7 +212,10 @@ private fun readsOutsideStateRegions(files: List<File>): Map<String, Int> =
  * the screens call it through `guarded` and own their loading in the chat view / list block) and the one-shot `getOrganizationSettings(` of
  * `OrganizationGroupChatSettings.kt` (the switch row; a failure toasts through `guarded` and the row is simply absent).
  */
-private const val READ_OUTSIDE_STATE_REGION_MAX = 241
+private const val READ_OUTSIDE_STATE_REGION_MAX = 242
+
+// +1 V1.9.388 (admin access to private data): `listExportsAboutMe(` in the (already counted) `DsgvoRightsScreen.kt` is the one-shot read behind the
+// list "Auskünfte durch Administratoren"; a failure toasts through `guarded` and the list simply stays out (nothing the person did failed). 241 -> 242, no new file.
 
 // +1 V1.9.327 (bank payment of the reference-date conversion), in the (already counted) `PriceOracleReferenceDateForm.kt`: `listDonationPaymentCandidates(` is the one-shot
 // read behind the member choice (a request counter drops answers of a member that was left meanwhile; a failure toasts through `guarded` and leaves the choice

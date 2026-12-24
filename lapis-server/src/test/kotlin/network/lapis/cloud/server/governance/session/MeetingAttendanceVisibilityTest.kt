@@ -25,6 +25,7 @@ import network.lapis.cloud.shared.domain.AttendanceStatus
 import network.lapis.cloud.shared.domain.CommitteeType
 import network.lapis.cloud.shared.domain.MemberStatus
 import network.lapis.cloud.shared.domain.ResolutionDto
+import network.lapis.cloud.shared.rpc.ForbiddenException
 import network.lapis.cloud.shared.rpc.NotFoundException
 import kotlin.uuid.Uuid
 
@@ -44,7 +45,13 @@ class MeetingAttendanceVisibilityTest :
 
         fun Route.visibilityRoutes() {
             get("/t/detail/{id}") {
-                val d = GovernanceService(call = call).getMeetingDetail(call.parameters["id"]!!)
+                // V1.9.388: a person who is not a member of the organisation is refused before anything is read
+                val d =
+                    try {
+                        GovernanceService(call = call).getMeetingDetail(call.parameters["id"]!!)
+                    } catch (e: ForbiddenException) {
+                        return@get call.respondText("FORBIDDEN")
+                    }
                 val agenda = Json.encodeToString(ListSerializer(AgendaItemDto.serializer()), d.agenda)
                 val res = Json.encodeToString(ListSerializer(ResolutionDto.serializer()), d.resolutions)
                 val head = "vis=${d.attendanceVisible};att=${d.attendance.size};quorumNull=${d.quorum == null}"
@@ -63,6 +70,8 @@ class MeetingAttendanceVisibilityTest :
                             }
                         } catch (e: NotFoundException) {
                             "NF:${e.message}"
+                        } catch (e: ForbiddenException) {
+                            "FORBIDDEN"
                         }
                     call.respondText(text)
                 }
@@ -101,7 +110,8 @@ class MeetingAttendanceVisibilityTest :
             val friend = fx.newMember(status = MemberStatus.FRIEND)
 
             val withRoleOnS = listOf(s.lead, s.minutes, s.participant, s.peers[0], board, admin)
-            val withoutRoleOnS = listOf(otherCommitteeMember, plain, guest, friend)
+            val withoutRoleOnS = listOf(otherCommitteeMember, plain)
+            val nonMembers = listOf(guest, friend)
             val withRoleOnM2 = listOf(chairNoSeat, takerNoSeat, board, admin)
 
             withApp {
@@ -125,6 +135,12 @@ class MeetingAttendanceVisibilityTest :
                         denied.startsWith("NF:") shouldBe true
                         // no existence oracle: the same text for the same id form
                         denied.replace(s.meetingId.toString(), "<id>") shouldBe missing.replace(unknown, "<id>")
+                    }
+                }
+                // V1.9.388: a guest or friend is no member of the organisation -- the whole read is refused, not just the attendance
+                nonMembers.forEach { who ->
+                    listOf("detail", "att", "quorum", "draft").forEach { path ->
+                        read(path, who, s.meetingId.toString()) shouldBe "FORBIDDEN"
                     }
                 }
                 withRoleOnM2.forEach { who ->
@@ -152,7 +168,7 @@ class MeetingAttendanceVisibilityTest :
             }
         }
 
-        test("general assembly: an ACTIVE member sees the attendance, a withdrawn one does not") {
+        test("general assembly: an ACTIVE member sees the attendance, a withdrawn one is refused") {
             val s = fx.scene(type = CommitteeType.GENERAL_ASSEMBLY, peers = 2)
             fx.putAttendance(meetingId = s.meetingId, member = s.peers[0], status = AttendanceStatus.PRESENT)
             val active = fx.newMember(name = "MSX Active")
@@ -160,8 +176,9 @@ class MeetingAttendanceVisibilityTest :
             withApp {
                 read("detail", active, s.meetingId.toString()).substringBefore(";agenda=") shouldBe "vis=true;att=1;quorumNull=false"
                 read("att", active, s.meetingId.toString()) shouldBe "OK:1"
-                read("detail", withdrawn, s.meetingId.toString()).substringBefore(";agenda=") shouldBe "vis=false;att=0;quorumNull=true"
-                read("att", withdrawn, s.meetingId.toString()).startsWith("NF:") shouldBe true
+                // V1.9.388: a withdrawn person is no member any more and is refused outright
+                read("detail", withdrawn, s.meetingId.toString()) shouldBe "FORBIDDEN"
+                read("att", withdrawn, s.meetingId.toString()) shouldBe "FORBIDDEN"
             }
         }
 

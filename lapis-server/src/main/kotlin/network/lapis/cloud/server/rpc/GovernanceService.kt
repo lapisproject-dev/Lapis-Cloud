@@ -61,6 +61,8 @@ import network.lapis.cloud.server.rules.RuleReferences
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.canRecordForMeeting
 import network.lapis.cloud.server.security.canSubmitMotion
+import network.lapis.cloud.server.security.governanceReader
+import network.lapis.cloud.server.security.requireGovernanceReader
 import network.lapis.cloud.server.security.requireRole
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.server.tender.isTenderAwardMotion
@@ -270,6 +272,7 @@ class GovernanceService(
 
     override suspend fun listCommittees(activeOnly: Boolean): List<CommitteeDto> {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         // V1.3.1 -- delegates to GovernanceReads (see that object's KDoc); byte-identical behavior,
         // limit/offset both stay at their "unbounded"/`0` defaults for this RPC call site.
         // V1.9.112: the rule text is only sent to BOARD/ADMIN.
@@ -278,6 +281,7 @@ class GovernanceService(
 
     override suspend fun createCommittee(input: CommitteeInput): CommitteeDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         current.requireRole(*BOARD_ROLES)
         // V1.9.112: a rule-based committee is created with its rule (strict parse, canonical form stored); a manual one never carries a rule.
         val rule: MemberRule? =
@@ -330,6 +334,7 @@ class GovernanceService(
         input: CommitteeInput,
     ): CommitteeDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         current.requireRole(*BOARD_ROLES)
         val committeeId = id.toCommitteeUuid()
         return transaction {
@@ -374,6 +379,7 @@ class GovernanceService(
         activeOnly: Boolean,
     ): List<CommitteeMembershipDto> {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val gId = committeeId.toCommitteeUuid()
         val revealAutoEndReason = current.role in BOARD_ROLES
         return transaction {
@@ -396,6 +402,7 @@ class GovernanceService(
      */
     override suspend fun getCommitteeAutoEndNotice(): CommitteeAutoEndNoticeDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         current.requireRole(*BOARD_ROLES)
         return transaction {
             val today = OrganizationTimeZone.dateOf(DbClock.nowLocalDateTime())
@@ -475,6 +482,7 @@ class GovernanceService(
 
     override suspend fun countCommitteeEligible(committeeId: String): Int {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val gId = committeeId.toCommitteeUuid()
         if (!eligibleCountRateLimiter.checkAndRecord("actor:${current.memberId}")) throw SearchRateLimitedException()
         return transaction {
@@ -496,6 +504,7 @@ class GovernanceService(
         ruleJson: String?,
     ): CommitteeDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         current.requireRole(*BOARD_ROLES)
         val gId = committeeId.toCommitteeUuid()
         val rule: MemberRule? =
@@ -515,6 +524,7 @@ class GovernanceService(
         targetMode: CommitteeMembershipMode,
     ): CommitteeModeChangeImpactDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         current.requireRole(*BOARD_ROLES)
         val gId = committeeId.toCommitteeUuid()
         return transaction { CommitteeRuleOps.impact(committeeId = gId, targetMode = targetMode) }
@@ -525,6 +535,7 @@ class GovernanceService(
         ruleJson: String,
     ): CommitteeRulePreviewDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         current.requireRole(*BOARD_ROLES)
         if (!rulePreviewRateLimiter.checkAndRecord("actor:${current.memberId}")) throw SearchRateLimitedException()
         val gId = committeeId?.toCommitteeUuid()
@@ -542,6 +553,7 @@ class GovernanceService(
         page: Int,
     ): MemberPickPageDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val gId = committeeId.toCommitteeUuid()
         // Order matters: the right comes BEFORE any read of member data, the rate limit AFTER the right (an
         // unauthorized caller must not burn budget, and must not learn which committee ids exist).
@@ -588,6 +600,7 @@ class GovernanceService(
         input: CommitteeMembershipInput,
     ): CommitteeMembershipDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         current.requireRole(*BOARD_ROLES)
         val gId = committeeId.toCommitteeUuid()
         val memberId = input.memberId.toMemberUuid()
@@ -681,6 +694,7 @@ class GovernanceService(
         until: LocalDate,
     ): CommitteeMembershipDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         current.requireRole(*BOARD_ROLES)
         val id = membershipId.toMembershipUuid()
         return transaction {
@@ -705,6 +719,7 @@ class GovernanceService(
         status: MeetingStatus?,
     ): List<MeetingDto> {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val gId = committeeId?.toCommitteeUuid()
         // V1.3.1 -- delegates to GovernanceReads, byte-identical behavior (resolveMemberNames stays
         // at its default `true` for this RPC call site).
@@ -718,6 +733,7 @@ class GovernanceService(
 
     override suspend fun getMeetingDetail(meetingId: String): MeetingDetailDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val sId = meetingId.toMeetingUuid()
         return transaction {
             val row = loadMeetingRow(sId)
@@ -782,6 +798,7 @@ class GovernanceService(
 
     override suspend fun appendOtherBusinessItem(meetingId: String): AgendaItemDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val sId = meetingId.toMeetingUuid()
         return transaction {
             val committeeId = requireMeetingCommitteeId(sId)
@@ -805,6 +822,7 @@ class GovernanceService(
         scheduledAt: LocalDateTime,
     ): List<MeetingLinkDto> {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val gId = committeeId.toCommitteeUuid()
         return transaction {
             if (!current.canRecordForMeeting(gId)) throw ForbiddenException()
@@ -850,6 +868,7 @@ class GovernanceService(
 
     override suspend fun createMeeting(input: MeetingInput): MeetingDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val gId = input.committeeId.toCommitteeUuid()
         return transaction {
             CommitteeTable.selectAll().where { CommitteeTable.id eq gId }.singleOrNull()
@@ -932,6 +951,7 @@ class GovernanceService(
         status: MeetingStatus,
     ): MeetingDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val sId = meetingId.toMeetingUuid()
         return transaction {
             val committeeId = requireMeetingCommitteeId(sId)
@@ -1011,6 +1031,7 @@ class GovernanceService(
         input: AgendaItemInput,
     ): AgendaItemDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val sId = meetingId.toMeetingUuid()
         return transaction {
             val committeeId = requireMeetingCommitteeId(sId)
@@ -1021,6 +1042,7 @@ class GovernanceService(
 
     override suspend fun removeAgendaItem(id: String) {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val topId = id.toAgendaItemUuid()
         // V1.9.377 -- the attachment files are deleted only AFTER the commit (a transaction may be retried; a file cannot be rolled back).
         val removedFiles =
@@ -1123,6 +1145,7 @@ class GovernanceService(
         input: AttendanceInput,
     ): AttendanceDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val sId = meetingId.toMeetingUuid()
         val memberId = input.memberId.toMemberUuid()
         return transaction {
@@ -1147,6 +1170,7 @@ class GovernanceService(
 
     override suspend fun getAttendance(meetingId: String): List<AttendanceDto> {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val sId = meetingId.toMeetingUuid()
         return transaction {
             MeetingAttendanceVisibility.requireVisibleMeetingRow(current = current, meetingId = sId)
@@ -1156,6 +1180,7 @@ class GovernanceService(
 
     override suspend fun checkQuorum(meetingId: String): QuorumResultDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val sId = meetingId.toMeetingUuid()
         return transaction {
             MeetingAttendanceVisibility.requireVisibleMeetingRow(current = current, meetingId = sId)
@@ -1174,6 +1199,7 @@ class GovernanceService(
         input: ResolutionInput,
     ): ResolutionDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val sId = meetingId.toMeetingUuid()
         return transaction {
             val committeeId = requireMeetingCommitteeId(sId)
@@ -1219,7 +1245,7 @@ class GovernanceService(
         committeeId: String?,
         meetingId: String?,
     ): List<ResolutionDto> {
-        resolveCurrentMember(call)
+        governanceReader(call)
         val gId = committeeId?.toCommitteeUuid()
         val sId = meetingId?.toMeetingUuid()
         // V1.3.1 -- delegates to GovernanceReads, byte-identical behavior.
@@ -1228,6 +1254,7 @@ class GovernanceService(
 
     override suspend fun generateProtocolDraft(meetingId: String): ProtocolDraftDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val sId = meetingId.toMeetingUuid()
         return transaction {
             MeetingAttendanceVisibility.requireVisibleMeetingRow(current = current, meetingId = sId)
@@ -1251,6 +1278,7 @@ class GovernanceService(
 
     override suspend fun submitMotion(input: MotionInput): MotionDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         return transaction { submitMotionInTx(current = current, input = input, attachmentIds = emptyList()) }
     }
 
@@ -1259,6 +1287,7 @@ class GovernanceService(
         attachmentIds: List<String>,
     ): MotionDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         // A malformed id is the same uniform failure as any other attachment problem (no oracle).
         val ids = attachmentIds.map { raw -> runCatching { Uuid.parse(raw) }.getOrNull() ?: throw motionAttachmentsUnavailable() }
         return transaction { submitMotionInTx(current = current, input = input, attachmentIds = ids) }
@@ -1368,6 +1397,7 @@ class GovernanceService(
         amendsMotionId: String?,
     ): List<MotionDto> {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val gId = targetCommitteeId?.toCommitteeUuid()
         val aId = amendsMotionId?.toMotionUuid()
         // V1.3.1 -- delegates to GovernanceReads, byte-identical behavior (allowedStatuses stays at
@@ -1381,12 +1411,14 @@ class GovernanceService(
 
     override suspend fun getMotion(id: String): MotionDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val aId = id.toMotionUuid()
         return transaction { loadMotion(id = aId, includeAttachments = current.canSeeMotionAttachments()) }
     }
 
     override suspend fun withdrawMotion(id: String): MotionDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val aId = id.toMotionUuid()
         return transaction {
             // V1.9.23: locked, and refused while an election runs on the motion -- withdrawing it would leave
@@ -1419,6 +1451,7 @@ class GovernanceService(
         note: String?,
     ): MotionDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val aId = id.toMotionUuid()
         return transaction {
             val row =
@@ -1458,6 +1491,7 @@ class GovernanceService(
         position: Int,
     ): MotionDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val aId = id.toMotionUuid()
         val sId = meetingId.toMeetingUuid()
         return transaction { scheduleMotionLocked(current = current, aId = aId, sId = sId, position = position, urgentReason = null) }
@@ -1474,6 +1508,7 @@ class GovernanceService(
         reason: String,
     ): MotionDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val aId = id.toMotionUuid()
         val sId = meetingId.toMeetingUuid()
         val trimmed = reason.trim()
@@ -1618,6 +1653,7 @@ class GovernanceService(
         input: MotionResolutionInput,
     ): MotionDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val aId = id.toMotionUuid()
         return transaction {
             // forUpdate(): locks this Motion row (main or amendment) FOR UPDATE for the rest of
@@ -1742,6 +1778,7 @@ class GovernanceService(
 
     override suspend fun openVote(input: VoteOpenInput): VoteDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val aId = input.motionId.toMotionUuid()
         return transaction {
             // V1.9.23: locked first (see MotionDecisionLock), so the vote check and the exclusion against an
@@ -1834,6 +1871,7 @@ class GovernanceService(
      */
     override suspend fun castVoteBallot(input: VoteBallotInput): VoteBallotDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val abId = input.voteId.toVoteUuid()
         val optId = input.optionId.toVoteOptionUuid()
         return transaction {
@@ -2009,6 +2047,7 @@ class GovernanceService(
      */
     override suspend fun closeVote(voteId: String): VoteDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val abId = voteId.toVoteUuid()
         return transaction {
             // motion_id never changes, so it can be read before any lock.
@@ -2176,6 +2215,7 @@ class GovernanceService(
 
     override suspend fun abortVote(voteId: String): VoteDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val abId = voteId.toVoteUuid()
         return transaction {
             val motionId =
@@ -2206,7 +2246,7 @@ class GovernanceService(
     }
 
     override suspend fun getVote(voteId: String): VoteDto {
-        resolveCurrentMember(call)
+        governanceReader(call)
         val abId = voteId.toVoteUuid()
         return transaction { loadVote(abId) }
     }
@@ -2219,7 +2259,7 @@ class GovernanceService(
         motionId: String?,
         status: VoteStatus?,
     ): List<VoteDto> {
-        resolveCurrentMember(call)
+        governanceReader(call)
         return transaction {
             val conditions = mutableListOf<Op<Boolean>>()
             if (motionId != null) conditions += (VoteTable.motionId eq motionId.toMotionUuid())
@@ -2231,7 +2271,7 @@ class GovernanceService(
     }
 
     override suspend fun listVoteBallots(voteId: String): List<VoteBallotDto> {
-        resolveCurrentMember(call)
+        governanceReader(call)
         val abId = voteId.toVoteUuid()
         return transaction {
             VoteTable.selectAll().where { VoteTable.id eq abId }.singleOrNull()
@@ -2297,14 +2337,14 @@ class GovernanceService(
     // ---- V1.9.227 "Sitzung in der Videokonferenz": Sitzung <-> Veranstaltung (see MeetingEventLinkOperations) ----
 
     override suspend fun announceMeetingAsEvent(meetingId: String): LinkedEventRef =
-        meetingEventLinks.announce(current = resolveCurrentMember(call), meetingId = meetingId.toMeetingUuid())
+        meetingEventLinks.announce(current = governanceReader(call), meetingId = meetingId.toMeetingUuid())
 
     override suspend fun linkMeetingToEvent(
         meetingId: String,
         eventId: String,
     ): LinkedEventRef =
         meetingEventLinks.link(
-            current = resolveCurrentMember(call),
+            current = governanceReader(call),
             meetingId = meetingId.toMeetingUuid(),
             eventId = eventId.toMeetingUuid(),
         )
@@ -2313,7 +2353,7 @@ class GovernanceService(
         meetingId: String,
         eventId: String,
     ) = meetingEventLinks.unlink(
-        current = resolveCurrentMember(call),
+        current = governanceReader(call),
         meetingId = meetingId.toMeetingUuid(),
         eventId = eventId.toMeetingUuid(),
     )
@@ -2323,13 +2363,13 @@ class GovernanceService(
         eventId: String,
     ): LinkedEventRef =
         meetingEventLinks.align(
-            current = resolveCurrentMember(call),
+            current = governanceReader(call),
             meetingId = meetingId.toMeetingUuid(),
             eventId = eventId.toMeetingUuid(),
         )
 
     override suspend fun listLinkableMeetings(eventId: String): List<MeetingDto> =
-        meetingEventLinks.listLinkable(current = resolveCurrentMember(call), eventId = eventId.toMeetingUuid())
+        meetingEventLinks.listLinkable(current = governanceReader(call), eventId = eventId.toMeetingUuid())
 
     // ---- V1.9.236 "Sitzungsmodus im Konferenzraum" (see MeetingSessionOperations) ----
 

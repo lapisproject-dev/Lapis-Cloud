@@ -36761,3 +36761,69 @@ msgstr "Notes de préparation (présidence et rédaction du procès-verbal uniqu
 
 msgid "Keine Vorbereitungsnotizen vorhanden."
 msgstr "Il n'y a aucune note de préparation."
+
+msgid "Nur für Mitglieder"
+msgstr "Réservé aux membres"
+
+msgid "Dieser Bereich steht nur Mitgliedern der Organisation offen."
+msgstr "Cet espace est réservé aux membres de l'organisation."
+
+msgid "Diese Aktion gibt Zugriff auf sämtliche Daten der Organisation. Bitte bestätigen Sie sie mit Ihrem Passwort."
+msgstr "Cette action donne accès à toutes les données de l'organisation. Veuillez la confirmer avec votre mot de passe."
+
+msgid "Bitte geben Sie Ihr Passwort ein."
+msgstr "Veuillez saisir votre mot de passe."
+
+msgid "Zu viele Fehlversuche. Bitte versuchen Sie es in 15 Minuten erneut."
+msgstr "Trop de tentatives échouées. Veuillez réessayer dans 15 minutes."
+
+msgid "Für Ihr Konto ist keine Passwort-Bestätigung möglich. Backup-Funktionen stehen deshalb nicht zur Verfügung."
+msgstr "Une confirmation par mot de passe n'est pas possible pour votre compte. Les fonctions de sauvegarde ne sont donc pas disponibles."
+
+msgid "Die Bestätigung ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+msgstr "La confirmation a échoué. Veuillez réessayer."
+
+msgid "Das Backup wird erstellt ..."
+msgstr "La sauvegarde est en cours de création ..."
+
+msgid "Das Backup wurde heruntergeladen."
+msgstr "La sauvegarde a été téléchargée."
+
+msgid "Das Backup konnte nicht erstellt werden. Bitte versuchen Sie es später erneut."
+msgstr "La sauvegarde n'a pas pu être créée. Veuillez réessayer plus tard."
+
+msgid "Backup ohne private Texte"
+msgstr "Sauvegarde sans textes privés"
+
+msgid "Auf diesem Server ist kein Schlüssel für private Inhalte hinterlegt. Das Backup kann deshalb nur ohne Direktnachrichten, Gruppenchats, Vorbereitungsnotizen und Anhänge erstellt werden; diese Texte fehlen dann bei einer Wiederherstellung."
+msgstr "Aucune clé pour le contenu privé n'est définie sur ce serveur. La sauvegarde ne peut donc être créée que sans messages directs, discussions de groupe, notes de préparation et pièces jointes ; ces textes manqueront après une restauration."
+
+msgid "Hinterlegen Sie LAPIS_BACKUP_CONTENT_KEY, um sie verschlüsselt mitzusichern."
+msgstr "Définissez LAPIS_BACKUP_CONTENT_KEY pour les inclure sous forme chiffrée."
+
+msgid "Ohne private Texte exportieren"
+msgstr "Exporter sans textes privés"
+
+msgid "Sicherung ohne private Texte akzeptieren"
+msgstr "Accepter une sauvegarde sans textes privés"
+
+msgid "Eine Sicherung kann ohne die privaten Texte (Direktnachrichten, Gruppenchats, Vorbereitungsnotizen, Anhänge) erstellt worden sein. Sie lässt sich nur wiederherstellen, wenn Sie dies bewusst akzeptieren; die Texte fehlen danach."
+msgstr "Une sauvegarde peut avoir été créée sans les textes privés (messages directs, discussions de groupe, notes de préparation, pièces jointes). Elle ne peut être restaurée que si vous l'acceptez en connaissance de cause ; les textes manqueront ensuite."
+
+msgid "Die Passwort-Bestätigung fehlt oder ist abgelaufen. Bitte versuchen Sie es erneut."
+msgstr "La confirmation par mot de passe est absente ou a expiré. Veuillez réessayer."
+
+msgid "Diese Sicherung enthält keine privaten Texte (Direktnachrichten, Gruppenchats, Vorbereitungsnotizen, Anhänge). Aktivieren Sie „Sicherung ohne private Texte akzeptieren\", wenn Sie trotzdem wiederherstellen wollen."
+msgstr "Cette sauvegarde ne contient aucun texte privé (messages directs, discussions de groupe, notes de préparation, pièces jointes). Activez « Accepter une sauvegarde sans textes privés » si vous souhaitez tout de même la restaurer."
+
+msgid "Lädt ein vollständiges ZIP-Backup aller Organisationsdaten herunter. Rein lesend und nicht destruktiv; vorab ist die Bestätigung mit Ihrem Passwort nötig."
+msgstr "Télécharge une sauvegarde ZIP complète de toutes les données de l'organisation. Lecture seule et non destructive ; une confirmation par mot de passe est d'abord nécessaire."
+
+msgid "Enthält Ihre eigenen Texte sowie an Sie gerichtete Direktnachrichten. Fremde Beiträge in Gruppenchats sind nur als Anzahl enthalten."
+msgstr "Contient vos propres textes et les messages directs qui vous sont adressés. Les contributions d'autres personnes dans les discussions de groupe ne figurent que sous forme de nombre."
+
+msgid "Auskünfte durch Administratoren"
+msgstr "Consultations par des administrateurs"
+
+msgid "Bisher hat kein Administrator eine Auskunft über Sie erstellt."
+msgstr "Jusqu'à présent, aucun administrateur n'a établi de consultation vous concernant."

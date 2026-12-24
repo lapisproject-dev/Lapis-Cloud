@@ -138,7 +138,11 @@ class StreamKeyBackupRedactionTest :
             try {
                 val actor = CurrentMember(memberId = adminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE)
                 bundle.outputStream().use { out ->
-                    OrganizationExportService(database = sourceDb, documentStorageRoot = sourceRoot).streamExport(actor = actor, sink = out)
+                    OrganizationExportService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                        database = sourceDb,
+                        documentStorageRoot = sourceRoot,
+                    ).streamExport(actor = actor, sink = out)
                 }
                 // Nothing of the key material is anywhere in the bundle (every entry, every line).
                 ZipFile(bundle).use { zip ->
@@ -153,8 +157,11 @@ class StreamKeyBackupRedactionTest :
                     targets.contains("https://www.youtube.com/live_chat") shouldBe true
                 }
 
-                OrganizationRestoreService(database = targetDb, documentStorageRoot = targetRoot)
-                    .restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
+                OrganizationRestoreService(
+                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                    database = targetDb,
+                    documentStorageRoot = targetRoot,
+                ).restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
 
                 transaction(targetDb) {
                     val persistent =

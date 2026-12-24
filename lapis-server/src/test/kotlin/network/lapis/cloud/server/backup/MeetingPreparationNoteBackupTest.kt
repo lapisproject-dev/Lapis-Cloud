@@ -41,11 +41,17 @@ class MeetingPreparationNoteBackupTest :
             ("meeting_preparation_note" in exported) shouldBe true
         }
 
-        test("a note round-trips through export and restore") {
+        class Source(
+            val db: org.jetbrains.exposed.v1.jdbc.Database,
+            val root: File,
+            val adminId: Uuid,
+            val noteId: Uuid,
+            val itemId: Uuid,
+        )
+
+        fun newSource(): Source {
             val sourceDb = TestDatabaseFactory.freshMigratedH2Database("prepnote-backup-source-${Uuid.random()}")
-            val targetDb = TestDatabaseFactory.freshMigratedH2Database("prepnote-backup-target-${Uuid.random()}")
             val sourceRoot = Files.createTempDirectory("prepnote-source").toFile()
-            val targetRoot = Files.createTempDirectory("prepnote-target").toFile()
             val adminId = Uuid.random()
             val committeeId = Uuid.random()
             val meetingId = Uuid.random()
@@ -112,14 +118,33 @@ class MeetingPreparationNoteBackupTest :
                 }
             }
 
+            return Source(sourceDb, sourceRoot, adminId, noteId, itemId)
+        }
+
+        test("a note round-trips through export and restore") {
+            val src = newSource()
+            val sourceDb = src.db
+            val sourceRoot = src.root
+            val adminId = src.adminId
+            val noteId = src.noteId
+            val itemId = src.itemId
+            val targetDb = TestDatabaseFactory.freshMigratedH2Database("prepnote-backup-target-${Uuid.random()}")
+            val targetRoot = Files.createTempDirectory("prepnote-target").toFile()
             val bundle = File.createTempFile("prepnote-bundle-", ".zip")
             try {
                 val actor = CurrentMember(memberId = adminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE)
                 bundle.outputStream().use { out ->
-                    OrganizationExportService(database = sourceDb, documentStorageRoot = sourceRoot).streamExport(actor = actor, sink = out)
+                    OrganizationExportService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                        database = sourceDb,
+                        documentStorageRoot = sourceRoot,
+                    ).streamExport(actor = actor, sink = out)
                 }
-                OrganizationRestoreService(database = targetDb, documentStorageRoot = targetRoot)
-                    .restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
+                OrganizationRestoreService(
+                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                    database = targetDb,
+                    documentStorageRoot = targetRoot,
+                ).restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
                 val row = transaction(targetDb) { MeetingPreparationNoteTable.selectAll().single() }
                 row[MeetingPreparationNoteTable.id] shouldBe noteId
                 row[MeetingPreparationNoteTable.agendaItemId] shouldBe itemId
@@ -129,6 +154,74 @@ class MeetingPreparationNoteBackupTest :
             } finally {
                 bundle.delete()
                 sourceRoot.deleteRecursively()
+                targetRoot.deleteRecursively()
+            }
+        }
+
+        test("the bundle holds the note only sealed; a wrong key and an OMITTED bundle behave as documented") {
+            val src = newSource()
+            val actor = CurrentMember(memberId = src.adminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE)
+            val sealed = File.createTempFile("prepnote-sealed-", ".zip")
+            val omitted = File.createTempFile("prepnote-omitted-", ".zip")
+            val targetRoot = Files.createTempDirectory("prepnote-target2").toFile()
+            try {
+                sealed.outputStream().use { out ->
+                    OrganizationExportService(contentKeys = TestBackupKeys.keys, database = src.db, documentStorageRoot = src.root)
+                        .streamExport(actor = actor, sink = out)
+                }
+                omitted.outputStream().use { out ->
+                    OrganizationExportService(database = src.db, documentStorageRoot = src.root).streamExport(actor = actor, sink = out)
+                }
+
+                fun text(file: File): String =
+                    java.util.zip.ZipFile(file).use { zip ->
+                        zip.entries().asSequence().joinToString("\n") { String(zip.getInputStream(it).readBytes(), Charsets.ISO_8859_1) }
+                    }
+                (text(sealed).contains("Notiz fuer die Sicherung")) shouldBe false
+                (text(omitted).contains("Notiz fuer die Sicherung")) shouldBe false
+
+                // wrong key: refused before anything is written
+                val wrongTarget = TestDatabaseFactory.freshMigratedH2Database("prepnote-wrongkey-${Uuid.random()}")
+                val wrong =
+                    runCatching {
+                        OrganizationRestoreService(
+                            contentKeys = TestBackupKeys.otherKeys,
+                            database = wrongTarget,
+                            documentStorageRoot = targetRoot,
+                        ).restore(actor = actor, bundleFile = sealed)
+                    }.exceptionOrNull()
+                (wrong is IncompatibleBundleException) shouldBe true
+                transaction(wrongTarget) { MeetingPreparationNoteTable.selectAll().count() } shouldBe 0L
+                transaction(wrongTarget) { MemberTable.selectAll().count() } shouldBe 0L
+                // no key at all: also refused
+                val keyless =
+                    runCatching {
+                        OrganizationRestoreService(
+                            database = wrongTarget,
+                            documentStorageRoot = targetRoot,
+                        ).restore(actor = actor, bundleFile = sealed)
+                    }.exceptionOrNull()
+                (keyless is IncompatibleBundleException) shouldBe true
+
+                // OMITTED: needs the acknowledgement, then restores without the note
+                val omitTarget = TestDatabaseFactory.freshMigratedH2Database("prepnote-omit-${Uuid.random()}")
+                val notAcked =
+                    runCatching {
+                        OrganizationRestoreService(
+                            database = omitTarget,
+                            documentStorageRoot = targetRoot,
+                        ).restore(actor = actor, bundleFile = omitted)
+                    }.exceptionOrNull()
+                (notAcked is OmittedContentNotAcknowledgedException) shouldBe true
+                transaction(omitTarget) { MemberTable.selectAll().count() } shouldBe 0L
+                OrganizationRestoreService(database = omitTarget, documentStorageRoot = targetRoot)
+                    .restore(actor = actor, bundleFile = omitted, acknowledgeOmitted = true)
+                transaction(omitTarget) { MeetingPreparationNoteTable.selectAll().count() } shouldBe 0L
+                transaction(omitTarget) { MemberTable.selectAll().count() > 0L } shouldBe true
+            } finally {
+                sealed.delete()
+                omitted.delete()
+                src.root.deleteRecursively()
                 targetRoot.deleteRecursively()
             }
         }

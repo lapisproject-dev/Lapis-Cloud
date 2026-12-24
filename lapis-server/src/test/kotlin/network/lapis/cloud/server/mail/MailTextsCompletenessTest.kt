@@ -20,6 +20,7 @@ private val textObjects: List<Any> =
         KeycloakProvisioningTexts,
         EmailChangeTexts,
         PeerNotificationTexts,
+        PrivateDataAccessTexts,
         WebhookDeactivatedTexts,
         FinTsReauthTexts,
         EncounterEntryTexts,

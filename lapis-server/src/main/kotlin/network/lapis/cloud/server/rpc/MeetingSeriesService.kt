@@ -29,7 +29,7 @@ import network.lapis.cloud.server.member.VotingRightPolicy
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.canManageCommittee
 import network.lapis.cloud.server.security.canRecordForMeeting
-import network.lapis.cloud.server.security.resolveCurrentMember
+import network.lapis.cloud.server.security.governanceReader
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.shared.domain.AgendaItemKind
 import network.lapis.cloud.shared.domain.MeetingAuditKind
@@ -97,7 +97,7 @@ class MeetingSeriesService(
         rateLimiter: FederationInboxRateLimiter,
         clock: () -> LocalDateTime = { DbClock.nowLocalDateTime() },
         votingPolicy: () -> VotingRightPolicy = { VotingRightPolicy.LEGACY },
-    ) : this(memberSource = { resolveCurrentMember(call) }, rateLimiter = rateLimiter, clock = clock, votingPolicy = votingPolicy)
+    ) : this(memberSource = { governanceReader(call) }, rateLimiter = rateLimiter, clock = clock, votingPolicy = votingPolicy)
 
     private fun member(): CurrentMember = memberSource()
 

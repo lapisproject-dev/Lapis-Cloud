@@ -708,7 +708,7 @@ sequenceDiagram(name = "Creating a chained Sitzung (V1.9.386)") {
 
 == Preparation notes (V1.9.387, schema V198)
 
-The chair and the minute taker of a Sitzung keep one private note per agenda item. The note is a working aid, not a record: it never enters the Protokoll, the invitation, the export or a snapshot.
+The chair and the minute taker of a Sitzung share one note per agenda item (both read and write the same text). The note is a working aid, not a record, and it is not visible to other members: it never enters the Protokoll, the invitation, the export or a snapshot.
 
 [kuml, preparation-note-save, svg]
 ----
@@ -730,5 +730,15 @@ sequenceDiagram(name = "Saving a preparation note (V1.9.387)") {
 * *Concurrency:* the Sitzung row is locked `FOR UPDATE`; version 0 means "I saw no note"; the first insert runs in a savepoint with unique-violation detection. A lost race returns the other text and the new version; the client keeps the own text, a second save overwrites on purpose.
 * *Length:* 8000 UTF-16 units after sanitising, raw input above 32000 is refused early.
 * *Privacy:* no audit entry, no logger, no text or length in exception messages. DSGVO export: a plain count only (no Sitzung, agenda item, time or length), because an administrator may request a member export. Erasure: `last_author_member_id` becomes NULL, the note stays.
-* *Backup:* part of the backup. An administrator who can read a backup file can read the notes; this is the one documented read path outside the two roles.
+* *Backup:* part of the backup, but since V1.9.388 only SEALED with the backup content key (or left out when the instance has no key); see `organization-backup.adoc`. Reading the notes from a backup file needs that key.
 * *Not done:* no deputy access, no copy to a postponed or replacement Sitzung, no version history, no audit of notes.
+
+== Read access (V1.9.388)
+
+Governance reads (Sitzungen, Protokolle and drafts, Tagesordnung, Anträge, Abstimmungen, Wahlen, Sitzungsreihen, Einladungs-Mails, Vergütung) are
+for members of the organisation only: `MemberStatusSets.GOVERNANCE_READER` (= `ORGANIZATION_MEMBER`). A friend, donor, applicant or guest gets the
+same `ForbiddenException` with one uniform message, for a known and for an unknown id alike. There is deliberately NO exception for the role ADMIN or
+BOARD: the status decides, not the role (a role on a friend account must not open the books). `GovernanceReadGateTripwireTest` counts the gated
+methods per service and lists the exempt ones (conference methods that authorise by room, the member's own reward lines, ADMIN switches);
+`GovernanceNonMemberReadTest` covers all four refused statuses. The client shows a notice instead of the screens
+(`requireGovernanceAccess`).

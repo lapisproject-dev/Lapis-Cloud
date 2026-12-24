@@ -96,7 +96,11 @@ class RecordingLayoutBackupTest :
         ) {
             val actor = CurrentMember(memberId = adminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE)
             bundle.outputStream().use { out ->
-                OrganizationExportService(database = db, documentStorageRoot = root).streamExport(actor = actor, sink = out)
+                OrganizationExportService(
+                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                    database = db,
+                    documentStorageRoot = root,
+                ).streamExport(actor = actor, sink = out)
             }
         }
 
@@ -110,8 +114,11 @@ class RecordingLayoutBackupTest :
                 seed(sourceDb)
                 export(sourceDb, sourceRoot, bundle)
                 val actor = CurrentMember(memberId = adminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE)
-                OrganizationRestoreService(database = targetDb, documentStorageRoot = targetRoot)
-                    .restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
+                OrganizationRestoreService(
+                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                    database = targetDb,
+                    documentStorageRoot = targetRoot,
+                ).restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
                 transaction(targetDb) {
                     fun r(id: Uuid) = ConferenceRecordingTable.selectAll().where { ConferenceRecordingTable.id eq id }.single()
                     r(grid)[ConferenceRecordingTable.layout] shouldBe ConferenceRecordingLayout.GRID
@@ -168,8 +175,11 @@ class RecordingLayoutBackupTest :
                 }
                 val actor = CurrentMember(memberId = adminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE)
                 shouldThrow<IncompatibleBundleException> {
-                    OrganizationRestoreService(database = targetDb, documentStorageRoot = targetRoot)
-                        .restore(actor = actor, bundleFile = oldBundle, allowNonEmptyTarget = false)
+                    OrganizationRestoreService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                        database = targetDb,
+                        documentStorageRoot = targetRoot,
+                    ).restore(actor = actor, bundleFile = oldBundle, allowNonEmptyTarget = false)
                 }
                 transaction(targetDb) { ConferenceRecordingTable.selectAll().count() shouldBe 0L }
             } finally {

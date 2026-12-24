@@ -15,6 +15,8 @@ import network.lapis.cloud.server.backup.OrganizationSchemaCatalog.TableMetadata
 import network.lapis.cloud.server.carpool.CarpoolFederationStore
 import network.lapis.cloud.server.carpool.CarpoolTeaserTombstonePolicy
 import network.lapis.cloud.server.carpool.CarpoolWithdrawalTarget
+import network.lapis.cloud.server.crypto.SecretBox
+import network.lapis.cloud.server.crypto.SecretBoxException
 import network.lapis.cloud.server.economy.oracle.NO_LEGACY_CUTOFF
 import network.lapis.cloud.server.economy.oracle.RawValuesCutoff
 import network.lapis.cloud.server.economy.oracle.RawValuesCutoffHolder
@@ -41,6 +43,10 @@ private val logger = KotlinLogging.logger {}
 class IncompatibleBundleException(
     message: String,
 ) : RuntimeException(message)
+
+/** V1.9.388: the bundle holds no private texts (OMITTED) and the caller did not acknowledge that. Mapped to HTTP 409. */
+class OmittedContentNotAcknowledgedException :
+    RuntimeException("The bundle does not contain the private texts (direct messages, group chats, preparation notes, attachments)")
 
 /** Thrown when a restore into a non-fresh target is attempted without explicitly opting in via `allowNonEmptyTarget`. */
 class NonEmptyTargetException(
@@ -492,6 +498,8 @@ class OrganizationRestoreService(
     private val database: Database,
     private val documentStorageRoot: File,
     private val assetRoots: BackupAssetRoots = BackupAssetRoots.under(documentStorageRoot),
+    /** V1.9.388: the keys that open a bundle's sealed private texts. */
+    private val contentKeys: BackupContentKeys? = null,
 ) {
     /**
      * Restores [bundleFile] (a complete ZIP bundle already on disk -- callers, e.g.
@@ -509,6 +517,7 @@ class OrganizationRestoreService(
         actor: CurrentMember,
         bundleFile: File,
         allowNonEmptyTarget: Boolean = false,
+        acknowledgeOmitted: Boolean = false,
     ): OrganizationRestoreResult {
         val startedAt = nowLocalDateTime()
         var status = BackupOperationStatus.FAILED
@@ -542,6 +551,7 @@ class OrganizationRestoreService(
                     )
                 }
 
+                val contentBox = checkPrivateContentDeclaration(manifest = manifest, acknowledgeOmitted = acknowledgeOmitted)
                 val liveTables = transaction(database) { OrganizationSchemaCatalog.exportableTables(this) }
                 val liveChecksum = OrganizationSchemaCatalog.schemaChecksum(liveTables)
                 if (manifest.schemaChecksum != liveChecksum) {
@@ -565,6 +575,9 @@ class OrganizationRestoreService(
                 }
 
                 val liveByName = liveTables.associateBy { it.tableName }
+                // V1.9.388: every sealed value and sealed blob is opened BEFORE the first row is written -- a wrong key or a manipulated bundle
+                // is refused with the target untouched.
+                verifyPrivateContent(zip = zip, manifest = manifest, liveByName = liveByName, box = contentBox)
                 val manifestByName = manifest.tables.associateBy { it.tableName }
                 val unknownTables = manifestByName.keys - liveByName.keys
                 if (unknownTables.isNotEmpty()) {
@@ -598,6 +611,8 @@ class OrganizationRestoreService(
                             auctionNeutralized = auctionNeutralized,
                             restoredConsents = restoredConsents,
                             restoredCarpoolConsents = restoredCarpoolConsents,
+                            privateContentBox = contentBox,
+                            formatVersion = manifest.formatVersion,
                         )
                     totalRowCount += rowCount
                     restored += manifestEntry.copy(rowCount = rowCount)
@@ -620,8 +635,30 @@ class OrganizationRestoreService(
                             blobBytesRestored += targetFile.length()
                         }
                     }
-                if (blobsRestored < manifest.blobCount) {
-                    warnings += "Manifest declared ${manifest.blobCount} blob(s) but only $blobsRestored were present/restorable"
+                zip
+                    .entries()
+                    .asSequence()
+                    .filter { it.name.startsWith(SEALED_BLOB_ENTRY_PREFIX) && !it.isDirectory }
+                    .forEach { sealedEntry ->
+                        val relativeKey = sealedEntry.name.removePrefix(SEALED_BLOB_ENTRY_PREFIX)
+                        val targetFile = resolveSafeBlobPath(relativeKey)
+                        if (targetFile == null || contentBox == null) {
+                            warnings += "Skipped sealed blob entry with unsafe path"
+                        } else {
+                            val plain =
+                                contentBox.openBytes(
+                                    sealed = readSealedBlob(zip = zip, entry = sealedEntry),
+                                    aad = BackupPrivateContent.blobAad(relativeKey),
+                                )
+                            targetFile.parentFile.mkdirs()
+                            targetFile.writeBytes(plain)
+                            blobsRestored++
+                            blobBytesRestored += plain.size
+                        }
+                    }
+                if (blobsRestored < manifest.blobCount + manifest.sealedBlobCount) {
+                    warnings +=
+                        "Manifest declared ${manifest.blobCount + manifest.sealedBlobCount} blob(s) but only $blobsRestored were present/restorable"
                 }
 
                 zip
@@ -658,6 +695,9 @@ class OrganizationRestoreService(
             tellPartnersAboutRestoredCarpool(consents = restoredCarpoolConsents, now = resetNow)
             status = BackupOperationStatus.SUCCEEDED
         } catch (e: IncompatibleBundleException) {
+            errorMessage = e.message
+            throw e
+        } catch (e: OmittedContentNotAcknowledgedException) {
             errorMessage = e.message
             throw e
         } catch (e: NonEmptyTargetException) {
@@ -728,6 +768,110 @@ class OrganizationRestoreService(
         )
     }
 
+    /**
+     * V1.9.388: format 3 must declare ENCRYPTED or OMITTED consistently. Returns the box that opens the sealed values (`null` for OMITTED and for
+     * formats 1/2, whose private texts are plain). Throws [OmittedContentNotAcknowledgedException] for an OMITTED bundle that was not acknowledged.
+     */
+    private fun checkPrivateContentDeclaration(
+        manifest: BackupManifest,
+        acknowledgeOmitted: Boolean,
+    ): SecretBox? {
+        if (manifest.formatVersion < 3) {
+            if (manifest.privateContent != null || manifest.sealedColumns.isNotEmpty() || manifest.sealedBlobCount != 0) {
+                throw IncompatibleBundleException("A bundle of format ${manifest.formatVersion} must not declare private content")
+            }
+            return null
+        }
+        return when (manifest.privateContent) {
+            PrivateContentMode.OMITTED.name -> {
+                if (manifest.sealedColumns.isNotEmpty() || manifest.sealedBlobCount != 0 || manifest.contentKeyId != null) {
+                    throw IncompatibleBundleException("Bundle declares OMITTED private content but also sealed values")
+                }
+                if (!acknowledgeOmitted) throw OmittedContentNotAcknowledgedException()
+                null
+            }
+            PrivateContentMode.ENCRYPTED.name -> {
+                if (manifest.sealedColumns != BackupPrivateContent.SEALED_COLUMNS) {
+                    throw IncompatibleBundleException("Bundle's list of sealed columns does not match this server's")
+                }
+                contentKeys?.boxFor(manifest.contentKeyId)
+                    ?: throw IncompatibleBundleException(
+                        "The bundle is sealed with a content key this server does not hold (configure LAPIS_BACKUP_CONTENT_KEY, " +
+                            "or LAPIS_BACKUP_CONTENT_KEY_PREVIOUS after a rotation)",
+                    )
+            }
+            else -> throw IncompatibleBundleException(
+                "Bundle of format ${manifest.formatVersion} does not declare how its private content is carried",
+            )
+        }
+    }
+
+    /** Opens every sealed column value and every sealed blob once, writing nothing. */
+    private fun verifyPrivateContent(
+        zip: ZipFile,
+        manifest: BackupManifest,
+        liveByName: Map<String, TableMetadata>,
+        box: SecretBox?,
+    ) {
+        try {
+            if (manifest.formatVersion < 3 || box == null) {
+                if (manifest.formatVersion >= 3 && zip.entries().asSequence().any { it.name.startsWith(SEALED_BLOB_ENTRY_PREFIX) }) {
+                    throw IncompatibleBundleException("Bundle holds sealed blobs but declares no sealed content")
+                }
+                return
+            }
+            for (tableName in BackupPrivateContent.SEALED_COLUMNS.keys) {
+                val meta = liveByName[tableName] ?: continue
+                val entry = zip.getEntry(DATA_ENTRY_PREFIX + tableName + ".jsonl") ?: continue
+                zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).useLines { lines ->
+                    lines.forEach { line ->
+                        BackupPrivateContent.open(
+                            table = tableName,
+                            primaryKeyColumns = meta.primaryKeyColumns,
+                            row = Json.parseToJsonElement(line).jsonObject,
+                            box = box,
+                        )
+                    }
+                }
+            }
+            var sealedBlobs = 0
+            zip.entries().asSequence().filter { it.name.startsWith(SEALED_BLOB_ENTRY_PREFIX) && !it.isDirectory }.forEach { blob ->
+                box.openBytes(
+                    sealed = readSealedBlob(zip = zip, entry = blob),
+                    aad = BackupPrivateContent.blobAad(blob.name.removePrefix(SEALED_BLOB_ENTRY_PREFIX)),
+                )
+                sealedBlobs++
+            }
+            if (sealedBlobs !=
+                manifest.sealedBlobCount
+            ) {
+                throw IncompatibleBundleException("Bundle declares ${manifest.sealedBlobCount} sealed blob(s) but holds $sealedBlobs")
+            }
+        } catch (e: PrivateContentException) {
+            throw IncompatibleBundleException(e.message ?: "Sealed content could not be verified")
+        } catch (e: SecretBoxException) {
+            throw IncompatibleBundleException("A sealed attachment could not be opened (wrong key or manipulated bundle)")
+        }
+    }
+
+    /**
+     * Reads one `sealed-blobs/` entry into memory, bounded by [MAX_SEALED_BLOB_BYTES]. The declared ZIP size is not trusted, so at most
+     * cap+1 bytes are read; anything over the cap is refused before AES-GCM authentication ever sees it.
+     */
+    private fun readSealedBlob(
+        zip: ZipFile,
+        entry: java.util.zip.ZipEntry,
+    ): ByteArray {
+        if (entry.size > MAX_SEALED_BLOB_BYTES) {
+            throw IncompatibleBundleException("Sealed blob entry exceeds the permitted size")
+        }
+        val bytes = zip.getInputStream(entry).use { it.readNBytes((MAX_SEALED_BLOB_BYTES + 1).toInt()) }
+        if (bytes.size > MAX_SEALED_BLOB_BYTES) {
+            throw IncompatibleBundleException("Sealed blob entry exceeds the permitted size")
+        }
+        return bytes
+    }
+
     private fun readManifest(zip: ZipFile): BackupManifest {
         val entry = zip.getEntry(MANIFEST_ENTRY_NAME) ?: throw IncompatibleBundleException("Bundle is missing $MANIFEST_ENTRY_NAME")
         val text = zip.getInputStream(entry).use { it.readBytes().toString(Charsets.UTF_8) }
@@ -756,6 +900,8 @@ class OrganizationRestoreService(
         auctionNeutralized: java.util.concurrent.atomic.AtomicLong,
         restoredConsents: RestoredAuctionConsents,
         restoredCarpoolConsents: RestoredCarpoolConsents,
+        privateContentBox: SecretBox?,
+        formatVersion: Int,
     ): Long {
         val assetKinds = BACKUP_ASSET_KINDS.filter { it.tableName == table.tableName }
         val digest = MessageDigest.getInstance("SHA-256")
@@ -767,10 +913,24 @@ class OrganizationRestoreService(
                     batch.forEach { line ->
                         digest.update(line.toByteArray(Charsets.UTF_8))
                         digest.update(NEWLINE_BYTE)
+                        val parsed = Json.parseToJsonElement(line).jsonObject
+                        val opened =
+                            if (formatVersion >= 3 && privateContentBox != null) {
+                                BackupPrivateContent.open(
+                                    table = table.tableName,
+                                    primaryKeyColumns = table.primaryKeyColumns,
+                                    row = parsed,
+                                    box = privateContentBox,
+                                )
+                            } else {
+                                // A format 1/2 bundle is plain by definition; a seal-shaped text in it (a chat line reading "v1:a:b") is ordinary data.
+                                // A per-row downgrade check here would fail mid-write, after earlier tables are already committed.
+                                parsed
+                            }
                         val row =
                             neutralizeFederationRow(
                                 table = table,
-                                row = Json.parseToJsonElement(line).jsonObject,
+                                row = opened,
                                 counter = carpoolNeutralized,
                                 auctionCounter = auctionNeutralized,
                                 restoredConsents = restoredConsents,

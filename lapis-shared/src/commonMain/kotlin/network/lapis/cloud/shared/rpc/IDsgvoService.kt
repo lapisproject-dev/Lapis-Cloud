@@ -111,4 +111,10 @@ interface IDsgvoService {
      * the caller was not effectively opted in.
      */
     suspend fun revokePublicRankingConsent(kind: PublicRankingKind): PublicRankingConsentStateDto
+
+    /**
+     * V1.9.388 -- the exports of the CALLER'S data that an administrator made (newest first, at most 50): instants only, the actor is not
+     * named. No `memberId` parameter: nobody reads this for somebody else.
+     */
+    suspend fun listExportsAboutMe(): List<network.lapis.cloud.shared.domain.DsgvoExportNoticeDto>
 }

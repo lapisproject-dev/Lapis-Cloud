@@ -3,6 +3,7 @@ package network.lapis.cloud.server.routes
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import io.ktor.client.HttpClient
@@ -383,7 +384,7 @@ abstract class MotionAttachmentRoutesScenarios(
             }
         }
 
-        test("getMotion/listMotions give the attachment links only to active members, an outsider sees the motion without them") {
+        test("getMotion/listMotions give the attachment links only to active members; since V1.9.388 an outsider gets no motion at all") {
             testApplication {
                 mount()
                 val alice = newActor()
@@ -393,12 +394,12 @@ abstract class MotionAttachmentRoutesScenarios(
                 val motionId = client.submit(alice, listOf(id)).motionId()
                 client.rpcGet(alice, "/test/motion/$motionId").attachmentNames() shouldBe listOf("Nur fuer Mitglieder.pdf")
                 for (outsider in listOf(friend, donor)) {
+                    // V1.9.388: the governance read gate refuses both reads (the test route has no StatusPages: the refusal is a 500)
                     val one = client.rpcGet(outsider, "/test/motion/$motionId")
-                    one.status shouldBe HttpStatusCode.OK
-                    one.attachmentNames() shouldBe emptyList()
-                    val listed = client.rpcGet(outsider, "/test/motions").bodyAsText()
-                    listed shouldContain motionId.toString()
-                    listed shouldNotContain "Nur fuer Mitglieder.pdf"
+                    one.status shouldNotBe HttpStatusCode.OK
+                    val listedResponse = client.rpcGet(outsider, "/test/motions")
+                    listedResponse.status shouldNotBe HttpStatusCode.OK
+                    listedResponse.bodyAsText() shouldNotContain "Nur fuer Mitglieder.pdf"
                     client.download(outsider, id).status shouldBe HttpStatusCode.NotFound
                 }
             }

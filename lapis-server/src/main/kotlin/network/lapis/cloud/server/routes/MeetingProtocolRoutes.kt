@@ -12,6 +12,7 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.governance.session.MeetingProtocolOperations
+import network.lapis.cloud.server.security.mayReadGovernance
 import network.lapis.cloud.server.security.resolveCurrentMember
 import java.io.File
 import kotlin.time.Duration.Companion.minutes
@@ -33,6 +34,11 @@ fun Route.registerMeetingProtocolRoutes(storageRoot: File) {
                 call.respond(HttpStatusCode.Unauthorized)
                 return@get
             }
+        // V1.9.388 (SEC-03): governance data is for organization members only; the same refusal whatever the id is.
+        if (!current.mayReadGovernance) {
+            call.respond(HttpStatusCode.Forbidden)
+            return@get
+        }
         if (!PROTOCOL_DOWNLOAD_RATE_LIMITER.checkAndRecord("member:${current.memberId}")) {
             call.respond(HttpStatusCode.TooManyRequests)
             return@get

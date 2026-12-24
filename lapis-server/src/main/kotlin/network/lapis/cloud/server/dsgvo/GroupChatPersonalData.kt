@@ -35,7 +35,15 @@ object GroupChatPersonalData : MemberPersonalDataContributor {
     override val coveredTables =
         setOf(ChatGroupTable, ChatGroupMemberTable, ChatGroupInvitationTable, ChatGroupMessageTable, ChatGroupReportTable)
 
-    override fun exportMember(memberId: Uuid): JsonElement =
+    override fun exportMember(memberId: Uuid): JsonElement = build(memberId = memberId, thirdParty = false)
+
+    /** V1.9.388 -- for an administrator: memberships and invitations stay (metadata); texts and reports are counts only. */
+    override fun exportMemberForThirdParty(memberId: Uuid): JsonElement = build(memberId = memberId, thirdParty = true)
+
+    private fun build(
+        memberId: Uuid,
+        thirdParty: Boolean,
+    ): JsonElement =
         buildJsonObject {
             putJsonArray("memberships") {
                 GroupChatStore.membershipsForExport(memberId).forEach { (group, membership) ->
@@ -52,28 +60,54 @@ object GroupChatPersonalData : MemberPersonalDataContributor {
                     )
                 }
             }
-            putJsonArray("ownMessages") {
-                GroupChatStore.ownTextMessagesForExport(memberId).forEach { (group, message) ->
-                    add(
-                        buildJsonObject {
-                            put("groupName", group.name)
-                            put("text", if (message.redaction == null) message.body else null)
-                            put("sentAt", message.sentAt.toString())
-                            put("redaction", message.redaction)
-                        },
-                    )
+            if (thirdParty) {
+                putJsonArray("ownMessages") {
+                    GroupChatStore
+                        .ownTextMessagesForExport(memberId)
+                        .groupingBy { (group, _) -> group.name }
+                        .eachCount()
+                        .toSortedMap()
+                        .forEach { (groupName, count) ->
+                            add(
+                                buildJsonObject {
+                                    put("groupName", groupName)
+                                    put("messageCount", count)
+                                    put("contentWithheld", true)
+                                },
+                            )
+                        }
                 }
-            }
-            putJsonArray("ownReports") {
-                GroupChatStore.ownReportsForExport(memberId).forEach { report ->
-                    add(
-                        buildJsonObject {
-                            put("messageId", report.messageId.toString())
-                            put("reason", report.reason.name)
-                            put("reportedAt", report.createdAt.toString())
-                            put("resolved", report.resolvedAt != null)
-                        },
-                    )
+                put(
+                    "ownReports",
+                    buildJsonObject {
+                        put("count", GroupChatStore.ownReportsForExport(memberId).size)
+                        put("contentWithheld", true)
+                    },
+                )
+            } else {
+                putJsonArray("ownMessages") {
+                    GroupChatStore.ownTextMessagesForExport(memberId).forEach { (group, message) ->
+                        add(
+                            buildJsonObject {
+                                put("groupName", group.name)
+                                put("text", if (message.redaction == null) message.body else null)
+                                put("sentAt", message.sentAt.toString())
+                                put("redaction", message.redaction)
+                            },
+                        )
+                    }
+                }
+                putJsonArray("ownReports") {
+                    GroupChatStore.ownReportsForExport(memberId).forEach { report ->
+                        add(
+                            buildJsonObject {
+                                put("messageId", report.messageId.toString())
+                                put("reason", report.reason.name)
+                                put("reportedAt", report.createdAt.toString())
+                                put("resolved", report.resolvedAt != null)
+                            },
+                        )
+                    }
                 }
             }
             putJsonArray("invitations") {

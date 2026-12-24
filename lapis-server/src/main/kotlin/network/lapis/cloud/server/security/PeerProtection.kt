@@ -165,6 +165,13 @@ object PeerPolicy {
                     actorIsBoard -> if (targetEscalated) notPermitted else PeerDecision.Allow()
                     else -> notPermitted
                 }
+            PeerAction.DSGVO_EXPORT ->
+                when {
+                    self -> PeerDecision.Allow()
+                    !actorIsAdmin -> notPermitted
+                    targetIsAdmin -> PeerDecision.Deny(PeerDenyReason.TARGET_IS_ADMIN)
+                    else -> PeerDecision.Allow(notifyTarget = true)
+                }
             PeerAction.NON_BLOCKING_STATUS ->
                 when {
                     self -> PeerDecision.Deny(PeerDenyReason.SELF_TARGET)
@@ -414,6 +421,7 @@ internal object PeerDenyAudit {
             PeerAction.LINK_IDENTITY,
             PeerAction.EMAIL_OVERRIDE,
             PeerAction.WRITE_PROTECTED_DATA,
+            PeerAction.DSGVO_EXPORT,
         )
 
     fun record(

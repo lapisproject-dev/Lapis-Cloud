@@ -39,42 +39,49 @@ object McpPersonalData : MemberPersonalDataContributor {
     override val displayName = "MCP-Zugang für KI-Agenten"
     override val coveredTables = setOf(McpMemberBlockTable, McpToolCallAuditTable, McpPostDraftTable)
 
-    override fun exportMember(memberId: Uuid) =
-        buildJsonObject {
-            val blockRow = McpMemberBlockTable.selectAll().where { McpMemberBlockTable.memberId eq memberId }.singleOrNull()
-            put("blocked", blockRow?.get(McpMemberBlockTable.blocked) ?: false)
-            putJsonArray("toolCalls") {
-                McpToolCallAuditTable
-                    .selectAll()
-                    .where { McpToolCallAuditTable.memberId eq memberId }
-                    .forEach { row ->
-                        add(
-                            buildJsonObject {
-                                put("toolName", row[McpToolCallAuditTable.toolName])
-                                put("outcome", row[McpToolCallAuditTable.outcome])
-                                put("durationMs", row[McpToolCallAuditTable.durationMs])
-                                put("calledAt", row[McpToolCallAuditTable.calledAt].toString())
-                            },
-                        )
-                    }
-            }
-            putJsonArray("postDrafts") {
-                McpPostDraftTable
-                    .selectAll()
-                    .where { McpPostDraftTable.memberId eq memberId }
-                    .forEach { row ->
-                        add(
-                            buildJsonObject {
-                                put("content", row[McpPostDraftTable.content])
-                                put("visibility", row[McpPostDraftTable.visibility].name)
-                                put("status", row[McpPostDraftTable.status].name)
-                                put("agentLabel", row[McpPostDraftTable.agentLabel])
-                                put("createdAt", row[McpPostDraftTable.createdAt].toString())
-                            },
-                        )
-                    }
-            }
+    override fun exportMember(memberId: Uuid) = build(memberId = memberId, thirdParty = false)
+
+    /** V1.9.388 -- for an administrator: the text of an agent's draft is withheld (a private draft of the member). */
+    override fun exportMemberForThirdParty(memberId: Uuid) = build(memberId = memberId, thirdParty = true)
+
+    private fun build(
+        memberId: Uuid,
+        thirdParty: Boolean,
+    ) = buildJsonObject {
+        val blockRow = McpMemberBlockTable.selectAll().where { McpMemberBlockTable.memberId eq memberId }.singleOrNull()
+        put("blocked", blockRow?.get(McpMemberBlockTable.blocked) ?: false)
+        putJsonArray("toolCalls") {
+            McpToolCallAuditTable
+                .selectAll()
+                .where { McpToolCallAuditTable.memberId eq memberId }
+                .forEach { row ->
+                    add(
+                        buildJsonObject {
+                            put("toolName", row[McpToolCallAuditTable.toolName])
+                            put("outcome", row[McpToolCallAuditTable.outcome])
+                            put("durationMs", row[McpToolCallAuditTable.durationMs])
+                            put("calledAt", row[McpToolCallAuditTable.calledAt].toString())
+                        },
+                    )
+                }
         }
+        putJsonArray("postDrafts") {
+            McpPostDraftTable
+                .selectAll()
+                .where { McpPostDraftTable.memberId eq memberId }
+                .forEach { row ->
+                    add(
+                        buildJsonObject {
+                            if (thirdParty) put("contentWithheld", true) else put("content", row[McpPostDraftTable.content])
+                            put("visibility", row[McpPostDraftTable.visibility].name)
+                            put("status", row[McpPostDraftTable.status].name)
+                            put("agentLabel", row[McpPostDraftTable.agentLabel])
+                            put("createdAt", row[McpPostDraftTable.createdAt].toString())
+                        },
+                    )
+                }
+        }
+    }
 
     override fun eraseMember(
         memberId: Uuid,

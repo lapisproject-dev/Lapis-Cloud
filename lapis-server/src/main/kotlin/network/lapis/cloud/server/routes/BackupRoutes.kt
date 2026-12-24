@@ -16,17 +16,35 @@ import io.ktor.utils.io.jvm.javaio.toOutputStream
 import io.ktor.utils.io.readAvailable
 import kotlinx.serialization.Serializable
 import network.lapis.cloud.server.backup.BackupAssetRoots
+import network.lapis.cloud.server.backup.BackupContentKeys
 import network.lapis.cloud.server.backup.IncompatibleBundleException
 import network.lapis.cloud.server.backup.NonEmptyTargetException
+import network.lapis.cloud.server.backup.OmittedContentNotAcknowledgedException
 import network.lapis.cloud.server.backup.OrganizationExportService
 import network.lapis.cloud.server.backup.OrganizationRestoreService
 import network.lapis.cloud.server.backup.RestoreIncompleteException
+import network.lapis.cloud.server.db.generated.AccountTable
+import network.lapis.cloud.server.db.generated.MemberTable
+import network.lapis.cloud.server.federation.FederationInboxRateLimiter
+import network.lapis.cloud.server.mail.NoOpPrivateDataAccessMailer
+import network.lapis.cloud.server.mail.PrivateDataAccessMailer
+import network.lapis.cloud.server.mail.PrivateDataAccessNotice
+import network.lapis.cloud.server.security.AccountRights
+import network.lapis.cloud.server.security.SessionTokens
+import network.lapis.cloud.server.security.StepUpGrants
+import network.lapis.cloud.server.security.extractSessionToken
 import network.lapis.cloud.server.security.requireRole
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.shared.domain.AccountRole
+import network.lapis.cloud.shared.domain.StepUpPurpose
+import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.io.File
+import java.net.URI
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 
 /**
  * Hard cap on an uploaded restore bundle -- DoS guard, enforced while streaming the request body
@@ -90,27 +108,162 @@ fun Route.registerBackupRoutes(
     database: Database,
     documentStorageRoot: File,
     assetRoots: BackupAssetRoots = BackupAssetRoots.under(documentStorageRoot),
+    /** V1.9.388: the key that seals the private texts; `null` = this instance can only write OMITTED bundles and cannot restore ENCRYPTED ones. */
+    contentKeys: BackupContentKeys? = BackupContentKeys.load(),
+    canonicalOrigin: String? = null,
+    grants: StepUpGrants = StepUpGrants.shared,
+    notifier: PrivateDataAccessMailer = NoOpPrivateDataAccessMailer,
+    exportLimiter: FederationInboxRateLimiter = FederationInboxRateLimiter(maxRequests = 3, window = 1.hours),
+    restoreLimiter: FederationInboxRateLimiter = FederationInboxRateLimiter(maxRequests = 2, window = 24.hours),
 ) {
+    val origin = canonicalOrigin?.let { runCatching { URI(it) }.getOrNull() }
+
+    /** Every administrator that can be mailed, read before the operation (a restore replaces the member table). */
+    fun adminRecipients(): List<Pair<String, String>> =
+        transaction(database) {
+            (MemberTable innerJoin AccountTable)
+                .selectAll()
+                .toList()
+                .filter { AccountRights.isAdmin(it) && it[MemberTable.anonymizedAt] == null && it[MemberTable.email].isNotBlank() }
+                .map { it[MemberTable.email] to it[MemberTable.displayName] }
+                .distinctBy { it.first }
+        }
+
+    fun actorDisplayName(memberId: kotlin.uuid.Uuid): String =
+        transaction(database) {
+            MemberTable
+                .selectAll()
+                .where { MemberTable.id eq memberId }
+                .singleOrNull()
+                ?.get(MemberTable.displayName)
+        }
+            ?: memberId.toString()
+
+    fun tellAdmins(
+        recipients: List<Pair<String, String>>,
+        notice: PrivateDataAccessNotice,
+        actorName: String,
+    ) {
+        val at =
+            network.lapis.cloud.server.dsgvo
+                .nowUtc()
+        recipients.forEach { (address, _) ->
+            runCatching { notifier.send(email = address, notice = notice, actorName = actorName, occurredAt = at) }
+        }
+    }
+
+    /** The password confirmation of THIS session for [purpose], consumed (single use). Needs a real session: header test auth and API keys have none. */
+    fun consumeStepUp(
+        call: io.ktor.server.application.ApplicationCall,
+        memberId: kotlin.uuid.Uuid,
+        purpose: StepUpPurpose,
+    ): Boolean {
+        val raw = extractSessionToken(call) ?: return false
+        return grants.consume(sessionTokenHash = SessionTokens.hash(raw), memberId = memberId, purpose = purpose)
+    }
+
+    fun consumeStepUpAny(
+        call: io.ktor.server.application.ApplicationCall,
+        memberId: kotlin.uuid.Uuid,
+        purposes: Set<StepUpPurpose>,
+    ): Boolean {
+        val raw = extractSessionToken(call) ?: return false
+        return grants.consumeAny(sessionTokenHash = SessionTokens.hash(raw), memberId = memberId, purposes = purposes)
+    }
+
     get("/api/backup/export") {
         val current = resolveCurrentMember(call)
         current.requireRole(AccountRole.ADMIN)
+        val exportKey = "backup-export:${current.memberId}"
+        if (!exportLimiter.checkAndRecord(exportKey)) {
+            call.respond(HttpStatusCode.TooManyRequests, "Too many backup exports")
+            return@get
+        }
+        val omit = call.request.queryParameters["privateContent"] == "omit"
+        // The two refusals below happen BEFORE the confirmation is consumed: the administrator does not have to type the password again.
+        if (contentKeys == null && !omit) {
+            exportLimiter.release(exportKey)
+            call.respond(HttpStatusCode.Conflict, "BACKUP_CONTENT_KEY_MISSING")
+            return@get
+        }
+        if (contentKeys != null && omit) {
+            exportLimiter.release(exportKey)
+            call.respond(HttpStatusCode.BadRequest, "A backup without private content is only offered when no content key is configured")
+            return@get
+        }
+        val purpose = if (omit) StepUpPurpose.BACKUP_EXPORT_WITHOUT_PRIVATE else StepUpPurpose.BACKUP_EXPORT
+        // On a keyless instance the first click already collected a BACKUP_EXPORT confirmation (the server answered 409 without using it up);
+        // the follow-up export without private content accepts it, so the administrator is not asked for the password twice.
+        val acceptedPurposes =
+            if (omit && contentKeys == null) setOf(purpose, StepUpPurpose.BACKUP_EXPORT) else setOf(purpose)
+        val confirmed = consumeStepUpAny(call, current.memberId, acceptedPurposes)
+        if (!confirmed) {
+            exportLimiter.release(exportKey)
+            call.respond(HttpStatusCode.Forbidden, "STEP_UP_REQUIRED")
+            return@get
+        }
+        val recipients = adminRecipients()
+        val actorName = actorDisplayName(current.memberId)
 
         val exportService =
-            OrganizationExportService(database = database, documentStorageRoot = documentStorageRoot, assetRoots = assetRoots)
+            OrganizationExportService(
+                database = database,
+                documentStorageRoot = documentStorageRoot,
+                assetRoots = assetRoots,
+                contentKeys = contentKeys,
+            )
+        call.response.header(HttpHeaders.CacheControl, "no-store")
+        call.response.header(HttpHeaders.Pragma, "no-cache")
+        call.response.header("X-Content-Type-Options", "nosniff")
         val fileName = "lapis-cloud-backup-${Clock.System.now().toEpochMilliseconds()}.zip"
         call.response.header(
             HttpHeaders.ContentDisposition,
             ContentDisposition.Attachment.withParameter(ContentDisposition.Parameters.FileName, fileName).toString(),
         )
         call.respondBytesWriter(contentType = ContentType.Application.Zip) {
-            exportService.streamExport(actor = current, sink = toOutputStream())
+            var ok = false
+            try {
+                exportService.streamExport(actor = current, sink = toOutputStream())
+                ok = true
+            } finally {
+                tellAdmins(
+                    recipients,
+                    when {
+                        omit && ok -> PrivateDataAccessNotice.BACKUP_EXPORTED_OMITTED
+                        omit -> PrivateDataAccessNotice.BACKUP_EXPORT_FAILED_OMITTED
+                        ok -> PrivateDataAccessNotice.BACKUP_EXPORTED
+                        else -> PrivateDataAccessNotice.BACKUP_EXPORT_FAILED
+                    },
+                    actorName,
+                )
+            }
         }
     }
 
     post("/api/backup/restore") {
         val current = resolveCurrentMember(call)
         current.requireRole(AccountRole.ADMIN)
+        if (origin != null && !isStrictSameOriginFormPost(headers = call.request.headers, canonicalOrigin = origin)) {
+            call.respond(HttpStatusCode.Forbidden)
+            return@post
+        }
+        val restoreKey = "backup-restore:${current.memberId}"
+        if (!restoreLimiter.checkAndRecord(restoreKey)) {
+            call.respond(HttpStatusCode.TooManyRequests, "Too many restore attempts")
+            return@post
+        }
+        // Consumed right after the member is known and BEFORE the body is read: an upload without a fresh confirmation costs nothing.
+        // Cheap refusals (no step-up, too large, wrong file, missing acknowledgement, non-empty target) give the slot back: only a restore that
+        // really started counts, so a mistaken attempt does not lock the administrator out for 24 hours during a disaster recovery.
+        if (!consumeStepUp(call, current.memberId, StepUpPurpose.BACKUP_RESTORE)) {
+            restoreLimiter.release(restoreKey)
+            call.respond(HttpStatusCode.Forbidden, "STEP_UP_REQUIRED")
+            return@post
+        }
         val allowNonEmptyTarget = call.request.queryParameters["allowNonEmptyTarget"]?.toBoolean() ?: false
+        val acknowledgeOmitted = call.request.queryParameters["acknowledgeOmitted"]?.toBoolean() ?: false
+        val recipients = adminRecipients()
+        val actorName = actorDisplayName(current.memberId)
 
         val tempFile = File.createTempFile("lapis-restore-upload-", ".zip")
         var totalBytes = 0L
@@ -131,14 +284,27 @@ fun Route.registerBackupRoutes(
                 }
             }
             if (tooLarge) {
+                restoreLimiter.release(restoreKey)
                 call.respond(HttpStatusCode.PayloadTooLarge, "Max restore bundle size is $MAX_RESTORE_BUNDLE_BYTES bytes")
                 return@post
             }
 
             val restoreService =
-                OrganizationRestoreService(database = database, documentStorageRoot = documentStorageRoot, assetRoots = assetRoots)
+                OrganizationRestoreService(
+                    database = database,
+                    documentStorageRoot = documentStorageRoot,
+                    assetRoots = assetRoots,
+                    contentKeys = contentKeys,
+                )
             try {
-                val result = restoreService.restore(actor = current, bundleFile = tempFile, allowNonEmptyTarget = allowNonEmptyTarget)
+                val result =
+                    restoreService.restore(
+                        actor = current,
+                        bundleFile = tempFile,
+                        allowNonEmptyTarget = allowNonEmptyTarget,
+                        acknowledgeOmitted = acknowledgeOmitted,
+                    )
+                tellAdmins(recipients, PrivateDataAccessNotice.RESTORE_DONE, actorName)
                 call.respond(
                     HttpStatusCode.OK,
                     RestoreResultResponse(
@@ -149,11 +315,17 @@ fun Route.registerBackupRoutes(
                         assetsRestored = result.assetsRestored,
                     ),
                 )
+            } catch (e: OmittedContentNotAcknowledgedException) {
+                restoreLimiter.release(restoreKey)
+                call.respond(HttpStatusCode.Conflict, "RESTORE_OMITTED_ACK_REQUIRED")
             } catch (e: IncompatibleBundleException) {
+                restoreLimiter.release(restoreKey)
                 call.respond(HttpStatusCode.BadRequest, (e.message ?: "Incompatible bundle"))
             } catch (e: NonEmptyTargetException) {
+                restoreLimiter.release(restoreKey)
                 call.respond(HttpStatusCode.Conflict, (e.message ?: "Target database is not empty"))
             } catch (e: RestoreIncompleteException) {
+                tellAdmins(recipients, PrivateDataAccessNotice.RESTORE_FAILED, actorName)
                 call.respond(HttpStatusCode.UnprocessableEntity, (e.message ?: "Restore did not complete successfully"))
             }
         } finally {

@@ -356,13 +356,11 @@ class SystemicConsensusReadsTest :
             }
         }
 
-        test("participation: a member who is no longer ACTIVE cannot rate") {
+        test("participation: a member who is no longer ACTIVE is refused by the governance read gate") {
             withApp {
                 val w = buildWorld(tag = "dormant", day = 6, secret = true)
                 transaction { MemberTable.update({ MemberTable.id eq w.voters[2] }) { it[status] = MemberStatus.FRIEND } }
-                val view = client.participation(w.consensusId, w.voters[2])
-                view.eligible shouldBe true
-                view.canRate shouldBe false
+                client.send("GET", "/t/part/${w.consensusId}", w.voters[2]).status shouldBe HttpStatusCode.Forbidden
             }
         }
 

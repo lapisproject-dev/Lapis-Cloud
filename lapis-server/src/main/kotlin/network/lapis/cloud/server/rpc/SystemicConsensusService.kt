@@ -16,7 +16,9 @@ import network.lapis.cloud.server.db.generated.SystemicConsensusResistanceTable
 import network.lapis.cloud.server.db.generated.SystemicConsensusTable
 import network.lapis.cloud.server.member.VotingRightPolicy
 import network.lapis.cloud.server.security.canManageSystemicConsensus
+import network.lapis.cloud.server.security.governanceReader
 import network.lapis.cloud.server.security.isPrivileged
+import network.lapis.cloud.server.security.requireGovernanceReader
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.server.tender.requireNotTenderAwardMotion
 import network.lapis.cloud.shared.domain.MotionStatus
@@ -131,6 +133,7 @@ class SystemicConsensusService(
 ) : ISystemicConsensusService {
     override suspend fun openSystemicConsensus(input: SystemicConsensusOpenInput): SystemicConsensusDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val aId = input.motionId.toUuidOrNotFound("Motion")
         return transaction {
             // V1.9.23: motion lock first (see MotionDecisionLock) and mutual exclusion against an election
@@ -218,6 +221,7 @@ class SystemicConsensusService(
         input: SystemicConsensusOptionInput,
     ): SystemicConsensusOptionDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val kId = systemicConsensusId.toUuidOrNotFound("SystemicConsensus")
         return transaction {
             val row = requireSystemicConsensusRow(kId)
@@ -272,6 +276,7 @@ class SystemicConsensusService(
         rationale: String?,
     ): SystemicConsensusOptionDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val oId = optionId.toUuidOrNotFound("SystemicConsensusOption")
         return transaction {
             val optionRow =
@@ -294,6 +299,7 @@ class SystemicConsensusService(
 
     override suspend fun removeOption(optionId: String): SystemicConsensusDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val oId = optionId.toUuidOrNotFound("SystemicConsensusOption")
         return transaction {
             val optionRow =
@@ -318,7 +324,7 @@ class SystemicConsensusService(
     }
 
     override suspend fun listOptions(systemicConsensusId: String): List<SystemicConsensusOptionDto> {
-        resolveCurrentMember(call)
+        governanceReader(call)
         val kId = systemicConsensusId.toUuidOrNotFound("SystemicConsensus")
         return transaction {
             requireSystemicConsensusRow(kId)
@@ -334,6 +340,7 @@ class SystemicConsensusService(
 
     override suspend fun freezeOptions(systemicConsensusId: String): SystemicConsensusDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val kId = systemicConsensusId.toUuidOrNotFound("SystemicConsensus")
         // V1.0 Videokonferenzen, Wave 9 -- same transaction -> network-call-outside-it restructure as
         // ElectionService.openVoting (D7), same "lock rooms after the (potentially large) eligibility
@@ -388,6 +395,7 @@ class SystemicConsensusService(
 
     override suspend fun castResistanceBallot(input: SystemicConsensusBallotInput): SystemicConsensusBallotCastResultDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val kId = input.systemicConsensusId.toUuidOrNotFound("SystemicConsensus")
         return transaction {
             // ANTRAG membership-gate audit (2026-07-30): closes the gap disclosed since V0.7.2 --
@@ -529,6 +537,7 @@ class SystemicConsensusService(
 
     override suspend fun closeRating(systemicConsensusId: String): SystemicConsensusDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val kId = systemicConsensusId.toUuidOrNotFound("SystemicConsensus")
         val closed =
             transaction {
@@ -554,6 +563,7 @@ class SystemicConsensusService(
 
     override suspend fun evaluate(systemicConsensusId: String): SystemicConsensusResultDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val kId = systemicConsensusId.toUuidOrNotFound("SystemicConsensus")
         return transaction {
             // V1.9.23: lock order motion -> systemic consensus. The motion is locked up front (not only inside
@@ -672,6 +682,7 @@ class SystemicConsensusService(
 
     override suspend fun reopenRating(systemicConsensusId: String): SystemicConsensusDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val kId = systemicConsensusId.toUuidOrNotFound("SystemicConsensus")
         // V1.0 Videokonferenzen, Wave 9 -- same transaction -> network-call-outside-it restructure as
         // freezeOptions/ElectionService.openVoting (D7).
@@ -728,6 +739,7 @@ class SystemicConsensusService(
 
     override suspend fun abortSystemicConsensus(systemicConsensusId: String): SystemicConsensusDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val kId = systemicConsensusId.toUuidOrNotFound("SystemicConsensus")
         val aborted =
             transaction {
@@ -754,7 +766,7 @@ class SystemicConsensusService(
     }
 
     override suspend fun getSystemicConsensus(systemicConsensusId: String): SystemicConsensusDto {
-        resolveCurrentMember(call)
+        governanceReader(call)
         val kId = systemicConsensusId.toUuidOrNotFound("SystemicConsensus")
         return transaction { loadSystemicConsensus(kId) }
     }
@@ -763,7 +775,7 @@ class SystemicConsensusService(
         motionId: String?,
         status: SystemicConsensusStatus?,
     ): List<SystemicConsensusDto> {
-        resolveCurrentMember(call)
+        governanceReader(call)
         return transaction {
             val conditions = mutableListOf<Op<Boolean>>()
             if (motionId != null) conditions += (SystemicConsensusTable.motionId eq motionId.toUuidOrNotFound("Motion"))
@@ -775,7 +787,7 @@ class SystemicConsensusService(
     }
 
     override suspend fun listResistanceBallots(systemicConsensusId: String): List<SystemicConsensusBallotDto> {
-        resolveCurrentMember(call)
+        governanceReader(call)
         val kId = systemicConsensusId.toUuidOrNotFound("SystemicConsensus")
         return transaction {
             val row = requireSystemicConsensusRow(kId)
@@ -786,19 +798,21 @@ class SystemicConsensusService(
     }
 
     override suspend fun getSystemicConsensusResult(systemicConsensusId: String): SystemicConsensusResultDto {
-        resolveCurrentMember(call)
+        governanceReader(call)
         val kId = systemicConsensusId.toUuidOrNotFound("SystemicConsensus")
         return transaction { SystemicConsensusReads.result(kId) }
     }
 
     override suspend fun getSystemicConsensusParticipation(systemicConsensusId: String): SystemicConsensusParticipationDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val kId = systemicConsensusId.toUuidOrNotFound("SystemicConsensus")
         return transaction { SystemicConsensusReads.participation(policy = votingRightPolicy, kId = kId, current = current) }
     }
 
     override suspend fun listSystemicConsensusParticipations(systemicConsensusIds: List<String>): List<SystemicConsensusParticipationDto> {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val ids = systemicConsensusIds.distinct()
         if (ids.size > MAX_PARTICIPATION_BATCH) {
             throw ConflictException("At most $MAX_PARTICIPATION_BATCH SystemicConsensus ids per request, got ${ids.size}")
@@ -811,7 +825,7 @@ class SystemicConsensusService(
         systemicConsensusId: String,
         receiptCode: String,
     ): SystemicConsensusReceiptVerificationDto {
-        resolveCurrentMember(call)
+        governanceReader(call)
         val kId = systemicConsensusId.toUuidOrNotFound("SystemicConsensus")
         return transaction { SystemicConsensusReads.verifyReceipt(kId = kId, receiptCode = receiptCode) }
     }

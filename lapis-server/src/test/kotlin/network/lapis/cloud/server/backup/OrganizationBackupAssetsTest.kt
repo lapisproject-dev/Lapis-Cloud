@@ -214,8 +214,12 @@ class OrganizationBackupAssetsTest :
         fun export(env: Env): File {
             val bundle = File.createTempFile("assets-bundle-", ".zip")
             bundle.outputStream().use {
-                OrganizationExportService(database = env.sourceDb, documentStorageRoot = env.sourceDocs, assetRoots = env.sourceRoots)
-                    .streamExport(actor = env.actor, sink = it)
+                OrganizationExportService(
+                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                    database = env.sourceDb,
+                    documentStorageRoot = env.sourceDocs,
+                    assetRoots = env.sourceRoots,
+                ).streamExport(actor = env.actor, sink = it)
             }
             return bundle
         }
@@ -223,8 +227,12 @@ class OrganizationBackupAssetsTest :
         fun restore(
             env: Env,
             bundle: File,
-        ) = OrganizationRestoreService(database = env.targetDb, documentStorageRoot = env.targetDocs, assetRoots = env.targetRoots)
-            .restore(actor = env.actor, bundleFile = bundle)
+        ) = OrganizationRestoreService(
+            contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+            database = env.targetDb,
+            documentStorageRoot = env.targetDocs,
+            assetRoots = env.targetRoots,
+        ).restore(actor = env.actor, bundleFile = bundle)
 
         /** Rewrites a bundle, passing every entry through [transform] (name, bytes) -> replacement entries; adds [extra] entries. */
         fun rewrite(
@@ -456,7 +464,17 @@ class OrganizationBackupAssetsTest :
                                     .let { it as kotlinx.serialization.json.JsonObject }
                             val reduced =
                                 kotlinx.serialization.json.JsonObject(
-                                    json.filterKeys { it != "assetCount" && it != "assetBytesTotal" } +
+                                    json.filterKeys {
+                                        it !in
+                                            setOf(
+                                                "assetCount",
+                                                "assetBytesTotal",
+                                                "privateContent",
+                                                "contentKeyId",
+                                                "sealedColumns",
+                                                "sealedBlobCount",
+                                            )
+                                    } +
                                         ("formatVersion" to kotlinx.serialization.json.JsonPrimitive(1)),
                                 )
                             listOf(name to reduced.toString().toByteArray())
@@ -475,7 +493,7 @@ class OrganizationBackupAssetsTest :
             val future =
                 rewrite(bundle) { name, bytes ->
                     if (name == "manifest.json") {
-                        listOf(name to bytes.toString(Charsets.UTF_8).replace("\"formatVersion\":2", "\"formatVersion\":99").toByteArray())
+                        listOf(name to bytes.toString(Charsets.UTF_8).replace("\"formatVersion\":3", "\"formatVersion\":99").toByteArray())
                     } else {
                         listOf(name to bytes)
                     }

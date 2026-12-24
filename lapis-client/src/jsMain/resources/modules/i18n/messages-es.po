@@ -36343,3 +36343,69 @@ msgstr "Notas de preparación (solo presidencia y redacción del acta)"
 
 msgid "Keine Vorbereitungsnotizen vorhanden."
 msgstr "No hay notas de preparación."
+
+msgid "Nur für Mitglieder"
+msgstr "Solo para miembros"
+
+msgid "Dieser Bereich steht nur Mitgliedern der Organisation offen."
+msgstr "Esta área solo está abierta a los miembros de la organización."
+
+msgid "Diese Aktion gibt Zugriff auf sämtliche Daten der Organisation. Bitte bestätigen Sie sie mit Ihrem Passwort."
+msgstr "Esta acción da acceso a todos los datos de la organización. Confírmela con su contraseña."
+
+msgid "Bitte geben Sie Ihr Passwort ein."
+msgstr "Introduzca su contraseña."
+
+msgid "Zu viele Fehlversuche. Bitte versuchen Sie es in 15 Minuten erneut."
+msgstr "Demasiados intentos fallidos. Inténtelo de nuevo dentro de 15 minutos."
+
+msgid "Für Ihr Konto ist keine Passwort-Bestätigung möglich. Backup-Funktionen stehen deshalb nicht zur Verfügung."
+msgstr "Para su cuenta no es posible confirmar con contraseña. Por ello, las funciones de copia de seguridad no están disponibles."
+
+msgid "Die Bestätigung ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+msgstr "La confirmación ha fallado. Inténtelo de nuevo."
+
+msgid "Das Backup wird erstellt ..."
+msgstr "Se está creando la copia de seguridad ..."
+
+msgid "Das Backup wurde heruntergeladen."
+msgstr "La copia de seguridad se ha descargado."
+
+msgid "Das Backup konnte nicht erstellt werden. Bitte versuchen Sie es später erneut."
+msgstr "No se pudo crear la copia de seguridad. Inténtelo más tarde."
+
+msgid "Backup ohne private Texte"
+msgstr "Copia de seguridad sin textos privados"
+
+msgid "Auf diesem Server ist kein Schlüssel für private Inhalte hinterlegt. Das Backup kann deshalb nur ohne Direktnachrichten, Gruppenchats, Vorbereitungsnotizen und Anhänge erstellt werden; diese Texte fehlen dann bei einer Wiederherstellung."
+msgstr "En este servidor no hay ninguna clave para el contenido privado. Por ello, la copia solo puede crearse sin mensajes directos, chats de grupo, notas de preparación ni adjuntos; estos textos faltarán tras una restauración."
+
+msgid "Hinterlegen Sie LAPIS_BACKUP_CONTENT_KEY, um sie verschlüsselt mitzusichern."
+msgstr "Defina LAPIS_BACKUP_CONTENT_KEY para incluirlos cifrados."
+
+msgid "Ohne private Texte exportieren"
+msgstr "Exportar sin textos privados"
+
+msgid "Sicherung ohne private Texte akzeptieren"
+msgstr "Aceptar una copia sin textos privados"
+
+msgid "Eine Sicherung kann ohne die privaten Texte (Direktnachrichten, Gruppenchats, Vorbereitungsnotizen, Anhänge) erstellt worden sein. Sie lässt sich nur wiederherstellen, wenn Sie dies bewusst akzeptieren; die Texte fehlen danach."
+msgstr "Una copia puede haberse creado sin los textos privados (mensajes directos, chats de grupo, notas de preparación, adjuntos). Solo se puede restaurar si lo acepta conscientemente; después faltarán los textos."
+
+msgid "Die Passwort-Bestätigung fehlt oder ist abgelaufen. Bitte versuchen Sie es erneut."
+msgstr "Falta la confirmación de contraseña o ha caducado. Inténtelo de nuevo."
+
+msgid "Diese Sicherung enthält keine privaten Texte (Direktnachrichten, Gruppenchats, Vorbereitungsnotizen, Anhänge). Aktivieren Sie „Sicherung ohne private Texte akzeptieren\", wenn Sie trotzdem wiederherstellen wollen."
+msgstr "Esta copia no contiene textos privados (mensajes directos, chats de grupo, notas de preparación, adjuntos). Active «Aceptar una copia sin textos privados» si aun así desea restaurarla."
+
+msgid "Lädt ein vollständiges ZIP-Backup aller Organisationsdaten herunter. Rein lesend und nicht destruktiv; vorab ist die Bestätigung mit Ihrem Passwort nötig."
+msgstr "Descarga una copia ZIP completa de todos los datos de la organización. Solo lectura y no destructiva; antes se requiere la confirmación con su contraseña."
+
+msgid "Enthält Ihre eigenen Texte sowie an Sie gerichtete Direktnachrichten. Fremde Beiträge in Gruppenchats sind nur als Anzahl enthalten."
+msgstr "Contiene sus propios textos y los mensajes directos dirigidos a usted. Las aportaciones de otras personas en chats de grupo solo se incluyen como número."
+
+msgid "Auskünfte durch Administratoren"
+msgstr "Consultas realizadas por administradores"
+
+msgid "Bisher hat kein Administrator eine Auskunft über Sie erstellt."
+msgstr "Hasta ahora ningún administrador ha generado una consulta sobre usted."

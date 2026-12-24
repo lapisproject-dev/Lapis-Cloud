@@ -844,13 +844,20 @@ Details: Abschnitt "Stage 3 wave 7" in `docs/architecture/encounter-space.adoc`.
 - Genehmigungspunkt: mit ausdrücklich gewählter vorige Sitzung zuerst deren Protokoll, sonst das neueste bestätigte, noch nicht angebotene Protokoll einer älteren Sitzung (`onMeetingCreatedWithPredecessor`); `onConfirmed` bevorzugt den Kettennachfolger.
 - Neue RPC-Methoden stehen am Ende von `IGovernanceService` (`listPredecessorCandidates`, `appendOtherBusinessItem`); `ProtocolAgendaItemDto` bleibt unverändert (Hash).
 
+## Zugriff von Administratoren auf private Daten (V1.9.388)
+
+- Governance-Lesezugriffe sind Mitgliedern vorbehalten: `governanceReader(call)` bzw. `current.requireGovernanceReader()` (`GovernanceReadGate.kt`) als erste Zeile jeder lesenden Methode; neue Methoden in `GovernanceService`, `MeetingProtocolService`, `MeetingSeriesService`, `ProtocolDraftService`, `MeetingInvitationMailService`, `MeetingRewardService` zählt `GovernanceReadGateTripwireTest` mit. Keine Ausnahme für ADMIN/BOARD: der Status entscheidet.
+- DSGVO-Export einer FREMDEN Person liefert für private Texte nur Zähler: jeder Contributor mit privaten Texten überschreibt `exportForThirdParty`; `DsgvoThirdPartyExportTripwireTest` verlangt für jeden Schlüssel eine Einstufung.
+- Backup Format 3: private Texte sind verschlüsselt (`BackupPrivateContent.SEALED_COLUMNS`, `LAPIS_BACKUP_CONTENT_KEY`) oder weggelassen; eine NEUE Spalte mit privatem Text gehört in diese Liste. Backup-Export/-Restore brauchen eine Passwort-Bestätigung (`StepUpGrants`, `POST /api/auth/step-up`); die Routen verbrauchen sie genau einmal.
+- Vorbereitungsnotizen sind GEMEINSAM für Vorsitz und Protokollführer, nicht „privat“ einer Person.
+
 ## Vorbereitungsnotizen (V1.9.387, V198)
 
-- Tabelle `meeting_preparation_note`: eine Zeile je Tagesordnungspunkt, privat für Vorsitz und Protokollführer. Es gibt genau EINE Schreibstelle: `MeetingPreparationNoteStore` (Tripwire `MeetingPreparationNoteTripwireTest`). V198 ist nach dem Release nur noch über eine neue Migration änderbar.
+- Tabelle `meeting_preparation_note`: eine Zeile je Tagesordnungspunkt, GEMEINSAM für Vorsitz und Protokollführer (beide lesen und schreiben dieselbe Notiz; nicht Teil des Protokolls, nicht für andere Mitglieder sichtbar). Es gibt genau EINE Schreibstelle: `MeetingPreparationNoteStore` (Tripwire `MeetingPreparationNoteTripwireTest`). V198 ist nach dem Release nur noch über eine neue Migration änderbar.
 - Zugriff nur über `MeetingPreparationNoteAccess.mayUse` (strikter Vergleich mit `chairMemberId`/`minuteTakerMemberId`), NIE über `MeetingSessionAccess.roleOf`/`rolesOf`/`requireMeeting`: diese geben Vorstand, Admin und Geschäftsstelle die Leitungsrolle. Abgelehnte Aufrufer bekommen dieselbe `NotFoundException` wie bei unbekannter Sitzung (kein Existenz-Orakel); Reihenfolge Sitzung, Recht, dann Punkt.
 - Kein Audit, kein Logger, kein Text, keine Länge und kein Titel in Exception-Meldungen oder Logs. DSGVO-Export nur Metadaten; Löschung setzt nur `last_author_member_id` auf NULL.
 - Beide Stellen, die Tagesordnungspunkte löschen (`GovernanceService.removeAgendaItem`, `ProtocolApprovalItems`), rufen vorher `MeetingPreparationNoteStore.deleteAllForItemInTx` auf (kein `ON DELETE CASCADE`).
-- Neue RPC-Methoden stehen am Ende von `IProtocolDraftService`. Die Tabelle gehört zum Backup (nicht in `EXCLUDED_TABLES`); wer eine Sicherungsdatei lesen kann, kann die Notizen lesen (dokumentiert).
+- Neue RPC-Methoden stehen am Ende von `IProtocolDraftService`. Die Tabelle gehört zum Backup (nicht in `EXCLUDED_TABLES`), seit V1.9.388 aber nur verschlüsselt (`LAPIS_BACKUP_CONTENT_KEY`) oder weggelassen.
 - Client: Notiztext nur über `value`/`textContent`/`untrusted*`, nie als Markup; mehrere CSS-Klassen nur über `addCssClasses("a b")` (ein String), nicht `addCssClass`.
 
 ## Gruppenchats (V1.9.380, V196)

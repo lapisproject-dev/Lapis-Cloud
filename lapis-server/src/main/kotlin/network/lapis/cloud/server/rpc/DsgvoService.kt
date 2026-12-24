@@ -27,6 +27,7 @@ import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.DsgvoAuditAction
 import network.lapis.cloud.shared.domain.DsgvoAuditLogEntryDto
+import network.lapis.cloud.shared.domain.DsgvoExportNoticeDto
 import network.lapis.cloud.shared.domain.DsgvoSubjectKind
 import network.lapis.cloud.shared.domain.ErasureMode
 import network.lapis.cloud.shared.domain.ErasureRequestDto
@@ -46,9 +47,11 @@ import network.lapis.cloud.shared.rpc.IDsgvoService
 import network.lapis.cloud.shared.rpc.NotFoundException
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -105,26 +108,47 @@ class DsgvoService(
         val current = resolveCurrentMember(call)
         val subjectId = memberId.toDsgvoUuid()
         requireSelfOrAdmin(current = current, subjectId = subjectId)
+        return peerGuarded(actor = current) {
+            transaction {
+                // V1.9.388: counting another person's data is an export in the sense of the peer protection (no numbers about another administrator).
+                if (current.memberId != subjectId) {
+                    PeerGuard.require(actor = current, targetId = subjectId, action = PeerAction.DSGVO_EXPORT, mailConfigured = false)
+                }
+                val sectionCounts =
+                    PersonalDataRegistry.contributors
+                        .filter { DsgvoSubjectKind.MEMBER in it.handledSubjects }
+                        .associate { contributor ->
+                            contributor.sectionKey to contributor.export(DataSubject.Member(subjectId)).elementCount()
+                        }
+                writeAuditLog(
+                    actor = current,
+                    action = DsgvoAuditAction.EXPORT,
+                    subjectMemberId = subjectId,
+                    requestId = null,
+                    outcome = emptyList(),
+                    legalBasis = "Art. 15/20 DSGVO",
+                )
+                ExportManifestDto(
+                    subjectMemberId = subjectId.toString(),
+                    generatedAt = nowUtc(),
+                    sectionCounts = sectionCounts,
+                )
+            }
+        }
+    }
+
+    override suspend fun listExportsAboutMe(): List<DsgvoExportNoticeDto> {
+        val current = resolveCurrentMember(call)
         return transaction {
-            val sectionCounts =
-                PersonalDataRegistry.contributors
-                    .filter { DsgvoSubjectKind.MEMBER in it.handledSubjects }
-                    .associate { contributor ->
-                        contributor.sectionKey to contributor.export(DataSubject.Member(subjectId)).elementCount()
-                    }
-            writeAuditLog(
-                actor = current,
-                action = DsgvoAuditAction.EXPORT,
-                subjectMemberId = subjectId,
-                requestId = null,
-                outcome = emptyList(),
-                legalBasis = "Art. 15/20 DSGVO",
-            )
-            ExportManifestDto(
-                subjectMemberId = subjectId.toString(),
-                generatedAt = nowUtc(),
-                sectionCounts = sectionCounts,
-            )
+            DsgvoAuditLogTable
+                .selectAll()
+                .where {
+                    (DsgvoAuditLogTable.subjectMemberId eq current.memberId) and
+                        (DsgvoAuditLogTable.action eq DsgvoAuditAction.EXPORT) and
+                        (DsgvoAuditLogTable.actorMemberId neq current.memberId)
+                }.orderBy(DsgvoAuditLogTable.occurredAt to SortOrder.DESC)
+                .limit(50)
+                .map { DsgvoExportNoticeDto(occurredAt = it[DsgvoAuditLogTable.occurredAt]) }
         }
     }
 

@@ -56,6 +56,8 @@ object SecretEnv {
     val SECRET_NAMES: Set<String> =
         setOf(
             "LAPIS_AI_API_KEY",
+            "LAPIS_BACKUP_CONTENT_KEY",
+            "LAPIS_BACKUP_CONTENT_KEY_PREVIOUS",
             "LAPIS_BOOTSTRAP_ADMIN_PASSWORD",
             "LAPIS_DB_PASSWORD",
             "LAPIS_FCM_SERVICE_ACCOUNT",

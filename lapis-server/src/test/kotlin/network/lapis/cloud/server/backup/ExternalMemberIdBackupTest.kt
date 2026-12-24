@@ -59,10 +59,17 @@ class ExternalMemberIdBackupTest :
             try {
                 val actor = CurrentMember(memberId = adminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE)
                 bundle.outputStream().use { out ->
-                    OrganizationExportService(database = sourceDb, documentStorageRoot = sourceRoot).streamExport(actor = actor, sink = out)
+                    OrganizationExportService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                        database = sourceDb,
+                        documentStorageRoot = sourceRoot,
+                    ).streamExport(actor = actor, sink = out)
                 }
-                OrganizationRestoreService(database = targetDb, documentStorageRoot = targetRoot)
-                    .restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
+                OrganizationRestoreService(
+                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                    database = targetDb,
+                    documentStorageRoot = targetRoot,
+                ).restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
 
                 transaction(targetDb) {
                     val restored = MemberTable.selectAll().where { MemberTable.id eq adminId }.single()

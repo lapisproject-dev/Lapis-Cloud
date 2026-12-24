@@ -96,6 +96,13 @@ class FederationInboxRateLimiter(
         return allowed
     }
 
+    /** Gives back one slot recorded by [checkAndRecord] for [remoteHost] -- for callers that refused the request cheaply, before any real work was done. */
+    fun release(remoteHost: String) {
+        requestsByKey.computeIfPresent(remoteHost) { _, existing ->
+            if (existing.count <= 1) null else RequestWindow(count = existing.count - 1, windowStart = existing.windowStart)
+        }
+    }
+
     private fun isExpired(
         entry: RequestWindow,
         now: Instant,

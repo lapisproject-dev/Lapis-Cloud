@@ -2,6 +2,7 @@ package network.lapis.cloud.server.backup
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import network.lapis.cloud.server.db.generated.AccountTable
@@ -64,6 +65,7 @@ class OrganizationBackupCorruptBundleTest :
 
             try {
                 OrganizationRestoreService(
+                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
                     database = targetDb,
                     documentStorageRoot = storageRoot,
                 ).restore(actor = actor, bundleFile = bogus)
@@ -90,6 +92,7 @@ class OrganizationBackupCorruptBundleTest :
 
             try {
                 OrganizationRestoreService(
+                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
                     database = targetDb,
                     documentStorageRoot = storageRoot,
                 ).restore(actor = adminOf(targetDb), bundleFile = zipFile)
@@ -114,6 +117,9 @@ class OrganizationBackupCorruptBundleTest :
                     tables = emptyList(),
                     blobCount = 0,
                     blobBytesTotal = 0,
+                    privateContent = PrivateContentMode.ENCRYPTED.name,
+                    contentKeyId = TestBackupKeys.keys.currentKeyId,
+                    sealedColumns = BackupPrivateContent.SEALED_COLUMNS,
                 )
             ZipOutputStream(zipFile.outputStream()).use { zip ->
                 zip.putNextEntry(ZipEntry(MANIFEST_ENTRY_NAME))
@@ -123,6 +129,7 @@ class OrganizationBackupCorruptBundleTest :
 
             try {
                 OrganizationRestoreService(
+                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
                     database = targetDb,
                     documentStorageRoot = storageRoot,
                 ).restore(actor = adminOf(targetDb), bundleFile = zipFile)
@@ -148,6 +155,9 @@ class OrganizationBackupCorruptBundleTest :
                     tables = emptyList(),
                     blobCount = 0,
                     blobBytesTotal = 0,
+                    privateContent = PrivateContentMode.ENCRYPTED.name,
+                    contentKeyId = TestBackupKeys.keys.currentKeyId,
+                    sealedColumns = BackupPrivateContent.SEALED_COLUMNS,
                 )
             ZipOutputStream(zipFile.outputStream()).use { zip ->
                 zip.putNextEntry(ZipEntry(MANIFEST_ENTRY_NAME))
@@ -159,12 +169,13 @@ class OrganizationBackupCorruptBundleTest :
 
             try {
                 OrganizationRestoreService(
+                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
                     database = targetDb,
                     documentStorageRoot = storageRoot,
                 ).restore(actor = actor, bundleFile = zipFile)
                 throw AssertionError("Expected IncompatibleBundleException")
             } catch (e: IncompatibleBundleException) {
-                (e.message?.contains("schemaChecksum") == true) shouldBe true
+                (e.message ?: "") shouldContain "schemaChecksum"
             } finally {
                 zipFile.delete()
             }
@@ -183,6 +194,7 @@ class OrganizationBackupCorruptBundleTest :
             val originalBundle = File.createTempFile("trunc-original-", ".zip")
             originalBundle.outputStream().use { out ->
                 OrganizationExportService(
+                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
                     database = sourceDb,
                     documentStorageRoot = sourceStorageRoot,
                 ).streamExport(
@@ -218,6 +230,7 @@ class OrganizationBackupCorruptBundleTest :
 
             try {
                 OrganizationRestoreService(
+                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
                     database = targetDb,
                     documentStorageRoot = targetStorageRoot,
                 ).restore(
@@ -247,6 +260,7 @@ class OrganizationBackupCorruptBundleTest :
             val validBundle = File.createTempFile("zipslip-valid-", ".zip")
             validBundle.outputStream().use { out ->
                 OrganizationExportService(
+                    contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
                     database = sourceDb,
                     documentStorageRoot = sourceStorageRoot,
                 ).streamExport(
@@ -275,6 +289,7 @@ class OrganizationBackupCorruptBundleTest :
             try {
                 val result =
                     OrganizationRestoreService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
                         database = targetDb,
                         documentStorageRoot = targetStorageRoot,
                     ).restore(
@@ -288,6 +303,55 @@ class OrganizationBackupCorruptBundleTest :
             }
             outsideCanary.readText() shouldBe "untouched"
             outsideCanary.delete()
+        }
+
+        test("a highly compressed oversized sealed blob is refused as an incompatible bundle before it is read into memory") {
+            val sourceDb = freshDb("sealbombsource")
+            val targetDb = freshDb("sealbombtarget")
+            val sourceStorageRoot = Files.createTempDirectory("corrupt-sealbomb-source-storage").toFile()
+            val targetStorageRoot = Files.createTempDirectory("corrupt-sealbomb-target-storage").toFile()
+            val adminId = seedAdmin(database = sourceDb)
+            val actor = CurrentMember(memberId = adminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE)
+
+            val validBundle = File.createTempFile("sealbomb-valid-", ".zip")
+            validBundle.outputStream().use { out ->
+                OrganizationExportService(
+                    contentKeys = TestBackupKeys.keys,
+                    database = sourceDb,
+                    documentStorageRoot = sourceStorageRoot,
+                ).streamExport(actor = actor, sink = out)
+            }
+            val bomb = File.createTempFile("sealbomb-tampered-", ".zip")
+            ZipFile(validBundle).use { source ->
+                ZipOutputStream(bomb.outputStream()).use { out ->
+                    source.entries().asSequence().forEach { entry ->
+                        out.putNextEntry(ZipEntry(entry.name))
+                        source.getInputStream(entry).copyTo(out)
+                        out.closeEntry()
+                    }
+                    out.putNextEntry(ZipEntry(SEALED_BLOB_ENTRY_PREFIX + "x"))
+                    val zeros = ByteArray(1024 * 1024)
+                    repeat(((MAX_SEALED_BLOB_BYTES / zeros.size) + 2).toInt()) { out.write(zeros) }
+                    out.closeEntry()
+                }
+            }
+            // The entry is far over the cap although it deflates to a few KiB.
+            (File(bomb.path).length() < 1024 * 1024) shouldBe true
+            val before = rowCountsOf(targetDb)
+            try {
+                OrganizationRestoreService(
+                    contentKeys = TestBackupKeys.keys,
+                    database = targetDb,
+                    documentStorageRoot = targetStorageRoot,
+                ).restore(actor = actor, bundleFile = bomb)
+                throw AssertionError("Expected IncompatibleBundleException")
+            } catch (e: IncompatibleBundleException) {
+                (e.message ?: "") shouldContain "Sealed blob"
+            } finally {
+                validBundle.delete()
+                bomb.delete()
+            }
+            rowCountsOf(targetDb) shouldBe before
         }
     })
 

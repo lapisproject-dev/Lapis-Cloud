@@ -24,8 +24,10 @@ import network.lapis.cloud.server.member.VotingRightPolicy
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.canManageElection
 import network.lapis.cloud.server.security.canStandAsCandidate
+import network.lapis.cloud.server.security.governanceReader
 import network.lapis.cloud.server.security.isElectionBoard
 import network.lapis.cloud.server.security.isElectionBoardMember
+import network.lapis.cloud.server.security.requireGovernanceReader
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.shared.domain.AccountRole
@@ -142,6 +144,7 @@ class ElectionService(
 ) : IElectionService {
     override suspend fun openElection(input: ElectionOpenInput): ElectionDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val aId = input.motionId.toUuidOrNotFound("Motion")
         return transaction {
             // Lock order (see MotionDecisionLock): the motion row first. It serializes this call against every
@@ -156,6 +159,7 @@ class ElectionService(
         memberIds: List<String>,
     ): List<ElectionBoardMemberDto> {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val wId = electionId.toUuidOrNotFound("Election")
         return transaction {
             val electionRow = lockElectionRow(wId)
@@ -165,7 +169,7 @@ class ElectionService(
     }
 
     override suspend fun listElectionBoard(electionId: String): List<ElectionBoardMemberDto> {
-        resolveCurrentMember(call)
+        governanceReader(call)
         val wId = electionId.toUuidOrNotFound("Election")
         return transaction {
             requireElectionRow(wId)
@@ -178,6 +182,7 @@ class ElectionService(
         input: CandidacyInput,
     ): CandidacyDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         if (!current.canStandAsCandidate()) throw ForbiddenException()
         val wId = electionId.toUuidOrNotFound("Election")
         return transaction {
@@ -221,6 +226,7 @@ class ElectionService(
 
     override suspend fun withdrawCandidacy(id: String): CandidacyDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val kId = id.toUuidOrNotFound("Candidacy")
         return transaction {
             val unlockedRow =
@@ -248,7 +254,7 @@ class ElectionService(
     }
 
     override suspend fun listCandidacies(electionId: String): List<CandidacyDto> {
-        resolveCurrentMember(call)
+        governanceReader(call)
         val wId = electionId.toUuidOrNotFound("Election")
         return transaction {
             requireElectionRow(wId)
@@ -261,6 +267,7 @@ class ElectionService(
 
     override suspend fun releaseCandidateList(electionId: String): ElectionDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val wId = electionId.toUuidOrNotFound("Election")
         return transaction {
             val electionRow = lockElectionRow(wId)
@@ -295,6 +302,7 @@ class ElectionService(
 
     override suspend fun openVoting(electionId: String): ElectionDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val wId = electionId.toUuidOrNotFound("Election")
         // V1.0 Videokonferenzen, Wave 9 "Stream-Pause bei geheimen Abstimmungen" -- restructured into
         // transaction -> network call OUTSIDE it, mirroring ConferenceStreamingService.startStream's
@@ -317,6 +325,7 @@ class ElectionService(
 
     override suspend fun castElectionBallot(input: ElectionBallotInput): ElectionBallotCastResultDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val wId = input.electionId.toUuidOrNotFound("Election")
         return transaction {
             // ANTRAG membership-gate audit (2026-07-30): closes the gap disclosed since V0.7.2 --
@@ -421,6 +430,7 @@ class ElectionService(
 
     override suspend fun closeVoting(electionId: String): ElectionDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val wId = electionId.toUuidOrNotFound("Election")
         val closed =
             transaction {
@@ -443,6 +453,7 @@ class ElectionService(
 
     override suspend fun approveTally(electionId: String): ElectionDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val wId = electionId.toUuidOrNotFound("Election")
         return transaction {
             val electionRow = lockElectionRow(wId)
@@ -473,6 +484,7 @@ class ElectionService(
 
     override suspend fun tally(electionId: String): ElectionResultDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val wId = electionId.toUuidOrNotFound("Election")
         return transaction {
             // Lock order (see MotionDecisionLock): motion first, then the election. The motion lock is what
@@ -493,6 +505,7 @@ class ElectionService(
 
     override suspend fun abortElection(electionId: String): ElectionDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val wId = electionId.toUuidOrNotFound("Election")
         val aborted =
             transaction {
@@ -525,7 +538,7 @@ class ElectionService(
     }
 
     override suspend fun getElection(electionId: String): ElectionDto {
-        resolveCurrentMember(call)
+        governanceReader(call)
         val wId = electionId.toUuidOrNotFound("Election")
         return transaction { loadElection(wId) }
     }
@@ -534,7 +547,7 @@ class ElectionService(
         motionId: String?,
         status: ElectionStatus?,
     ): List<ElectionDto> {
-        resolveCurrentMember(call)
+        governanceReader(call)
         return transaction {
             val conditions = mutableListOf<Op<Boolean>>()
             if (motionId != null) conditions += (ElectionTable.motionId eq motionId.toUuidOrNotFound("Motion"))
@@ -546,7 +559,7 @@ class ElectionService(
     }
 
     override suspend fun listElectionBallots(electionId: String): List<ElectionBallotDto> {
-        resolveCurrentMember(call)
+        governanceReader(call)
         val wId = electionId.toUuidOrNotFound("Election")
         return transaction { disclosedElectionBallots(row = requireElectionRow(wId)) { memberDisplayName(it) } }
     }
@@ -555,13 +568,14 @@ class ElectionService(
         electionId: String,
         receiptCode: String,
     ): ReceiptVerificationDto {
-        resolveCurrentMember(call)
+        governanceReader(call)
         val wId = electionId.toUuidOrNotFound("Election")
         return transaction { verifyElectionReceipt(electionRow = requireElectionRow(wId), receiptCode = receiptCode) }
     }
 
     override suspend fun getElectionParticipation(electionId: String): ElectionParticipationDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val wId = electionId.toUuidOrNotFound("Election")
         return transaction {
             val electionRow = requireElectionRow(wId)
@@ -610,6 +624,7 @@ class ElectionService(
 
     override suspend fun getElectionResult(electionId: String): ElectionResultDto {
         val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
         val wId = electionId.toUuidOrNotFound("Election")
         return transaction {
             val electionRow = requireElectionRow(wId)

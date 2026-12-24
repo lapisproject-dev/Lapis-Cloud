@@ -979,6 +979,65 @@ object MailTemplates {
         )
     }
 
+    /** V1.9.388 -- the generic notice of [PrivateDataAccessNotice] (heading and body per kind, see [PrivateDataAccessTexts]). */
+    fun privateDataAccess(
+        notice: PrivateDataAccessNotice,
+        actorName: String,
+        occurredAt: LocalDateTime,
+        branding: MailBranding,
+        language: String = "de",
+    ): RenderedMail {
+        val t = PrivateDataAccessTexts
+        val (heading, body) =
+            when (notice) {
+                PrivateDataAccessNotice.DSGVO_EXPORT_ABOUT_YOU -> t.dsgvoHeading to t.dsgvoBody
+                PrivateDataAccessNotice.BACKUP_EXPORTED, PrivateDataAccessNotice.BACKUP_EXPORT_FAILED -> t.backupHeading to t.backupBody
+                PrivateDataAccessNotice.BACKUP_EXPORTED_OMITTED, PrivateDataAccessNotice.BACKUP_EXPORT_FAILED_OMITTED ->
+                    t.backupHeading to t.backupOmittedBody
+                PrivateDataAccessNotice.RESTORE_DONE, PrivateDataAccessNotice.RESTORE_FAILED -> t.restoreHeading to t.restoreBody
+                PrivateDataAccessNotice.RESTORE_REQUESTED,
+                PrivateDataAccessNotice.RESTORE_APPROVED,
+                PrivateDataAccessNotice.RESTORE_REJECTED,
+                -> t.approvalHeading to t.approvalBody
+                PrivateDataAccessNotice.STEP_UP_LOCKED -> t.lockoutHeading to t.lockoutBody
+            }
+        val outcome =
+            when (notice) {
+                PrivateDataAccessNotice.BACKUP_EXPORT_FAILED,
+                PrivateDataAccessNotice.BACKUP_EXPORT_FAILED_OMITTED,
+                PrivateDataAccessNotice.RESTORE_FAILED,
+                -> t.outcomeFailed
+                else -> t.outcomeOk
+            }
+        val event =
+            when (notice) {
+                PrivateDataAccessNotice.RESTORE_APPROVED -> t.eventApproved
+                PrivateDataAccessNotice.RESTORE_REJECTED -> t.eventRejected
+                else -> t.eventRequested
+            }
+        return single(
+            subject = subjectWithBrand(lead = txt(text = heading, language = language), branding = branding),
+            heading = txt(text = heading, language = language),
+            blocks =
+                listOf(
+                    Block(
+                        plain =
+                            txt(
+                                text = body,
+                                language = language,
+                                "actor" to safeName(actorName),
+                                "when" to formatUtc(at = occurredAt, language = language),
+                                "brand" to branding.fromDisplayName,
+                                "outcome" to txt(text = outcome, language = language),
+                                "event" to txt(text = event, language = language),
+                            ),
+                    ),
+                ),
+            branding = branding,
+            language = language,
+        )
+    }
+
     /** To the TARGET administrator: an administrator changed their address or beneficial-owner data. */
     fun peerProtectedDataChanged(
         actorName: String,

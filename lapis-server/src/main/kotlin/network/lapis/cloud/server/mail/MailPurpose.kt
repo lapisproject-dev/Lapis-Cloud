@@ -78,7 +78,7 @@ object MailPurpose {
     /** Priority 1, lane BULK. */
     private val bulkPurposes = setOf(EVENT_CANCELLED_PURPOSE, CARPOOL_NOTICE_PURPOSE, MEETING_INVITATION_PURPOSE)
 
-    private val prefixes = listOf("article-review-")
+    private val prefixes = listOf("article-review-", PRIVATE_DATA_ACCESS_PURPOSE_PREFIX)
 
     /** Every exact purpose string the registry knows (the tripwire compares main-code literals against this plus [KNOWN_PREFIXES]). */
     val KNOWN_PURPOSES: Set<String> = priorityZero + priorityOne + bulkPurposes
@@ -147,3 +147,6 @@ const val MEETING_INVITATION_PURPOSE = "meeting-invitation"
  * logged (`logRecipient = false`).
  */
 const val PARTG_REVIEWER_CODE_PURPOSE = "partg-reviewer-code"
+
+/** V1.9.388 -- the prefix of the private-data-access notices (`private-data-access-<kind>`), priority 1, lane SYSTEM. */
+const val PRIVATE_DATA_ACCESS_PURPOSE_PREFIX = "private-data-access-"

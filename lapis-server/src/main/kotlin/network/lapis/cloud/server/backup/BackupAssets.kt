@@ -130,3 +130,6 @@ internal object BackupAssetRules {
 
     private fun ByteArray.startsWith(prefix: ByteArray): Boolean = size >= prefix.size && prefix.indices.all { this[it] == prefix[it] }
 }
+
+/** Upper bound of one sealed blob (a direct-message attachment): the attachment cap plus the AES-GCM IV (12) and tag (16). */
+internal const val MAX_SEALED_BLOB_BYTES = network.lapis.cloud.shared.domain.AttachmentRules.MAX_FILE_BYTES + 12 + 16

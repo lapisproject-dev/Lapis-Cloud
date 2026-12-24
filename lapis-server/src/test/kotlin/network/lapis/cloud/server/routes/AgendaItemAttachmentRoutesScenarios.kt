@@ -3,6 +3,7 @@ package network.lapis.cloud.server.routes
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import io.ktor.client.HttpClient
@@ -688,7 +689,7 @@ abstract class AgendaItemAttachmentRoutesScenarios(
             }
         }
 
-        test("only active organization members see attachments: a friend gets the detail without them") {
+        test("only active organization members see attachments: since V1.9.388 a friend gets no detail at all") {
             testApplication {
                 mount()
                 val sitzung = newSitzung()
@@ -697,9 +698,10 @@ abstract class AgendaItemAttachmentRoutesScenarios(
                 client.upload(secretary, sitzung.itemIds[0], fileName = "intern.pdf").status shouldBe HttpStatusCode.Created
                 val asMember = client.rpcGet(secretary, "/test/detail/${sitzung.meetingId}").bodyAsText()
                 attachmentsInDetail(asMember) shouldBe listOf("intern.pdf")
-                val asFriend = client.rpcGet(friend, "/test/detail/${sitzung.meetingId}").bodyAsText()
-                attachmentsInDetail(asFriend) shouldBe emptyList()
-                asFriend shouldNotContain "intern.pdf"
+                // V1.9.388: the governance read gate refuses the whole detail (the test route has no StatusPages: the refusal is a 500)
+                val friendResponse = client.rpcGet(friend, "/test/detail/${sitzung.meetingId}")
+                friendResponse.status shouldNotBe HttpStatusCode.OK
+                friendResponse.bodyAsText() shouldNotContain "intern.pdf"
             }
         }
 

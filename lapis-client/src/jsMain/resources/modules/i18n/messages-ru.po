@@ -36723,3 +36723,69 @@ msgstr "Заметки для подготовки (только председ�
 
 msgid "Keine Vorbereitungsnotizen vorhanden."
 msgstr "Заметок для подготовки нет."
+
+msgid "Nur für Mitglieder"
+msgstr "Только для членов"
+
+msgid "Dieser Bereich steht nur Mitgliedern der Organisation offen."
+msgstr "Этот раздел доступен только членам организации."
+
+msgid "Diese Aktion gibt Zugriff auf sämtliche Daten der Organisation. Bitte bestätigen Sie sie mit Ihrem Passwort."
+msgstr "Это действие дает доступ ко всем данным организации. Подтвердите его своим паролем."
+
+msgid "Bitte geben Sie Ihr Passwort ein."
+msgstr "Введите свой пароль."
+
+msgid "Zu viele Fehlversuche. Bitte versuchen Sie es in 15 Minuten erneut."
+msgstr "Слишком много неудачных попыток. Повторите попытку через 15 минут."
+
+msgid "Für Ihr Konto ist keine Passwort-Bestätigung möglich. Backup-Funktionen stehen deshalb nicht zur Verfügung."
+msgstr "Для вашей учетной записи подтверждение паролем невозможно. Поэтому функции резервного копирования недоступны."
+
+msgid "Die Bestätigung ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+msgstr "Подтверждение не удалось. Повторите попытку."
+
+msgid "Das Backup wird erstellt ..."
+msgstr "Резервная копия создается ..."
+
+msgid "Das Backup wurde heruntergeladen."
+msgstr "Резервная копия загружена."
+
+msgid "Das Backup konnte nicht erstellt werden. Bitte versuchen Sie es später erneut."
+msgstr "Не удалось создать резервную копию. Повторите попытку позже."
+
+msgid "Backup ohne private Texte"
+msgstr "Резервная копия без личных текстов"
+
+msgid "Auf diesem Server ist kein Schlüssel für private Inhalte hinterlegt. Das Backup kann deshalb nur ohne Direktnachrichten, Gruppenchats, Vorbereitungsnotizen und Anhänge erstellt werden; diese Texte fehlen dann bei einer Wiederherstellung."
+msgstr "На этом сервере не задан ключ для личного содержимого. Поэтому резервную копию можно создать только без личных сообщений, групповых чатов, подготовительных заметок и вложений; после восстановления этих текстов не будет."
+
+msgid "Hinterlegen Sie LAPIS_BACKUP_CONTENT_KEY, um sie verschlüsselt mitzusichern."
+msgstr "Задайте LAPIS_BACKUP_CONTENT_KEY, чтобы включить их в зашифрованном виде."
+
+msgid "Ohne private Texte exportieren"
+msgstr "Экспортировать без личных текстов"
+
+msgid "Sicherung ohne private Texte akzeptieren"
+msgstr "Принять копию без личных текстов"
+
+msgid "Eine Sicherung kann ohne die privaten Texte (Direktnachrichten, Gruppenchats, Vorbereitungsnotizen, Anhänge) erstellt worden sein. Sie lässt sich nur wiederherstellen, wenn Sie dies bewusst akzeptieren; die Texte fehlen danach."
+msgstr "Резервная копия могла быть создана без личных текстов (личные сообщения, групповые чаты, подготовительные заметки, вложения). Ее можно восстановить, только если вы сознательно это принимаете; этих текстов потом не будет."
+
+msgid "Die Passwort-Bestätigung fehlt oder ist abgelaufen. Bitte versuchen Sie es erneut."
+msgstr "Подтверждение паролем отсутствует или истекло. Повторите попытку."
+
+msgid "Diese Sicherung enthält keine privaten Texte (Direktnachrichten, Gruppenchats, Vorbereitungsnotizen, Anhänge). Aktivieren Sie „Sicherung ohne private Texte akzeptieren\", wenn Sie trotzdem wiederherstellen wollen."
+msgstr "Эта копия не содержит личных текстов (личные сообщения, групповые чаты, подготовительные заметки, вложения). Включите «Принять копию без личных текстов», если все же хотите ее восстановить."
+
+msgid "Lädt ein vollständiges ZIP-Backup aller Organisationsdaten herunter. Rein lesend und nicht destruktiv; vorab ist die Bestätigung mit Ihrem Passwort nötig."
+msgstr "Скачивает полную ZIP-копию всех данных организации. Только чтение, без разрушающих действий; предварительно нужно подтвердить паролем."
+
+msgid "Enthält Ihre eigenen Texte sowie an Sie gerichtete Direktnachrichten. Fremde Beiträge in Gruppenchats sind nur als Anzahl enthalten."
+msgstr "Содержит ваши собственные тексты и адресованные вам личные сообщения. Сообщения других людей в групповых чатах включены только в виде количества."
+
+msgid "Auskünfte durch Administratoren"
+msgstr "Запросы данных администраторами"
+
+msgid "Bisher hat kein Administrator eine Auskunft über Sie erstellt."
+msgstr "Пока ни один администратор не запрашивал данные о вас."

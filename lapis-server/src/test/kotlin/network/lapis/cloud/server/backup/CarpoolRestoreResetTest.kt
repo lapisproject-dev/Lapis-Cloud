@@ -87,15 +87,21 @@ class CarpoolRestoreResetTest :
             val bundle = File.createTempFile("carpool-reset-bundle-", ".zip")
             try {
                 bundle.outputStream().use { out ->
-                    OrganizationExportService(database = sourceDb, documentStorageRoot = sourceStorage)
-                        .streamExport(actor = actor, sink = out)
+                    OrganizationExportService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                        database = sourceDb,
+                        documentStorageRoot = sourceStorage,
+                    ).streamExport(actor = actor, sink = out)
                 }
                 // the target already has data: the restore is refused and must not touch anything (here: the consent stays as it is)
                 val otherPosting = Uuid.random()
                 seed(targetDb, Uuid.random(), otherPosting)
                 shouldThrow<NonEmptyTargetException> {
-                    OrganizationRestoreService(database = targetDb, documentStorageRoot = targetStorage)
-                        .restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
+                    OrganizationRestoreService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                        database = targetDb,
+                        documentStorageRoot = targetStorage,
+                    ).restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
                 }
                 transaction(targetDb) { CarpoolFederationStore.settings().enabled } shouldBe true
                 transaction(targetDb) {
@@ -106,8 +112,11 @@ class CarpoolRestoreResetTest :
                 val freshDb = TestDatabaseFactory.freshMigratedH2Database("backup-carpool-reset-fresh-${Uuid.random()}")
                 val freshStorage = Files.createTempDirectory("backup-carpool-reset-fresh").toFile()
                 try {
-                    OrganizationRestoreService(database = freshDb, documentStorageRoot = freshStorage)
-                        .restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
+                    OrganizationRestoreService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                        database = freshDb,
+                        documentStorageRoot = freshStorage,
+                    ).restore(actor = actor, bundleFile = bundle, allowNonEmptyTarget = false)
                     transaction(freshDb) { CarpoolFederationStore.settings().enabled } shouldBe false
                     transaction(freshDb) {
                         optIn(postingId)
@@ -135,8 +144,11 @@ class CarpoolRestoreResetTest :
             val tampered = File.createTempFile("carpool-reset-bundle-tampered-", ".zip")
             try {
                 bundle.outputStream().use { out ->
-                    OrganizationExportService(database = sourceDb, documentStorageRoot = sourceStorage)
-                        .streamExport(actor = actor, sink = out)
+                    OrganizationExportService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                        database = sourceDb,
+                        documentStorageRoot = sourceStorage,
+                    ).streamExport(actor = actor, sink = out)
                 }
                 val order =
                     transaction(freshDb) {
@@ -173,8 +185,11 @@ class CarpoolRestoreResetTest :
                     }
                 }
                 shouldThrow<RestoreIncompleteException> {
-                    OrganizationRestoreService(database = freshDb, documentStorageRoot = freshStorage)
-                        .restore(actor = actor, bundleFile = tampered, allowNonEmptyTarget = false)
+                    OrganizationRestoreService(
+                        contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                        database = freshDb,
+                        documentStorageRoot = freshStorage,
+                    ).restore(actor = actor, bundleFile = tampered, allowNonEmptyTarget = false)
                 }
                 transaction(freshDb) { optIn(postingId) } shouldBe false
                 transaction(freshDb) { CarpoolFederationStore.settings().enabled } shouldBe false

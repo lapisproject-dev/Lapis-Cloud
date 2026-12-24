@@ -8,6 +8,7 @@ import network.lapis.cloud.client.encounter.renderEncounterServiceView
 import network.lapis.cloud.client.encounter.renderEncounterSpaceScreen
 import network.lapis.cloud.shared.auth.safeReturnTo
 import network.lapis.cloud.shared.domain.AccountRole
+import network.lapis.cloud.shared.domain.MemberStatusSets
 
 /**
  * Every top-level hash route this wave's SPA offers. Hash-based (`#/dashboard`, ...) so the Ktor
@@ -1050,14 +1051,19 @@ fun initRouting(pageContainer: SimplePanel) {
         requireAuth(routing) { show(Routes.NOTICE_BOARD) { container -> renderNoticeBoardScreen(container, hash) } }
     }
     routing.kvOn(Routes.COMMITTEES) {
-        requireAuth(routing) { show(Routes.COMMITTEES, ::renderCommitteesScreen) }
+        requireGovernanceAccess(routing, {
+            show(Routes.COMMITTEES, ::renderMembersOnlyNotice)
+        }) { show(Routes.COMMITTEES, ::renderCommitteesScreen) }
     }
     routing.kvOn(Routes.MEETINGS) {
-        requireAuth(routing) { show(Routes.MEETINGS, ::renderMeetingsScreen) }
+        requireGovernanceAccess(
+            routing,
+            { show(Routes.MEETINGS, ::renderMembersOnlyNotice) },
+        ) { show(Routes.MEETINGS, ::renderMeetingsScreen) }
     }
     routing.kvOn(Routes.COMMITTEE_DETAIL) { params ->
         val id = params.asDynamic().data.id as? String
-        requireAuth(routing) {
+        requireGovernanceAccess(routing, { show(Routes.COMMITTEE_DETAIL, ::renderMembersOnlyNotice) }) {
             if (id.isNullOrBlank()) {
                 routing.navigate(Routes.COMMITTEES)
             } else {
@@ -1067,7 +1073,7 @@ fun initRouting(pageContainer: SimplePanel) {
     }
     routing.kvOn(Routes.MEETING_DETAIL) { params ->
         val id = params.asDynamic().data.id as? String
-        requireAuth(routing) {
+        requireGovernanceAccess(routing, { show(Routes.MEETING_DETAIL, ::renderMembersOnlyNotice) }) {
             if (id.isNullOrBlank()) {
                 routing.navigate(Routes.MEETINGS)
             } else {
@@ -1076,19 +1082,21 @@ fun initRouting(pageContainer: SimplePanel) {
         }
     }
     routing.kvOn(Routes.MEETING_SERIES) {
-        requireAuth(routing) { routing.navigate(Routes.COMMITTEES) }
+        requireGovernanceAccess(routing, { show(Routes.MEETING_SERIES, ::renderMembersOnlyNotice) }) { routing.navigate(Routes.COMMITTEES) }
     }
     // Registered before the id route: the literal "new" is never taken for an id.
     routing.kvOn(Routes.MEETING_SERIES_NEW) { params ->
         val hash = routeHashOfMatch(Routes.MEETING_SERIES_NEW, params.asDynamic().queryString as? String)
         val committeeId = parseHashQueryParam(hash, "committee")
-        requireAuth(routing) {
+        requireGovernanceAccess(routing, { show(Routes.MEETING_SERIES_NEW, ::renderMembersOnlyNotice) }) {
             show(Routes.MEETING_SERIES_NEW) { container -> renderMeetingSeriesNewPage(container, committeeId) }
         }
     }
     routing.kvOn(Routes.MEETING_SERIES_DETAIL) { params ->
         val id = params.asDynamic().data.id as? String
-        requireAuth(routing) { showRecord(Routes.MEETING_SERIES_DETAIL, Routes.COMMITTEES, id, ::renderMeetingSeriesDetailPage) }
+        requireGovernanceAccess(routing, {
+            show(Routes.MEETING_SERIES_DETAIL, ::renderMembersOnlyNotice)
+        }) { showRecord(Routes.MEETING_SERIES_DETAIL, Routes.COMMITTEES, id, ::renderMeetingSeriesDetailPage) }
     }
     routing.kvOn(Routes.TENDERS) {
         requireAuth(routing) { show(Routes.TENDERS) { container -> renderTendersScreen(container) } }
@@ -1104,11 +1112,13 @@ fun initRouting(pageContainer: SimplePanel) {
         }
     }
     routing.kvOn(Routes.MOTIONS) {
-        requireAuth(routing) { show(Routes.MOTIONS) { container -> renderMotionsScreen(container) } }
+        requireGovernanceAccess(routing, {
+            show(Routes.MOTIONS, ::renderMembersOnlyNotice)
+        }) { show(Routes.MOTIONS) { container -> renderMotionsScreen(container) } }
     }
     routing.kvOn(Routes.MOTION_DETAIL) { params ->
         val id = params.asDynamic().data.id as? String
-        requireAuth(routing) {
+        requireGovernanceAccess(routing, { show(Routes.MOTION_DETAIL, ::renderMembersOnlyNotice) }) {
             if (id.isNullOrBlank()) {
                 routing.navigate(Routes.MOTIONS)
             } else {
@@ -1117,11 +1127,13 @@ fun initRouting(pageContainer: SimplePanel) {
         }
     }
     routing.kvOn(Routes.ELECTIONS) {
-        requireAuth(routing) { show(Routes.ELECTIONS) { container -> renderElectionsScreen(container) } }
+        requireGovernanceAccess(routing, { show(Routes.ELECTIONS, ::renderMembersOnlyNotice) }) {
+            show(Routes.ELECTIONS) { container -> renderElectionsScreen(container) }
+        }
     }
     routing.kvOn(Routes.ELECTION_DETAIL) { params ->
         val id = params.asDynamic().data.id as? String
-        requireAuth(routing) {
+        requireGovernanceAccess(routing, { show(Routes.ELECTION_DETAIL, ::renderMembersOnlyNotice) }) {
             if (id.isNullOrBlank()) {
                 routing.navigate(Routes.ELECTIONS)
             } else {
@@ -1130,11 +1142,13 @@ fun initRouting(pageContainer: SimplePanel) {
         }
     }
     routing.kvOn(Routes.CONSENSUS) {
-        requireAuth(routing) { show(Routes.CONSENSUS) { container -> renderConsensusScreen(container) } }
+        requireGovernanceAccess(routing, { show(Routes.CONSENSUS, ::renderMembersOnlyNotice) }) {
+            show(Routes.CONSENSUS) { container -> renderConsensusScreen(container) }
+        }
     }
     routing.kvOn(Routes.CONSENSUS_DETAIL) { params ->
         val id = params.asDynamic().data.id as? String
-        requireAuth(routing) {
+        requireGovernanceAccess(routing, { show(Routes.CONSENSUS_DETAIL, ::renderMembersOnlyNotice) }) {
             if (id.isNullOrBlank()) {
                 routing.navigate(Routes.CONSENSUS)
             } else {
@@ -1747,6 +1761,20 @@ fun isRouteAllowed(
     if (!authenticated) return false
     if (requiredRoles.isEmpty()) return true
     return callerRole in requiredRoles
+}
+
+/**
+ * V1.9.388 (SEC-03): the governance pages are for organization members only. A signed-in person of another status sees the notice instead
+ * of an empty table or an error toast; the server refuses the same calls with the same text.
+ */
+private inline fun requireGovernanceAccess(
+    routing: Routing,
+    showNotice: () -> Unit,
+    body: () -> Unit,
+) {
+    requireAuth(routing) {
+        if (AppState.session?.status in MemberStatusSets.GOVERNANCE_READER) body() else showNotice()
+    }
 }
 
 private inline fun requireAuth(

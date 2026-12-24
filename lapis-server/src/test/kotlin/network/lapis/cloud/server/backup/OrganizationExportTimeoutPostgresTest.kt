@@ -167,11 +167,14 @@ class OrganizationExportTimeoutPostgresTest :
                     }
                 }
 
-            OrganizationExportService(database = pg.database, documentStorageRoot = storageRoot)
-                .streamExport(
-                    actor = CurrentMember(memberId = adminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE),
-                    sink = slowSink,
-                )
+            OrganizationExportService(
+                contentKeys = network.lapis.cloud.server.backup.TestBackupKeys.keys,
+                database = pg.database,
+                documentStorageRoot = storageRoot,
+            ).streamExport(
+                actor = CurrentMember(memberId = adminId, role = AccountRole.ADMIN, status = MemberStatus.ACTIVE),
+                sink = slowSink,
+            )
 
             blockEvents shouldBe 1
             blockedWhileIdleInTransactionMs shouldBeGreaterThan idleTimeoutMs * 2 - 1

@@ -64,6 +64,21 @@ class BackupRestoreDomTest {
         return mine()!!
     }
 
+    /** V1.9.388: after the warning dialog the password confirmation opens; type a password and confirm (the fetch stub answers 204). */
+    private suspend fun confirmStepUp() {
+        fun mine(): HTMLElement? =
+            (0 until document.querySelectorAll(".modal.show").length)
+                .map { document.querySelectorAll(".modal.show").item(it) as HTMLElement }
+                .firstOrNull { modal -> modal.querySelector("input[type=password]") != null }
+        awaitUntil("the password confirmation is shown") { mine() != null }
+        val modal = mine()!!
+        val input = modal.first("input[type=password]") as HTMLInputElement
+        input.value = "a-test-password"
+        input.dispatchEvent(Event("input"))
+        input.dispatchEvent(Event("change"))
+        modal.button("Bestätigen").click()
+    }
+
     private fun lastModal(): HTMLElement {
         val modals = document.querySelectorAll(".modal")
         return assertNotNull(modals.item(modals.length - 1) as? HTMLElement, "no confirm modal")
@@ -96,6 +111,7 @@ class BackupRestoreDomTest {
         test {
             val respond: (RecordedRequest) -> StubResponse = { request ->
                 when {
+                    request.url.contains("/api/auth/step-up") -> StubResponse(status = 204)
                     request.url.contains("/api/backup/restore") -> StubResponse(networkError = true)
                     else -> rpcResult(request.json.id as Int, "[]")
                 }
@@ -114,6 +130,7 @@ class BackupRestoreDomTest {
                     val restore = element().button("Wiederherstellen")
                     restore.click()
                     shownConfirmModal().button("Endgültig wiederherstellen").click()
+                    confirmStepUp()
                     awaitUntil("the failure message") {
                         element()
                             .restoreAlert()
@@ -153,7 +170,9 @@ class BackupRestoreDomTest {
         test {
             val successJson = """{"tablesRestored":3,"totalRowCount":12,"blobsRestored":1,"warnings":[]}"""
             val respond: (RecordedRequest) -> StubResponse = { request ->
-                if (request.url.contains(
+                if (request.url.contains("/api/auth/step-up")) {
+                    StubResponse(status = 204)
+                } else if (request.url.contains(
                         "/api/backup/restore",
                     )
                 ) {
@@ -175,6 +194,7 @@ class BackupRestoreDomTest {
                     }
                     element().button("Wiederherstellen").click()
                     shownConfirmModal().button("Endgültig wiederherstellen").click()
+                    confirmStepUp()
                     awaitUntil("restore request") { calls.any { it.url.contains("/api/backup/restore") } }
                     awaitUntil(
                         "the success summary",

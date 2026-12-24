@@ -129,6 +129,9 @@ services:
       LAPIS_STREAM_PAUSE_FEED_ENABLED: ${LAPIS_STREAM_PAUSE_FEED_ENABLED:-}
       LAPIS_PAUSE_MEDIA_STORAGE_ROOT: ${LAPIS_PAUSE_MEDIA_STORAGE_ROOT:-}
       LAPIS_SECRET_ENCRYPTION_KEY: ${LAPIS_SECRET_ENCRYPTION_KEY:?LAPIS_SECRET_ENCRYPTION_KEY must be set in .env}
+      # V1.9.388: key that seals the private texts inside a backup file (optional; see .env.example).
+      LAPIS_BACKUP_CONTENT_KEY: ${LAPIS_BACKUP_CONTENT_KEY:-}
+      LAPIS_BACKUP_CONTENT_KEY_PREVIOUS: ${LAPIS_BACKUP_CONTENT_KEY_PREVIOUS:-}
       # Push notifications (V1.9.379) -- OPTIONAL, default off. All three LAPIS_WEBPUSH_* together or none. The two secrets should be
       # given as compose secrets (NAME_FILE=/run/secrets/<file>), see docs/architecture/push-notifications.adoc.
       # LAPIS_WEBPUSH_VAPID_PRIVATE_KEY_FILE: /run/secrets/lapis_vapid_private_key

@@ -88,13 +88,32 @@ object CommunicationPersonalData : MemberPersonalDataContributor {
             DirectMessageBlockTable,
         )
 
-    override fun exportMember(memberId: Uuid) =
-        buildJsonObject {
-            // V1.9.237 -- the member's own setting for the recipient search of "Neue Nachricht".
-            MemberTable.selectAll().where { MemberTable.id eq memberId }.singleOrNull()?.let {
-                put("recipientSearchVisible", it[MemberTable.dmDiscoverable])
-            }
-            // V1.9.237 -- only the blocks the member SET. Blocks against the member are not exported (that would reveal who blocked them).
+    override fun exportMember(memberId: Uuid) = build(memberId = memberId, thirdParty = false)
+
+    /** V1.9.388 -- for an administrator: counts and metadata only, no message text, no file names, no counterparties (see `docs/architecture/dsgvo.adoc`). */
+    override fun exportMemberForThirdParty(memberId: Uuid) = build(memberId = memberId, thirdParty = true)
+
+    private fun build(
+        memberId: Uuid,
+        thirdParty: Boolean,
+    ) = buildJsonObject {
+        // V1.9.237 -- the member's own setting for the recipient search of "Neue Nachricht".
+        MemberTable.selectAll().where { MemberTable.id eq memberId }.singleOrNull()?.let {
+            put("recipientSearchVisible", it[MemberTable.dmDiscoverable])
+        }
+        // V1.9.237 -- only the blocks the member SET. Blocks against the member are not exported (that would reveal who blocked them).
+        if (thirdParty) {
+            put(
+                "directMessageBlocksSet",
+                buildJsonObject {
+                    put("contentWithheld", true)
+                    put(
+                        "count",
+                        DirectMessageBlockTable.selectAll().where { DirectMessageBlockTable.blockerMemberId eq memberId }.count(),
+                    )
+                },
+            )
+        } else {
             putJsonArray("directMessageBlocksSet") {
                 DirectMessageBlockTable
                     .selectAll()
@@ -109,138 +128,164 @@ object CommunicationPersonalData : MemberPersonalDataContributor {
                         )
                     }
             }
-            putJsonArray("createdMailingLists") {
-                MailingListTable
-                    .selectAll()
-                    // V1.9.234: also the lists this member deleted (archived rows keep deleted_by).
-                    .where { (MailingListTable.createdBy eq memberId) or (MailingListTable.deletedBy eq memberId) }
-                    .orderBy(MailingListTable.id to SortOrder.ASC)
-                    .forEach { row ->
-                        add(
-                            buildJsonObject {
-                                put("id", row[MailingListTable.id].toString())
-                                put("name", row[MailingListTable.name])
-                                row[MailingListTable.deletedAt]?.let { put("deletedAt", it.toString()) }
-                                put("deletedByMe", row[MailingListTable.deletedBy] == memberId)
-                            },
-                        )
-                    }
-            }
-            putJsonArray("subscriptions") {
-                MailingListSubscriptionTable
-                    .selectAll()
-                    .where { MailingListSubscriptionTable.memberId eq memberId }
-                    .forEach { row ->
-                        add(
-                            buildJsonObject {
-                                put("mailingListId", row[MailingListSubscriptionTable.mailingListId].toString())
-                                put("subscribedAt", row[MailingListSubscriptionTable.subscribedAt].toString())
-                                put("unsubscribedAt", row[MailingListSubscriptionTable.unsubscribedAt]?.toString())
-                                put("openTrackingConsentedAt", row[MailingListSubscriptionTable.openTrackingConsentedAt]?.toString())
-                                put("clickTrackingConsentedAt", row[MailingListSubscriptionTable.clickTrackingConsentedAt]?.toString())
-                            },
-                        )
-                    }
-            }
-            // Welle V1.9.111 -- opt-outs of dynamic lists (the list id and the instant; the rule that includes the member is not personal data).
-            putJsonArray("mailingListOptOuts") {
-                MailingListOptOutTable
-                    .selectAll()
-                    .where { MailingListOptOutTable.memberId eq memberId }
-                    .forEach { row ->
-                        add(
-                            buildJsonObject {
-                                put("mailingListId", row[MailingListOptOutTable.mailingListId].toString())
-                                put("optedOutAt", row[MailingListOptOutTable.optedOutAt].toString())
-                            },
-                        )
-                    }
-            }
-            // Welle V1.9.15 -- Art. 15: what was counted about this member's own deliveries (the
-            // `mailing_delivery_log` rows were never exported before this wave). Clicks are listed
-            // per link; the raw token hash is NOT exported (it is a credential surrogate, not data).
-            putJsonArray("mailingDeliveries") {
-                MailingDeliveryLogTable
-                    .selectAll()
-                    .where { MailingDeliveryLogTable.memberId eq memberId }
-                    .forEach { row ->
-                        val deliveryId = row[MailingDeliveryLogTable.id]
-                        val messageId = row[MailingDeliveryLogTable.mailingMessageId]
-                        val linkUrls =
-                            MailingMessageLinkTable
-                                .selectAll()
-                                .where { MailingMessageLinkTable.mailingMessageId eq messageId }
-                                .associate { it[MailingMessageLinkTable.linkIndex] to it[MailingMessageLinkTable.targetUrl] }
-                        add(
-                            buildJsonObject {
-                                put("messageId", messageId.toString())
-                                put("deliveryStatus", row[MailingDeliveryLogTable.deliveryStatus].name)
-                                put("deliveredAt", row[MailingDeliveryLogTable.deliveredAt].toString())
-                                put("openTracked", row[MailingDeliveryLogTable.openTracked])
-                                put("clickTracked", row[MailingDeliveryLogTable.clickTracked])
-                                put("firstOpenedAt", row[MailingDeliveryLogTable.firstOpenedAt]?.toString())
-                                put("openCount", row[MailingDeliveryLogTable.openCount])
-                                putJsonArray("clicks") {
-                                    MailingLinkClickTable
-                                        .selectAll()
-                                        .where { MailingLinkClickTable.mailingDeliveryLogId eq deliveryId }
-                                        .forEach { click ->
-                                            add(
-                                                buildJsonObject {
-                                                    put("linkIndex", click[MailingLinkClickTable.linkIndex])
-                                                    put("targetUrl", linkUrls[click[MailingLinkClickTable.linkIndex]])
-                                                    put("clickCount", click[MailingLinkClickTable.clickCount])
-                                                    put("firstClickedAt", click[MailingLinkClickTable.firstClickedAt].toString())
-                                                },
-                                            )
-                                        }
-                                }
-                            },
-                        )
-                    }
-            }
-            putJsonArray("sentMailingMessages") {
-                MailingMessageTable
-                    .selectAll()
-                    .where { MailingMessageTable.sentBy eq memberId }
-                    .forEach { row ->
-                        add(
-                            buildJsonObject {
-                                put("id", row[MailingMessageTable.id].toString())
-                                put("subject", row[MailingMessageTable.subject])
-                                put("sentAt", row[MailingMessageTable.sentAt]?.toString())
-                                put("status", row[MailingMessageTable.status].name)
-                            },
-                        )
-                    }
-            }
-            // V1.9.232 -- attachments this member uploaded to mailing messages: name, type, size and instant (never the file itself).
-            putJsonArray("uploadedMailingAttachments") {
-                MailingMessageAttachmentTable
-                    .selectAll()
-                    .where { MailingMessageAttachmentTable.uploadedBy eq memberId }
-                    .forEach { row ->
-                        add(
-                            buildJsonObject {
-                                put("messageId", row[MailingMessageAttachmentTable.mailingMessageId].toString())
-                                put("fileName", row[MailingMessageAttachmentTable.originalFilename])
-                                put("mimeType", row[MailingMessageAttachmentTable.mimeType])
-                                put("sizeBytes", row[MailingMessageAttachmentTable.sizeBytes])
-                                put("uploadedAt", row[MailingMessageAttachmentTable.uploadedAt].toString())
-                            },
-                        )
-                    }
-            }
+        }
+        putJsonArray("createdMailingLists") {
+            MailingListTable
+                .selectAll()
+                // V1.9.234: also the lists this member deleted (archived rows keep deleted_by).
+                .where { (MailingListTable.createdBy eq memberId) or (MailingListTable.deletedBy eq memberId) }
+                .orderBy(MailingListTable.id to SortOrder.ASC)
+                .forEach { row ->
+                    add(
+                        buildJsonObject {
+                            put("id", row[MailingListTable.id].toString())
+                            put("name", row[MailingListTable.name])
+                            row[MailingListTable.deletedAt]?.let { put("deletedAt", it.toString()) }
+                            put("deletedByMe", row[MailingListTable.deletedBy] == memberId)
+                        },
+                    )
+                }
+        }
+        putJsonArray("subscriptions") {
+            MailingListSubscriptionTable
+                .selectAll()
+                .where { MailingListSubscriptionTable.memberId eq memberId }
+                .forEach { row ->
+                    add(
+                        buildJsonObject {
+                            put("mailingListId", row[MailingListSubscriptionTable.mailingListId].toString())
+                            put("subscribedAt", row[MailingListSubscriptionTable.subscribedAt].toString())
+                            put("unsubscribedAt", row[MailingListSubscriptionTable.unsubscribedAt]?.toString())
+                            put("openTrackingConsentedAt", row[MailingListSubscriptionTable.openTrackingConsentedAt]?.toString())
+                            put("clickTrackingConsentedAt", row[MailingListSubscriptionTable.clickTrackingConsentedAt]?.toString())
+                        },
+                    )
+                }
+        }
+        // Welle V1.9.111 -- opt-outs of dynamic lists (the list id and the instant; the rule that includes the member is not personal data).
+        putJsonArray("mailingListOptOuts") {
+            MailingListOptOutTable
+                .selectAll()
+                .where { MailingListOptOutTable.memberId eq memberId }
+                .forEach { row ->
+                    add(
+                        buildJsonObject {
+                            put("mailingListId", row[MailingListOptOutTable.mailingListId].toString())
+                            put("optedOutAt", row[MailingListOptOutTable.optedOutAt].toString())
+                        },
+                    )
+                }
+        }
+        // Welle V1.9.15 -- Art. 15: what was counted about this member's own deliveries (the
+        // `mailing_delivery_log` rows were never exported before this wave). Clicks are listed
+        // per link; the raw token hash is NOT exported (it is a credential surrogate, not data).
+        putJsonArray("mailingDeliveries") {
+            MailingDeliveryLogTable
+                .selectAll()
+                .where { MailingDeliveryLogTable.memberId eq memberId }
+                .forEach { row ->
+                    val deliveryId = row[MailingDeliveryLogTable.id]
+                    val messageId = row[MailingDeliveryLogTable.mailingMessageId]
+                    val linkUrls =
+                        MailingMessageLinkTable
+                            .selectAll()
+                            .where { MailingMessageLinkTable.mailingMessageId eq messageId }
+                            .associate { it[MailingMessageLinkTable.linkIndex] to it[MailingMessageLinkTable.targetUrl] }
+                    add(
+                        buildJsonObject {
+                            put("messageId", messageId.toString())
+                            put("deliveryStatus", row[MailingDeliveryLogTable.deliveryStatus].name)
+                            put("deliveredAt", row[MailingDeliveryLogTable.deliveredAt].toString())
+                            put("openTracked", row[MailingDeliveryLogTable.openTracked])
+                            put("clickTracked", row[MailingDeliveryLogTable.clickTracked])
+                            put("firstOpenedAt", row[MailingDeliveryLogTable.firstOpenedAt]?.toString())
+                            put("openCount", row[MailingDeliveryLogTable.openCount])
+                            putJsonArray("clicks") {
+                                MailingLinkClickTable
+                                    .selectAll()
+                                    .where { MailingLinkClickTable.mailingDeliveryLogId eq deliveryId }
+                                    .forEach { click ->
+                                        add(
+                                            buildJsonObject {
+                                                put("linkIndex", click[MailingLinkClickTable.linkIndex])
+                                                put("targetUrl", linkUrls[click[MailingLinkClickTable.linkIndex]])
+                                                put("clickCount", click[MailingLinkClickTable.clickCount])
+                                                put("firstClickedAt", click[MailingLinkClickTable.firstClickedAt].toString())
+                                            },
+                                        )
+                                    }
+                            }
+                        },
+                    )
+                }
+        }
+        putJsonArray("sentMailingMessages") {
+            MailingMessageTable
+                .selectAll()
+                .where { MailingMessageTable.sentBy eq memberId }
+                .forEach { row ->
+                    add(
+                        buildJsonObject {
+                            put("id", row[MailingMessageTable.id].toString())
+                            put("subject", row[MailingMessageTable.subject])
+                            put("sentAt", row[MailingMessageTable.sentAt]?.toString())
+                            put("status", row[MailingMessageTable.status].name)
+                        },
+                    )
+                }
+        }
+        // V1.9.232 -- attachments this member uploaded to mailing messages: name, type, size and instant (never the file itself).
+        putJsonArray("uploadedMailingAttachments") {
+            MailingMessageAttachmentTable
+                .selectAll()
+                .where { MailingMessageAttachmentTable.uploadedBy eq memberId }
+                .forEach { row ->
+                    add(
+                        buildJsonObject {
+                            put("messageId", row[MailingMessageAttachmentTable.mailingMessageId].toString())
+                            put("fileName", row[MailingMessageAttachmentTable.originalFilename])
+                            put("mimeType", row[MailingMessageAttachmentTable.mimeType])
+                            put("sizeBytes", row[MailingMessageAttachmentTable.sizeBytes])
+                            put("uploadedAt", row[MailingMessageAttachmentTable.uploadedAt].toString())
+                        },
+                    )
+                }
+        }
+        if (thirdParty) {
+            val sent = DirectMessageTable.selectAll().where { DirectMessageTable.senderId eq memberId }.toList()
+            val received = DirectMessageTable.selectAll().where { DirectMessageTable.recipientId eq memberId }.count()
+            put(
+                "directMessages",
+                buildJsonObject {
+                    put("contentWithheld", true)
+                    put("sentCount", sent.size)
+                    put("receivedCount", received)
+                    put("conversationCount", sent.map { it[DirectMessageTable.recipientId] }.toSet().size)
+                    put("firstSentAt", sent.minOfOrNull { it[DirectMessageTable.sentAt] }?.toString())
+                    put("lastSentAt", sent.maxOfOrNull { it[DirectMessageTable.sentAt] }?.toString())
+                },
+            )
+        } else {
+            // V1.9.388 -- own texts in full; received texts in full too, now with the display name of the other side as the app shows it.
             putJsonArray("directMessages") {
                 DirectMessageTable
                     .selectAll()
                     .where { (DirectMessageTable.senderId eq memberId) or (DirectMessageTable.recipientId eq memberId) }
                     .forEach { row ->
-                        val direction = if (row[DirectMessageTable.senderId] == memberId) "SENT" else "RECEIVED"
+                        val sentByMe = row[DirectMessageTable.senderId] == memberId
+                        val otherId = if (sentByMe) row[DirectMessageTable.recipientId] else row[DirectMessageTable.senderId]
                         add(
                             buildJsonObject {
                                 put("id", row[DirectMessageTable.id].toString())
-                                put("direction", direction)
+                                put("direction", if (sentByMe) "SENT" else "RECEIVED")
+                                put(
+                                    "counterpartDisplayName",
+                                    MemberTable
+                                        .selectAll()
+                                        .where { MemberTable.id eq otherId }
+                                        .singleOrNull()
+                                        ?.get(MemberTable.displayName),
+                                )
                                 put("body", row[DirectMessageTable.body])
                                 put("sentAt", row[DirectMessageTable.sentAt].toString())
                                 put("readAt", row[DirectMessageTable.readAt]?.toString())
@@ -248,7 +293,24 @@ object CommunicationPersonalData : MemberPersonalDataContributor {
                         )
                     }
             }
-            // V1.9.233 -- attachments the subject uploaded (SENT / PENDING) or received (RECEIVED): metadata only, never the file or its key.
+        }
+        // V1.9.233 -- attachments the subject uploaded (SENT / PENDING) or received (RECEIVED): metadata only, never the file or its key.
+        if (thirdParty) {
+            val mine =
+                DirectMessageAttachmentTable
+                    .selectAll()
+                    .where {
+                        (DirectMessageAttachmentTable.uploaderId eq memberId) or (DirectMessageAttachmentTable.recipientId eq memberId)
+                    }.toList()
+            put(
+                "directMessageAttachments",
+                buildJsonObject {
+                    put("contentWithheld", true)
+                    put("count", mine.size)
+                    put("totalBytes", mine.sumOf { it[DirectMessageAttachmentTable.sizeBytes].toLong() })
+                },
+            )
+        } else {
             putJsonArray("directMessageAttachments") {
                 DirectMessageAttachmentTable
                     .selectAll()
@@ -281,6 +343,7 @@ object CommunicationPersonalData : MemberPersonalDataContributor {
                     }
             }
         }
+    }
 
     override fun eraseMember(
         memberId: Uuid,

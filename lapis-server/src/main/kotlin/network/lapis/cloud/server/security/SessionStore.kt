@@ -161,6 +161,8 @@ object SessionStore {
             SessionTable.update({ predicate }) { it[revokedAt] = now }
             PushDeviceStore.deleteForSessionsInTx(ids)
         }
+        // V1.9.388: an open password confirmation of this session ends with it.
+        StepUpGrants.shared.revokeSession(tokenHash)
         // V1.9.382: the live-signal stream of this session ends with it.
         MessagingEventTrigger.closeSessionStream(tokenHash)
     }
@@ -207,7 +209,11 @@ object SessionStore {
             val revoked = SessionTable.update({ predicate }) { it[revokedAt] = now }
             PushDeviceStore.deleteForSessionsInTx(ids)
             revoked
-        }.also { MessagingEventTrigger.closeMemberStreams(memberId = memberId, exceptSessionTokenHash = exceptHash) }
+        }.also {
+            // V1.9.388: a password change / peer action also drops every open password confirmation of the member (including the caller's own).
+            StepUpGrants.shared.revokeMember(memberId)
+            MessagingEventTrigger.closeMemberStreams(memberId = memberId, exceptSessionTokenHash = exceptHash)
+        }
     }
 
     /** V1.9.379 -- the id of the still-live session of [rawToken], or `null` if it is unknown, revoked or expired. */

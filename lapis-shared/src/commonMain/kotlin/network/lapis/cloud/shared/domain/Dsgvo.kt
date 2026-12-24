@@ -98,3 +98,9 @@ data class DsgvoAuditLogEntryDto(
     val legalBasis: String?,
     val subjectKind: DsgvoSubjectKind,
 )
+
+/** V1.9.388 -- one export of the caller's data made by an administrator (the actor is deliberately not named). */
+@Serializable
+data class DsgvoExportNoticeDto(
+    val occurredAt: LocalDateTime,
+)

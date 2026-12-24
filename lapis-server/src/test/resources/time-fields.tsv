@@ -182,6 +182,7 @@ dto:ErasureRequestDto.decidedAt	A	stamped by the server clock (DbClock/ServerClo
 dto:ErasureRequestDto.executedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
 dto:ExportManifestDto.generatedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
 dto:DsgvoAuditLogEntryDto.occurredAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:DsgvoExportNoticeDto.occurredAt	A	stamped by the server clock (DbClock/ServerClock) when the export was made; stored and sent as UTC
 dto:ProcessingAgreementDto.signedDate	D	calendar date (LocalDate); never converted
 dto:ProcessingAgreementDto.reviewDueDate	D	calendar date (LocalDate); never converted
 dto:ProcessingAgreementDto.createdAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
