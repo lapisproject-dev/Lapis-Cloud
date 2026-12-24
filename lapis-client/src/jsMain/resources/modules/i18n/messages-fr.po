@@ -36710,3 +36710,54 @@ msgstr "Appliquer la décision sur « %1 »"
 
 msgid "Der Beschluss zur nächsten Sitzung wurde umgesetzt."
 msgstr "La décision sur la séance suivante a été appliquée."
+
+msgid "Vorbereitungsnotiz (nur für Vorsitz und Protokollführer)"
+msgstr "Note de préparation (présidence et rédaction du procès-verbal uniquement)"
+
+msgid " – vorhanden"
+msgstr " – présente"
+
+msgid "Privat. Diese Notiz erscheint nicht im Protokoll und wird nicht verschickt."
+msgstr "Privée. Cette note ne figure pas dans le procès-verbal et n'est jamais envoyée."
+
+msgid "Die Sitzung ist beendet. Die Notiz ist nur noch lesbar."
+msgstr "La séance est terminée. La note est désormais en lecture seule."
+
+msgid "Vorbereitungsnotiz"
+msgstr "Note de préparation"
+
+msgid "%1 von 8000 Zeichen"
+msgstr "%1 sur 8000 caractères"
+
+msgid "Notiz speichern"
+msgstr "Enregistrer la note"
+
+msgid "Inzwischen geändert – bitte prüfen"
+msgstr "Modifiée entre-temps – veuillez vérifier"
+
+msgid "Inzwischen geändert – bitte prüfen."
+msgstr "Modifiée entre-temps – veuillez vérifier."
+
+msgid "Ihr Text bleibt stehen. Erneutes Speichern überschreibt die neuere Fassung."
+msgstr "Votre texte est conservé. Un nouvel enregistrement écrase la version plus récente."
+
+msgid "Wird gespeichert …"
+msgstr "Enregistrement …"
+
+msgid "Notiz gespeichert."
+msgstr "Note enregistrée."
+
+msgid "Die Notiz ist zu lang und wurde nicht gespeichert."
+msgstr "La note est trop longue et n'a pas été enregistrée."
+
+msgid "Die Notiz konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
+msgstr "La note n'a pas pu être enregistrée. Veuillez réessayer."
+
+msgid "Ungespeicherte Änderungen"
+msgstr "Modifications non enregistrées"
+
+msgid "Vorbereitungsnotizen (nur für Vorsitz und Protokollführer)"
+msgstr "Notes de préparation (présidence et rédaction du procès-verbal uniquement)"
+
+msgid "Keine Vorbereitungsnotizen vorhanden."
+msgstr "Il n'y a aucune note de préparation."

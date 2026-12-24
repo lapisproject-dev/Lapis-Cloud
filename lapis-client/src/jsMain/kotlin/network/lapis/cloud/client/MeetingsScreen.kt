@@ -1089,7 +1089,18 @@ internal fun renderAgendaSection(
     if (agenda.isEmpty()) {
         panel.p(tr("Noch keine Tagesordnungspunkte."))
     } else {
-        renderAgendaTable(panel, agenda, canManage, onChanged, locked = detail.attachmentsLocked, canAttach = canAttach)
+        // V1.9.387: the private preparation notes exist only for the chair and the minute taker; one read, placeholders in the title cells.
+        val prepNotes = if (detail.canUsePreparationNotes) PreparationNotesView(detail.meeting.id) else null
+        renderAgendaTable(
+            panel,
+            agenda,
+            canManage,
+            onChanged,
+            locked = detail.attachmentsLocked,
+            canAttach = canAttach,
+            prepNotes = prepNotes,
+        )
+        prepNotes?.load()
         // V1.9.377: what can be attached (or that the Sitzung is closed for changes) -- only for those who may attach.
         if (canAttach) renderAgendaAttachmentHint(panel, detail.attachmentsLocked)
     }
@@ -1125,6 +1136,8 @@ internal fun renderAgendaTable(
     attachmentHttp: AgendaAttachmentHttp = AgendaItemAttachmentHttp,
     // V1.9.377 -- the attachment controls (upload button, remove buttons); defaults to canManage.
     canAttach: Boolean = canManage,
+    // V1.9.387 -- the private preparation notes (chair and minute taker only); `null` adds no DOM node at all.
+    prepNotes: PreparationNotesView? = null,
 ) {
     val table = panel.standardTable(emptyList())
     table.addHeaderCell(HeaderCell(content = tr("Nr."), scope = Scope.COL) { addCssClass("lapis-agenda-narrow") })
@@ -1156,6 +1169,7 @@ internal fun renderAgendaTable(
             val manage = if (canAttach) AgendaAttachmentManage(http = attachmentHttp, locked = locked, onChanged = onChanged) else null
             renderAgendaItemAttachmentList(titleCell, item, manage)
             val uploadStatus = if (canAttach && !locked) titleCell.tag(TAG.DIV, className = "lapis-agenda-attachment-status") else null
+            prepNotes?.attach(titleCell, item.id)
             textCell(item.presenterDisplayName.orEmpty()) { addCssClasses("d-none d-sm-table-cell lapis-agenda-title") }
             if (canManage) {
                 cell {

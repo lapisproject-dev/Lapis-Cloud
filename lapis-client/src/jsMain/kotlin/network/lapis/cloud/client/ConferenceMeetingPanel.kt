@@ -70,6 +70,7 @@ internal fun renderConferenceMeetingPanel(
     onOpenVotingPanel: () -> Unit = {},
     protocolRpc: ProtocolDraftRpc = ProtocolDraftRpc(),
     protocolFinalRpc: MeetingProtocolRpc = MeetingProtocolRpc(),
+    prepNoteRpc: PreparationNoteRpc = PreparationNoteRpc(),
 ): ConferenceMeetingPanelHandle {
     val panel = parent.vPanel(spacing = 6) { addCssClasses(PANEL_CSS) }
     panel.hide()
@@ -113,8 +114,11 @@ internal fun renderConferenceMeetingPanel(
     val headSection = body.vPanel(spacing = 4) { addCssClass("conference-meeting-head") }
     val quorumSection = body.vPanel(spacing = 4) { addCssClass("conference-meeting-quorum") }
     val agendaSection = body.vPanel(spacing = 4) { addCssClass("conference-meeting-agenda") }
+    // V1.9.387: the preparation notes of the chair and the minute taker -- one collapsed, read-only section; no node for anybody else
+    val prepNotesSection = body.vPanel(spacing = 4) { addCssClass("conference-meeting-prep-notes") }
     val attendanceSection = body.vPanel(spacing = 4) { addCssClass("conference-meeting-attendance") }
     body.hide()
+    var prepNotesMeetingId: String? = null
 
     var current: ConferenceMeetingStateDto? = null
     var busy = false
@@ -694,6 +698,20 @@ internal fun renderConferenceMeetingPanel(
                 paintTabs()
             } else {
                 paintTabs()
+                // V1.9.387: built once per Sitzung for exactly the chair and the minute taker; the agenda is read when the section is opened
+                val wantsNotes = if (state.canUsePreparationNotes) state.meetingId else null
+                if (wantsNotes != prepNotesMeetingId) {
+                    prepNotesSection.removeAll()
+                    prepNotesMeetingId = wantsNotes
+                    if (wantsNotes != null) {
+                        renderConferencePreparationNotes(
+                            parent = prepNotesSection,
+                            meetingId = wantsNotes,
+                            agenda = { current?.agenda.orEmpty().map { Pair(it.id, it.title) } },
+                            rpc = prepNoteRpc,
+                        )
+                    }
+                }
                 val role = state.callerRole
                 val newHead = listOf(state.meetingTitle, state.phase, state.openedAt, role, state.nextStepHint)
                 val newQuorum = listOf(state.liveQuorum, state.establishedQuorum, state.phase, role)

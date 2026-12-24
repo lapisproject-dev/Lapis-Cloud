@@ -844,6 +844,15 @@ Details: Abschnitt "Stage 3 wave 7" in `docs/architecture/encounter-space.adoc`.
 - Genehmigungspunkt: mit ausdrücklich gewählter vorige Sitzung zuerst deren Protokoll, sonst das neueste bestätigte, noch nicht angebotene Protokoll einer älteren Sitzung (`onMeetingCreatedWithPredecessor`); `onConfirmed` bevorzugt den Kettennachfolger.
 - Neue RPC-Methoden stehen am Ende von `IGovernanceService` (`listPredecessorCandidates`, `appendOtherBusinessItem`); `ProtocolAgendaItemDto` bleibt unverändert (Hash).
 
+## Vorbereitungsnotizen (V1.9.387, V198)
+
+- Tabelle `meeting_preparation_note`: eine Zeile je Tagesordnungspunkt, privat für Vorsitz und Protokollführer. Es gibt genau EINE Schreibstelle: `MeetingPreparationNoteStore` (Tripwire `MeetingPreparationNoteTripwireTest`). V198 ist nach dem Release nur noch über eine neue Migration änderbar.
+- Zugriff nur über `MeetingPreparationNoteAccess.mayUse` (strikter Vergleich mit `chairMemberId`/`minuteTakerMemberId`), NIE über `MeetingSessionAccess.roleOf`/`rolesOf`/`requireMeeting`: diese geben Vorstand, Admin und Geschäftsstelle die Leitungsrolle. Abgelehnte Aufrufer bekommen dieselbe `NotFoundException` wie bei unbekannter Sitzung (kein Existenz-Orakel); Reihenfolge Sitzung, Recht, dann Punkt.
+- Kein Audit, kein Logger, kein Text, keine Länge und kein Titel in Exception-Meldungen oder Logs. DSGVO-Export nur Metadaten; Löschung setzt nur `last_author_member_id` auf NULL.
+- Beide Stellen, die Tagesordnungspunkte löschen (`GovernanceService.removeAgendaItem`, `ProtocolApprovalItems`), rufen vorher `MeetingPreparationNoteStore.deleteAllForItemInTx` auf (kein `ON DELETE CASCADE`).
+- Neue RPC-Methoden stehen am Ende von `IProtocolDraftService`. Die Tabelle gehört zum Backup (nicht in `EXCLUDED_TABLES`); wer eine Sicherungsdatei lesen kann, kann die Notizen lesen (dokumentiert).
+- Client: Notiztext nur über `value`/`textContent`/`untrusted*`, nie als Markup; mehrere CSS-Klassen nur über `addCssClasses("a b")` (ein String), nicht `addCssClass`.
+
 ## Gruppenchats (V1.9.380, V196)
 
 - Einzige Schreiber: `GroupChatStore` (alle fünf `chat_group*`-Tabellen) und `GroupChatSwitch` (`organization_settings.group_chat_enabled`); Tripwire `GroupChatTripwireTest`.

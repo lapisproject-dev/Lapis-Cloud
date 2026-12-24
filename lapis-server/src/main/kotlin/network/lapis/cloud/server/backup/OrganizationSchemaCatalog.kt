@@ -36,6 +36,10 @@ object OrganizationSchemaCatalog {
         mapOf(
             // V1.9.380: the five group chat tables (chat_group, chat_group_member, chat_group_invitation, chat_group_message, chat_group_report) are
             // deliberately NOT listed here: like direct_message they are organizational data and part of the backup (no BLOB tables, no secrets).
+            // V1.9.387: meeting_preparation_note is deliberately NOT listed here either (an explicit decision of the owner: the notes of the chair and the
+            // minute taker must survive a restore). Consequence, documented in docs/architecture/governance-committees.adoc and the CHANGELOG: whoever
+            // can create and read the ADMIN-only backup file can read the note texts from it, although no screen and no RPC shows them to an
+            // administrator. The alternative would be to exclude the table like member_photo (the notes would then be lost on a restore).
             "push_device" to
                 "Sealed push endpoints/tokens are credentials bound to this instance's key and to a login session; devices register again.",
             "push_outbox" to "Transient delivery queue (like mail_outbox): replaying old notifications after a restore would be wrong.",

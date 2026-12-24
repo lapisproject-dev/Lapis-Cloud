@@ -241,6 +241,8 @@ internal object ProtocolApprovalItems {
             if (hasContent) return emptyList()
             MeetingTable.update({ MeetingTable.currentAgendaItemId eq itemId }) { it[currentAgendaItemId] = null }
             ProtocolDraftBlockTable.deleteWhere { ProtocolDraftBlockTable.agendaItemId eq itemId }
+            // V1.9.387 -- a preparation note goes silently with the item (no ON DELETE CASCADE).
+            MeetingPreparationNoteStore.deleteAllForItemInTx(itemId)
             AgendaItemTable.deleteWhere { AgendaItemTable.id eq itemId }
         }
         MeetingTable.update({ MeetingTable.id eq meetingId }) { it[protocolApprovalSourceMeetingId] = null }

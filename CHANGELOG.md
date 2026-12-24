@@ -6,6 +6,21 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.387 Preparation notes
+
+Migration V198 (additive). The chair and the minute taker of a Sitzung can keep one private preparation note per agenda item. The note is not part of the Protokoll, the invitation, the export or any snapshot, and nobody else can read it through the application.
+
+- Table `meeting_preparation_note`: one row per agenda item (UNIQUE), `body` 1 to 8000 characters (an empty text deletes the row), `version` for optimistic concurrency, `last_author_member_id` (nullable), no `ON DELETE CASCADE`. The only writer is `MeetingPreparationNoteStore`; both places that delete agenda items delete the note first.
+- Access: `MeetingPreparationNoteAccess.mayUse` compares the caller strictly with the chair and the minute taker of THAT Sitzung. Board, admin and the recording office get nothing; a refused caller gets the same not-found answer as for an unknown Sitzung (no existence oracle). Order: Sitzung, right, then agenda item.
+- RPC: `IProtocolDraftService.listMeetingPreparationNotes` and `saveMeetingPreparationNote` (appended at the end), rate limited per actor. A lost race returns the newer text and keeps the caller's own text. Writable while the Sitzung is PLANNED; read-only afterwards.
+- Client: native, collapsed `<details>` under the agenda item on the detail page, with hint, counter and an explicit "Notiz speichern" (also Ctrl/Cmd+Enter); in the conference panel one collapsed, read-only section, fetched only when opened.
+- Privacy: no audit entry, no text, length or title in logs or exception messages. The DSGVO export carries only a count of notes the member wrote last (no text, no Sitzung, item, time or length, because an administrator may request a member export). Erasure of a member sets `last_author_member_id` to NULL and keeps the note.
+- Backup: the table is part of the backup (not in `EXCLUDED_TABLES`). An administrator who can read a backup file can therefore read the notes; this is documented, not hidden.
+- Behavior changes: deleting an agenda item silently deletes its note. Notes are not copied when a Sitzung is postponed or replaced.
+- Not done: no deputy access, no sharing between the two roles, no history of versions, no audit of notes.
+- Tests: `MeetingPreparationNote*` (H2 scenarios, PostgreSQL twin, service route test, tripwire, schema drift, DSGVO and backup tests), client `MeetingPreparationNoteSectionDomTest` (real Chrome).
+- Not verified: the federation guest session path (only the unauthenticated case is tested); the real invitation mail and Sitzung export are covered structurally by a tripwire only; contrast and target sizes were not measured on the rendered page; no screen reader check.
+
 ### V1.9.386 Meeting chain
 
 Migration V197 (additive). A Sitzung can name its previous Sitzung; the last agenda point "Sonstiges (ohne Beschlüsse)" is protected; the approval point and the next-meeting decision follow the chain.

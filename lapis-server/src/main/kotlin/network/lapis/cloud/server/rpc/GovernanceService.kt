@@ -49,6 +49,8 @@ import network.lapis.cloud.server.governance.series.MeetingTriggerOperations
 import network.lapis.cloud.server.governance.series.MotionDeadline
 import network.lapis.cloud.server.governance.session.AttendanceWriter
 import network.lapis.cloud.server.governance.session.MeetingAttendanceVisibility
+import network.lapis.cloud.server.governance.session.MeetingPreparationNoteAccess
+import network.lapis.cloud.server.governance.session.MeetingPreparationNoteStore
 import network.lapis.cloud.server.governance.session.MeetingSessionAudit
 import network.lapis.cloud.server.governance.session.MeetingSessionMotionOperations
 import network.lapis.cloud.server.governance.session.MeetingSessionOperations
@@ -757,6 +759,7 @@ class GovernanceService(
                     current.canRecordForMeeting(row[MeetingTable.committeeId]) &&
                         canAppendOtherBusinessTo(row) &&
                         AgendaOrdering.otherBusinessItem(sId) == null,
+                canUsePreparationNotes = MeetingPreparationNoteAccess.mayUse(current = current, meeting = row),
             )
         }
     }
@@ -1092,6 +1095,8 @@ class GovernanceService(
             ProtocolDraftBlockTable.deleteWhere { (ProtocolDraftBlockTable.agendaItemId eq topId) and (ProtocolDraftBlockTable.body eq "") }
             // V1.9.377 -- the attachment rows go with the item (no ON DELETE CASCADE); all conflict checks above have passed.
             val removedAttachments = AgendaItemAttachmentStore.deleteAllForItemInTx(topId)
+            // V1.9.387 -- a preparation note goes silently with the item (no ON DELETE CASCADE, no refusal: the remover must not learn it existed).
+            MeetingPreparationNoteStore.deleteAllForItemInTx(topId)
             AgendaItemTable.deleteWhere { AgendaItemTable.id eq topId }
             // Audit LAST (global chain lock), one entry per removed file; ids, size and hash only -- never the file name.
             removedAttachments.forEach { attachment ->

@@ -36208,3 +36208,54 @@ msgstr ""
 
 msgid "Der Beschluss zur nächsten Sitzung wurde umgesetzt."
 msgstr ""
+
+msgid "Vorbereitungsnotiz (nur für Vorsitz und Protokollführer)"
+msgstr ""
+
+msgid " – vorhanden"
+msgstr ""
+
+msgid "Privat. Diese Notiz erscheint nicht im Protokoll und wird nicht verschickt."
+msgstr ""
+
+msgid "Die Sitzung ist beendet. Die Notiz ist nur noch lesbar."
+msgstr ""
+
+msgid "Vorbereitungsnotiz"
+msgstr ""
+
+msgid "%1 von 8000 Zeichen"
+msgstr ""
+
+msgid "Notiz speichern"
+msgstr ""
+
+msgid "Inzwischen geändert – bitte prüfen"
+msgstr ""
+
+msgid "Inzwischen geändert – bitte prüfen."
+msgstr ""
+
+msgid "Ihr Text bleibt stehen. Erneutes Speichern überschreibt die neuere Fassung."
+msgstr ""
+
+msgid "Wird gespeichert …"
+msgstr ""
+
+msgid "Notiz gespeichert."
+msgstr ""
+
+msgid "Die Notiz ist zu lang und wurde nicht gespeichert."
+msgstr ""
+
+msgid "Die Notiz konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
+msgstr ""
+
+msgid "Ungespeicherte Änderungen"
+msgstr ""
+
+msgid "Vorbereitungsnotizen (nur für Vorsitz und Protokollführer)"
+msgstr ""
+
+msgid "Keine Vorbereitungsnotizen vorhanden."
+msgstr ""

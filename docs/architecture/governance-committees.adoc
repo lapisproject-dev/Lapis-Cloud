@@ -705,3 +705,30 @@ sequenceDiagram(name = "Creating a chained Sitzung (V1.9.386)") {
 * *Next-meeting decision.* The target of `applyNextMeetingDecision` is the planned chain successor first, else the earlier search. A created Sitzung is chained only when there is no live successor.
 * *Visibility.* `MeetingLinkVisibility.link` returns a link only for a Sitzung of the same committee.
 * *Restore.* A backup made before V197 is not restorable (the schema checksum changed), as for every schema change.
+
+== Preparation notes (V1.9.387, schema V198)
+
+The chair and the minute taker of a Sitzung keep one private note per agenda item. The note is a working aid, not a record: it never enters the Protokoll, the invitation, the export or a snapshot.
+
+[kuml, preparation-note-save, svg]
+----
+sequenceDiagram(name = "Saving a preparation note (V1.9.387)") {
+    val client = participant(name = "Client (agenda item)")
+    val ops = participant(name = "MeetingPreparationNoteOperations")
+    val db = participant(name = "Sitzung, agenda item and note rows")
+
+    message(from = client, to = ops, text = "save(meeting, item, expectedVersion, body), rate limited per actor")
+    message(from = ops, to = db, text = "lock the Sitzung row; chair or minute taker of THIS Sitzung, else the not-found answer")
+    message(from = ops, to = db, text = "item belongs to the Sitzung; Sitzung still PLANNED")
+    message(from = ops, to = db, text = "compare-and-set on the version: insert, update, delete (empty text) or conflict")
+    message(from = ops, to = client, text = "saved with the new version, or the newer text of the other person")
+}
+----
+
+* *Table `meeting_preparation_note`* (V198): unique `agenda_item_id`, CHECK `version >= 1` and `CHAR_LENGTH(body) > 0`, FKs to Sitzung, item and member, no `ON DELETE CASCADE`. The only writer is `MeetingPreparationNoteStore`; both deletion sites of agenda items call `deleteAllForItemInTx` first.
+* *Access* (`MeetingPreparationNoteAccess.mayUse`): strict comparison with `chairMemberId` and `minuteTakerMemberId` of the Sitzung. It deliberately does not use `MeetingSessionAccess.roleOf`, which grants leadership to board, admin and the recording office. A refused caller gets the same not-found answer as for an unknown Sitzung.
+* *Concurrency:* the Sitzung row is locked `FOR UPDATE`; version 0 means "I saw no note"; the first insert runs in a savepoint with unique-violation detection. A lost race returns the other text and the new version; the client keeps the own text, a second save overwrites on purpose.
+* *Length:* 8000 UTF-16 units after sanitising, raw input above 32000 is refused early.
+* *Privacy:* no audit entry, no logger, no text or length in exception messages. DSGVO export: a plain count only (no Sitzung, agenda item, time or length), because an administrator may request a member export. Erasure: `last_author_member_id` becomes NULL, the note stays.
+* *Backup:* part of the backup. An administrator who can read a backup file can read the notes; this is the one documented read path outside the two roles.
+* *Not done:* no deputy access, no copy to a postponed or replacement Sitzung, no version history, no audit of notes.

@@ -36836,3 +36836,54 @@ msgstr "Het besluit over \"%1\" uitvoeren"
 
 msgid "Der Beschluss zur nächsten Sitzung wurde umgesetzt."
 msgstr "Het besluit over de volgende vergadering is uitgevoerd."
+
+msgid "Vorbereitungsnotiz (nur für Vorsitz und Protokollführer)"
+msgstr "Voorbereidingsnotitie (alleen voorzitter en notulist)"
+
+msgid " – vorhanden"
+msgstr " – aanwezig"
+
+msgid "Privat. Diese Notiz erscheint nicht im Protokoll und wird nicht verschickt."
+msgstr "Privé. Deze notitie komt niet in de notulen en wordt nooit verstuurd."
+
+msgid "Die Sitzung ist beendet. Die Notiz ist nur noch lesbar."
+msgstr "De vergadering is afgelopen. De notitie is nog alleen leesbaar."
+
+msgid "Vorbereitungsnotiz"
+msgstr "Voorbereidingsnotitie"
+
+msgid "%1 von 8000 Zeichen"
+msgstr "%1 van 8000 tekens"
+
+msgid "Notiz speichern"
+msgstr "Notitie opslaan"
+
+msgid "Inzwischen geändert – bitte prüfen"
+msgstr "Intussen gewijzigd – controleer het"
+
+msgid "Inzwischen geändert – bitte prüfen."
+msgstr "Intussen gewijzigd – controleer het."
+
+msgid "Ihr Text bleibt stehen. Erneutes Speichern überschreibt die neuere Fassung."
+msgstr "Uw tekst blijft staan. Opnieuw opslaan overschrijft de nieuwere versie."
+
+msgid "Wird gespeichert …"
+msgstr "Opslaan …"
+
+msgid "Notiz gespeichert."
+msgstr "Notitie opgeslagen."
+
+msgid "Die Notiz ist zu lang und wurde nicht gespeichert."
+msgstr "De notitie is te lang en is niet opgeslagen."
+
+msgid "Die Notiz konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
+msgstr "De notitie kon niet worden opgeslagen. Probeer het opnieuw."
+
+msgid "Ungespeicherte Änderungen"
+msgstr "Niet-opgeslagen wijzigingen"
+
+msgid "Vorbereitungsnotizen (nur für Vorsitz und Protokollführer)"
+msgstr "Voorbereidingsnotities (alleen voorzitter en notulist)"
+
+msgid "Keine Vorbereitungsnotizen vorhanden."
+msgstr "Er zijn geen voorbereidingsnotities."

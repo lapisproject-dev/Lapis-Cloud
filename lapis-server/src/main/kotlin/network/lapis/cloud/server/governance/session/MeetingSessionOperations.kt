@@ -483,6 +483,7 @@ internal class MeetingSessionOperations(
                 agendaMotions = MeetingSessionMotionReads.agendaMotions(ctx = ctx, agenda = agenda, viewerMemberId = current.memberId),
                 runningMotionVote = MeetingSessionMotionReads.runningVote(ctx = ctx, current = current),
                 canManageMotions = manage,
+                canUsePreparationNotes = MeetingPreparationNoteAccess.mayUse(current = current, meeting = meeting),
                 attachableMotions =
                     if (manage &&
                         currentItem != null &&

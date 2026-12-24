@@ -575,6 +575,11 @@ data class MeetingDetailDto(
     /** V1.9.386 -- display hints only; the server decides on every call. */
     val canAddNextMeetingItem: Boolean = false,
     val canAppendOtherBusiness: Boolean = false,
+    /**
+     * V1.9.387 -- true exactly when the caller is the chair or the minute taker of this Sitzung (the only people who may use preparation notes).
+     * A display hint only; says nothing about whether a note exists. The server decides on every call.
+     */
+    val canUsePreparationNotes: Boolean = false,
 )
 
 /**

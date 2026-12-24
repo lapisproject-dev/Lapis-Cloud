@@ -20,6 +20,7 @@ import network.lapis.cloud.server.db.generated.ElectionOptionTable
 import network.lapis.cloud.server.db.generated.ElectionParticipationTable
 import network.lapis.cloud.server.db.generated.ElectionTable
 import network.lapis.cloud.server.db.generated.ElectionTallyApprovalTable
+import network.lapis.cloud.server.db.generated.MeetingPreparationNoteTable
 import network.lapis.cloud.server.db.generated.MeetingTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.generated.MotionTable
@@ -330,6 +331,8 @@ internal class SessionFixture {
                 ProtocolDraftTaskTable.deleteWhere { ProtocolDraftTaskTable.draftId inList drafts }
                 ProtocolDraftBlockTable.deleteWhere { ProtocolDraftBlockTable.draftId inList drafts }
                 ProtocolDraftTable.deleteWhere { ProtocolDraftTable.id inList drafts }
+                // V1.9.387: the preparation notes point at the Sitzung and its agenda items
+                MeetingPreparationNoteTable.deleteWhere { MeetingPreparationNoteTable.meetingId inList meetingIds }
                 AttendanceTable.deleteWhere { AttendanceTable.meetingId inList meetingIds }
                 MeetingTable.update({ MeetingTable.id inList meetingIds }) { it[currentAgendaItemId] = null }
                 AgendaItemTable.deleteWhere { AgendaItemTable.meetingId inList meetingIds }

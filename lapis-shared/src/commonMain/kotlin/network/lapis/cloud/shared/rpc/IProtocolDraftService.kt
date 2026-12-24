@@ -1,7 +1,9 @@
 package network.lapis.cloud.shared.rpc
 
 import dev.kilua.rpc.annotations.RpcService
+import network.lapis.cloud.shared.domain.MeetingPreparationNotesDto
 import network.lapis.cloud.shared.domain.MeetingProtocolDraftDto
+import network.lapis.cloud.shared.domain.PreparationNoteSaveResultDto
 import network.lapis.cloud.shared.domain.ProtocolBlockSaveResultDto
 import network.lapis.cloud.shared.domain.ProtocolTaskDto
 import network.lapis.cloud.shared.domain.ProtocolTaskInput
@@ -39,4 +41,22 @@ interface IProtocolDraftService {
         meetingId: String,
         taskId: String,
     )
+
+    /**
+     * V1.9.387 -- the private preparation notes of the chair and the minute taker of ONE Sitzung. ONLY those two people may call this: every other
+     * caller (an administrator, the board, the recording office, a deputy, a participant, a stranger) gets the same [NotFoundException] as for
+     * an unknown id. Never writes.
+     */
+    suspend fun listMeetingPreparationNotes(meetingId: String): MeetingPreparationNotesDto
+
+    /**
+     * V1.9.387 -- saves the note of one agenda item; [expectedVersion] 0 = "I saw no note"; an empty [body] deletes the note. Only while the
+     * Sitzung is planned ([ConflictException] afterwards). A lost race is an ordinary answer, see [PreparationNoteSaveResultDto].
+     */
+    suspend fun saveMeetingPreparationNote(
+        meetingId: String,
+        agendaItemId: String,
+        expectedVersion: Long,
+        body: String,
+    ): PreparationNoteSaveResultDto
 }

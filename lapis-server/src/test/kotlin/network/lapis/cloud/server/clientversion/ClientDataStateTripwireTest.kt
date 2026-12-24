@@ -212,7 +212,7 @@ private fun readsOutsideStateRegions(files: List<File>): Map<String, Int> =
  * the screens call it through `guarded` and own their loading in the chat view / list block) and the one-shot `getOrganizationSettings(` of
  * `OrganizationGroupChatSettings.kt` (the switch row; a failure toasts through `guarded` and the row is simply absent).
  */
-private const val READ_OUTSIDE_STATE_REGION_MAX = 240
+private const val READ_OUTSIDE_STATE_REGION_MAX = 241
 
 // +1 V1.9.327 (bank payment of the reference-date conversion), in the (already counted) `PriceOracleReferenceDateForm.kt`: `listDonationPaymentCandidates(` is the one-shot
 // read behind the member choice (a request counter drops answers of a member that was left meanwhile; a failure toasts through `guarded` and leaves the choice
@@ -245,7 +245,10 @@ private const val READ_OUTSIDE_STATE_REGION_MAX = 240
 // +1 V1.9.378: `InvitationGapDisclosure.kt` (the quiet gap fetch). 78 -> 79.
 // +2 V1.9.379: `PushNotificationSection.kt` (renders nothing at all while push is unavailable and there is no device, a failed read toasts
 // through `guarded`) and `OrganizationPushSettings.kt` (the switch is absent without operator configuration; same). 79 -> 81.
-private const val FILES_OUTSIDE_STATE_REGION_MAX = 83
+// +1 V1.9.387 (preparation notes): `listMeetingPreparationNotes(` in the new `MeetingPreparationNoteSection.kt` (240 -> 241, files 83 -> 84). The note is a
+// supplementary block under an agenda item: a failed or refused read renders nothing and shows no toast on purpose (a refusal after a change of roles must not
+// reveal that notes exist), so there is no loading/error state to present.
+private const val FILES_OUTSIDE_STATE_REGION_MAX = 84
 
 /**
  * A `when` branch that returns a raw German label (`X -> "Geplant"`) shows German in every language: a label goes through

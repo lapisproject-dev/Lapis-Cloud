@@ -91,7 +91,8 @@ class DomainModelMergerTest :
             // Welle V1.9.342 "Uebersetzung oeffentlicher Inhalte" -- now 86 with the addition of 85-content-translation.kuml.kts.
             // V1.9.378 -- now 87 with the addition of 86-invitation-consent.kuml.kts.
             // V1.9.380 -- now 89 with the addition of 88-group-chat.kuml.kts (V1.9.379: 88 with 87-push.kuml.kts).
-            scriptFiles shouldHaveSize 89
+            // V1.9.387 -- now 90 with the addition of 89-meeting-preparation-note.kuml.kts.
+            scriptFiles shouldHaveSize 90
 
             val diagrams = scriptFiles.map { KumlModelLoader.loadUmlDiagram(it) }
 
@@ -638,7 +639,9 @@ class DomainModelMergerTest :
             // 87-push.kuml.kts (V1.9.379) adds TWO real tables (push_device, push_outbox); its Member stub dedups, 304 -> 306.
             // 88-group-chat.kuml.kts (V1.9.380) adds FIVE real tables (chat_group, chat_group_message, chat_group_member, chat_group_invitation,
             // chat_group_report); its Member stub dedups, 306 -> 311.
-            val distinctTableNames = 311
+            // 89-meeting-preparation-note.kuml.kts (V1.9.387) adds ONE real table (meeting_preparation_note); its Member, Meeting and AgendaItem stubs dedup,
+            // 311 -> 312.
+            val distinctTableNames = 312
 
             val result =
                 UmlToExposedViaErmScriptTransformer().transform(
@@ -670,6 +673,7 @@ class DomainModelMergerTest :
                     "ChatGroupMemberTable.kt",
                     "ChatGroupInvitationTable.kt",
                     "ChatGroupReportTable.kt",
+                    "MeetingPreparationNoteTable.kt",
                     "AccountTable.kt",
                     "MembershipTierTable.kt",
                     "ContributionTable.kt",

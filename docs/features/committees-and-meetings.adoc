@@ -219,3 +219,9 @@ The point is always the last one, exists at most once per Sitzung and takes no m
 === Not done
 
 No automatic creation of a whole chain, no "split chain" or "re-link" tool, no chain view across committees, no link to a Sitzung of another committee.
+
+== Preparation notes (V1.9.387)
+
+The chair and the minute taker of a Sitzung can write a private preparation note on every agenda item. The note sits in a collapsed section "Vorbereitungsnotiz" under the item, is limited to 8000 characters and is saved only on request ("Notiz speichern", or Ctrl/Cmd+Enter). Nobody else sees it, not even the board or an administrator in the application. It never appears in the Protokoll, the invitation or any export.
+
+If both roles edit the same note, the later save is refused with the other text shown; your own text stays and a second save overwrites on purpose. After the Sitzung is held, the note is read-only. During a conference the notes are available in one collapsed, read-only section that loads its text only when opened, so a shared screen shows nothing by accident. Deleting an agenda item deletes its note.

@@ -36696,3 +36696,54 @@ msgstr "Applicare la delibera su «%1»"
 
 msgid "Der Beschluss zur nächsten Sitzung wurde umgesetzt."
 msgstr "La delibera sulla prossima seduta è stata applicata."
+
+msgid "Vorbereitungsnotiz (nur für Vorsitz und Protokollführer)"
+msgstr "Nota di preparazione (solo presidenza e verbalizzante)"
+
+msgid " – vorhanden"
+msgstr " – presente"
+
+msgid "Privat. Diese Notiz erscheint nicht im Protokoll und wird nicht verschickt."
+msgstr "Privata. Questa nota non compare nel verbale e non viene mai inviata."
+
+msgid "Die Sitzung ist beendet. Die Notiz ist nur noch lesbar."
+msgstr "La seduta è terminata. La nota è ora di sola lettura."
+
+msgid "Vorbereitungsnotiz"
+msgstr "Nota di preparazione"
+
+msgid "%1 von 8000 Zeichen"
+msgstr "%1 di 8000 caratteri"
+
+msgid "Notiz speichern"
+msgstr "Salva nota"
+
+msgid "Inzwischen geändert – bitte prüfen"
+msgstr "Nel frattempo modificata – controllare"
+
+msgid "Inzwischen geändert – bitte prüfen."
+msgstr "Nel frattempo modificata – controllare."
+
+msgid "Ihr Text bleibt stehen. Erneutes Speichern überschreibt die neuere Fassung."
+msgstr "Il Suo testo resta. Un nuovo salvataggio sovrascrive la versione più recente."
+
+msgid "Wird gespeichert …"
+msgstr "Salvataggio …"
+
+msgid "Notiz gespeichert."
+msgstr "Nota salvata."
+
+msgid "Die Notiz ist zu lang und wurde nicht gespeichert."
+msgstr "La nota è troppo lunga e non è stata salvata."
+
+msgid "Die Notiz konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
+msgstr "Impossibile salvare la nota. Riprovare."
+
+msgid "Ungespeicherte Änderungen"
+msgstr "Modifiche non salvate"
+
+msgid "Vorbereitungsnotizen (nur für Vorsitz und Protokollführer)"
+msgstr "Note di preparazione (solo presidenza e verbalizzante)"
+
+msgid "Keine Vorbereitungsnotizen vorhanden."
+msgstr "Non ci sono note di preparazione."

@@ -36680,3 +36680,54 @@ msgstr "Wykonać uchwałę w sprawie „%1\""
 
 msgid "Der Beschluss zur nächsten Sitzung wurde umgesetzt."
 msgstr "Uchwała w sprawie następnego posiedzenia została wykonana."
+
+msgid "Vorbereitungsnotiz (nur für Vorsitz und Protokollführer)"
+msgstr "Notatka przygotowawcza (tylko przewodniczący i protokolant)"
+
+msgid " – vorhanden"
+msgstr " – istnieje"
+
+msgid "Privat. Diese Notiz erscheint nicht im Protokoll und wird nicht verschickt."
+msgstr "Prywatna. Protokół nie zawiera tej notatki i nigdy nie jest ona wysyłana."
+
+msgid "Die Sitzung ist beendet. Die Notiz ist nur noch lesbar."
+msgstr "Posiedzenie zakończyło się. Notatka jest już tylko do odczytu."
+
+msgid "Vorbereitungsnotiz"
+msgstr "Notatka przygotowawcza"
+
+msgid "%1 von 8000 Zeichen"
+msgstr "%1 z 8000 znaków"
+
+msgid "Notiz speichern"
+msgstr "Zapisz notatkę"
+
+msgid "Inzwischen geändert – bitte prüfen"
+msgstr "Zmieniona w międzyczasie – proszę sprawdzić"
+
+msgid "Inzwischen geändert – bitte prüfen."
+msgstr "Zmieniona w międzyczasie – proszę sprawdzić."
+
+msgid "Ihr Text bleibt stehen. Erneutes Speichern überschreibt die neuere Fassung."
+msgstr "Państwa tekst pozostaje. Ponowny zapis nadpisze nowszą wersję."
+
+msgid "Wird gespeichert …"
+msgstr "Zapisywanie …"
+
+msgid "Notiz gespeichert."
+msgstr "Notatka zapisana."
+
+msgid "Die Notiz ist zu lang und wurde nicht gespeichert."
+msgstr "Notatka jest zbyt długa i nie została zapisana."
+
+msgid "Die Notiz konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
+msgstr "Nie udało się zapisać notatki. Proszę spróbować ponownie."
+
+msgid "Ungespeicherte Änderungen"
+msgstr "Niezapisane zmiany"
+
+msgid "Vorbereitungsnotizen (nur für Vorsitz und Protokollführer)"
+msgstr "Notatki przygotowawcze (tylko przewodniczący i protokolant)"
+
+msgid "Keine Vorbereitungsnotizen vorhanden."
+msgstr "Brak notatek przygotowawczych."

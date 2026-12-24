@@ -167,6 +167,21 @@ class ConferenceMeetingPanelDomTest {
         }
 
     @Test
+    fun theConferencePreparationNotes_existOnlyForTheChairAndTheMinuteTaker(): Promise<Unit> =
+        formTest {
+            withPanel(Calls()) { el, handle ->
+                handle.apply(state())
+                awaitUntil("the sections") { el.allOf("h3").size == 3 }
+                assertEquals(0, el.allOf(".lapis-prep-note--conference").size, "no section for anybody else")
+                handle.apply(state().copy(canUsePreparationNotes = true))
+                awaitUntil("the notes section") { el.allOf("details.lapis-prep-note--conference").size == 1 }
+                assertFalse(el.allOf("details.lapis-prep-note--conference").single().hasAttribute("open"), "closed by default")
+                handle.apply(state().copy(canUsePreparationNotes = false))
+                awaitUntil("the section is gone") { el.allOf(".lapis-prep-note--conference").isEmpty() }
+            }
+        }
+
+    @Test
     fun notOpened_theLeadCanOpen_theButtonSendsOpen_andTheAnswerIsRendered(): Promise<Unit> =
         formTest {
             val calls = Calls()

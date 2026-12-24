@@ -36292,3 +36292,54 @@ msgstr "Aplicar la resolución sobre «%1»"
 
 msgid "Der Beschluss zur nächsten Sitzung wurde umgesetzt."
 msgstr "Se ha aplicado la resolución sobre la próxima sesión."
+
+msgid "Vorbereitungsnotiz (nur für Vorsitz und Protokollführer)"
+msgstr "Nota de preparación (solo presidencia y redacción del acta)"
+
+msgid " – vorhanden"
+msgstr " – existe"
+
+msgid "Privat. Diese Notiz erscheint nicht im Protokoll und wird nicht verschickt."
+msgstr "Privada. Esta nota no aparece en el acta y nunca se envía."
+
+msgid "Die Sitzung ist beendet. Die Notiz ist nur noch lesbar."
+msgstr "La sesión ha terminado. La nota ya es de solo lectura."
+
+msgid "Vorbereitungsnotiz"
+msgstr "Nota de preparación"
+
+msgid "%1 von 8000 Zeichen"
+msgstr "%1 de 8000 caracteres"
+
+msgid "Notiz speichern"
+msgstr "Guardar nota"
+
+msgid "Inzwischen geändert – bitte prüfen"
+msgstr "Modificada entretanto – compruébela"
+
+msgid "Inzwischen geändert – bitte prüfen."
+msgstr "Modificada entretanto – compruébela."
+
+msgid "Ihr Text bleibt stehen. Erneutes Speichern überschreibt die neuere Fassung."
+msgstr "Su texto se conserva. Si guarda de nuevo, sobrescribe la versión más reciente."
+
+msgid "Wird gespeichert …"
+msgstr "Guardando …"
+
+msgid "Notiz gespeichert."
+msgstr "Nota guardada."
+
+msgid "Die Notiz ist zu lang und wurde nicht gespeichert."
+msgstr "La nota es demasiado larga y no se guardó."
+
+msgid "Die Notiz konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
+msgstr "No se pudo guardar la nota. Inténtelo de nuevo."
+
+msgid "Ungespeicherte Änderungen"
+msgstr "Cambios sin guardar"
+
+msgid "Vorbereitungsnotizen (nur für Vorsitz und Protokollführer)"
+msgstr "Notas de preparación (solo presidencia y redacción del acta)"
+
+msgid "Keine Vorbereitungsnotizen vorhanden."
+msgstr "No hay notas de preparación."

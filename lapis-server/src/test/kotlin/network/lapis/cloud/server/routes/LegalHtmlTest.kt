@@ -414,6 +414,11 @@ class LegalHtmlTest :
                     // member communication umbrella bullet. The privacy page is a legal text and was NOT changed without review: it SHOULD
                     // name group chats before an administrator switches them on (part 1b) -- see docs/architecture/group-chat.adoc.
                     "groupChats",
+                    // V1.9.387: private preparation notes of the chair and the minute taker are working material of the organisation's own
+                    // governance processing (like the agenda they belong to), covered by the governance umbrella bullet; the export carries
+                    // metadata only. The privacy page is a legal text and was NOT changed without review: if it should name the notes, add a
+                    // keyword entry above instead.
+                    "meetingPreparationNotes",
                 )
 
             PersonalDataRegistry.contributors.forEach { contributor ->

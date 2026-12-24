@@ -96,6 +96,8 @@ data class ConferenceMeetingStateDto(
     val canManageMotions: Boolean = false,
     /** V1.9.238 -- motions that can be attached to the current agenda item; only sent when [canManageMotions] (capped). */
     val attachableMotions: List<SessionMotionRefDto> = emptyList(),
+    /** V1.9.387 -- true exactly when the caller is the chair or the minute taker (preparation notes). A display hint only. */
+    val canUsePreparationNotes: Boolean = false,
 )
 
 /** Welle V1.9.238 -- where a vote on a motion of the Sitzung stands. */

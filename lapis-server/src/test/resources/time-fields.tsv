@@ -1374,3 +1374,7 @@ dto:ChatGroupEscalatedReportDto.createdAt	A	stamped by the server clock (DbClock
 dto:MeetingInput.nextMeetingProposedAt	B	wall-clock date proposed for the next Sitzung, organization zone, shown as stored; V1.9.386
 dto:MeetingLinkDto.scheduledAt	B	GovernanceService.createMeeting: the Sitzung's scheduledAt typed in the meeting form, shown as stored; V1.9.386
 dto:AgendaItemDto.nextMeetingAt	B	wall-clock date proposed for the next Sitzung, organization zone, shown as stored; V1.9.375/386
+dto:MeetingPreparationNoteDto.updatedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.387 Vorbereitungsnotizen
+dto:PreparationNoteSaveResultDto.currentUpdatedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.387 Vorbereitungsnotizen
+col:MeetingPreparationNoteTable.createdAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.387 Vorbereitungsnotizen
+col:MeetingPreparationNoteTable.updatedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.387 Vorbereitungsnotizen

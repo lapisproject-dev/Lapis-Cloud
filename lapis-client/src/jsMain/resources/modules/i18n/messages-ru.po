@@ -36672,3 +36672,54 @@ msgstr "Выполнить решение по пункту «%1»"
 
 msgid "Der Beschluss zur nächsten Sitzung wurde umgesetzt."
 msgstr "Решение о следующем заседании выполнено."
+
+msgid "Vorbereitungsnotiz (nur für Vorsitz und Protokollführer)"
+msgstr "Заметка для подготовки (только председатель и секретарь)"
+
+msgid " – vorhanden"
+msgstr " – есть"
+
+msgid "Privat. Diese Notiz erscheint nicht im Protokoll und wird nicht verschickt."
+msgstr "Личная. Эта заметка не попадает в протокол и никогда не отправляется."
+
+msgid "Die Sitzung ist beendet. Die Notiz ist nur noch lesbar."
+msgstr "Заседание завершено. Заметка доступна только для чтения."
+
+msgid "Vorbereitungsnotiz"
+msgstr "Заметка для подготовки"
+
+msgid "%1 von 8000 Zeichen"
+msgstr "%1 из 8000 символов"
+
+msgid "Notiz speichern"
+msgstr "Сохранить заметку"
+
+msgid "Inzwischen geändert – bitte prüfen"
+msgstr "Изменено в это время – проверьте"
+
+msgid "Inzwischen geändert – bitte prüfen."
+msgstr "Изменено в это время – проверьте."
+
+msgid "Ihr Text bleibt stehen. Erneutes Speichern überschreibt die neuere Fassung."
+msgstr "Ваш текст сохранён. Повторное сохранение перезапишет более новую версию."
+
+msgid "Wird gespeichert …"
+msgstr "Сохранение …"
+
+msgid "Notiz gespeichert."
+msgstr "Заметка сохранена."
+
+msgid "Die Notiz ist zu lang und wurde nicht gespeichert."
+msgstr "Заметка слишком длинная и не была сохранена."
+
+msgid "Die Notiz konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
+msgstr "Не удалось сохранить заметку. Попробуйте ещё раз."
+
+msgid "Ungespeicherte Änderungen"
+msgstr "Несохранённые изменения"
+
+msgid "Vorbereitungsnotizen (nur für Vorsitz und Protokollführer)"
+msgstr "Заметки для подготовки (только председатель и секретарь)"
+
+msgid "Keine Vorbereitungsnotizen vorhanden."
+msgstr "Заметок для подготовки нет."

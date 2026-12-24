@@ -204,6 +204,8 @@ object AppState {
         if (previousSession?.memberId != newSession?.memberId || previousSession?.status != newSession?.status) MemberFinderNav.clear()
         // V1.9.156: an acknowledged event-capture consent belongs to the person who gave it; a sign-out (an SPA navigation, no reload) or another account asks again.
         if (previousSession?.memberId != newSession?.memberId) EventCaptureConsentMemory.clear()
+        // V1.9.387: private unsaved preparation notes belong to one identity; a sign-out or another account drops them.
+        if (previousSession?.memberId != newSession?.memberId) PreparationNoteDrafts.clear()
         // V1.9.70: a sign-out or another identity ends a running conference (before any screen re-renders); a refresh of the same
         // identity (new `expiresAt`) does not.
         ConferenceDock.onAuthSessionChanged(previousSession, newSession)

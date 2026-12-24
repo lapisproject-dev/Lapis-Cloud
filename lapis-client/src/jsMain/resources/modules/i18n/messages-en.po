@@ -36791,3 +36791,54 @@ msgstr "Apply the resolution on \"%1\""
 
 msgid "Der Beschluss zur nächsten Sitzung wurde umgesetzt."
 msgstr "The resolution on the next meeting was applied."
+
+msgid "Vorbereitungsnotiz (nur für Vorsitz und Protokollführer)"
+msgstr "Preparation note (chair and minute taker only)"
+
+msgid " – vorhanden"
+msgstr " – available"
+
+msgid "Privat. Diese Notiz erscheint nicht im Protokoll und wird nicht verschickt."
+msgstr "Private. This note does not appear in the minutes and is never sent."
+
+msgid "Die Sitzung ist beendet. Die Notiz ist nur noch lesbar."
+msgstr "The meeting is over. The note is now read-only."
+
+msgid "Vorbereitungsnotiz"
+msgstr "Preparation note"
+
+msgid "%1 von 8000 Zeichen"
+msgstr "%1 of 8000 characters"
+
+msgid "Notiz speichern"
+msgstr "Save note"
+
+msgid "Inzwischen geändert – bitte prüfen"
+msgstr "Changed in the meantime – please check"
+
+msgid "Inzwischen geändert – bitte prüfen."
+msgstr "Changed in the meantime – please check."
+
+msgid "Ihr Text bleibt stehen. Erneutes Speichern überschreibt die neuere Fassung."
+msgstr "Your text is kept. Saving again overwrites the newer version."
+
+msgid "Wird gespeichert …"
+msgstr "Saving …"
+
+msgid "Notiz gespeichert."
+msgstr "Note saved."
+
+msgid "Die Notiz ist zu lang und wurde nicht gespeichert."
+msgstr "The note is too long and was not saved."
+
+msgid "Die Notiz konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
+msgstr "The note could not be saved. Please try again."
+
+msgid "Ungespeicherte Änderungen"
+msgstr "Unsaved changes"
+
+msgid "Vorbereitungsnotizen (nur für Vorsitz und Protokollführer)"
+msgstr "Preparation notes (chair and minute taker only)"
+
+msgid "Keine Vorbereitungsnotizen vorhanden."
+msgstr "There are no preparation notes."
