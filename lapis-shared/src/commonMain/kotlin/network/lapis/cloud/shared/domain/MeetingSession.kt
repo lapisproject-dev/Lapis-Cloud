@@ -39,6 +39,8 @@ data class SessionAgendaItemDto(
     val title: String,
     /** V1.9.377 -- the item's attachments; filled only for active organization members, empty for guests. */
     val attachments: List<AgendaItemAttachmentDto> = emptyList(),
+    /** V1.9.386 */
+    val kind: AgendaItemKind = AgendaItemKind.REGULAR,
 )
 
 /** Welle V1.9.236 -- one line of the attendance list. Only LEAD/MINUTES ever receive these. */

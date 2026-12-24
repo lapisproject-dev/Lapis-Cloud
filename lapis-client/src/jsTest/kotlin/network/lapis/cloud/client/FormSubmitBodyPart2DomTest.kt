@@ -518,6 +518,10 @@ class FormSubmitBodyPart2DomTest {
                     assertEquals("Vorstandssitzung", input.title as String)
                     assertEquals("Halle 3", input.location as String)
                     assertEquals("2026-08-15T18:00", input.scheduledAt as String)
+                    // V1.9.386: the "Ablauf" group -- "Sonstiges" follows the committee default (on), no previous / next Sitzung chosen.
+                    assertEquals(true, input.addOtherBusinessItem as Boolean)
+                    assertNull(input.previousMeetingId)
+                    assertNull(input.nextMeetingProposedAt)
                 }
             }
         }

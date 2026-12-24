@@ -1911,6 +1911,8 @@ data class MeetingAuditSnapshot(
     val attachmentSizeBytes: Long? = null,
     val attachmentSha256: String? = null,
     val attachmentRemovalCause: AgendaAttachmentRemovalCause? = null,
+    /** V1.9.386 -- the previous Sitzung of the chain (a CREATED entry). */
+    val previousMeetingId: String? = null,
 )
 
 /** V1.9.375 -- what happened to a minority request (the `kind` of a [MinorityRequestAuditSnapshot]). */

@@ -36621,3 +36621,78 @@ msgstr "Il motivo non è noto."
 
 msgid "Stream-Ziele sind auf diesem Server derzeit nicht verfügbar. Dafür müssen Videokonferenzen und externes Streaming beim Betrieb des Servers eingerichtet sein."
 msgstr "Le destinazioni di streaming non sono attualmente disponibili su questo server. A tal fine, le videoconferenze e lo streaming esterno devono essere configurati nella gestione del server."
+
+msgid "Neuen Sitzungen standardmäßig den Punkt \"Sonstiges (ohne Beschlüsse)\" anfügen"
+msgstr "Aggiungere per impostazione predefinita il punto \"Varie (senza delibere)\" alle nuove sedute"
+
+msgid "Am Ende den Punkt \"Sonstiges (ohne Beschlüsse)\" anfügen"
+msgstr "Aggiungere alla fine il punto \"Varie (senza delibere)\""
+
+msgid "Die gewählte vorige Sitzung ist nicht mehr verfügbar. Bitte wählen Sie neu."
+msgstr "La seduta precedente scelta non è più disponibile. Scegliere di nuovo."
+
+msgid "Die Sitzung konnte nicht angelegt werden. Bitte prüfen Sie Ihre Angaben und versuchen Sie es erneut."
+msgstr "Impossibile creare la riunione. Controlli i dati inseriti e riprovi."
+
+msgid "Ablauf"
+msgstr "Sequenza"
+
+msgid "Vorige Sitzung"
+msgstr "Seduta precedente"
+
+msgid "Nur eine frühere, nicht abgesagte Sitzung desselben Gremiums ohne Nachfolger kommt in Frage."
+msgstr "Può essere scelta solo una seduta precedente dello stesso organo, non annullata e senza seduta successiva."
+
+msgid "Punkt \"Sonstiges (ohne Beschlüsse)\" am Ende anfügen"
+msgstr "Aggiungere il punto \"Varie (senza delibere)\" come ultimo punto"
+
+msgid "Nächste Sitzung vorschlagen"
+msgstr "Proporre la prossima seduta"
+
+msgid "Termin der nächsten Sitzung"
+msgstr "Data della prossima seduta"
+
+msgid "Bitte zuerst Gremium und Termin wählen."
+msgstr "Scegliere prima un organo e una data."
+
+msgid "Die Auswahl der vorigen Sitzung wurde zurückgesetzt."
+msgstr "La scelta della seduta precedente è stata reimpostata."
+
+msgid "Bitte geben Sie den Termin der nächsten Sitzung an."
+msgstr "Indicare la data della prossima seduta."
+
+msgid "Die nächste Sitzung muss nach dieser Sitzung liegen."
+msgstr "La prossima seduta deve svolgersi dopo questa seduta."
+
+msgid "Sitzungskette"
+msgstr "Catena di sedute"
+
+msgid "Vorige Sitzung:"
+msgstr "Seduta precedente:"
+
+msgid "Nächste Sitzung:"
+msgstr "Prossima seduta:"
+
+msgid "ohne Beschlüsse"
+msgstr "senza delibere"
+
+msgid "Sonstiges (ohne Beschlüsse)"
+msgstr "Varie (senza delibere)"
+
+msgid "Punkt Sonstiges wieder anfügen"
+msgstr "Aggiungere di nuovo il punto \"Varie\""
+
+msgid "Der Punkt Sonstiges wurde angefügt."
+msgstr "Il punto \"Varie\" è stato aggiunto."
+
+msgid "Punkt für die nächste Sitzung hinzufügen"
+msgstr "Aggiungere un punto per la prossima seduta"
+
+msgid "Der Punkt für die nächste Sitzung wurde hinzugefügt."
+msgstr "Il punto per la prossima seduta è stato aggiunto."
+
+msgid "Beschluss zu „%1“ umsetzen"
+msgstr "Applicare la delibera su «%1»"
+
+msgid "Der Beschluss zur nächsten Sitzung wurde umgesetzt."
+msgstr "La delibera sulla prossima seduta è stata applicata."

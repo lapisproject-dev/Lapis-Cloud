@@ -10,6 +10,7 @@ import network.lapis.cloud.server.db.generated.MeetingTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.generated.MotionTable
 import network.lapis.cloud.server.db.generated.ResolutionTable
+import network.lapis.cloud.server.governance.agenda.AgendaOrdering
 import network.lapis.cloud.server.member.VotingRightPolicy
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.shared.domain.AttendanceStatus
@@ -184,6 +185,8 @@ internal fun insertResolutionRow(
     systemicConsensusId: Uuid? = null,
     excludedMemberIds: Set<Uuid> = emptySet(),
 ): ResolutionDto {
+    // V1.9.386: no resolution on the "Sonstiges" item.
+    input.agendaItemId?.let { AgendaOrdering.requireDecidable(Uuid.parse(it)) }
     val quorum =
         computeQuorum(
             policy = policy,

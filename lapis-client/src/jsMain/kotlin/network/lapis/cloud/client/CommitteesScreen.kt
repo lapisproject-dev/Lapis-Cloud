@@ -382,6 +382,11 @@ internal fun renderCommitteeEditForm(
             rule = { FormRules.intInRange(value = it, min = 0, max = 100) },
         )
     val activeField = form.checkField(label = tr("Aktiv"), value = committee.active)
+    val otherBusinessField =
+        form.checkField(
+            label = tr("Neuen Sitzungen standardmäßig den Punkt \"Sonstiges (ohne Beschlüsse)\" anfügen"),
+            value = committee.otherBusinessDefault,
+        )
 
     val saveButton = newActionButton(ActionIcon.SAVE, tr("Speichern"), ButtonStyle.PRIMARY)
     form.buttons(primary = saveButton)
@@ -400,6 +405,7 @@ internal fun renderCommitteeEditForm(
                             description = descriptionField.value.trim(),
                             quorumPercent = quorumField.value.trim().toInt(),
                             active = (activeField.control as CheckBox).value,
+                            otherBusinessDefault = (otherBusinessField.control as CheckBox).value,
                         ),
                     )
                 }
@@ -430,6 +436,8 @@ internal fun renderCommitteeCreation(
             hint = gettext("%1 bis %2.", 0, 100),
             rule = { FormRules.intInRange(value = it, min = 0, max = 100) },
         )
+    val otherBusinessField =
+        form.checkField(label = tr("Neuen Sitzungen standardmäßig den Punkt \"Sonstiges (ohne Beschlüsse)\" anfügen"), value = true)
     // V1.9.112: manual or by rule; the choice follows the type (nothing for the General Assembly and the executive board)
     val membership =
         MembershipModeSection(
@@ -459,6 +467,7 @@ internal fun renderCommitteeCreation(
                             description = descriptionField.value.trim(),
                             quorumPercent = quorumField.value.trim().toInt(),
                             active = true,
+                            otherBusinessDefault = (otherBusinessField.control as CheckBox).value,
                             membershipMode = membership.mode,
                             ruleJson = membership.ruleJson(),
                         ),

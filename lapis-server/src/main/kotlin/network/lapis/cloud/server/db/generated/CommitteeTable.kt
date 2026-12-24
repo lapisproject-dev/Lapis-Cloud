@@ -27,6 +27,9 @@ public object CommitteeTable : Table("committee") {
     /** Welle V1.9.112: canonical JSON of a MemberRule; NULL for MANUAL committees (CHECK-pinned). */
     public val ruleJson: Column<String?> = varchar("rule_json", 4096).nullable()
 
+    /** V1.9.386 (V197): whether new Sitzungen of the committee get the "Sonstiges" item by default. */
+    public val otherBusinessDefault: Column<Boolean> = bool("other_business_default").default(true)
+
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 
     // Note: 4 check constraint(s) declared on this entity are not

@@ -36133,3 +36133,78 @@ msgstr ""
 
 msgid "Stream-Ziele sind auf diesem Server derzeit nicht verfügbar. Dafür müssen Videokonferenzen und externes Streaming beim Betrieb des Servers eingerichtet sein."
 msgstr ""
+
+msgid "Neuen Sitzungen standardmäßig den Punkt \"Sonstiges (ohne Beschlüsse)\" anfügen"
+msgstr ""
+
+msgid "Am Ende den Punkt \"Sonstiges (ohne Beschlüsse)\" anfügen"
+msgstr ""
+
+msgid "Die gewählte vorige Sitzung ist nicht mehr verfügbar. Bitte wählen Sie neu."
+msgstr ""
+
+msgid "Die Sitzung konnte nicht angelegt werden. Bitte prüfen Sie Ihre Angaben und versuchen Sie es erneut."
+msgstr ""
+
+msgid "Ablauf"
+msgstr ""
+
+msgid "Vorige Sitzung"
+msgstr ""
+
+msgid "Nur eine frühere, nicht abgesagte Sitzung desselben Gremiums ohne Nachfolger kommt in Frage."
+msgstr ""
+
+msgid "Punkt \"Sonstiges (ohne Beschlüsse)\" am Ende anfügen"
+msgstr ""
+
+msgid "Nächste Sitzung vorschlagen"
+msgstr ""
+
+msgid "Termin der nächsten Sitzung"
+msgstr ""
+
+msgid "Bitte zuerst Gremium und Termin wählen."
+msgstr ""
+
+msgid "Die Auswahl der vorigen Sitzung wurde zurückgesetzt."
+msgstr ""
+
+msgid "Bitte geben Sie den Termin der nächsten Sitzung an."
+msgstr ""
+
+msgid "Die nächste Sitzung muss nach dieser Sitzung liegen."
+msgstr ""
+
+msgid "Sitzungskette"
+msgstr ""
+
+msgid "Vorige Sitzung:"
+msgstr ""
+
+msgid "Nächste Sitzung:"
+msgstr ""
+
+msgid "ohne Beschlüsse"
+msgstr ""
+
+msgid "Sonstiges (ohne Beschlüsse)"
+msgstr ""
+
+msgid "Punkt Sonstiges wieder anfügen"
+msgstr ""
+
+msgid "Der Punkt Sonstiges wurde angefügt."
+msgstr ""
+
+msgid "Punkt für die nächste Sitzung hinzufügen"
+msgstr ""
+
+msgid "Der Punkt für die nächste Sitzung wurde hinzugefügt."
+msgstr ""
+
+msgid "Beschluss zu „%1“ umsetzen"
+msgstr ""
+
+msgid "Der Beschluss zur nächsten Sitzung wurde umgesetzt."
+msgstr ""

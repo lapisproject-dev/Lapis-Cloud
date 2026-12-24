@@ -199,3 +199,23 @@ A consent is valid when it has not been revoked, was given for the member's curr
 A restore forces the requirement on and the acceptance of online consents off. The data export contains a member's own consents; erasure removes them.
 
 The software records evidence; it does not replace a legal review of your statutes.
+
+== Meeting chain (V1.9.386)
+
+Sitzungen of one committee can be linked into a chain: each Sitzung may name the one before it. The link is optional and changes nothing for a Sitzung that does not use it.
+
+* *Creating a Sitzung.* The form has a group "Ablauf" with three choices.
+** *Previous Sitzung.* A select filled from the server for the chosen committee and date (newest candidate preselected). Only an earlier, not cancelled Sitzung of the same committee that has no live successor is offered. Changing the committee or the date resets the choice and says so. If the server refuses the choice (somebody else was faster), the form reloads the candidates; when the chosen one is gone it asks to choose again, otherwise it keeps the choice and shows a general hint.
+** *"Sonstiges".* Adds the last agenda point "Sonstiges (ohne Beschlüsse)". The default comes from the committee (setting "Neuen Sitzungen standardmäßig den Punkt Sonstiges anfügen", on for new committees). Through the API the default is off, so existing integrations do not get an extra point.
+** *Next Sitzung.* A box "Nächste Sitzung vorschlagen" reveals a required date (default 28 days later, must be after this Sitzung). It creates the "next meeting" agenda point of V1.9.375 with that date.
+* *Detail page.* A navigation "Sitzungskette" links to the previous and the next Sitzung of the same committee. A person who may see the Sitzung list sees the links; a link only appears when the server sends it.
+* *Protocol approval.* The approval point ("Genehmigung des Protokolls") follows the chain: it goes on the Sitzung that is chained after the one with the confirmed Protokoll. With a previous Sitzung chosen at creation, the approval point takes that Sitzung's confirmed Protokoll first; if that does not qualify (not confirmed yet, or already offered), it takes the newest confirmed, not yet offered Protokoll of an older Sitzung.
+* *Next-meeting decision.* After the resolution, "Beschluss umsetzen" creates the next Sitzung (chained to this one) or moves the planned one. A moved Sitzung must stay between its neighbours in the chain.
+
+=== "Sonstiges" (ohne Beschlüsse)
+
+The point is always the last one, exists at most once per Sitzung and takes no motion, no resolution and no vote. The server enforces this; the screens hide the matching buttons. A new point is inserted before it. It can be removed while the Sitzung is planned, not opened and not invited; "Punkt Sonstiges wieder anfügen" puts it back under the same conditions. A meeting series can carry it as its last template point.
+
+=== Not done
+
+No automatic creation of a whole chain, no "split chain" or "re-link" tool, no chain view across committees, no link to a Sitzung of another committee.

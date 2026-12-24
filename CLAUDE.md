@@ -836,6 +836,14 @@ Details: Abschnitt "Stage 3 wave 7" in `docs/architecture/encounter-space.adoc`.
 - Auto-Versand: Poller Phase E ruft `dispatchAutomatic` (eigene Transaktion, sendet NIE selbst). Die `client_request_id` ist eine namensbasierte v3-UUID (`auto:<sitzung>:INITIAL`), also deterministisch und kollidiert nie mit zufälligen v4-Kennungen. Jeder frühere Versand (auch unsicher oder unterbrochen) schließt die Sitzung aus; Phase B überspringt Sitzungen mit Versand.
 - Poller und Einladungs-Worker müssen auf derselben Instanz zusammen laufen; es gibt keine Sperre zwischen beiden.
 
+## Sitzungskette (V1.9.386, V197)
+
+- `meeting.previous_meeting_id` (ohne FK, ohne UNIQUE) verkettet Sitzungen eines Gremiums; die Regeln stehen nur im Code (`MeetingChain`): höchstens ein lebender Nachfolger (Ausnahme: die Planung einer Folgesitzung kann bei QUORUM_FAILED einen weiteren anlegen), Reihenfolge nach Datum (abgesagte Glieder zählen nicht), kein Zyklus. Die vorige Sitzung darf nicht abgesagt sein. Sperrreihenfolge: Reihe, Sitzung (die vorige VOR dem Einfügen), andere Zeilen, Audit zuletzt.
+- Agenda-Positionen entstehen nur in `AgendaOrdering` (Tripwire `AgendaItemInsertTripwireTest`); `AgendaItemKind.OTHER_BUSINESS` ("Sonstiges") ist immer der letzte Punkt, höchstens einer je Sitzung, `requireDecidable` verbietet Antrag/Beschluss/Abstimmung darauf (Tripwire `OtherBusinessDecisionTripwireTest`). Entfernen/Anfügen nur bei PLANNED, nicht eröffnet, nicht eingeladen.
+- `MeetingInput.addOtherBusinessItem` ist auf der Leitung `false` (bewusst, bestehende Integrationen bekommen keinen Zusatzpunkt); der Client sendet immer alle drei neuen Felder und nimmt den Standard aus `CommitteeDto.otherBusinessDefault`.
+- Genehmigungspunkt: mit ausdrücklich gewählter vorige Sitzung zuerst deren Protokoll, sonst das neueste bestätigte, noch nicht angebotene Protokoll einer älteren Sitzung (`onMeetingCreatedWithPredecessor`); `onConfirmed` bevorzugt den Kettennachfolger.
+- Neue RPC-Methoden stehen am Ende von `IGovernanceService` (`listPredecessorCandidates`, `appendOtherBusinessItem`); `ProtocolAgendaItemDto` bleibt unverändert (Hash).
+
 ## Gruppenchats (V1.9.380, V196)
 
 - Einzige Schreiber: `GroupChatStore` (alle fünf `chat_group*`-Tabellen) und `GroupChatSwitch` (`organization_settings.group_chat_enabled`); Tripwire `GroupChatTripwireTest`.

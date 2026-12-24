@@ -14,8 +14,10 @@ import network.lapis.cloud.server.db.generated.MeetingTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.events.series.RecurrenceSentence
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
+import network.lapis.cloud.server.governance.agenda.OTHER_BUSINESS_TITLE
 import network.lapis.cloud.server.governance.meetingevent.MeetingEventLinkStore
 import network.lapis.cloud.server.governance.series.MeetingAudit
+import network.lapis.cloud.server.governance.series.MeetingChain
 import network.lapis.cloud.server.governance.series.MeetingMinorityOperations
 import network.lapis.cloud.server.governance.series.MeetingMinorityRequestTable
 import network.lapis.cloud.server.governance.series.MeetingSeriesAudit
@@ -29,6 +31,7 @@ import network.lapis.cloud.server.security.canManageCommittee
 import network.lapis.cloud.server.security.canRecordForMeeting
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.server.time.OrganizationTimeZone
+import network.lapis.cloud.shared.domain.AgendaItemKind
 import network.lapis.cloud.shared.domain.MeetingAuditKind
 import network.lapis.cloud.shared.domain.MeetingAuditSnapshot
 import network.lapis.cloud.shared.domain.MeetingDto
@@ -349,16 +352,28 @@ class MeetingSeriesService(
                     ) {
                         throw BadRequestException("Die Beschreibung eines Vorlagepunkts ist zu lang.")
                     }
-                    title to description
+                    // V1.9.386: "Sonstiges" has a fixed title (the input title is ignored).
+                    when (item.kind) {
+                        AgendaItemKind.REGULAR -> Triple(title, description, AgendaItemKind.REGULAR)
+                        AgendaItemKind.OTHER_BUSINESS -> Triple(OTHER_BUSINESS_TITLE, null, AgendaItemKind.OTHER_BUSINESS)
+                        else -> throw BadRequestException("Dieser Typ ist für einen Vorlagepunkt nicht erlaubt.")
+                    }
                 }
+            if (clean.count { it.third == AgendaItemKind.OTHER_BUSINESS } > 1) {
+                throw BadRequestException("Höchstens ein Vorlagepunkt „Sonstiges“ ist erlaubt.")
+            }
+            // "Sonstiges" always comes last (stable for the other items).
+            val ordered =
+                clean.filter { it.third != AgendaItemKind.OTHER_BUSINESS } + clean.filter { it.third == AgendaItemKind.OTHER_BUSINESS }
             MeetingSeriesTemplateItemTable.deleteWhere { MeetingSeriesTemplateItemTable.seriesId eq id }
-            clean.forEachIndexed { index, (title, description) ->
+            ordered.forEachIndexed { index, (title, description, kind) ->
                 MeetingSeriesTemplateItemTable.insert {
                     it[MeetingSeriesTemplateItemTable.id] = Uuid.random()
                     it[MeetingSeriesTemplateItemTable.seriesId] = id
                     it[position] = index + 1
                     it[MeetingSeriesTemplateItemTable.title] = title
                     it[MeetingSeriesTemplateItemTable.description] = description
+                    it[MeetingSeriesTemplateItemTable.kind] = kind
                 }
             }
             MeetingSeriesTable.update({ MeetingSeriesTable.id eq id }) { it[updatedAt] = clock() }
@@ -386,6 +401,10 @@ class MeetingSeriesService(
             if (title.isEmpty() || title.length > 300) throw BadRequestException("Der Titel muss 1 bis 300 Zeichen lang sein.")
             if (location != null && location.length > 300) throw BadRequestException("Der Ort darf höchstens 300 Zeichen lang sein.")
             MeetingMinorityOperations.assertWithinDeadline(meeting = locked, at = input.scheduledAt)
+            // V1.9.386: the date must keep the chain in order (cancelled links do not count).
+            if (input.scheduledAt != locked[MeetingTable.scheduledAt]) {
+                MeetingChain.assertOrderOnReschedule(row = locked, newAt = input.scheduledAt)
+            }
             val sourceId = locked[MeetingTable.protocolApprovalSourceMeetingId]
             if (sourceId != null) {
                 val sourceAt =
@@ -857,6 +876,7 @@ class MeetingSeriesService(
                         position = it[MeetingSeriesTemplateItemTable.position],
                         title = it[MeetingSeriesTemplateItemTable.title],
                         description = it[MeetingSeriesTemplateItemTable.description],
+                        kind = it[MeetingSeriesTemplateItemTable.kind],
                     )
                 }
         val rule = MeetingSeriesRule.readBack(row[MeetingSeriesTable.rrule])

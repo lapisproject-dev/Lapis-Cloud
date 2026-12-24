@@ -217,9 +217,13 @@ class MeetingSessionRpcWiringTest :
                 .map { it.groupValues[1] }
                 .toList()
                 // V1.9.369: submitMotionWithAttachments is appended after them (new RPC methods go at the END).
-                // V1.9.376: scheduleMotionUrgent after that.
-                .filterNot { it == "submitMotionWithAttachments" || it == "scheduleMotionUrgent" }
-                .takeLast(2) shouldBe
+                // V1.9.376: scheduleMotionUrgent after that. V1.9.386: listPredecessorCandidates and appendOtherBusinessItem after that.
+                .filterNot {
+                    it == "submitMotionWithAttachments" ||
+                        it == "scheduleMotionUrgent" ||
+                        it == "listPredecessorCandidates" ||
+                        it == "appendOtherBusinessItem"
+                }.takeLast(2) shouldBe
                 listOf("attachConferenceMotion", "openConferenceMotionVote")
             val app = readSource("lapis-server/src/main/kotlin/network/lapis/cloud/server/Application.kt")
             val construction =

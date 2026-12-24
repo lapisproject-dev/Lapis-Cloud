@@ -5,11 +5,12 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import network.lapis.cloud.server.db.generated.AgendaItemTable
+import network.lapis.cloud.server.db.generated.CommitteeTable
 import network.lapis.cloud.server.db.generated.MeetingSeriesTable
 import network.lapis.cloud.server.db.generated.MeetingTable
 import network.lapis.cloud.server.db.isUniqueViolation
 import network.lapis.cloud.server.db.withSavepoint
-import network.lapis.cloud.server.governance.invitation.MeetingInvitationDispatchTable
+import network.lapis.cloud.server.governance.agenda.AgendaOrdering
 import network.lapis.cloud.server.governance.meetingevent.MeetingEventLinkOperations
 import network.lapis.cloud.server.governance.session.MeetingSessionAudit
 import network.lapis.cloud.server.governance.session.ProtocolApprovalItems
@@ -230,6 +231,8 @@ internal object MeetingTriggerOperations {
                     it[presenterMemberId] = item[AgendaItemTable.presenterMemberId]
                 }
             }
+        // V1.9.386: "Sonstiges" is not copied as a regular item but re-appended LAST, so it stays the final item.
+        if (AgendaOrdering.otherBusinessItem(from) != null) AgendaOrdering.appendOtherBusiness(to)
     }
 
     /** Confirms the notice about the lowered quorum of a repeat Sitzung. Idempotent. */
@@ -283,13 +286,8 @@ internal object MeetingTriggerOperations {
                 .limit(1)
                 .count() > 0
         if (exists) throw ConflictException("Diese Sitzung hat schon einen Tagesordnungspunkt zur nächsten Sitzung.")
-        val position =
-            (
-                AgendaItemTable
-                    .select(AgendaItemTable.position)
-                    .where { AgendaItemTable.meetingId eq meetingId }
-                    .maxOfOrNull { it[AgendaItemTable.position] } ?: 0
-            ) + 1
+        // V1.9.386: never behind "Sonstiges".
+        val position = AgendaOrdering.positionForAppend(meetingId)
         val id = Uuid.random()
         AgendaItemTable.insert {
             it[AgendaItemTable.id] = id
@@ -346,23 +344,38 @@ internal object MeetingTriggerOperations {
         val committeeId = current[MeetingTable.committeeId]
         val seriesId = current[MeetingTable.seriesId]
         val series = seriesId?.let { lockSeries(it) }
+        // V1.9.386: the PLANNED successor of the chain is the target first; only without one the earlier "next planned Sitzung" search applies.
+        val chainTarget =
+            MeetingChain
+                .successorOf(meetingId)
+                ?.takeIf { it[MeetingTable.status] == MeetingStatus.PLANNED }
+                ?.let { succ ->
+                    MeetingTable
+                        .selectAll()
+                        .where { MeetingTable.id eq succ[MeetingTable.id] }
+                        .forUpdate()
+                        .singleOrNull()
+                }
         val target =
-            MeetingTable
-                .selectAll()
-                .where {
-                    (MeetingTable.committeeId eq committeeId) and
-                        (MeetingTable.status eq MeetingStatus.PLANNED) and
-                        (MeetingTable.id neq meetingId) and
-                        (MeetingTable.scheduledAt greater current[MeetingTable.scheduledAt])
-                }.orderBy(MeetingTable.scheduledAt to SortOrder.ASC, MeetingTable.id to SortOrder.ASC)
-                .limit(1)
-                .forUpdate()
-                .singleOrNull()
+            chainTarget
+                ?: MeetingTable
+                    .selectAll()
+                    .where {
+                        (MeetingTable.committeeId eq committeeId) and
+                            (MeetingTable.status eq MeetingStatus.PLANNED) and
+                            (MeetingTable.id neq meetingId) and
+                            (MeetingTable.scheduledAt greater current[MeetingTable.scheduledAt])
+                    }.orderBy(MeetingTable.scheduledAt to SortOrder.ASC, MeetingTable.id to SortOrder.ASC)
+                    .limit(1)
+                    .forUpdate()
+                    .singleOrNull()
         val approvalAudits = mutableListOf<network.lapis.cloud.shared.domain.MeetingSessionAuditSnapshot>()
         val audits = mutableListOf<MeetingAuditSnapshot>()
         val outcome: NextMeetingOutcome
         val resultId: Uuid?
         if (target == null) {
+            // V1.9.386: chain the new Sitzung to this one only while this one has no live successor yet (the "one live successor" invariant).
+            val chained = !MeetingChain.hasLiveSuccessor(meetingId)
             val newId =
                 try {
                     withSavepoint(name = "meeting_next_decision") {
@@ -378,7 +391,7 @@ internal object MeetingTriggerOperations {
                             trigger = MeetingCreationTrigger.NEXT_MEETING_DECISION,
                             seriesId = null,
                             seriesSlot = null,
-                            previousMeetingId = meetingId,
+                            previousMeetingId = if (chained) meetingId else null,
                             noticeDeadline = noticeDeadlineFor(series = series, at = at),
                             motionDeadline = MotionDeadline.forSlot(series = series, at = at),
                             triggerSourceId = itemId,
@@ -389,10 +402,22 @@ internal object MeetingTriggerOperations {
                     if (e.isUniqueViolation()) throw ConflictException("Zu diesem Beschluss gibt es schon eine Sitzung.")
                     throw e
                 }
-            approvalAudits += ProtocolApprovalItems.onMeetingCreated(newId)
+            approvalAudits +=
+                if (chained) {
+                    ProtocolApprovalItems.onMeetingCreatedWithPredecessor(newMeetingId = newId, predecessorId = meetingId)
+                } else {
+                    ProtocolApprovalItems.onMeetingCreated(newId)
+                }
+            val otherBusiness =
+                CommitteeTable
+                    .select(CommitteeTable.otherBusinessDefault)
+                    .where { CommitteeTable.id eq committeeId }
+                    .single()[CommitteeTable.otherBusinessDefault]
+            if (otherBusiness) AgendaOrdering.appendOtherBusiness(newId)
             audits +=
                 MeetingAuditSnapshot(
                     kind = MeetingAuditKind.CREATED,
+                    previousMeetingId = if (chained) meetingId.toString() else null,
                     meetingId = newId.toString(),
                     committeeId = committeeId.toString(),
                     seriesId = seriesId?.toString(),
@@ -404,18 +429,12 @@ internal object MeetingTriggerOperations {
             resultId = newId
         } else {
             val targetId = target[MeetingTable.id]
-            val invited =
-                target[MeetingTable.invitationConfirmedAt] != null ||
-                    MeetingInvitationDispatchTable
-                        .select(MeetingInvitationDispatchTable.id)
-                        .where { MeetingInvitationDispatchTable.meetingId eq targetId }
-                        .limit(1)
-                        .count() > 0
-            if (invited) {
+            if (MeetingInvitationState.isInvited(target)) {
                 outcome = NextMeetingOutcome.SKIPPED_INVITED
                 resultId = null
             } else {
                 MeetingMinorityOperations.assertWithinDeadline(meeting = target, at = at)
+                MeetingChain.assertOrderOnReschedule(row = target, newAt = at)
                 val oldDeadline = target[MeetingTable.noticeDeadline]
                 val oldMotionDeadline = target[MeetingTable.motionDeadline]
                 val shift = (at.date.toEpochDays() - target[MeetingTable.scheduledAt].date.toEpochDays()).toLong()

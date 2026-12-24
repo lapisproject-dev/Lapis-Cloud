@@ -10,6 +10,7 @@ import network.lapis.cloud.server.db.generated.MeetingSeriesTable
 import network.lapis.cloud.server.db.generated.MeetingTable
 import network.lapis.cloud.server.db.isUniqueViolation
 import network.lapis.cloud.server.db.withSavepoint
+import network.lapis.cloud.server.governance.agenda.AgendaOrdering
 import network.lapis.cloud.server.pdf.formatGermanDate
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.shared.domain.AgendaItemKind
@@ -95,13 +96,6 @@ internal object MeetingTermElection {
                     .forUpdate()
                     .singleOrNull() ?: return@transaction false
             val meetingId = target[MeetingTable.id]
-            val position =
-                (
-                    AgendaItemTable
-                        .select(AgendaItemTable.position)
-                        .where { AgendaItemTable.meetingId eq meetingId }
-                        .maxOfOrNull { it[AgendaItemTable.position] } ?: 0
-                ) + 1
             val itemId = Uuid.random()
             try {
                 withSavepoint(name = "meeting_term_election") {
@@ -112,6 +106,8 @@ internal object MeetingTermElection {
                         it[agendaItemId] = itemId
                         it[createdAt] = systemNow
                     }
+                    // V1.9.386: never behind "Sonstiges".
+                    val position = AgendaOrdering.positionForAppend(meetingId)
                     AgendaItemTable.insert {
                         it[AgendaItemTable.id] = itemId
                         it[AgendaItemTable.meetingId] = meetingId

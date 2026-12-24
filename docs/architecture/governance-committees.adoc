@@ -676,3 +676,32 @@ sequenceDiagram(name = "Planning of the next Sitzung of a series (V1.9.372)") {
 * *Instance switch.* `organization_settings.meeting_series_enabled` (default off) has one writer, `MeetingSeriesSwitch`; a restore forces it off. The poller additionally needs `LAPIS_MEETING_SERIES_POLLER_ENABLED=true` on at most one instance.
 * *Lock order.* Committee row, series row, Sitzung rows, other rows, audit entry last.
 * *Not done:* no client screens, no generated invitation text, no extraordinary series, no iCal feed of the series.
+
+== Meeting chain and "Sonstiges" (V1.9.386, schema V197)
+
+Sitzungen of a committee form an optional chain through `meeting.previous_meeting_id` (existing column, no foreign key). V197 adds `committee.other_business_default`, the agenda kind `OTHER_BUSINESS` (CHECK `chk_agenda_item_kind`), `meeting_series_template_item.kind` and the index `idx_meeting_previous`. There is deliberately no UNIQUE index: the rules below are enforced in code under locks, because a cancelled Sitzung keeps its link.
+
+[kuml, meeting-chain-create, svg]
+----
+sequenceDiagram(name = "Creating a chained Sitzung (V1.9.386)") {
+    val client = participant(name = "Client (form group Ablauf)")
+    val service = participant(name = "GovernanceService.createMeeting")
+    val db = participant(name = "Sitzung and agenda rows")
+    val audit = participant(name = "Audit log (last)")
+
+    message(from = client, to = service, text = "listPredecessorCandidates(committee, date), debounced, newest first, at most 20")
+    message(from = client, to = service, text = "createMeeting(previousMeetingId, addOtherBusinessItem, nextMeetingProposedAt)")
+    message(from = service, to = db, text = "lock the previous Sitzung; same committee, earlier, not cancelled, no live successor, no cycle")
+    message(from = service, to = db, text = "insert the Sitzung with the link; approval point via the chain, then the next-meeting point, then Sonstiges")
+    message(from = service, to = audit, text = "MEETING CREATED, ids only, previous Sitzung included")
+}
+----
+
+* *Invariants* (`MeetingChain`): at most one live (not cancelled) successor per Sitzung; the chain stays ordered by date, cancelled links ignored (`assertOrderOnReschedule`, also used by `updateMeeting`); no cycles (`assertAcyclic`). The previous Sitzung must not be cancelled. These are enforced on manual creation, on update and in the next-meeting decision; the series planner and the QUORUM_FAILED repeat Sitzung link without the check (a Sitzung may then have two live successors; the earliest counts).
+* *Lock order.* Series row, Sitzung rows (the previous Sitzung is locked before the new row is inserted), other rows, audit entry last.
+* *Agenda order* (`AgendaOrdering`, the only place that computes positions): `positionForAppend` moves "Sonstiges" to max+1 first and returns the freed position, so the unique `(meeting_id, position)` is never violated; `positionForRequested` clamps a requested position before "Sonstiges". Every writer of an agenda point goes through it (`AgendaItemInsertTripwireTest`; the planner and the staging seed are documented exceptions that write onto a fresh Sitzung).
+* *No decisions on "Sonstiges".* `requireDecidable` refuses a motion, a resolution or a vote on an `OTHER_BUSINESS` point (`OtherBusinessDecisionTripwireTest`). The session panel offers no attachable motions there.
+* *Approval point.* `onMeetingCreatedWithPredecessor` takes only the confirmed, not yet offered Protokoll of the named previous Sitzung. `onConfirmed` prefers the chained successor and otherwise falls back to the earlier heuristic (up to 20 candidates), skipping a Sitzung that is reserved by its own previous Sitzung.
+* *Next-meeting decision.* The target of `applyNextMeetingDecision` is the planned chain successor first, else the earlier search. A created Sitzung is chained only when there is no live successor.
+* *Visibility.* `MeetingLinkVisibility.link` returns a link only for a Sitzung of the same committee.
+* *Restore.* A backup made before V197 is not restorable (the schema checksum changed), as for every schema change.

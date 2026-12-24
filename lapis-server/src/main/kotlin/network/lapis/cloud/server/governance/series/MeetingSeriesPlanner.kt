@@ -158,6 +158,8 @@ internal object MeetingSeriesPlanner {
                                 it[position] = item[MeetingSeriesTemplateItemTable.position] + 1
                                 it[title] = item[MeetingSeriesTemplateItemTable.title]
                                 it[description] = item[MeetingSeriesTemplateItemTable.description]
+                                // V1.9.386: the "Sonstiges" template item is the LAST template item (normalised on save), so it stays last.
+                                it[kind] = item[MeetingSeriesTemplateItemTable.kind]
                             }
                         }
                         meetingId

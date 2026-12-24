@@ -3,6 +3,7 @@
 package network.lapis.cloud.server.db.generated
 
 import kotlin.uuid.Uuid
+import network.lapis.cloud.shared.domain.AgendaItemKind
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Table
 
@@ -12,6 +13,9 @@ public object MeetingSeriesTemplateItemTable : Table("meeting_series_template_it
     public val title: Column<String> = varchar("title", 300)
     public val description: Column<String?> = varchar("description", 4000).nullable()
     public val seriesId: Column<Uuid> = reference("series_id", MeetingSeriesTable.id)
+
+    /** V1.9.386 (V197): REGULAR or OTHER_BUSINESS. */
+    public val kind: Column<AgendaItemKind> = enumerationByName<AgendaItemKind>("kind", 16).default(AgendaItemKind.REGULAR)
 
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 

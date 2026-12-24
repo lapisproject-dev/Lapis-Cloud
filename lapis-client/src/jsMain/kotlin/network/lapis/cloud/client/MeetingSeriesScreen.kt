@@ -1,6 +1,7 @@
 package network.lapis.cloud.client
 
 import io.kvision.core.Container
+import io.kvision.form.check.CheckBox
 import io.kvision.html.ButtonStyle
 import io.kvision.html.Span
 import io.kvision.html.div
@@ -21,6 +22,7 @@ import kotlinx.browser.window
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import network.lapis.cloud.shared.domain.AccountRole
+import network.lapis.cloud.shared.domain.AgendaItemKind
 import network.lapis.cloud.shared.domain.CommitteeDto
 import network.lapis.cloud.shared.domain.CommitteeMembershipDto
 import network.lapis.cloud.shared.domain.MeetingDto
@@ -590,9 +592,19 @@ private fun renderSeriesTemplateItems(
 ) {
     host.h2(tr("Vorlagepunkte")) { addCssClass("h5") }
     host.p(tr("Diese Tagesordnungspunkte stehen in jeder Sitzung der Reihe von Anfang an."), className = "text-muted small mb-0")
-    val savedItems = series.templateItems.sortedBy { it.position }.map { TemplateItemDraft(it.title, it.description.orEmpty()) }
+    val savedItems = series.templateItems.sortedBy { it.position }.map { TemplateItemDraft(it.title, it.description.orEmpty(), it.kind) }
     var items = dirty.carriedItems ?: savedItems
     dirty.carriedItems = null
+    // V1.9.386: "Sonstiges" as the last template point (the server keeps it last and fixes its title).
+    var otherBusinessBox: LapisField? = null
+    if (editable) {
+        val flowForm = host.lapisForm()
+        otherBusinessBox =
+            flowForm.checkField(
+                label = tr("Am Ende den Punkt \"Sonstiges (ohne Beschlüsse)\" anfügen"),
+                value = items.any { it.kind == AgendaItemKind.OTHER_BUSINESS },
+            )
+    }
     val tableHost = host.vPanel(spacing = 6)
     val counter = host.div { addCssClasses("text-muted small") }
     val saveButtonHost = host.vPanel(spacing = 4)
@@ -613,6 +625,10 @@ private fun renderSeriesTemplateItems(
     rebuild = {
         tableHost.removeAll()
         refreshCounter()
+        (otherBusinessBox?.control as? CheckBox)?.let { box ->
+            val has = items.any { it.kind == AgendaItemKind.OTHER_BUSINESS }
+            if (box.value != has) box.value = has
+        }
         if (items.isEmpty()) {
             tableHost.p(tr("Noch keine Vorlagepunkte."), className = "mb-0")
         } else {
@@ -672,6 +688,14 @@ private fun renderSeriesTemplateItems(
         }
     }
     rebuild()
+    otherBusinessBox?.subscribe { checked ->
+        val has = items.any { it.kind == AgendaItemKind.OTHER_BUSINESS }
+        if (checked == "true" && !has) {
+            change(addTemplateItem(items, TemplateItemDraft(otherBusinessTemplateTitle(), "", AgendaItemKind.OTHER_BUSINESS)))
+        } else if (checked != "true" && has) {
+            change(items.filterNot { it.kind == AgendaItemKind.OTHER_BUSINESS })
+        }
+    }
 
     if (!editable) return
     val addHost = host.vPanel(spacing = 6)

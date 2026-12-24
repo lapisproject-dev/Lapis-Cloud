@@ -204,6 +204,7 @@ classDiagram(name = "Governance") {
         literal(name = "REGULAR")
         literal(name = "NEXT_MEETING")
         literal(name = "ELECTION_PREP")
+        literal(name = "OTHER_BUSINESS")
     }
 
     val nextMeetingOutcome = enumOf(name = "NextMeetingOutcome") {
@@ -287,6 +288,11 @@ classDiagram(name = "Governance") {
         attribute(name = "ruleJson", type = "String") {
             multiplicity = Multiplicity(0, 1)
             stereotype("Column") { "columnName" to "rule_json"; "sqlType" to "VARCHAR(4096)" }
+        }
+        // V1.9.386 (V197) -- whether new Sitzungen of the committee get the "Sonstiges (ohne Beschlüsse)" item by default.
+        attribute(name = "otherBusinessDefault", type = "Boolean") {
+            defaultValue = "TRUE"
+            stereotype("Column") { "columnName" to "other_business_default" }
         }
     }
 
@@ -469,11 +475,17 @@ classDiagram(name = "Governance") {
         attribute(name = "seriesId", type = "UUID") {
             stereotype("Column") { "columnName" to "series_id"; "fkEntity" to "MeetingSeries" }
         }
+        // V1.9.386 (V197) -- REGULAR or OTHER_BUSINESS (CHECK-pinned).
+        attribute(name = "kind", type = agendaItemKind) {
+            defaultValue = "REGULAR"
+            stereotype("Column") { "columnName" to "kind"; "enumType" to "network.lapis.cloud.shared.domain.AgendaItemKind" }
+        }
     }
 
     val meeting = classOf(name = "Meeting") {
         stereotype("Entity") { "tableName" to "meeting"; "kotlinObjectName" to "MeetingTable" }
         stereotype("Index") { "columns" to listOf("committee_id"); "name" to "idx_meeting_committee" }
+        stereotype("Index") { "columns" to listOf("previous_meeting_id"); "name" to "idx_meeting_previous" }
 
         attribute(name = "id", type = "UUID") {
             stereotype("Id")

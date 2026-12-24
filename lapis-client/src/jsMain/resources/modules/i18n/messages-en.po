@@ -36716,3 +36716,78 @@ msgstr "The reason is not known."
 
 msgid "Stream-Ziele sind auf diesem Server derzeit nicht verfügbar. Dafür müssen Videokonferenzen und externes Streaming beim Betrieb des Servers eingerichtet sein."
 msgstr "Stream destinations are currently not available on this server. Video conferences and external streaming must be set up when the server is operated."
+
+msgid "Neuen Sitzungen standardmäßig den Punkt \"Sonstiges (ohne Beschlüsse)\" anfügen"
+msgstr "Add the item \"Other business (no resolutions)\" to new meetings by default"
+
+msgid "Am Ende den Punkt \"Sonstiges (ohne Beschlüsse)\" anfügen"
+msgstr "Add the item \"Other business (no resolutions)\" at the end"
+
+msgid "Die gewählte vorige Sitzung ist nicht mehr verfügbar. Bitte wählen Sie neu."
+msgstr "The selected previous meeting is no longer available. Please choose again."
+
+msgid "Die Sitzung konnte nicht angelegt werden. Bitte prüfen Sie Ihre Angaben und versuchen Sie es erneut."
+msgstr "The meeting could not be created. Please check your entries and try again."
+
+msgid "Ablauf"
+msgstr "Sequence"
+
+msgid "Vorige Sitzung"
+msgstr "Previous meeting"
+
+msgid "Nur eine frühere, nicht abgesagte Sitzung desselben Gremiums ohne Nachfolger kommt in Frage."
+msgstr "Only an earlier, not cancelled meeting of the same committee without a successor qualifies."
+
+msgid "Punkt \"Sonstiges (ohne Beschlüsse)\" am Ende anfügen"
+msgstr "Add the item \"Other business (no resolutions)\" as the last point"
+
+msgid "Nächste Sitzung vorschlagen"
+msgstr "Propose the next meeting"
+
+msgid "Termin der nächsten Sitzung"
+msgstr "Date of the next meeting"
+
+msgid "Bitte zuerst Gremium und Termin wählen."
+msgstr "Please choose a committee and a date first."
+
+msgid "Die Auswahl der vorigen Sitzung wurde zurückgesetzt."
+msgstr "The choice of the previous meeting was reset."
+
+msgid "Bitte geben Sie den Termin der nächsten Sitzung an."
+msgstr "Please enter the date of the next meeting."
+
+msgid "Die nächste Sitzung muss nach dieser Sitzung liegen."
+msgstr "The next meeting must take place after this meeting."
+
+msgid "Sitzungskette"
+msgstr "Meeting chain"
+
+msgid "Vorige Sitzung:"
+msgstr "Previous meeting:"
+
+msgid "Nächste Sitzung:"
+msgstr "Next meeting:"
+
+msgid "ohne Beschlüsse"
+msgstr "no resolutions"
+
+msgid "Sonstiges (ohne Beschlüsse)"
+msgstr "Other business (no resolutions)"
+
+msgid "Punkt Sonstiges wieder anfügen"
+msgstr "Add the \"Other business\" item again"
+
+msgid "Der Punkt Sonstiges wurde angefügt."
+msgstr "The \"Other business\" item was added."
+
+msgid "Punkt für die nächste Sitzung hinzufügen"
+msgstr "Add an item for the next meeting"
+
+msgid "Der Punkt für die nächste Sitzung wurde hinzugefügt."
+msgstr "The item for the next meeting was added."
+
+msgid "Beschluss zu „%1“ umsetzen"
+msgstr "Apply the resolution on \"%1\""
+
+msgid "Der Beschluss zur nächsten Sitzung wurde umgesetzt."
+msgstr "The resolution on the next meeting was applied."

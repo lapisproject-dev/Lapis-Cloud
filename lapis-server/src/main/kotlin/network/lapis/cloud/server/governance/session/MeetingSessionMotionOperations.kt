@@ -11,6 +11,7 @@ import network.lapis.cloud.server.db.generated.MotionTable
 import network.lapis.cloud.server.db.generated.ResolutionTable
 import network.lapis.cloud.server.db.generated.SystemicConsensusTable
 import network.lapis.cloud.server.db.generated.VoteTable
+import network.lapis.cloud.server.governance.agenda.AgendaOrdering
 import network.lapis.cloud.server.governance.attachments.MotionAttachmentStore
 import network.lapis.cloud.server.rpc.MAX_ELECTION_BOARD_SIZE
 import network.lapis.cloud.server.rpc.MIN_ELECTION_BOARD_SIZE
@@ -109,6 +110,8 @@ internal class MeetingSessionMotionOperations(
             if (base.effectiveCurrentItem(ctx) != expected) throw AgendaMovedMeanwhileException()
             val row = lockMotionOfCommittee(ctx = ctx, motionId = motion)
             if (row[MotionTable.amendsMotionId] != null) throw ConflictException("an amendment follows its main motion")
+            // V1.9.386: no motion on the "Sonstiges" item.
+            AgendaOrdering.requireDecidable(expected)
             val status = row[MotionTable.status]
             if (status != MotionStatus.REVIEWED && status != MotionStatus.POSTPONED) {
                 throw ConflictException("motion is $status, expected REVIEWED or POSTPONED")

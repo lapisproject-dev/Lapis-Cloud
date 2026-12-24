@@ -36761,3 +36761,78 @@ msgstr "De reden is niet bekend."
 
 msgid "Stream-Ziele sind auf diesem Server derzeit nicht verfügbar. Dafür müssen Videokonferenzen und externes Streaming beim Betrieb des Servers eingerichtet sein."
 msgstr "Streamdoelen zijn op deze server momenteel niet beschikbaar. Daarvoor moeten videoconferenties en extern streamen bij het beheer van de server zijn ingesteld."
+
+msgid "Neuen Sitzungen standardmäßig den Punkt \"Sonstiges (ohne Beschlüsse)\" anfügen"
+msgstr "Het punt \"Rondvraag (zonder besluiten)\" standaard aan nieuwe vergaderingen toevoegen"
+
+msgid "Am Ende den Punkt \"Sonstiges (ohne Beschlüsse)\" anfügen"
+msgstr "Het punt \"Rondvraag (zonder besluiten)\" aan het einde toevoegen"
+
+msgid "Die gewählte vorige Sitzung ist nicht mehr verfügbar. Bitte wählen Sie neu."
+msgstr "De gekozen vorige vergadering is niet meer beschikbaar. Kies opnieuw."
+
+msgid "Die Sitzung konnte nicht angelegt werden. Bitte prüfen Sie Ihre Angaben und versuchen Sie es erneut."
+msgstr "De vergadering kon niet worden aangemaakt. Controleer uw invoer en probeer het opnieuw."
+
+msgid "Ablauf"
+msgstr "Volgorde"
+
+msgid "Vorige Sitzung"
+msgstr "Vorige vergadering"
+
+msgid "Nur eine frühere, nicht abgesagte Sitzung desselben Gremiums ohne Nachfolger kommt in Frage."
+msgstr "Alleen een eerdere, niet geannuleerde vergadering van hetzelfde orgaan zonder opvolger komt in aanmerking."
+
+msgid "Punkt \"Sonstiges (ohne Beschlüsse)\" am Ende anfügen"
+msgstr "Het punt \"Rondvraag (zonder besluiten)\" als laatste punt toevoegen"
+
+msgid "Nächste Sitzung vorschlagen"
+msgstr "Volgende vergadering voorstellen"
+
+msgid "Termin der nächsten Sitzung"
+msgstr "Datum van de volgende vergadering"
+
+msgid "Bitte zuerst Gremium und Termin wählen."
+msgstr "Kies eerst een orgaan en een datum."
+
+msgid "Die Auswahl der vorigen Sitzung wurde zurückgesetzt."
+msgstr "De keuze van de vorige vergadering is teruggezet."
+
+msgid "Bitte geben Sie den Termin der nächsten Sitzung an."
+msgstr "Geef de datum van de volgende vergadering op."
+
+msgid "Die nächste Sitzung muss nach dieser Sitzung liegen."
+msgstr "De volgende vergadering moet na deze vergadering plaatsvinden."
+
+msgid "Sitzungskette"
+msgstr "Vergaderketen"
+
+msgid "Vorige Sitzung:"
+msgstr "Vorige vergadering:"
+
+msgid "Nächste Sitzung:"
+msgstr "Volgende vergadering:"
+
+msgid "ohne Beschlüsse"
+msgstr "zonder besluiten"
+
+msgid "Sonstiges (ohne Beschlüsse)"
+msgstr "Rondvraag (zonder besluiten)"
+
+msgid "Punkt Sonstiges wieder anfügen"
+msgstr "Het punt \"Rondvraag\" opnieuw toevoegen"
+
+msgid "Der Punkt Sonstiges wurde angefügt."
+msgstr "Het punt \"Rondvraag\" is toegevoegd."
+
+msgid "Punkt für die nächste Sitzung hinzufügen"
+msgstr "Een punt voor de volgende vergadering toevoegen"
+
+msgid "Der Punkt für die nächste Sitzung wurde hinzugefügt."
+msgstr "Het punt voor de volgende vergadering is toegevoegd."
+
+msgid "Beschluss zu „%1“ umsetzen"
+msgstr "Het besluit over \"%1\" uitvoeren"
+
+msgid "Der Beschluss zur nächsten Sitzung wurde umgesetzt."
+msgstr "Het besluit over de volgende vergadering is uitgevoerd."

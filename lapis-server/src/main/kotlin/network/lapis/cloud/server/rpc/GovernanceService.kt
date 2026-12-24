@@ -33,14 +33,19 @@ import network.lapis.cloud.server.economy.LedgerBackedLtrBalanceProvider
 import network.lapis.cloud.server.economy.LtrBalanceProvider
 import network.lapis.cloud.server.events.EventOnlineServices
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
+import network.lapis.cloud.server.governance.agenda.AgendaOrdering
 import network.lapis.cloud.server.governance.attachments.AgendaAttachmentLock
 import network.lapis.cloud.server.governance.attachments.AgendaItemAttachmentStore
 import network.lapis.cloud.server.governance.attachments.MotionAttachmentStore
 import network.lapis.cloud.server.governance.meetingevent.MeetingEventLinkOperations
 import network.lapis.cloud.server.governance.meetingevent.MeetingEventLinkStore
 import network.lapis.cloud.server.governance.series.MeetingAudit
+import network.lapis.cloud.server.governance.series.MeetingChain
 import network.lapis.cloud.server.governance.series.MeetingCreation
+import network.lapis.cloud.server.governance.series.MeetingInvitationState
+import network.lapis.cloud.server.governance.series.MeetingLinkVisibility
 import network.lapis.cloud.server.governance.series.MeetingMinorityOperations
+import network.lapis.cloud.server.governance.series.MeetingTriggerOperations
 import network.lapis.cloud.server.governance.series.MotionDeadline
 import network.lapis.cloud.server.governance.session.AttendanceWriter
 import network.lapis.cloud.server.governance.session.MeetingAttendanceVisibility
@@ -64,6 +69,7 @@ import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.AgendaAttachmentRemovalCause
 import network.lapis.cloud.shared.domain.AgendaItemDto
 import network.lapis.cloud.shared.domain.AgendaItemInput
+import network.lapis.cloud.shared.domain.AgendaItemKind
 import network.lapis.cloud.shared.domain.AttendanceDto
 import network.lapis.cloud.shared.domain.AttendanceInput
 import network.lapis.cloud.shared.domain.CommitteeAutoEndEntryDto
@@ -93,6 +99,7 @@ import network.lapis.cloud.shared.domain.MeetingCreationTrigger
 import network.lapis.cloud.shared.domain.MeetingDetailDto
 import network.lapis.cloud.shared.domain.MeetingDto
 import network.lapis.cloud.shared.domain.MeetingInput
+import network.lapis.cloud.shared.domain.MeetingLinkDto
 import network.lapis.cloud.shared.domain.MeetingStatus
 import network.lapis.cloud.shared.domain.MemberPickDto
 import network.lapis.cloud.shared.domain.MemberPickPageDto
@@ -139,6 +146,7 @@ import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.core.neq
@@ -197,6 +205,9 @@ private val ZERO_LTR: BigDecimal = BigDecimal.ZERO.setScale(2)
  * `label VARCHAR(200)` column with a confusing DB-level error instead of a clean 409.
  */
 private const val MAX_ABSTIMMUNG_OPTIONS = 50
+private const val MAX_PREDECESSOR_CANDIDATES = 20
+private const val PREDECESSOR_PAGE = 100
+private const val PREDECESSOR_SCAN_CAP = 1000L
 private const val MAX_OPTION_LABEL_LENGTH = 200
 
 /**
@@ -292,6 +303,7 @@ class GovernanceService(
                 it[createdAt] = now
                 it[membershipMode] = input.membershipMode
                 it[ruleJson] = rule?.let { r -> MemberRuleCodec.encode(r) }
+                it[otherBusinessDefault] = input.otherBusinessDefault ?: true
             }
             // Welle V1.3.2 "Webhooks" (ausgehend) -- Thin event, D8-konform: GET /api/v1/committees/{id}
             // liefert dieses Gremium unmittelbar danach aus (kein Sichtbarkeitsfilter, siehe
@@ -339,6 +351,8 @@ class GovernanceService(
                 it[description] = input.description
                 it[active] = input.active
                 it[quorumPercent] = input.quorumPercent
+                // V1.9.386: null = unchanged (an old caller must not silently reset a stored FALSE).
+                input.otherBusinessDefault?.let { value -> it[otherBusinessDefault] = value }
             }
             WebhookEventPublisher.publish(
                 eventType = WebhookEventType.COMMITTEE_UPDATED,
@@ -725,7 +739,109 @@ class GovernanceService(
                     },
                 attendanceVisible = visible,
                 attachmentsLocked = AgendaAttachmentLock.isLocked(row),
+                previousMeeting =
+                    MeetingLinkVisibility.link(
+                        current = current,
+                        from = row,
+                        linked =
+                            row[MeetingTable.previousMeetingId]?.let { prev ->
+                                MeetingTable.selectAll().where { MeetingTable.id eq prev }.singleOrNull()
+                            },
+                    ),
+                nextMeeting = MeetingLinkVisibility.link(current = current, from = row, linked = MeetingChain.successorOf(sId)),
+                canAddNextMeetingItem =
+                    current.canRecordForMeeting(row[MeetingTable.committeeId]) &&
+                        row[MeetingTable.status] == MeetingStatus.PLANNED &&
+                        !hasAgendaItemOfKind(meetingId = sId, kind = AgendaItemKind.NEXT_MEETING),
+                canAppendOtherBusiness =
+                    current.canRecordForMeeting(row[MeetingTable.committeeId]) &&
+                        canAppendOtherBusinessTo(row) &&
+                        AgendaOrdering.otherBusinessItem(sId) == null,
             )
+        }
+    }
+
+    private fun hasAgendaItemOfKind(
+        meetingId: Uuid,
+        kind: AgendaItemKind,
+    ): Boolean =
+        AgendaItemTable
+            .select(AgendaItemTable.id)
+            .where { (AgendaItemTable.meetingId eq meetingId) and (AgendaItemTable.kind eq kind) }
+            .limit(1)
+            .count() > 0
+
+    /** "Sonstiges" may be added or removed only while the Sitzung is PLANNED, not opened and not invited yet. */
+    private fun canAppendOtherBusinessTo(meetingRow: ResultRow): Boolean =
+        meetingRow[MeetingTable.status] == MeetingStatus.PLANNED &&
+            meetingRow[MeetingTable.openedAt] == null &&
+            !MeetingInvitationState.isInvited(meetingRow)
+
+    override suspend fun appendOtherBusinessItem(meetingId: String): AgendaItemDto {
+        val current = resolveCurrentMember(call)
+        val sId = meetingId.toMeetingUuid()
+        return transaction {
+            val committeeId = requireMeetingCommitteeId(sId)
+            if (!current.canRecordForMeeting(committeeId)) throw ForbiddenException()
+            // Lock order: series -> Sitzung (lockMeeting), then the agenda rows.
+            val locked = MeetingTriggerOperations.lockMeeting(actor = current, id = sId)
+            if (!canAppendOtherBusinessTo(locked)) {
+                throw ConflictException("Der Punkt „Sonstiges“ kann nach der Einladung nicht mehr angefügt werden.")
+            }
+            val itemId = AgendaOrdering.appendOtherBusiness(sId)
+            AgendaItemTable
+                .selectAll()
+                .where { AgendaItemTable.id eq itemId }
+                .single()
+                .toAgendaItemDto()
+        }
+    }
+
+    override suspend fun listPredecessorCandidates(
+        committeeId: String,
+        scheduledAt: LocalDateTime,
+    ): List<MeetingLinkDto> {
+        val current = resolveCurrentMember(call)
+        val gId = committeeId.toCommitteeUuid()
+        return transaction {
+            if (!current.canRecordForMeeting(gId)) throw ForbiddenException()
+            val result = mutableListOf<MeetingLinkDto>()
+            var offset = 0L
+            // Pages of newest-first candidates; the ones that already have a live successor are dropped until 20 are found.
+            while (result.size < MAX_PREDECESSOR_CANDIDATES && offset < PREDECESSOR_SCAN_CAP) {
+                val page =
+                    MeetingTable
+                        .selectAll()
+                        .where {
+                            (MeetingTable.committeeId eq gId) and
+                                (MeetingTable.scheduledAt less scheduledAt) and
+                                (MeetingTable.status neq MeetingStatus.CANCELLED)
+                        }.orderBy(MeetingTable.scheduledAt to SortOrder.DESC, MeetingTable.id to SortOrder.DESC)
+                        .limit(PREDECESSOR_PAGE)
+                        .offset(offset)
+                        .toList()
+                if (page.isEmpty()) break
+                val taken =
+                    MeetingTable
+                        .select(MeetingTable.previousMeetingId)
+                        .where {
+                            (MeetingTable.previousMeetingId inList page.map { it[MeetingTable.id] }) and
+                                (MeetingTable.status neq MeetingStatus.CANCELLED)
+                        }.mapNotNull { it[MeetingTable.previousMeetingId] }
+                        .toSet()
+                page.filter { it[MeetingTable.id] !in taken }.forEach {
+                    if (result.size < MAX_PREDECESSOR_CANDIDATES) {
+                        result +=
+                            MeetingLinkDto(
+                                id = it[MeetingTable.id].toString(),
+                                title = it[MeetingTable.title],
+                                scheduledAt = it[MeetingTable.scheduledAt],
+                            )
+                    }
+                }
+                offset += PREDECESSOR_PAGE
+            }
+            result
         }
     }
 
@@ -737,6 +853,33 @@ class GovernanceService(
                 ?: throw NotFoundException("Committee ${input.committeeId} not found")
             if (!current.canRecordForMeeting(gId)) throw ForbiddenException()
             val now = nowLocalDateTime()
+            // V1.9.386: the chain. Lock order series -> Sitzung (the predecessor), then the new rows; audit LAST. The lock on the predecessor
+            // serialises two creators that name the same predecessor.
+            val previousId =
+                input.previousMeetingId?.let { raw ->
+                    val prevId =
+                        runCatching { Uuid.parse(raw) }.getOrNull() ?: throw NotFoundException("Diese Sitzung wurde nicht gefunden.")
+                    val prev = MeetingTriggerOperations.lockMeeting(actor = current, id = prevId)
+                    if (prev[MeetingTable.committeeId] !=
+                        gId
+                    ) {
+                        throw ConflictException("Die vorige Sitzung muss zum selben Gremium gehören.")
+                    }
+                    if (prev[MeetingTable.scheduledAt] >= input.scheduledAt) {
+                        throw ConflictException("Die vorige Sitzung muss vor dieser Sitzung liegen.")
+                    }
+                    if (prev[MeetingTable.status] == MeetingStatus.CANCELLED) {
+                        throw ConflictException("Eine abgesagte Sitzung kann nicht vorige Sitzung sein.")
+                    }
+                    if (MeetingChain.hasLiveSuccessor(prevId)) {
+                        throw ConflictException("Diese Sitzung ist bereits die vorige Sitzung einer anderen Sitzung.")
+                    }
+                    MeetingChain.assertAcyclic(prevId)
+                    prevId
+                }
+            input.nextMeetingProposedAt?.let {
+                if (it <= input.scheduledAt) throw BadRequestException("Die nächste Sitzung muss nach dieser Sitzung stattfinden.")
+            }
             // V1.9.372: the ONE insert path shared with the series planner (row + MEETING_CREATED webhook).
             val id =
                 MeetingCreation.insert(
@@ -749,11 +892,22 @@ class GovernanceService(
                     chair = input.chairMemberId?.let(Uuid::parse),
                     minuteTaker = input.minuteTakerMemberId?.let(Uuid::parse),
                     trigger = MeetingCreationTrigger.MANUAL,
+                    previousMeetingId = previousId,
                     now = now,
                 )
-            // V1.9.240: when the committee has a confirmed Protokoll nobody approved yet, the new Sitzung gets the approval item. The audit
-            // entries come LAST (the chain lock).
-            ProtocolApprovalItems.onMeetingCreated(id).forEach { MeetingSessionAudit.record(actor = current, snapshot = it) }
+            // V1.9.240: when the committee has a confirmed Protokoll nobody approved yet, the new Sitzung gets the approval item. With an
+            // explicit previous Sitzung (V1.9.386) only ITS Protokoll qualifies. The audit entries come LAST (the chain lock).
+            val approvalAudits =
+                if (previousId != null) {
+                    ProtocolApprovalItems.onMeetingCreatedWithPredecessor(newMeetingId = id, predecessorId = previousId)
+                } else {
+                    ProtocolApprovalItems.onMeetingCreated(id)
+                }
+            input.nextMeetingProposedAt?.let {
+                MeetingTriggerOperations.addNextMeetingItem(actor = current, meetingId = id, proposedAt = it, now = now)
+            }
+            if (input.addOtherBusinessItem) AgendaOrdering.appendOtherBusiness(id)
+            approvalAudits.forEach { MeetingSessionAudit.record(actor = current, snapshot = it) }
             MeetingAudit.record(
                 actor = current,
                 snapshot =
@@ -763,6 +917,7 @@ class GovernanceService(
                         committeeId = gId.toString(),
                         trigger = MeetingCreationTrigger.MANUAL,
                         scheduledAtAfter = input.scheduledAt,
+                        previousMeetingId = previousId?.toString(),
                     ),
             )
             loadMeeting(id)
@@ -907,6 +1062,10 @@ class GovernanceService(
             ) {
                 throw ConflictException("Das Protokoll ist fertiggestellt; der Tagesordnungspunkt kann nicht mehr entfernt werden.")
             }
+            // V1.9.386: "Sonstiges" is part of the invitation: after the invitation (or once the Sitzung is opened or over) it cannot be removed.
+            if (row[AgendaItemTable.kind] == AgendaItemKind.OTHER_BUSINESS && !canAppendOtherBusinessTo(meetingRow)) {
+                throw ConflictException("Der Punkt „Sonstiges“ kann nach der Einladung nicht mehr entfernt werden.")
+            }
             if (ProtocolApprovalItems.isProtected(item = row, meeting = meetingRow)) {
                 throw ConflictException("Zu diesem Punkt gibt es schon ein Ergebnis oder die Sitzung wurde eröffnet.")
             }
@@ -1019,6 +1178,7 @@ class GovernanceService(
             // so the check cannot race an openElection.
             val agendaItemId = input.agendaItemId?.let { runCatching { Uuid.parse(it) }.getOrNull() }
             if (agendaItemId != null) {
+                AgendaOrdering.requireDecidable(agendaItemId)
                 MotionDecisionLock.lockMotionsByAgendaItem(agendaItemId).forEach {
                     MotionDecisionLock.requireNoActiveElection(it[MotionTable.id])
                 }
@@ -1590,6 +1750,8 @@ class GovernanceService(
             val sId =
                 motionRow[MotionTable.meetingId]
                     ?: throw ConflictException("Motion ${input.motionId} has no scheduled Meeting")
+            // V1.9.386: defence in depth -- a motion is never attached to "Sonstiges", but a vote there would be a decision without notice.
+            motionRow[MotionTable.agendaItemId]?.let { AgendaOrdering.requireDecidable(it) }
             MotionDecisionLock.requireNoActiveElection(aId)
             MotionDecisionLock.requireNoActiveSystemicConsensus(aId)
             // V1.9.54: a main motion with a pending amendment may not enter a decision path (serverside; the client
@@ -2360,18 +2522,20 @@ class GovernanceService(
         sId: Uuid,
         input: AgendaItemInput,
     ): AgendaItemDto {
+        // V1.9.386: nothing lands behind "Sonstiges"; a request at or behind it is clamped onto its position (it moves back).
+        val effectivePosition = AgendaOrdering.positionForRequested(meetingId = sId, requested = input.position)
         val positionTaken =
             AgendaItemTable
                 .selectAll()
                 .where {
-                    (AgendaItemTable.meetingId eq sId) and (AgendaItemTable.position eq input.position)
+                    (AgendaItemTable.meetingId eq sId) and (AgendaItemTable.position eq effectivePosition)
                 }.count() > 0
         if (positionTaken) throw ConflictException("Position ${input.position} already used for Meeting $sId")
         val id = Uuid.random()
         AgendaItemTable.insert {
             it[AgendaItemTable.id] = id
             it[AgendaItemTable.meetingId] = sId
-            it[position] = input.position
+            it[position] = effectivePosition
             it[title] = input.title
             it[description] = input.description
             it[presenterMemberId] = input.presenterMemberId?.let(Uuid::parse)
@@ -2492,6 +2656,7 @@ internal fun ResultRow.toCommitteeDto(revealRule: Boolean = false): CommitteeDto
         membershipMode = this[CommitteeTable.membershipMode],
         // V1.9.112: the rule only ever reaches BOARD/ADMIN callers (the public REST API never calls with revealRule)
         ruleJson = if (revealRule) this[CommitteeTable.ruleJson] else null,
+        otherBusinessDefault = this[CommitteeTable.otherBusinessDefault],
     )
 
 /** V1.3.1 -- hoisted to top-level, `internal`, see [memberDisplayName] KDoc for the reasoning. */
@@ -2570,6 +2735,10 @@ internal fun ResultRow.toAgendaItemDto(): AgendaItemDto =
         presenterMemberId = this[AgendaItemTable.presenterMemberId]?.toString(),
         presenterDisplayName = memberDisplayName(this[AgendaItemTable.presenterMemberId]),
         protocolApproval = ProtocolApprovalItems.dto(item = this, editable = false),
+        kind = this[AgendaItemTable.kind],
+        nextMeetingAt = this[AgendaItemTable.nextMeetingAt],
+        nextMeetingOutcome = this[AgendaItemTable.nextMeetingOutcome],
+        nextMeetingResultId = this[AgendaItemTable.nextMeetingResultId]?.toString(),
     )
 
 /** V1.3.1 -- hoisted to top-level, `internal`, see [memberDisplayName] KDoc for the reasoning. */

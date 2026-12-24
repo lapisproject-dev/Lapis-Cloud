@@ -36597,3 +36597,78 @@ msgstr "Причина неизвестна."
 
 msgid "Stream-Ziele sind auf diesem Server derzeit nicht verfügbar. Dafür müssen Videokonferenzen und externes Streaming beim Betrieb des Servers eingerichtet sein."
 msgstr "Цели трансляции на этом сервере сейчас недоступны. Для этого при эксплуатации сервера должны быть настроены видеоконференции и внешняя трансляция."
+
+msgid "Neuen Sitzungen standardmäßig den Punkt \"Sonstiges (ohne Beschlüsse)\" anfügen"
+msgstr "По умолчанию добавлять в новые заседания пункт «Разное (без решений)»"
+
+msgid "Am Ende den Punkt \"Sonstiges (ohne Beschlüsse)\" anfügen"
+msgstr "Добавить в конце пункт «Разное (без решений)»"
+
+msgid "Die gewählte vorige Sitzung ist nicht mehr verfügbar. Bitte wählen Sie neu."
+msgstr "Выбранное предыдущее заседание больше недоступно. Пожалуйста, выберите снова."
+
+msgid "Die Sitzung konnte nicht angelegt werden. Bitte prüfen Sie Ihre Angaben und versuchen Sie es erneut."
+msgstr "Не удалось создать заседание. Проверьте введённые данные и повторите попытку."
+
+msgid "Ablauf"
+msgstr "Последовательность"
+
+msgid "Vorige Sitzung"
+msgstr "Предыдущее заседание"
+
+msgid "Nur eine frühere, nicht abgesagte Sitzung desselben Gremiums ohne Nachfolger kommt in Frage."
+msgstr "Подходит только более раннее, не отменённое заседание того же органа без преемника."
+
+msgid "Punkt \"Sonstiges (ohne Beschlüsse)\" am Ende anfügen"
+msgstr "Добавить пункт «Разное (без решений)» последним"
+
+msgid "Nächste Sitzung vorschlagen"
+msgstr "Предложить следующее заседание"
+
+msgid "Termin der nächsten Sitzung"
+msgstr "Дата следующего заседания"
+
+msgid "Bitte zuerst Gremium und Termin wählen."
+msgstr "Сначала выберите орган и дату."
+
+msgid "Die Auswahl der vorigen Sitzung wurde zurückgesetzt."
+msgstr "Выбор предыдущего заседания сброшен."
+
+msgid "Bitte geben Sie den Termin der nächsten Sitzung an."
+msgstr "Укажите дату следующего заседания."
+
+msgid "Die nächste Sitzung muss nach dieser Sitzung liegen."
+msgstr "Следующее заседание должно состояться после этого заседания."
+
+msgid "Sitzungskette"
+msgstr "Цепочка заседаний"
+
+msgid "Vorige Sitzung:"
+msgstr "Предыдущее заседание:"
+
+msgid "Nächste Sitzung:"
+msgstr "Следующее заседание:"
+
+msgid "ohne Beschlüsse"
+msgstr "без решений"
+
+msgid "Sonstiges (ohne Beschlüsse)"
+msgstr "Разное (без решений)"
+
+msgid "Punkt Sonstiges wieder anfügen"
+msgstr "Снова добавить пункт «Разное»"
+
+msgid "Der Punkt Sonstiges wurde angefügt."
+msgstr "Пункт «Разное» добавлен."
+
+msgid "Punkt für die nächste Sitzung hinzufügen"
+msgstr "Добавить пункт для следующего заседания"
+
+msgid "Der Punkt für die nächste Sitzung wurde hinzugefügt."
+msgstr "Пункт для следующего заседания добавлен."
+
+msgid "Beschluss zu „%1“ umsetzen"
+msgstr "Выполнить решение по пункту «%1»"
+
+msgid "Der Beschluss zur nächsten Sitzung wurde umgesetzt."
+msgstr "Решение о следующем заседании выполнено."

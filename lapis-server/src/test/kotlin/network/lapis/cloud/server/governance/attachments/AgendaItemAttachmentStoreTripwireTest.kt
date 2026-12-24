@@ -66,10 +66,10 @@ class AgendaItemAttachmentStoreTripwireTest :
             offenders.shouldBeEmpty()
         }
 
-        test("IGovernanceService is unchanged by this wave: scheduleMotionUrgent is still the last method") {
+        test("IGovernanceService is unchanged by this wave: scheduleMotionUrgent is followed only by the V1.9.386 methods") {
             val source = SourceScan.blank(sharedSource("IGovernanceService.kt").readText())
             val methods = Regex("""suspend fun (\w+)""").findAll(source).map { it.groupValues[1] }.toList()
-            methods.last() shouldBe "scheduleMotionUrgent"
+            methods.takeLast(3) shouldBe listOf("scheduleMotionUrgent", "listPredecessorCandidates", "appendOtherBusinessItem")
             methods.none { it.contains("AgendaAttachment", ignoreCase = true) } shouldBe true
         }
 

@@ -36217,3 +36217,78 @@ msgstr "Se desconoce el motivo."
 
 msgid "Stream-Ziele sind auf diesem Server derzeit nicht verfügbar. Dafür müssen Videokonferenzen und externes Streaming beim Betrieb des Servers eingerichtet sein."
 msgstr "Los destinos de transmisión no están disponibles actualmente en este servidor. Para ello, las videoconferencias y el streaming externo deben estar configurados en la operación del servidor."
+
+msgid "Neuen Sitzungen standardmäßig den Punkt \"Sonstiges (ohne Beschlüsse)\" anfügen"
+msgstr "Añadir por defecto el punto \"Otros asuntos (sin resoluciones)\" a las sesiones nuevas"
+
+msgid "Am Ende den Punkt \"Sonstiges (ohne Beschlüsse)\" anfügen"
+msgstr "Añadir al final el punto \"Otros asuntos (sin resoluciones)\""
+
+msgid "Die gewählte vorige Sitzung ist nicht mehr verfügbar. Bitte wählen Sie neu."
+msgstr "La sesión anterior elegida ya no está disponible. Por favor, elija de nuevo."
+
+msgid "Die Sitzung konnte nicht angelegt werden. Bitte prüfen Sie Ihre Angaben und versuchen Sie es erneut."
+msgstr "No se pudo crear la reunión. Compruebe sus datos e inténtelo de nuevo."
+
+msgid "Ablauf"
+msgstr "Secuencia"
+
+msgid "Vorige Sitzung"
+msgstr "Sesión anterior"
+
+msgid "Nur eine frühere, nicht abgesagte Sitzung desselben Gremiums ohne Nachfolger kommt in Frage."
+msgstr "Solo cabe una sesión anterior del mismo órgano que no esté cancelada y no tenga sucesora."
+
+msgid "Punkt \"Sonstiges (ohne Beschlüsse)\" am Ende anfügen"
+msgstr "Añadir el punto \"Otros asuntos (sin resoluciones)\" como último punto"
+
+msgid "Nächste Sitzung vorschlagen"
+msgstr "Proponer la próxima sesión"
+
+msgid "Termin der nächsten Sitzung"
+msgstr "Fecha de la próxima sesión"
+
+msgid "Bitte zuerst Gremium und Termin wählen."
+msgstr "Por favor, elija primero un órgano y una fecha."
+
+msgid "Die Auswahl der vorigen Sitzung wurde zurückgesetzt."
+msgstr "Se ha restablecido la elección de la sesión anterior."
+
+msgid "Bitte geben Sie den Termin der nächsten Sitzung an."
+msgstr "Por favor, indique la fecha de la próxima sesión."
+
+msgid "Die nächste Sitzung muss nach dieser Sitzung liegen."
+msgstr "La próxima sesión debe tener lugar después de esta sesión."
+
+msgid "Sitzungskette"
+msgstr "Cadena de sesiones"
+
+msgid "Vorige Sitzung:"
+msgstr "Sesión anterior:"
+
+msgid "Nächste Sitzung:"
+msgstr "Próxima sesión:"
+
+msgid "ohne Beschlüsse"
+msgstr "sin resoluciones"
+
+msgid "Sonstiges (ohne Beschlüsse)"
+msgstr "Otros asuntos (sin resoluciones)"
+
+msgid "Punkt Sonstiges wieder anfügen"
+msgstr "Volver a añadir el punto \"Otros asuntos\""
+
+msgid "Der Punkt Sonstiges wurde angefügt."
+msgstr "Se ha añadido el punto \"Otros asuntos\"."
+
+msgid "Punkt für die nächste Sitzung hinzufügen"
+msgstr "Añadir un punto para la próxima sesión"
+
+msgid "Der Punkt für die nächste Sitzung wurde hinzugefügt."
+msgstr "Se ha añadido el punto para la próxima sesión."
+
+msgid "Beschluss zu „%1“ umsetzen"
+msgstr "Aplicar la resolución sobre «%1»"
+
+msgid "Der Beschluss zur nächsten Sitzung wurde umgesetzt."
+msgstr "Se ha aplicado la resolución sobre la próxima sesión."

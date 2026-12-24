@@ -10,6 +10,7 @@ import network.lapis.cloud.server.db.generated.ProtocolVersionTable
 import network.lapis.cloud.server.db.generated.ResolutionTable
 import network.lapis.cloud.server.db.isUniqueViolation
 import network.lapis.cloud.server.db.withSavepoint
+import network.lapis.cloud.server.governance.agenda.AgendaOrdering
 import network.lapis.cloud.server.governance.attachments.AgendaItemAttachmentStore
 import network.lapis.cloud.server.pdf.formatGermanDate
 import network.lapis.cloud.shared.domain.MeetingSessionAuditKind
@@ -48,14 +49,35 @@ import kotlin.uuid.Uuid
  * LAST lock-taking step.
  */
 internal object ProtocolApprovalItems {
-    fun onMeetingCreated(newMeetingId: Uuid): List<MeetingSessionAuditSnapshot> {
+    fun onMeetingCreated(newMeetingId: Uuid): List<MeetingSessionAuditSnapshot> =
+        offerNewestUnoffered(newMeetingId = newMeetingId, olderThanMeetingId = null)
+
+    /**
+     * Offers the newest confirmed, not yet offered Protokoll of the committee to [newMeetingId]. With [olderThanMeetingId] only Protokolle of
+     * Sitzungen scheduled BEFORE that one are considered (the fallback of a chained creation whose own predecessor does not qualify).
+     */
+    private fun offerNewestUnoffered(
+        newMeetingId: Uuid,
+        olderThanMeetingId: Uuid?,
+    ): List<MeetingSessionAuditSnapshot> {
         val target = MeetingTable.selectAll().where { MeetingTable.id eq newMeetingId }.singleOrNull() ?: return emptyList()
+        val upperBound =
+            if (olderThanMeetingId == null) {
+                target[MeetingTable.scheduledAt]
+            } else {
+                MeetingTable
+                    .selectAll()
+                    .where { MeetingTable.id eq olderThanMeetingId }
+                    .singleOrNull()
+                    ?.get(MeetingTable.scheduledAt)
+                    ?: return emptyList()
+            }
         val candidates =
             MeetingTable
                 .selectAll()
                 .where {
                     (MeetingTable.committeeId eq target[MeetingTable.committeeId]) and
-                        (MeetingTable.scheduledAt less target[MeetingTable.scheduledAt]) and
+                        (MeetingTable.scheduledAt less upperBound) and
                         (MeetingTable.id neq newMeetingId)
                 }.orderBy(MeetingTable.scheduledAt to SortOrder.DESC, MeetingTable.id to SortOrder.DESC)
                 .limit(CANDIDATE_CAP)
@@ -79,6 +101,35 @@ internal object ProtocolApprovalItems {
         return listOfNotNull(claim(targetMeetingId = newMeetingId, sourceMeetingId = source))
     }
 
+    /**
+     * V1.9.386 -- a Sitzung created with an EXPLICIT previous Sitzung: the Protokoll of [predecessorId] becomes its approval item when it is
+     * CONFIRMED and was not offered yet. When it does not qualify (not confirmed yet, or offered already), the newest confirmed, not yet offered
+     * Protokoll of a Sitzung OLDER than the predecessor is offered instead -- otherwise a Protokoll confirmed late (while its chained successor
+     * was already opened) would never be put up for approval.
+     */
+    fun onMeetingCreatedWithPredecessor(
+        newMeetingId: Uuid,
+        predecessorId: Uuid,
+    ): List<MeetingSessionAuditSnapshot> {
+        val confirmed =
+            ProtocolVersionTable
+                .select(ProtocolVersionTable.meetingId)
+                .where {
+                    (ProtocolVersionTable.meetingId eq predecessorId) and
+                        (ProtocolVersionTable.status eq ProtocolVersionStatus.CONFIRMED)
+                }.limit(1)
+                .count() > 0
+        if (!confirmed) return offerNewestUnoffered(newMeetingId = newMeetingId, olderThanMeetingId = predecessorId)
+        val offered =
+            MeetingTable
+                .selectAll()
+                .where { MeetingTable.protocolApprovalSourceMeetingId eq predecessorId }
+                .limit(1)
+                .count() > 0
+        if (offered) return offerNewestUnoffered(newMeetingId = newMeetingId, olderThanMeetingId = predecessorId)
+        return listOfNotNull(claim(targetMeetingId = newMeetingId, sourceMeetingId = predecessorId))
+    }
+
     fun onConfirmed(sourceMeetingId: Uuid): List<MeetingSessionAuditSnapshot> {
         val source = MeetingTable.selectAll().where { MeetingTable.id eq sourceMeetingId }.singleOrNull() ?: return emptyList()
         val alreadyOffered =
@@ -88,7 +139,37 @@ internal object ProtocolApprovalItems {
                 .limit(1)
                 .count() > 0
         if (alreadyOffered) return emptyList()
+        // V1.9.386: the chained successor (previous_meeting_id = source) comes first.
+        val chained =
+            MeetingTable
+                .selectAll()
+                .where {
+                    (MeetingTable.previousMeetingId eq sourceMeetingId) and
+                        (MeetingTable.scheduledAt greater source[MeetingTable.scheduledAt]) and
+                        MeetingTable.openedAt.isNull() and
+                        (MeetingTable.status neq MeetingStatus.CANCELLED) and
+                        MeetingTable.protocolApprovalSourceMeetingId.isNull()
+                }.orderBy(MeetingTable.scheduledAt to SortOrder.ASC, MeetingTable.id to SortOrder.ASC)
+                .limit(1)
+                .forUpdate()
+                .singleOrNull()
         val target =
+            chained
+                ?: heuristicTarget(source = source, sourceMeetingId = sourceMeetingId)
+                ?: return emptyList()
+        return listOfNotNull(claim(targetMeetingId = target[MeetingTable.id], sourceMeetingId = sourceMeetingId))
+    }
+
+    /**
+     * Fallback target: the first free later Sitzung whose slot is not reserved for its own predecessor's Protokoll. When EVERY free candidate is
+     * reserved (a fully chained committee whose Protokoll was confirmed late), the first reserved one is taken anyway -- otherwise this Protokoll
+     * would never be put up for approval anywhere (the master behaviour: it goes to the next free Sitzung).
+     */
+    private fun heuristicTarget(
+        source: ResultRow,
+        sourceMeetingId: Uuid,
+    ): ResultRow? {
+        val candidates =
             MeetingTable
                 .selectAll()
                 .where {
@@ -98,10 +179,30 @@ internal object ProtocolApprovalItems {
                         (MeetingTable.status neq MeetingStatus.CANCELLED) and
                         MeetingTable.protocolApprovalSourceMeetingId.isNull()
                 }.orderBy(MeetingTable.scheduledAt to SortOrder.ASC, MeetingTable.id to SortOrder.ASC)
-                .limit(1)
+                .limit(MAX_HEURISTIC_TARGETS)
                 .forUpdate()
-                .singleOrNull() ?: return emptyList()
-        return listOfNotNull(claim(targetMeetingId = target[MeetingTable.id], sourceMeetingId = sourceMeetingId))
+                .toList()
+        return candidates.firstOrNull { !reservedForOwnPredecessor(candidate = it, sourceMeetingId = sourceMeetingId) }
+            ?: candidates.firstOrNull()
+    }
+
+    /**
+     * V1.9.386 -- the slot of a Sitzung whose own previous Sitzung is a live (not cancelled) one whose Protokoll is still waiting is reserved for
+     * THAT Protokoll; the fallback heuristic skips it.
+     */
+    private fun reservedForOwnPredecessor(
+        candidate: ResultRow,
+        sourceMeetingId: Uuid,
+    ): Boolean {
+        val prevId = candidate[MeetingTable.previousMeetingId] ?: return false
+        if (prevId == sourceMeetingId) return false
+        val prev = MeetingTable.selectAll().where { MeetingTable.id eq prevId }.singleOrNull() ?: return false
+        if (prev[MeetingTable.status] == MeetingStatus.CANCELLED) return false
+        return MeetingTable
+            .selectAll()
+            .where { MeetingTable.protocolApprovalSourceMeetingId eq prevId }
+            .limit(1)
+            .count() == 0L
     }
 
     /**
@@ -174,8 +275,8 @@ internal object ProtocolApprovalItems {
                         .select(AgendaItemTable.position)
                         .where { AgendaItemTable.meetingId eq targetMeetingId }
                         .map { it[AgendaItemTable.position] }
-                // Position 1 when free (the approval opens a Sitzung); otherwise behind the existing items -- there is no re-ordering here.
-                val position = if (1 !in positions) 1 else positions.max() + 1
+                // Position 1 when free (the approval opens a Sitzung); otherwise behind the existing items, but before "Sonstiges" (V1.9.386).
+                val position = if (1 !in positions) 1 else AgendaOrdering.positionForAppend(targetMeetingId)
                 AgendaItemTable.insert {
                     it[AgendaItemTable.id] = itemId
                     it[AgendaItemTable.meetingId] = targetMeetingId
@@ -240,4 +341,5 @@ internal object ProtocolApprovalItems {
             (item[AgendaItemTable.protocolApprovalResult] != null || meeting[MeetingTable.openedAt] != null)
 
     private const val CANDIDATE_CAP = 50
+    private const val MAX_HEURISTIC_TARGETS = 20
 }

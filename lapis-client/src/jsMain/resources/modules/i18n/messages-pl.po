@@ -36605,3 +36605,78 @@ msgstr "Przyczyna nie jest znana."
 
 msgid "Stream-Ziele sind auf diesem Server derzeit nicht verfügbar. Dafür müssen Videokonferenzen und externes Streaming beim Betrieb des Servers eingerichtet sein."
 msgstr "Cele transmisji są obecnie niedostępne na tym serwerze. Wymaga to skonfigurowania wideokonferencji i zewnętrznego streamingu w ramach obsługi serwera."
+
+msgid "Neuen Sitzungen standardmäßig den Punkt \"Sonstiges (ohne Beschlüsse)\" anfügen"
+msgstr "Domyślnie dodawać do nowych posiedzeń punkt „Sprawy różne (bez uchwał)\""
+
+msgid "Am Ende den Punkt \"Sonstiges (ohne Beschlüsse)\" anfügen"
+msgstr "Dodać na końcu punkt „Sprawy różne (bez uchwał)\""
+
+msgid "Die gewählte vorige Sitzung ist nicht mehr verfügbar. Bitte wählen Sie neu."
+msgstr "Wybrane poprzednie posiedzenie nie jest już dostępne. Proszę wybrać ponownie."
+
+msgid "Die Sitzung konnte nicht angelegt werden. Bitte prüfen Sie Ihre Angaben und versuchen Sie es erneut."
+msgstr "Nie udało się utworzyć posiedzenia. Proszę sprawdzić dane i spróbować ponownie."
+
+msgid "Ablauf"
+msgstr "Kolejność"
+
+msgid "Vorige Sitzung"
+msgstr "Poprzednie posiedzenie"
+
+msgid "Nur eine frühere, nicht abgesagte Sitzung desselben Gremiums ohne Nachfolger kommt in Frage."
+msgstr "Wchodzi w grę tylko wcześniejsze, nieodwołane posiedzenie tego samego gremium bez następcy."
+
+msgid "Punkt \"Sonstiges (ohne Beschlüsse)\" am Ende anfügen"
+msgstr "Dodać punkt „Sprawy różne (bez uchwał)\" jako ostatni punkt"
+
+msgid "Nächste Sitzung vorschlagen"
+msgstr "Zaproponować następne posiedzenie"
+
+msgid "Termin der nächsten Sitzung"
+msgstr "Termin następnego posiedzenia"
+
+msgid "Bitte zuerst Gremium und Termin wählen."
+msgstr "Najpierw proszę wybrać gremium i termin."
+
+msgid "Die Auswahl der vorigen Sitzung wurde zurückgesetzt."
+msgstr "Wybór poprzedniego posiedzenia został zresetowany."
+
+msgid "Bitte geben Sie den Termin der nächsten Sitzung an."
+msgstr "Proszę podać termin następnego posiedzenia."
+
+msgid "Die nächste Sitzung muss nach dieser Sitzung liegen."
+msgstr "Następne posiedzenie musi się odbyć po tym posiedzeniu."
+
+msgid "Sitzungskette"
+msgstr "Łańcuch posiedzeń"
+
+msgid "Vorige Sitzung:"
+msgstr "Poprzednie posiedzenie:"
+
+msgid "Nächste Sitzung:"
+msgstr "Następne posiedzenie:"
+
+msgid "ohne Beschlüsse"
+msgstr "bez uchwał"
+
+msgid "Sonstiges (ohne Beschlüsse)"
+msgstr "Sprawy różne (bez uchwał)"
+
+msgid "Punkt Sonstiges wieder anfügen"
+msgstr "Dodać ponownie punkt „Sprawy różne\""
+
+msgid "Der Punkt Sonstiges wurde angefügt."
+msgstr "Punkt „Sprawy różne\" został dodany."
+
+msgid "Punkt für die nächste Sitzung hinzufügen"
+msgstr "Dodać punkt na następne posiedzenie"
+
+msgid "Der Punkt für die nächste Sitzung wurde hinzugefügt."
+msgstr "Punkt na następne posiedzenie został dodany."
+
+msgid "Beschluss zu „%1“ umsetzen"
+msgstr "Wykonać uchwałę w sprawie „%1\""
+
+msgid "Der Beschluss zur nächsten Sitzung wurde umgesetzt."
+msgstr "Uchwała w sprawie następnego posiedzenia została wykonana."

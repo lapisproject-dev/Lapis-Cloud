@@ -6,6 +6,20 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.386 Meeting chain
+
+Migration V197 (additive). A Sitzung can name its previous Sitzung; the last agenda point "Sonstiges (ohne Beschlüsse)" is protected; the approval point and the next-meeting decision follow the chain.
+
+- Chain: `MeetingInput.previousMeetingId` links a new Sitzung to an earlier, not cancelled Sitzung of the same committee that has no live successor. The server locks the previous Sitzung and refuses a second live successor, a wrong committee, a later date, a cancelled previous Sitzung and a cycle. A reschedule must stay between the neighbours (`updateMeeting`, next-meeting decision). `MeetingDetailDto` carries `previousMeeting`/`nextMeeting` (same committee only). New RPC methods at the end of `IGovernanceService`: `listPredecessorCandidates` (at most 20, newest first) and `appendOtherBusinessItem`.
+- "Sonstiges": `AgendaItemKind.OTHER_BUSINESS`, always last, at most one per Sitzung, no motion, resolution or vote on it (server `requireDecidable`; the session panel offers no motions there). `committee.other_business_default` (default on; the field `CommitteeInput.otherBusinessDefault` is optional) decides whether a created Sitzung gets it; on the wire `MeetingInput.addOtherBusinessItem` defaults to off. A meeting series template can carry it as the last point (`meeting_series_template_item.kind`). All positions go through `AgendaOrdering`.
+- Approval point and next-meeting decision: with a previous Sitzung chosen at creation the approval point takes that Sitzung's confirmed Protokoll first; otherwise the newest confirmed, not yet offered Protokoll of an older Sitzung. `onConfirmed` prefers the chained successor. The next-meeting decision acts on the planned chain successor first.
+- Client: group "Ablauf" in the Sitzung form (previous Sitzung select, "Sonstiges" box, next-Sitzung box with a required date), navigation "Sitzungskette" on the detail page, badge "ohne Beschlüsse", buttons "Punkt Sonstiges wieder anfügen", "Punkt für die nächste Sitzung hinzufügen" and "Beschluss umsetzen", the committee and series template settings. Catalogs: 24 new messages in all seven languages.
+- Operator note: a backup made before V197 cannot be restored (schema checksum), as for every schema change.
+- Behavior changes: the approval point of a Sitzung created with an explicit previous Sitzung takes the predecessor's Protokoll first and otherwise falls back to the newest confirmed, not yet offered Protokoll of an older Sitzung; a "next meeting" decision creates the Sitzung chained to the held one and applies the same rule for the approval point (the held Sitzung's confirmed Protokoll first, otherwise the newest confirmed, not yet offered Protokoll of an older Sitzung); `onConfirmed` prefers the chain successor; "Sonstiges" is added only on request (API default off).
+- Not done: no chain across committees, no tool to split or re-link a chain, no automatic creation of a whole chain.
+- Tests: `MeetingChainTest`, `OtherBusinessTest` (H2) and their PostgreSQL twins, `MeetingChainMigrationH2Test`/`PostgresTest`, tripwires `AgendaItemInsertTripwireTest` and `OtherBusinessDecisionTripwireTest`, client `MeetingChainDomTest`.
+- Not verified: no real browser or screen reader check of the new form group and the navigation; contrast and target sizes were not measured on the rendered page (only the DOM structure is tested); no real Sitzung or invitation on a running instance; the reading of § 32 BGB for the chain is not checked; Handbuch/Website not checked. Restoring a backup from before V197 is deliberately unsupported.
+
 ### V1.9.385 UI quick fixes
 
 No migration; client plus two seed strings. All changes are display only.

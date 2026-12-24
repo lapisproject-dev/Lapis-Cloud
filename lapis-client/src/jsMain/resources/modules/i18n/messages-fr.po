@@ -36635,3 +36635,78 @@ msgstr "La raison n'est pas connue."
 
 msgid "Stream-Ziele sind auf diesem Server derzeit nicht verfügbar. Dafür müssen Videokonferenzen und externes Streaming beim Betrieb des Servers eingerichtet sein."
 msgstr "Les destinations de diffusion ne sont actuellement pas disponibles sur ce serveur. Pour cela, les visioconférences et la diffusion externe doivent être configurées lors de l'exploitation du serveur."
+
+msgid "Neuen Sitzungen standardmäßig den Punkt \"Sonstiges (ohne Beschlüsse)\" anfügen"
+msgstr "Ajouter par défaut le point « Divers (sans décisions) » aux nouvelles séances"
+
+msgid "Am Ende den Punkt \"Sonstiges (ohne Beschlüsse)\" anfügen"
+msgstr "Ajouter à la fin le point « Divers (sans décisions) »"
+
+msgid "Die gewählte vorige Sitzung ist nicht mehr verfügbar. Bitte wählen Sie neu."
+msgstr "La séance précédente choisie n'est plus disponible. Veuillez choisir à nouveau."
+
+msgid "Die Sitzung konnte nicht angelegt werden. Bitte prüfen Sie Ihre Angaben und versuchen Sie es erneut."
+msgstr "La réunion n'a pas pu être créée. Veuillez vérifier vos saisies et réessayer."
+
+msgid "Ablauf"
+msgstr "Enchaînement"
+
+msgid "Vorige Sitzung"
+msgstr "Séance précédente"
+
+msgid "Nur eine frühere, nicht abgesagte Sitzung desselben Gremiums ohne Nachfolger kommt in Frage."
+msgstr "Seule une séance antérieure du même organe, non annulée et sans suivante, entre en ligne de compte."
+
+msgid "Punkt \"Sonstiges (ohne Beschlüsse)\" am Ende anfügen"
+msgstr "Ajouter le point « Divers (sans décisions) » comme dernier point"
+
+msgid "Nächste Sitzung vorschlagen"
+msgstr "Proposer la séance suivante"
+
+msgid "Termin der nächsten Sitzung"
+msgstr "Date de la séance suivante"
+
+msgid "Bitte zuerst Gremium und Termin wählen."
+msgstr "Veuillez d'abord choisir un organe et une date."
+
+msgid "Die Auswahl der vorigen Sitzung wurde zurückgesetzt."
+msgstr "Le choix de la séance précédente a été réinitialisé."
+
+msgid "Bitte geben Sie den Termin der nächsten Sitzung an."
+msgstr "Veuillez indiquer la date de la séance suivante."
+
+msgid "Die nächste Sitzung muss nach dieser Sitzung liegen."
+msgstr "La séance suivante doit avoir lieu après cette séance."
+
+msgid "Sitzungskette"
+msgstr "Chaîne de séances"
+
+msgid "Vorige Sitzung:"
+msgstr "Séance précédente :"
+
+msgid "Nächste Sitzung:"
+msgstr "Séance suivante :"
+
+msgid "ohne Beschlüsse"
+msgstr "sans décisions"
+
+msgid "Sonstiges (ohne Beschlüsse)"
+msgstr "Divers (sans décisions)"
+
+msgid "Punkt Sonstiges wieder anfügen"
+msgstr "Rajouter le point « Divers »"
+
+msgid "Der Punkt Sonstiges wurde angefügt."
+msgstr "Le point « Divers » a été ajouté."
+
+msgid "Punkt für die nächste Sitzung hinzufügen"
+msgstr "Ajouter un point pour la séance suivante"
+
+msgid "Der Punkt für die nächste Sitzung wurde hinzugefügt."
+msgstr "Le point pour la séance suivante a été ajouté."
+
+msgid "Beschluss zu „%1“ umsetzen"
+msgstr "Appliquer la décision sur « %1 »"
+
+msgid "Der Beschluss zur nächsten Sitzung wurde umgesetzt."
+msgstr "La décision sur la séance suivante a été appliquée."

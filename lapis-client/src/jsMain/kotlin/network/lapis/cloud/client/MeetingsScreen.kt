@@ -339,6 +339,8 @@ internal fun renderMeetingCreationForm(
     val chairField = form.remoteMemberPickerField(label = tr("Sitzungsleitung"), search = searchChosenCommittee)
     val minuteTakerField = form.remoteMemberPickerField(label = tr("Protokollführung"), search = searchChosenCommittee)
     var lastCommitteeId = committeeField.value
+    // V1.9.386: the "Ablauf" group (previous Sitzung, "Sonstiges", next Sitzung) -- built after the date, before the buttons.
+    val flow = renderMeetingFlowFields(form, committees, committeeField, scheduledAtField)
 
     fun syncPickersToCommittee() {
         val chosen = committeeField.value.isNotBlank()
@@ -361,22 +363,37 @@ internal fun renderMeetingCreationForm(
     createButton.onClick {
         form.submit(createButton) {
             val title = titleField.value.trim()
+            var refused = false
             val result =
                 guarded {
-                    rpcService<IGovernanceService>().createMeeting(
-                        MeetingInput(
-                            committeeId = committeeField.value,
-                            title = title,
-                            scheduledAt = checkNotNull(scheduledAtField.dateTimeOrNull()),
-                            location = locationField.value.trim().takeIf { it.isNotBlank() },
-                            format = MeetingFormat.valueOf(formatField.value),
-                            chairMemberId = chairField.value.takeIf { it.isNotBlank() },
-                            minuteTakerMemberId = minuteTakerField.value.takeIf { it.isNotBlank() },
-                        ),
-                    )
+                    try {
+                        rpcService<IGovernanceService>().createMeeting(
+                            MeetingInput(
+                                committeeId = committeeField.value,
+                                title = title,
+                                scheduledAt = checkNotNull(scheduledAtField.dateTimeOrNull()),
+                                location = locationField.value.trim().takeIf { it.isNotBlank() },
+                                format = MeetingFormat.valueOf(formatField.value),
+                                chairMemberId = chairField.value.takeIf { it.isNotBlank() },
+                                minuteTakerMemberId = minuteTakerField.value.takeIf { it.isNotBlank() },
+                                previousMeetingId = flow.previousMeetingId(),
+                                addOtherBusinessItem = flow.addOtherBusiness(),
+                                nextMeetingProposedAt = flow.nextProposedAt(),
+                            ),
+                        )
+                    } catch (e: Throwable) {
+                        if (flow.onCreateRefused(e)) {
+                            refused = true
+                            null
+                        } else {
+                            throw e
+                        }
+                    }
                 }
+            if (refused) return@submit
             if (result != null) {
                 notifySuccess(gettext("Sitzung \"%1\" wurde angelegt.", title))
+                flow.reset()
                 titleField.reset()
                 scheduledAtField.reset()
                 locationField.reset()
@@ -464,6 +481,7 @@ private suspend fun buildMeetingDetail(
             }
 
         renderMeetingMeta(panel, detail.meeting, canManage, onChanged)
+        renderMeetingChainNav(panel, detail)
         renderMeetingSeriesMeta(panel, detail.meeting, canManage)
         renderMeetingEditSection(panel, detail.meeting, canManage, onChanged)
         renderMeetingEventLink(panel, detail.meeting, canManage, onChanged)
@@ -471,6 +489,7 @@ private suspend fun buildMeetingDetail(
         if (canManage) renderInvitationRecordSection(panel, detail.meeting, onChanged)
         renderInvitationGapDisclosure(panel, detail.meeting, canManage, isBoardOrAdmin)
         renderAgendaSection(panel, detail, canManage, audience, onChanged, canAttach = canManage && isActiveMember)
+        if (canManage) renderMeetingChainActions(panel, detail, onChanged)
         renderAttendanceSection(panel, detail, canManage, audience, onChanged)
         renderResolutionSection(panel, detail, canManage, onChanged)
         renderProtocolSection(panel, detail.meeting.id, detail.attendanceVisible)
@@ -1130,6 +1149,7 @@ internal fun renderAgendaTable(
                     },
                 )
             }
+            if (item.isOtherBusiness()) titleCell.statusBadge(otherBusinessBadgeText(), "secondary")
             if (!item.description.isNullOrBlank()) titleCell.untrustedDiv(item.description!!, className = "small text-muted")
             item.presenterDisplayName?.let { presenter -> titleCell.untrustedDiv(presenter, className = "small text-muted d-sm-none") }
             // V1.9.377: the files of the point sit under its title (everybody reads); the status lines of an upload under them.
@@ -1140,8 +1160,9 @@ internal fun renderAgendaTable(
             if (canManage) {
                 cell {
                     val actions = tableActionGroup()
+                    actions.nextMeetingApplyButton(item, onChanged)
                     // V1.9.377: "Datei anhängen" first (not once the Sitzung is closed for changes), then the existing removal of the point.
-                    if (!locked && uploadStatus != null) {
+                    if (!locked && uploadStatus != null && !item.isOtherBusiness()) {
                         val attachLabel = sanitizeUntrustedI18nText(gettext("Datei an „%1“ anhängen", item.title))
                         val attachButton =
                             actions.tableActionButton(ActionIcon.ATTACH, attachLabel, ButtonStyle.OUTLINESECONDARY)
@@ -1181,7 +1202,9 @@ internal fun renderAgendaTable(
     }
 }
 
-private fun nextAgendaPosition(agenda: List<AgendaItemDto>): Int = (agenda.maxOfOrNull { it.position } ?: 0) + 1
+/** The position a new point suggests: before "Sonstiges" (which stays last), else after the last point. */
+private fun nextAgendaPosition(agenda: List<AgendaItemDto>): Int =
+    agenda.firstOrNull { it.isOtherBusiness() }?.position ?: ((agenda.maxOfOrNull { it.position } ?: 0) + 1)
 
 /** Where the agenda form's "Vortragend" picker gets its people from (V1.9.101). */
 internal sealed interface PresenterSource {
@@ -1579,7 +1602,7 @@ internal fun renderRecordResolutionForm(
     val form = formPanel.lapisForm()
     val agendaOptions =
         listOf("" to tr("-- kein Tagesordnungspunkt --")) +
-            agenda.sortedBy { it.position }.map { it.id to gettext("%1. %2", it.position, it.title) }
+            agenda.sortedBy { it.position }.filterNot { it.isOtherBusiness() }.map { it.id to gettext("%1. %2", it.position, it.title) }
     val agendaField = form.selectField(label = tr("Tagesordnungspunkt"), options = agendaOptions, value = "")
     val titleField = form.textField(label = tr("Titel"), required = true)
     val textField = form.textAreaField(label = tr("Beschlusstext"), rows = 3, required = true)

@@ -2,6 +2,7 @@ package network.lapis.cloud.shared.rpc
 
 import dev.kilua.rpc.annotations.RpcService
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.shared.domain.AgendaItemDto
 import network.lapis.cloud.shared.domain.AgendaItemInput
 import network.lapis.cloud.shared.domain.AttendanceDto
@@ -20,6 +21,7 @@ import network.lapis.cloud.shared.domain.LinkedEventRef
 import network.lapis.cloud.shared.domain.MeetingDetailDto
 import network.lapis.cloud.shared.domain.MeetingDto
 import network.lapis.cloud.shared.domain.MeetingInput
+import network.lapis.cloud.shared.domain.MeetingLinkDto
 import network.lapis.cloud.shared.domain.MeetingStatus
 import network.lapis.cloud.shared.domain.MemberPickPageDto
 import network.lapis.cloud.shared.domain.MotionDto
@@ -473,4 +475,16 @@ interface IGovernanceService {
         position: Int,
         reason: String,
     ): MotionDto
+
+    /**
+     * V1.9.386 -- the earlier, not cancelled Sitzungen of [committeeId] that can still become the "previous Sitzung" of a new one at [scheduledAt]
+     * (same committee, earlier, not cancelled, no live successor; newest first, at most 20). Same right as [createMeeting].
+     */
+    suspend fun listPredecessorCandidates(
+        committeeId: String,
+        scheduledAt: LocalDateTime,
+    ): List<MeetingLinkDto>
+
+    /** V1.9.386 -- appends the "Sonstiges" item again (PLANNED, not opened, not invited, none yet). */
+    suspend fun appendOtherBusinessItem(meetingId: String): AgendaItemDto
 }

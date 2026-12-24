@@ -5,6 +5,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
+import network.lapis.cloud.shared.domain.AgendaItemKind
 import network.lapis.cloud.shared.domain.MeetingDto
 import network.lapis.cloud.shared.domain.MeetingFormat
 import network.lapis.cloud.shared.domain.MeetingSeriesInput
@@ -246,6 +247,8 @@ internal fun buildMeetingSeriesInput(
 internal data class TemplateItemDraft(
     val title: String,
     val description: String = "",
+    /** V1.9.386: [AgendaItemKind.OTHER_BUSINESS] is the "Sonstiges" item (always last, the server fixes its title). */
+    val kind: AgendaItemKind = AgendaItemKind.REGULAR,
 )
 
 /** [items] with the entry at [index] moved by [delta] places (-1 up, +1 down); a move beyond either end changes nothing. */
@@ -269,7 +272,13 @@ internal fun addTemplateItem(
 ): List<TemplateItemDraft> = if (items.size >= MEETING_SERIES_MAX_TEMPLATE_ITEMS) items else items + item
 
 internal fun List<TemplateItemDraft>.toInputs(): List<MeetingSeriesTemplateItemInput> =
-    map { MeetingSeriesTemplateItemInput(title = it.title.trim(), description = it.description.trim().takeIf { d -> d.isNotEmpty() }) }
+    map {
+        MeetingSeriesTemplateItemInput(
+            title = it.title.trim(),
+            description = it.description.trim().takeIf { d -> d.isNotEmpty() },
+            kind = it.kind,
+        )
+    }
 
 /** Whether a template item is acceptable to the server (title 1..300, description at most 4000 characters). */
 internal fun isValidTemplateItem(item: TemplateItemDraft): Boolean =

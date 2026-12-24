@@ -133,7 +133,14 @@ enum class MeetingCreationTrigger {
 
 /** V1.9.375 -- kind of an agenda item: a normal one, the "next meeting" decision, or the system-created term election preparation. */
 @Serializable
-enum class AgendaItemKind { REGULAR, NEXT_MEETING, ELECTION_PREP }
+enum class AgendaItemKind {
+    REGULAR,
+    NEXT_MEETING,
+    ELECTION_PREP,
+
+    /** V1.9.386 -- the "Sonstiges (ohne Beschlüsse)" item: always the LAST item of a Sitzung, no motions and no resolutions. */
+    OTHER_BUSINESS,
+}
 
 /** V1.9.375 -- what an adopted NEXT_MEETING decision did. */
 @Serializable
@@ -232,6 +239,8 @@ data class CommitteeDto(
     val membershipMode: CommitteeMembershipMode = CommitteeMembershipMode.MANUAL,
     /** Welle V1.9.112 -- the canonical rule of a [CommitteeMembershipMode.RULE] committee; only ever filled for BOARD/ADMIN callers. */
     val ruleJson: String? = null,
+    /** V1.9.386 -- whether new Sitzungen of this committee get the "Sonstiges" item by default. */
+    val otherBusinessDefault: Boolean = true,
 )
 
 @Serializable
@@ -245,6 +254,8 @@ data class CommitteeInput(
     val membershipMode: CommitteeMembershipMode = CommitteeMembershipMode.MANUAL,
     /** Welle V1.9.112 -- the rule of a [CommitteeMembershipMode.RULE] committee at creation (ignored by `updateCommittee`). */
     val ruleJson: String? = null,
+    /** V1.9.386 -- `createCommittee`: null means true; `updateCommittee`: null means "unchanged". */
+    val otherBusinessDefault: Boolean? = null,
 )
 
 @Serializable
@@ -418,6 +429,20 @@ data class MeetingInput(
     val format: MeetingFormat,
     val chairMemberId: String? = null,
     val minuteTakerMemberId: String? = null,
+    /** V1.9.386 -- the earlier, not cancelled Sitzung of the same committee this one follows; `null` = none. */
+    val previousMeetingId: String? = null,
+    /** V1.9.386 -- adds the "Sonstiges" item. The wire default is false (existing callers keep their agenda); the UI sends its checkbox explicitly. */
+    val addOtherBusinessItem: Boolean = false,
+    /** V1.9.386 -- when set, the new Sitzung gets a "next meeting" item with this proposed date. */
+    val nextMeetingProposedAt: LocalDateTime? = null,
+)
+
+/** V1.9.386 -- a link to another Sitzung of the chain (previous / next). */
+@Serializable
+data class MeetingLinkDto(
+    val id: String,
+    val title: String,
+    val scheduledAt: LocalDateTime,
 )
 
 @Serializable
@@ -436,6 +461,11 @@ data class AgendaItemDto(
      * everywhere else (Protokoll draft, `addAgendaItem`, guests): the Protokoll snapshot and its hash never carry attachments.
      */
     val attachments: List<AgendaItemAttachmentDto> = emptyList(),
+    /** V1.9.386 */
+    val kind: AgendaItemKind = AgendaItemKind.REGULAR,
+    val nextMeetingAt: LocalDateTime? = null,
+    val nextMeetingOutcome: NextMeetingOutcome? = null,
+    val nextMeetingResultId: String? = null,
 )
 
 @Serializable
@@ -539,6 +569,12 @@ data class MeetingDetailDto(
      * A display hint only; the server decides on every upload and delete.
      */
     val attachmentsLocked: Boolean = false,
+    /** V1.9.386 -- the chain links (same committee only); `null` when none or not visible. */
+    val previousMeeting: MeetingLinkDto? = null,
+    val nextMeeting: MeetingLinkDto? = null,
+    /** V1.9.386 -- display hints only; the server decides on every call. */
+    val canAddNextMeetingItem: Boolean = false,
+    val canAppendOtherBusiness: Boolean = false,
 )
 
 /**
@@ -821,12 +857,16 @@ data class MeetingSeriesTemplateItemDto(
     val position: Int,
     val title: String,
     val description: String? = null,
+    /** V1.9.386 */
+    val kind: AgendaItemKind = AgendaItemKind.REGULAR,
 )
 
 @Serializable
 data class MeetingSeriesTemplateItemInput(
     val title: String,
     val description: String? = null,
+    /** V1.9.386 -- REGULAR or OTHER_BUSINESS (at most one, kept last). */
+    val kind: AgendaItemKind = AgendaItemKind.REGULAR,
 )
 
 /** V1.9.372 -- a series of ordinary Sitzungen of one committee. [rule] is the rule body (never a COUNT/UNTIL; the end is [endsOn]). */

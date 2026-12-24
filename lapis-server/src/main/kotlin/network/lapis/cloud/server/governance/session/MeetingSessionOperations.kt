@@ -16,6 +16,7 @@ import network.lapis.cloud.server.member.VotingRightPolicy
 import network.lapis.cloud.server.rpc.computeQuorum
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.canRecordForMeeting
+import network.lapis.cloud.shared.domain.AgendaItemKind
 import network.lapis.cloud.shared.domain.AttendanceRuleKind
 import network.lapis.cloud.shared.domain.AttendanceStatus
 import network.lapis.cloud.shared.domain.ConferenceMeetingStateDto
@@ -452,6 +453,7 @@ internal class MeetingSessionOperations(
                         id = it[AgendaItemTable.id].toString(),
                         position = it[AgendaItemTable.position],
                         title = it[AgendaItemTable.title],
+                        kind = it[AgendaItemTable.kind],
                     )
                 }.withAttachments(viewerIsMember = current.status in MemberStatusSets.ORGANIZATION_MEMBER)
         val currentItem = meeting[MeetingTable.currentAgendaItemId]?.toString()?.takeIf { marker -> agenda.any { it.id == marker } }
@@ -481,7 +483,15 @@ internal class MeetingSessionOperations(
                 agendaMotions = MeetingSessionMotionReads.agendaMotions(ctx = ctx, agenda = agenda, viewerMemberId = current.memberId),
                 runningMotionVote = MeetingSessionMotionReads.runningVote(ctx = ctx, current = current),
                 canManageMotions = manage,
-                attachableMotions = if (manage && currentItem != null) MeetingSessionMotionReads.attachable(ctx) else emptyList(),
+                attachableMotions =
+                    if (manage &&
+                        currentItem != null &&
+                        agenda.firstOrNull { it.id == currentItem }?.kind != AgendaItemKind.OTHER_BUSINESS
+                    ) {
+                        MeetingSessionMotionReads.attachable(ctx)
+                    } else {
+                        emptyList()
+                    },
             )
         if (ctx.role == MeetingSessionRole.PARTICIPANT) return base
 
