@@ -77,6 +77,10 @@ services:
       LAPIS_DB_STATEMENT_TIMEOUT_MS: ${LAPIS_DB_STATEMENT_TIMEOUT_MS:-60000}
       LAPIS_DB_IDLE_TX_TIMEOUT_MS: ${LAPIS_DB_IDLE_TX_TIMEOUT_MS:-120000}
       LAPIS_PUBLIC_BASE_URL: ${LAPIS_PUBLIC_BASE_URL:?LAPIS_PUBLIC_BASE_URL must be set in .env}
+      # V1.9.389 -- "true" sends the full Content-Security-Policy of the SPA shell as an ENFORCED header; the default sends it
+      # report-only (only frame-ancestors, base-uri and object-src are enforced). Check the browser console on staging first.
+      # See docs/architecture/browser-request-protection.adoc.
+      LAPIS_CSP_ENFORCE: ${LAPIS_CSP_ENFORCE:-false}
       # Video conferencing (Videokonferenzen Wave 1) -- see README.adoc "Video conferencing".
       # LAPIS_LIVEKIT_URL is the PUBLIC wss:// origin browsers connect to (Apache-proxied);
       # LAPIS_LIVEKIT_API_URL deliberately does NOT derive from it (ConferenceConfig.load()'s

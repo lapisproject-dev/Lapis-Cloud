@@ -10,8 +10,10 @@ import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.call
 import io.ktor.server.application.install
@@ -128,6 +130,7 @@ class AuthRoutesTest :
 
                 val response =
                     client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
                         setBody("""{"email":"$ADMIN_EMAIL","password":"${DevSeedData.DEMO_PASSWORD}"}""")
                     }
                 response.status shouldBe HttpStatusCode.OK
@@ -156,6 +159,7 @@ class AuthRoutesTest :
 
                 val loginResponse =
                     client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
                         setBody("""{"email":"$ADMIN_EMAIL","password":"${DevSeedData.DEMO_PASSWORD}"}""")
                     }
                 val setCookie = requireNotNull(loginResponse.headers[HttpHeaders.SetCookie])
@@ -174,6 +178,7 @@ class AuthRoutesTest :
 
                 val response =
                     client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
                         setBody("""{"email":"$ADMIN_EMAIL","password":"definitely-the-wrong-password"}""")
                     }
                 response.status shouldBe HttpStatusCode.Unauthorized
@@ -189,10 +194,12 @@ class AuthRoutesTest :
 
                 val unknownResponse =
                     client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
                         setBody("""{"email":"no-such-account@example.org","password":"whatever-12345"}""")
                     }
                 val wrongPasswordResponse =
                     client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
                         setBody("""{"email":"$ADMIN_EMAIL","password":"definitely-the-wrong-password"}""")
                     }
 
@@ -210,6 +217,7 @@ class AuthRoutesTest :
 
                 val response =
                     client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
                         setBody("""{"email":"$email","password":"whatever-12345"}""")
                     }
                 response.status shouldBe HttpStatusCode.Unauthorized
@@ -221,11 +229,24 @@ class AuthRoutesTest :
             testApplication {
                 application { module() }
 
-                client.post("/api/auth/login") { setBody("""{"email":"","password":"whatever-12345"}""") }.status shouldBe
+                client
+                    .post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"","password":"whatever-12345"}""")
+                    }.status shouldBe
                     HttpStatusCode.BadRequest
-                client.post("/api/auth/login") { setBody("""{"email":"$ADMIN_EMAIL","password":""}""") }.status shouldBe
+                client
+                    .post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$ADMIN_EMAIL","password":""}""")
+                    }.status shouldBe
                     HttpStatusCode.BadRequest
-                client.post("/api/auth/login") { setBody("not even json") }.status shouldBe HttpStatusCode.BadRequest
+                client
+                    .post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
+                        setBody("not even json")
+                    }.status shouldBe
+                    HttpStatusCode.BadRequest
             }
         }
 
@@ -237,6 +258,7 @@ class AuthRoutesTest :
                     (1..10).map {
                         client
                             .post("/api/auth/login") {
+                                contentType(ContentType.Application.Json)
                                 setBody("""{"email":"rate-limit-target@example.org","password":"wrong-$it"}""")
                             }.status
                     }
@@ -258,6 +280,7 @@ class AuthRoutesTest :
 
                 val loginResponse =
                     client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
                         setBody("""{"email":"$ADMIN_EMAIL","password":"${DevSeedData.DEMO_PASSWORD}"}""")
                     }
                 val rawToken = rawTokenFromSetCookie(requireNotNull(loginResponse.headers[HttpHeaders.SetCookie]))
@@ -265,7 +288,11 @@ class AuthRoutesTest :
                 client.get("/test/whoami") { header(HttpHeaders.Cookie, "lapis_session=$rawToken") }.status shouldBe
                     HttpStatusCode.OK
 
-                val logoutResponse = client.post("/api/auth/logout") { header(HttpHeaders.Cookie, "lapis_session=$rawToken") }
+                val logoutResponse =
+                    client.post("/api/auth/logout") {
+                        contentType(ContentType.Application.Json)
+                        header(HttpHeaders.Cookie, "lapis_session=$rawToken")
+                    }
                 logoutResponse.status shouldBe HttpStatusCode.NoContent
 
                 client.get("/test/whoami") { header(HttpHeaders.Cookie, "lapis_session=$rawToken") }.status shouldBe
@@ -281,6 +308,7 @@ class AuthRoutesTest :
 
                 val response =
                     client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
                         setBody("""{"email":"$ADMIN_EMAIL","password":"${DevSeedData.DEMO_PASSWORD}"}""")
                     }
                 response.status shouldBe HttpStatusCode.OK
@@ -310,6 +338,7 @@ class AuthRoutesTest :
 
                 val loginResponse =
                     client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
                         setBody("""{"email":"$ADMIN_EMAIL","password":"${DevSeedData.DEMO_PASSWORD}"}""")
                     }
                 val rawToken = rawTokenFromSetCookie(requireNotNull(loginResponse.headers[HttpHeaders.SetCookie]))
@@ -324,7 +353,11 @@ class AuthRoutesTest :
                 // V1.5.1 fix, AuthRoutes read call.request.cookies[SESSION_COOKIE_NAME] directly
                 // here and would have found nothing, silently skipping SessionStore.revoke while
                 // still returning 204 -- the session would stay live server-side.
-                val logoutResponse = client.post("/api/auth/logout") { header(HttpHeaders.Authorization, "Bearer $rawToken") }
+                val logoutResponse =
+                    client.post("/api/auth/logout") {
+                        contentType(ContentType.Application.Json)
+                        header(HttpHeaders.Authorization, "Bearer $rawToken")
+                    }
                 logoutResponse.status shouldBe HttpStatusCode.NoContent
 
                 // The real assertion: the session is actually gone afterward, not just a 204 that
@@ -338,8 +371,12 @@ class AuthRoutesTest :
             testApplication {
                 application { module() }
 
-                client.post("/api/auth/logout").status shouldBe HttpStatusCode.NoContent
-                client.post("/api/auth/logout") { header(HttpHeaders.Cookie, "lapis_session=never-issued-token") }.status shouldBe
+                client.post("/api/auth/logout") { contentType(ContentType.Application.Json) }.status shouldBe HttpStatusCode.NoContent
+                client
+                    .post("/api/auth/logout") {
+                        contentType(ContentType.Application.Json)
+                        header(HttpHeaders.Cookie, "lapis_session=never-issued-token")
+                    }.status shouldBe
                     HttpStatusCode.NoContent
             }
         }
@@ -350,6 +387,7 @@ class AuthRoutesTest :
 
                 val loginResponse =
                     client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
                         header(HttpHeaders.Cookie, "lapis_session=attacker-chosen-fixed-token")
                         setBody("""{"email":"$ADMIN_EMAIL","password":"${DevSeedData.DEMO_PASSWORD}"}""")
                     }
@@ -371,7 +409,11 @@ class AuthRoutesTest :
                 val password = "a-genuinely-strong-password-1"
                 createTestMemberWithPassword(email, password, status = MemberStatus.WITHDRAWN)
 
-                val response = client.post("/api/auth/login") { setBody("""{"email":"$email","password":"$password"}""") }
+                val response =
+                    client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$email","password":"$password"}""")
+                    }
                 response.status shouldBe HttpStatusCode.Unauthorized
                 response.bodyAsText() shouldBe "Invalid credentials"
             }
@@ -385,7 +427,11 @@ class AuthRoutesTest :
                 val password = "a-genuinely-strong-password-1"
                 createTestMemberWithPassword(email, password, status = MemberStatus.REJECTED)
 
-                val response = client.post("/api/auth/login") { setBody("""{"email":"$email","password":"$password"}""") }
+                val response =
+                    client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$email","password":"$password"}""")
+                    }
                 response.status shouldBe HttpStatusCode.Unauthorized
                 response.bodyAsText() shouldBe "Invalid credentials"
             }
@@ -399,7 +445,11 @@ class AuthRoutesTest :
                 val password = "a-genuinely-strong-password-1"
                 createTestMemberWithPassword(email, password, status = MemberStatus.APPLICATION)
 
-                val response = client.post("/api/auth/login") { setBody("""{"email":"$email","password":"$password"}""") }
+                val response =
+                    client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$email","password":"$password"}""")
+                    }
                 response.status shouldBe HttpStatusCode.OK
             }
         }
@@ -424,9 +474,16 @@ class AuthRoutesTest :
                 val email = "auth-routes-reset-existing@example.org"
                 createTestMemberWithPassword(email, "a-genuinely-strong-password-1")
 
-                val existingResponse = client.post("/api/auth/password-reset/request") { setBody("""{"email":"$email"}""") }
+                val existingResponse =
+                    client.post("/api/auth/password-reset/request") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$email"}""")
+                    }
                 val unknownResponse =
-                    client.post("/api/auth/password-reset/request") { setBody("""{"email":"no-such-account@example.org"}""") }
+                    client.post("/api/auth/password-reset/request") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"no-such-account@example.org"}""")
+                    }
 
                 existingResponse.status shouldBe unknownResponse.status
                 existingResponse.bodyAsText() shouldBe unknownResponse.bodyAsText()
@@ -459,7 +516,11 @@ class AuthRoutesTest :
                 val email = "auth-routes-reset-throwing-mailer@example.org"
                 createTestMemberWithPassword(email, "a-genuinely-strong-password-1")
 
-                val response = client.post("/api/auth/password-reset/request") { setBody("""{"email":"$email"}""") }
+                val response =
+                    client.post("/api/auth/password-reset/request") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$email"}""")
+                    }
 
                 response.status shouldBe HttpStatusCode.OK
                 response.bodyAsText() shouldBe "If this email is registered, a password-reset link has been sent."
@@ -485,6 +546,7 @@ class AuthRoutesTest :
                     (1..10).map {
                         client
                             .post("/api/auth/password-reset/request") {
+                                contentType(ContentType.Application.Json)
                                 setBody("""{"email":"auth-routes-reset-rate-limit@example.org"}""")
                             }.status
                     }
@@ -521,18 +583,30 @@ class AuthRoutesTest :
                 val memberId = createTestMemberWithPassword(email, oldPassword)
                 val priorSession = SessionStore.createSession(memberId)
 
-                client.post("/api/auth/password-reset/request") { setBody("""{"email":"$email"}""") }
+                client.post("/api/auth/password-reset/request") {
+                    contentType(ContentType.Application.Json)
+                    setBody("""{"email":"$email"}""")
+                }
                 val rawToken = requireNotNull(mailer.lastRawToken)
 
                 val confirmResponse =
                     client.post("/api/auth/password-reset/confirm") {
+                        contentType(ContentType.Application.Json)
                         setBody("""{"token":"$rawToken","newPassword":"$newPassword"}""")
                     }
                 confirmResponse.status shouldBe HttpStatusCode.NoContent
 
-                val newLogin = client.post("/api/auth/login") { setBody("""{"email":"$email","password":"$newPassword"}""") }
+                val newLogin =
+                    client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$email","password":"$newPassword"}""")
+                    }
                 newLogin.status shouldBe HttpStatusCode.OK
-                val oldLogin = client.post("/api/auth/login") { setBody("""{"email":"$email","password":"$oldPassword"}""") }
+                val oldLogin =
+                    client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$email","password":"$oldPassword"}""")
+                    }
                 oldLogin.status shouldBe HttpStatusCode.Unauthorized
 
                 SessionStore.resolve(priorSession.rawToken) shouldBe null
@@ -556,17 +630,22 @@ class AuthRoutesTest :
 
                 val email = "auth-routes-reset-replay@example.org"
                 createTestMemberWithPassword(email, "the-original-strong-password-1")
-                client.post("/api/auth/password-reset/request") { setBody("""{"email":"$email"}""") }
+                client.post("/api/auth/password-reset/request") {
+                    contentType(ContentType.Application.Json)
+                    setBody("""{"email":"$email"}""")
+                }
                 val rawToken = requireNotNull(mailer.lastRawToken)
 
                 val first =
                     client.post("/api/auth/password-reset/confirm") {
+                        contentType(ContentType.Application.Json)
                         setBody("""{"token":"$rawToken","newPassword":"a-brand-new-strong-password-2"}""")
                     }
                 first.status shouldBe HttpStatusCode.NoContent
 
                 val replay =
                     client.post("/api/auth/password-reset/confirm") {
+                        contentType(ContentType.Application.Json)
                         setBody("""{"token":"$rawToken","newPassword":"yet-another-strong-password-3"}""")
                     }
                 replay.status shouldBe HttpStatusCode.BadRequest
@@ -590,7 +669,10 @@ class AuthRoutesTest :
 
                 val email = "auth-routes-reset-expired@example.org"
                 createTestMemberWithPassword(email, "the-original-strong-password-1")
-                client.post("/api/auth/password-reset/request") { setBody("""{"email":"$email"}""") }
+                client.post("/api/auth/password-reset/request") {
+                    contentType(ContentType.Application.Json)
+                    setBody("""{"email":"$email"}""")
+                }
                 val rawToken = requireNotNull(mailer.lastRawToken)
 
                 // Directly age the token past its expiry -- same manipulation-of-persisted-state
@@ -606,6 +688,7 @@ class AuthRoutesTest :
 
                 val response =
                     client.post("/api/auth/password-reset/confirm") {
+                        contentType(ContentType.Application.Json)
                         setBody("""{"token":"$rawToken","newPassword":"a-brand-new-strong-password-2"}""")
                     }
                 response.status shouldBe HttpStatusCode.BadRequest
@@ -629,6 +712,7 @@ class AuthRoutesTest :
 
                 val response =
                     client.post("/api/auth/password-reset/confirm") {
+                        contentType(ContentType.Application.Json)
                         setBody("""{"token":"this-token-was-never-issued","newPassword":"a-brand-new-strong-password-2"}""")
                     }
                 response.status shouldBe HttpStatusCode.BadRequest
@@ -655,11 +739,15 @@ class AuthRoutesTest :
 
                 val email = "auth-routes-reset-weak@example.org"
                 createTestMemberWithPassword(email, "the-original-strong-password-1")
-                client.post("/api/auth/password-reset/request") { setBody("""{"email":"$email"}""") }
+                client.post("/api/auth/password-reset/request") {
+                    contentType(ContentType.Application.Json)
+                    setBody("""{"email":"$email"}""")
+                }
                 val rawToken = requireNotNull(mailer.lastRawToken)
 
                 val weakAttempt =
                     client.post("/api/auth/password-reset/confirm") {
+                        contentType(ContentType.Application.Json)
                         setBody("""{"token":"$rawToken","newPassword":"short"}""")
                     }
                 weakAttempt.status shouldBe HttpStatusCode.BadRequest
@@ -670,6 +758,7 @@ class AuthRoutesTest :
                 // password now must succeed.
                 val strongRetry =
                     client.post("/api/auth/password-reset/confirm") {
+                        contentType(ContentType.Application.Json)
                         setBody("""{"token":"$rawToken","newPassword":"a-brand-new-strong-password-2"}""")
                     }
                 strongRetry.status shouldBe HttpStatusCode.NoContent
@@ -677,6 +766,7 @@ class AuthRoutesTest :
                 // NOW the token really is spent -- a second use of the same (already-consumed) token fails.
                 val thirdAttempt =
                     client.post("/api/auth/password-reset/confirm") {
+                        contentType(ContentType.Application.Json)
                         setBody("""{"token":"$rawToken","newPassword":"yet-another-strong-password-3"}""")
                     }
                 thirdAttempt.status shouldBe HttpStatusCode.BadRequest

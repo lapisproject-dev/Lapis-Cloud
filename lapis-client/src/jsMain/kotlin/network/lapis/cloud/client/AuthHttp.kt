@@ -93,13 +93,8 @@ object AuthHttp {
     suspend fun logout() {
         // V1.9.379: best effort, bounded -- the server removes the session's devices anyway.
         runCatching { withTimeoutOrNull(PUSH_UNSUBSCRIBE_TIMEOUT_MS) { DefaultPushBrowser.unsubscribe() } }
-        runCatching {
-            window
-                .fetch(
-                    "/api/auth/logout",
-                    RequestInit(method = "POST", credentials = RequestCredentials.INCLUDE),
-                ).await()
-        }
+        // V1.9.389 (SEC-06): the server requires application/json for a cookie-authenticated logout (a cross-site form cannot send it).
+        runCatching { postJson("/api/auth/logout", "{}") }
     }
 
     suspend fun requestPasswordReset(email: String): String? {

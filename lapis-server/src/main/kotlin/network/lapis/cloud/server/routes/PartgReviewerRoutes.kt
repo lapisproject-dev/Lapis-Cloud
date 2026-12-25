@@ -38,6 +38,10 @@ private val logger = KotlinLogging.logger {}
 
 /** The name of the cookie of the auditor's session. It is read ONLY below `/api/pruefung`; the members' `lapis_session` is never read here. */
 internal const val REVIEWER_COOKIE_NAME = "lapis_pruefung"
+
+/** V1.9.389 -- `true` iff the request carries the auditor's cookie (the same-origin guard treats such a request as cookie-authenticated). */
+internal fun ApplicationCall.carriesReviewerCookie(): Boolean = !request.cookies[REVIEWER_COOKIE_NAME].isNullOrBlank()
+
 internal const val REVIEWER_COOKIE_PATH = "/api/pruefung"
 
 private const val MAX_BODY_BYTES = 1024

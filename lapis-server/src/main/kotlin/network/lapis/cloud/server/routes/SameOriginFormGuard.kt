@@ -21,10 +21,12 @@ internal fun isStrictSameOriginFormPost(
     if (canonicalOrigin == null) return false
     val secFetchSite = headers["Sec-Fetch-Site"]
     if (secFetchSite != null && secFetchSite != "same-origin") return false
-    val claimed = headers[HttpHeaders.Origin] ?: headers[HttpHeaders.Referrer] ?: return false
-    if (claimed == "null") return false
-    val parsed = runCatching { URI(claimed) }.getOrNull() ?: return false
-    return parsed.scheme == canonicalOrigin.scheme &&
-        parsed.host == canonicalOrigin.host &&
-        effectivePort(parsed) == effectivePort(canonicalOrigin)
+    val origin = headers[HttpHeaders.Origin]
+    if (origin != null) return matchesCanonicalOrigin(claimed = origin, canonical = canonicalOrigin)
+    // No Origin: the Referer carries a full URL, reduce it to its origin before the shared comparison.
+    val referrer = headers[HttpHeaders.Referrer] ?: return false
+    val parsed = runCatching { URI(referrer) }.getOrNull() ?: return false
+    if (parsed.scheme == null || parsed.rawAuthority == null) return false
+    if (parsed.userInfo != null) return false
+    return matchesCanonicalOrigin(claimed = "${parsed.scheme}://${parsed.rawAuthority}", canonical = canonicalOrigin)
 }

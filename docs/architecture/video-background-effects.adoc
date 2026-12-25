@@ -170,9 +170,10 @@ off/on, device switch, reconnect), and that rebuilds the segmenter and requests 
 serves `.wasm` as `application/wasm` and `.webp` as `image/webp`; `.tflite` is unknown and goes out as
 `application/octet-stream`, which is fine for `fetch` + `arrayBuffer`.
 
-There is no global Content-Security-Policy for the SPA today, so none had to change. If one is ever introduced this
-feature needs `script-src 'wasm-unsafe-eval'` (WASM instantiation), `worker-src 'self' blob:` (the frame-ticker blob
-worker in the canvas fallback path) and `img-src 'self'`.
+Since V1.9.389 the SPA shell carries a Content-Security-Policy (report-only until `LAPIS_CSP_ENFORCE=true`, see
+link:browser-request-protection.adoc[browser-request-protection.adoc]). It already contains what this feature needs:
+`script-src 'wasm-unsafe-eval'` (WASM instantiation), `worker-src 'self' blob:` (the frame-ticker blob worker in the canvas
+fallback path) and `img-src 'self' data: blob:`.
 
 NOTE: V1.9.360 adds a lazy script chunk (Pixi.js, the canvas map). An operator policy needs `script-src 'self'` for it and no `'unsafe-eval'` (`pixi.js/unsafe-eval` is loaded first); without `'self'` the map falls back to the plain board.
 
@@ -432,8 +433,8 @@ uploading actually means -- bytes DO reach the server, stripped of metadata, pri
 * `image/webp` is not accepted for upload even though the built-in backgrounds are served as `.webp` -- the
   processor only ever re-encodes to JPEG (simpler decode-input surface: two JDK-native readers, not three).
 
-**Content-Security-Policy.** As with the rest of this feature, there is no global CSP today; if one is introduced,
-`img-src 'self'` is sufficient for the custom-background routes (no external image host is ever referenced).
+**Content-Security-Policy.** The shell policy of V1.9.389 (see link:browser-request-protection.adoc[browser-request-protection.adoc])
+covers the custom-background routes with `img-src 'self' data: blob:` (no external image host is ever referenced).
 
 == Noise suppression assets (V1.9.114)
 
@@ -467,7 +468,7 @@ The chain of origin is `@sapphi-red/web-noise-suppressor` -> `@shiguredo/rnnoise
 * *No source map* is shipped (`scripts/ci-assert-image-clean.sh` forbids `.map` in the client). The worklet ends with a `sourceMappingURL` comment pointing at a file that is not there; that is harmless (only DevTools ever asks).
 * *No third party.* The two loads (`addModule` of the worklet, `fetch` of the WebAssembly) use same-origin constants only, without cookies, referrer or redirects, with a size cap and an 8 second abort; the worklet is loaded from its URL, never from a `blob:` URL. `RnnoiseAssetsTest` scans the filter's client code for any absolute address or CDN host.
 
-**Content-Security-Policy.** There is no global CSP today (the asset routes set no header and `ClientAssetRoutesTest` pins that). If one is introduced, the filter needs: `script-src 'self' 'wasm-unsafe-eval'` (the worklet module comes from the own origin; WebAssembly is instantiated inside the worklet scope) and `connect-src 'self'` for the two same-origin fetches. Because the worklet is served from the own origin and not from a `blob:` URL, no `blob:` source is needed for this feature (the background effects still need `worker-src 'self' blob:`).
+**Content-Security-Policy.** The asset routes set no header themselves (`ClientAssetRoutesTest` pins that); the policy lives on the SPA shell since V1.9.389 and contains what the filter needs: `script-src 'self' 'wasm-unsafe-eval'` (the worklet module comes from the own origin; WebAssembly is instantiated inside the worklet scope) and `connect-src 'self'` for the two same-origin fetches. Because the worklet is served from the own origin and not from a `blob:` URL, no `blob:` source is needed for this feature (the background effects still need `worker-src 'self' blob:`).
 
 == Overlay step (V1.9.129)
 

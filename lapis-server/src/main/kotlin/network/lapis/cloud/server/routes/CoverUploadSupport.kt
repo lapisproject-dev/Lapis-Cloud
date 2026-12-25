@@ -51,17 +51,14 @@ internal fun isSameOriginRequest(
     val origin = headers[HttpHeaders.Origin] ?: return true
     if (origin == "null") return false
     if (canonicalOrigin == null) return false
-    val parsedOrigin = runCatching { URI(origin) }.getOrNull() ?: return false
-    return parsedOrigin.scheme == canonicalOrigin.scheme &&
-        parsedOrigin.host == canonicalOrigin.host &&
-        effectivePort(parsedOrigin) == effectivePort(canonicalOrigin)
+    return matchesCanonicalOrigin(claimed = origin, canonical = canonicalOrigin)
 }
 
 internal fun effectivePort(uri: URI): Int =
     if (uri.port != -1) {
         uri.port
     } else {
-        when (uri.scheme) {
+        when (uri.scheme?.lowercase()) {
             "https" -> 443
             "http" -> 80
             else -> -1

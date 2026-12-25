@@ -232,7 +232,9 @@ class ClientAssetRoutesTest :
             }
         }
 
-        test("V1.9.114: the asset routes set no Content-Security-Policy (there is no global CSP; the KDoc names what one would need)") {
+        test(
+            "V1.9.114: the asset routes set no Content-Security-Policy (the CSP lives on the SPA shell since V1.9.389; the KDoc names what one needs)",
+        ) {
             withAssetTree { root ->
                 testApplication {
                     application { routing { registerClientAssetRoutes(clientDistRoot = root) } }

@@ -15,6 +15,8 @@ internal class RecordedRequest(
     val method: String,
     /** The body text; `"<blob>"` when the body was a `File`/`Blob` (the restore upload). */
     val body: String,
+    /** V1.9.389: the `Content-Type` request header the caller set, or `null` when none was sent. */
+    val contentType: String? = null,
 ) {
     /** The whole body parsed as JSON (for a JSON body). */
     val json: dynamic get() = JSON.parse<dynamic>(body)
@@ -42,6 +44,14 @@ private fun formDataText(formData: dynamic): String {
         out[key] = if (jsTypeOf(value) == "string") value else "<file:${value.name}:${value.size}>"
     }
     return "formdata:" + JSON.stringify(out)
+}
+
+/** The `Content-Type` of a `Headers` instance or a plain header object, `null` when absent. */
+private fun contentTypeOf(headers: dynamic): String? {
+    if (headers == null || headers == undefined) return null
+    val value: dynamic =
+        if (jsTypeOf(headers.get) == "function") headers.get("Content-Type") else headers["Content-Type"] ?: headers["content-type"]
+    return if (value == null || value == undefined) null else value as String
 }
 
 /** What the stub answers. For an RPC call use [rpcResult]; for a plain route a status and a text body. */
@@ -162,7 +172,7 @@ internal suspend fun <T> withFetchStub(
             val url = input.url as String
             val method = input.method as String
             (input.clone().text() as Promise<String>).then { bodyText ->
-                val request = RecordedRequest(url, method, bodyText)
+                val request = RecordedRequest(url, method, bodyText, contentTypeOf(input.headers))
                 recorded += request
                 answer(respond(request), isOpen)
             }
@@ -175,7 +185,7 @@ internal suspend fun <T> withFetchStub(
                     rawBody is org.w3c.xhr.FormData -> formDataText(rawBody)
                     else -> "<blob>"
                 }
-            val request = RecordedRequest(input.toString(), (init?.method ?: "GET") as String, bodyText)
+            val request = RecordedRequest(input.toString(), (init?.method ?: "GET") as String, bodyText, contentTypeOf(init?.headers))
             recorded += request
             answer(respond(request), isOpen)
         }

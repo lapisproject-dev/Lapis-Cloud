@@ -5,7 +5,9 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import kotlinx.datetime.LocalDate
 import network.lapis.cloud.server.db.DatabaseConfig
@@ -83,7 +85,11 @@ class LastLoginStampTest :
             stamp(id) shouldBe (null to null)
             testApplication {
                 application { module() }
-                client.post("/api/auth/login") { setBody("""{"email":"$email","password":"$password"}""") }.status shouldBe
+                client
+                    .post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$email","password":"$password"}""")
+                    }.status shouldBe
                     HttpStatusCode.OK
             }
             val (at, method) = stamp(id)
@@ -95,7 +101,11 @@ class LastLoginStampTest :
             val (id, email) = newAccount()
             testApplication {
                 application { module() }
-                client.post("/api/auth/login") { setBody("""{"email":"$email","password":"wrong-password-123"}""") }.status shouldBe
+                client
+                    .post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$email","password":"wrong-password-123"}""")
+                    }.status shouldBe
                     HttpStatusCode.Unauthorized
             }
             stamp(id) shouldBe (null to null)
@@ -105,7 +115,11 @@ class LastLoginStampTest :
             val (id, email) = newAccount(status = MemberStatus.DECEASED)
             testApplication {
                 application { module() }
-                client.post("/api/auth/login") { setBody("""{"email":"$email","password":"$password"}""") }.status shouldNotBe
+                client
+                    .post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$email","password":"$password"}""")
+                    }.status shouldNotBe
                     HttpStatusCode.OK
             }
             stamp(id) shouldBe (null to null)

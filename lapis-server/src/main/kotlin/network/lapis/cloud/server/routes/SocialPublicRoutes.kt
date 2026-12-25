@@ -10,8 +10,8 @@ import io.ktor.server.plugins.origin
 import io.ktor.server.request.contentLength
 import io.ktor.server.request.contentType
 import io.ktor.server.request.formFieldLimit
+import io.ktor.server.request.path
 import io.ktor.server.request.receiveParameters
-import io.ktor.server.request.uri
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
@@ -1210,7 +1210,7 @@ internal suspend fun ApplicationCall.withPublicErrorHandling(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        logger.error(e) { "Unhandled exception in a public social read handler (${request.uri})" }
+        logger.error(e) { "Unhandled exception in a public social read handler (${request.path()})" }
         runCatching { respondPublicServerError(baseUrl = baseUrl, branding = branding) }
     }
 }

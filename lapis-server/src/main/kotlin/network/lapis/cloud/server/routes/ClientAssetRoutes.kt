@@ -70,13 +70,13 @@ internal const val CLIENT_ASSETS_IMMUTABLE_CACHE_CONTROL = "public, max-age=$CLI
  * `application/wasm` und `.webp` als `image/webp`; `.tflite` ist unbekannt (`application/octet-stream`), fuer
  * `fetch` + `arrayBuffer` unproblematisch.
  *
- * Falls je eine SPA-weite CSP eingefuehrt wird (heute existiert keine globale): dieses Feature braucht
+ * Die SPA-weite CSP (seit V1.9.389, auf der Shell, nicht auf diesen Routen) enthaelt, was dieses Feature braucht:
  * `script-src 'wasm-unsafe-eval'`, `worker-src 'self' blob:` und `img-src 'self'`.
  *
  * V1.9.114 (Rauschunterdrueckung): die WebAssembly-Instanziierung laeuft im AudioWorklet-Scope und braucht ebenfalls
  * `script-src 'wasm-unsafe-eval'`; `audioWorklet.addModule` laedt das Modul nach `script-src` (same-origin: `'self'`). Das Worklet wird
- * deshalb von `/assets/rnnoise-v1/` geladen und nie als `blob:`. Dieser Server setzt bewusst KEINEN globalen CSP-Header
- * (`ClientAssetRoutesTest` haelt das fest); wer einen einfuehrt, muss `docs/architecture/video-background-effects.adoc` mitziehen.
+ * deshalb von `/assets/rnnoise-v1/` geladen und nie als `blob:`. Diese Routen setzen bewusst KEINEN CSP-Header
+ * (`ClientAssetRoutesTest` haelt das fest, die Richtlinie liegt auf der SPA-Shell); wer sie aendert, muss `docs/architecture/video-background-effects.adoc` mitziehen.
  *
  * Muss VOR dem Catch-all `staticFiles("/", ...)` registriert werden (das spezifischere Praefix gewinnt im
  * Routing-Baum ohnehin, die Reihenfolge dokumentiert die Absicht).

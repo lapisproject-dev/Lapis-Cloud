@@ -5,7 +5,9 @@ import io.kotest.matchers.shouldBe
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.install
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
@@ -113,7 +115,11 @@ class KeycloakEmergencyAdminLoginTest :
                     }
                 }
 
-                val response = client.post("/api/auth/login") { setBody("""{"email":"$email","password":"$password"}""") }
+                val response =
+                    client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$email","password":"$password"}""")
+                    }
                 response.status shouldBe HttpStatusCode.OK
             }
         }
@@ -138,9 +144,16 @@ class KeycloakEmergencyAdminLoginTest :
                     }
                 }
 
-                val correctPasswordResponse = client.post("/api/auth/login") { setBody("""{"email":"$email","password":"$password"}""") }
+                val correctPasswordResponse =
+                    client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$email","password":"$password"}""")
+                    }
                 val wrongPasswordResponse =
-                    client.post("/api/auth/login") { setBody("""{"email":"$email","password":"definitely-wrong"}""") }
+                    client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$email","password":"definitely-wrong"}""")
+                    }
 
                 correctPasswordResponse.status shouldBe HttpStatusCode.Unauthorized
                 correctPasswordResponse.status shouldBe wrongPasswordResponse.status
@@ -168,7 +181,11 @@ class KeycloakEmergencyAdminLoginTest :
                     }
                 }
 
-                val response = client.post("/api/auth/login") { setBody("""{"email":"$email","password":"$password"}""") }
+                val response =
+                    client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$email","password":"$password"}""")
+                    }
                 response.status shouldBe HttpStatusCode.Unauthorized
             }
         }
@@ -199,6 +216,7 @@ class KeycloakEmergencyAdminLoginTest :
 
                 val response =
                     client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
                         setBody("""{"email":"$ADMIN_EMAIL","password":"${DevSeedData.DEMO_PASSWORD}"}""")
                     }
                 response.status shouldBe HttpStatusCode.OK
@@ -223,7 +241,11 @@ class KeycloakEmergencyAdminLoginTest :
                     }
                 }
 
-                val response = client.post("/api/auth/password-reset/request") { setBody("""{"email":"$ADMIN_EMAIL"}""") }
+                val response =
+                    client.post("/api/auth/password-reset/request") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$ADMIN_EMAIL"}""")
+                    }
                 response.status shouldBe HttpStatusCode.NotFound
             }
         }
@@ -245,6 +267,7 @@ class KeycloakEmergencyAdminLoginTest :
 
                 val response =
                     client.post("/api/auth/password-reset/confirm") {
+                        contentType(ContentType.Application.Json)
                         setBody("""{"token":"whatever","newPassword":"a-brand-new-strong-password-2"}""")
                     }
                 response.status shouldBe HttpStatusCode.NotFound
@@ -269,11 +292,16 @@ class KeycloakEmergencyAdminLoginTest :
 
                 val loginResponse =
                     client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
                         setBody("""{"email":"$ADMIN_EMAIL","password":"${DevSeedData.DEMO_PASSWORD}"}""")
                     }
                 loginResponse.status shouldBe HttpStatusCode.OK
 
-                val resetResponse = client.post("/api/auth/password-reset/request") { setBody("""{"email":"$ADMIN_EMAIL"}""") }
+                val resetResponse =
+                    client.post("/api/auth/password-reset/request") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$ADMIN_EMAIL"}""")
+                    }
                 resetResponse.status shouldBe HttpStatusCode.OK
             }
         }

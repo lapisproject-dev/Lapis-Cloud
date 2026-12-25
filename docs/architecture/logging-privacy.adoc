@@ -111,6 +111,14 @@ it is on `SecretEnv.SECRET_NAMES`); the response body is never read or parsed (S
 `HTTP_429`, `HTTP_4XX`, `HTTP_5XX`, `HTTP_3XX`, `CONNECT`, `TIMEOUT`, `TLS` or `UNKNOWN` plus the exception's simple class name, never `e.message` (Ktor messages contain the URL).
 `SendGridMailTransportTest` feeds a marker key, address, subject and text through every failure path and fails if one of them appears in the outcome or in any log event.
 
+== Access log (V1.9.389)
+
+The application's own access log (logger `network.lapis.cloud.server.AccessLog`) writes `<status>: <METHOD> - <masked path> in <ms>ms` and **never the query string**: ticket, cancellation
+and member-card codes and the OIDC `code`/`state` travel there. Path segments that are themselves a secret are masked (`/m/c/`, `/m/o/`, `/public/member-photos/`,
+`/public/chapter-crests/`, `/api/video-overlays/` keep only the prefix; any other opaque segment of 20 or more characters that is not a UUID becomes `***`). The match runs on the decoded path
+with doubled slashes and dot segments resolved and ignores case, so `//M/C/...` or `/%6d/%63/...` are masked too. Control characters are dropped and the path is cut at 300 characters.
+`AccessLogFormatTest` covers each prefix and the evasions. See link:browser-request-protection.adoc[browser-request-protection.adoc] for the reverse-proxy side.
+
 == Limits
 
 * The filter is heuristic for a message that has no throwable (marker cut). A hand-written message that contains personal data is

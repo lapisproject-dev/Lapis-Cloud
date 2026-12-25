@@ -1,9 +1,12 @@
 package network.lapis.cloud.server.routes
 
 import io.github.oshai.kotlinlogging.KotlinLogging
+import io.ktor.http.ContentType
 import io.ktor.http.Cookie
 import io.ktor.http.CookieEncoding
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
 import io.ktor.server.plugins.origin
 import io.ktor.server.request.receiveText
@@ -21,7 +24,9 @@ import network.lapis.cloud.server.federation.OidcBackChannelLogoutNotifier
 import network.lapis.cloud.server.keycloak.KeycloakConfig
 import network.lapis.cloud.server.mail.PasswordResetMailer
 import network.lapis.cloud.server.security.AccountRights
+import network.lapis.cloud.server.security.BcryptGate
 import network.lapis.cloud.server.security.FriendEmailVerificationTokenStore
+import network.lapis.cloud.server.security.LoginEmailThrottle
 import network.lapis.cloud.server.security.LoginRateLimiter
 import network.lapis.cloud.server.security.PasswordHasher
 import network.lapis.cloud.server.security.PasswordPolicy
@@ -41,6 +46,19 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
 
 private val logger = KotlinLogging.logger {}
+
+/**
+ * V1.9.389 (SEC-06) -- `true` iff the request declares `application/json`; otherwise answers `415` and returns `false`. A cross-site form
+ * can send `text/plain` without a preflight, `application/json` always needs one.
+ */
+internal suspend fun requireJsonContentType(call: ApplicationCall): Boolean {
+    val declared = call.request.headers[HttpHeaders.ContentType]
+    val ok =
+        declared != null &&
+            runCatching { ContentType.parse(declared).withoutParameters().match(ContentType.Application.Json) }.getOrDefault(false)
+    if (!ok) call.respondText("Content-Type must be application/json", status = HttpStatusCode.UnsupportedMediaType)
+    return ok
+}
 
 @Serializable
 data class LoginRequest(
@@ -150,8 +168,16 @@ internal fun Route.registerAuthRoutes(
      * site (this codebase's own tests included) keeps compiling unchanged with Keycloak off.
      */
     keycloakConfig: KeycloakConfig = KeycloakConfig.load(),
+    /** V1.9.389 (SEC-05) -- per-email token bucket for the login endpoint. */
+    emailThrottle: LoginEmailThrottle = LoginEmailThrottle(),
+    /** V1.9.389 (SEC-05) -- caps concurrent bcrypt verifications. */
+    bcryptGate: BcryptGate = BcryptGate(),
+    /** Test seam: counts or stubs the bcrypt comparison. */
+    passwordVerifier: (String, String?) -> Boolean = { raw, stored -> PasswordHasher.verify(rawPassword = raw, storedHash = stored) },
 ) {
     post("/api/auth/login") {
+        // V1.9.389 (SEC-06): a cross-site form POST can only send text/plain (or form encodings) without a CORS preflight.
+        if (!requireJsonContentType(call)) return@post
         val request =
             runCatching { Json.decodeFromString(LoginRequest.serializer(), call.receiveText()) }.getOrNull()
         if (request == null || request.email.isBlank() || request.password.isBlank()) {
@@ -161,10 +187,25 @@ internal fun Route.registerAuthRoutes(
 
         val normalizedEmail = request.email.trim().lowercase()
         val emailKey = "email:$normalizedEmail"
-        val ipKey = "ip:${call.request.origin.remoteHost}"
-        if (!rateLimiter.checkAllowed(emailKey) || !rateLimiter.checkAllowed(ipKey)) {
+        // V1.9.389 (SEC-05): atomic reservations BEFORE any bcrypt work. The IP key uses the same /64 normalization as the other limiters.
+        val ipKey = "login-" + rateLimitKeyFor(remoteHost = call.request.origin.remoteHost)
+        if (!rateLimiter.tryAcquire(ipKey)) {
             call.respondText("Too many failed login attempts -- try again later", status = HttpStatusCode.TooManyRequests)
             return@post
+        }
+        when (val take = emailThrottle.tryTake(emailKey)) {
+            is LoginEmailThrottle.Take.Wait -> {
+                rateLimiter.release(ipKey)
+                call.response.headers.append(
+                    HttpHeaders.RetryAfter,
+                    take.retryAfter.inWholeSeconds
+                        .coerceAtLeast(1)
+                        .toString(),
+                )
+                call.respondText("Too many failed login attempts -- try again later", status = HttpStatusCode.TooManyRequests)
+                return@post
+            }
+            LoginEmailThrottle.Take.Allowed -> Unit
         }
 
         val accountRow =
@@ -178,7 +219,17 @@ internal fun Route.registerAuthRoutes(
         // See class KDoc "Account-enumeration hardening" -- PasswordHasher.verify always runs a
         // real bcrypt comparison (against a fixed dummy hash if accountRow/passwordHash is null),
         // never short-circuits, so every rejection reason below takes the same code path.
-        val passwordOk = PasswordHasher.verify(rawPassword = request.password, storedHash = accountRow?.get(AccountTable.passwordHash))
+        val storedHash = accountRow?.get(AccountTable.passwordHash)
+        // V1.9.389: bounded concurrency; the dummy-hash comparison for an unknown account runs through the same gate (same timing shape).
+        val passwordOk =
+            bcryptGate.withPermitOrNull { passwordVerifier(request.password, storedHash) }
+        if (passwordOk == null) {
+            rateLimiter.release(ipKey)
+            emailThrottle.refund(emailKey)
+            call.response.headers.append(HttpHeaders.RetryAfter, "2")
+            call.respondText("The server is busy, please retry shortly.", status = HttpStatusCode.ServiceUnavailable)
+            return@post
+        }
         // V0.7.2 login gate -- see class KDoc "V0.7.2 login gate". Checked only AFTER a correct
         // password, so a wrong-password attempt against a departed/rejected account still takes
         // the exact same passwordOk==false path as any other wrong password (no extra branch that
@@ -197,14 +248,15 @@ internal fun Route.registerAuthRoutes(
             keycloakConfig.enabled &&
                 (accountRow?.let { AccountRights.effectiveRole(it) } != AccountRole.ADMIN || !keycloakConfig.emergencyAdminLoginEnabled)
         if (accountRow == null || !passwordOk || statusBlocksLogin || keycloakBlocksLogin) {
-            rateLimiter.recordFailure(emailKey)
-            rateLimiter.recordFailure(ipKey)
+            // Both reservations stay counted as a failure.
             call.respondText("Invalid credentials", status = HttpStatusCode.Unauthorized)
             return@post
         }
 
-        rateLimiter.reset(emailKey)
-        rateLimiter.reset(ipKey)
+        // V1.9.389: the account's own throttle is refilled, but only ONE ip slot is given back -- a reset would let an attacker who owns
+        // an account wipe their IP counter with a successful login between spraying attempts.
+        emailThrottle.reset(emailKey)
+        rateLimiter.release(ipKey)
 
         val memberId = accountRow[MemberTable.id]
         val issued = SessionStore.createSession(memberId = memberId, loginMethod = LoginMethod.PASSWORD)
@@ -231,6 +283,8 @@ internal fun Route.registerAuthRoutes(
     }
 
     post("/api/auth/logout") {
+        // V1.9.389 (SEC-06): JSON is required for cookie-authenticated logouts; a Bearer-only caller (mobile app) sends no body or type.
+        if (!isBearerOnlyRequest(call) && !requireJsonContentType(call)) return@post
         // V1.5.1 Mobile App fix -- was `call.request.cookies[SESSION_COOKIE_NAME]` directly,
         // which silently ignored a caller authenticating via `Authorization: Bearer <token>`
         // only (no cookie at all, the mobile app's own transport -- see LoginResponse.sessionToken
@@ -271,6 +325,7 @@ internal fun Route.registerAuthRoutes(
     }
 
     post("/api/auth/password-reset/request") {
+        if (!requireJsonContentType(call)) return@post
         // V1.7.1b Keycloak mode -- password reset is meaningless once Keycloak owns non-admin
         // credentials, and leaving it live for admins-only would itself leak who is an admin (the
         // very enumeration leak this endpoint's "identical response either way" contract exists
@@ -321,6 +376,7 @@ internal fun Route.registerAuthRoutes(
     }
 
     post("/api/auth/password-reset/confirm") {
+        if (!requireJsonContentType(call)) return@post
         // See "/api/auth/password-reset/request" above -- same gate.
         if (keycloakConfig.enabled) {
             call.respond(HttpStatusCode.NotFound)

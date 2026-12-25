@@ -8,8 +8,10 @@ import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import network.lapis.cloud.server.db.DatabaseConfig
@@ -47,6 +49,7 @@ class MobileConferenceRoutesTest :
         suspend fun ApplicationTestBuilder.loginAndGetSessionToken(): String {
             val response =
                 client.post("/api/auth/login") {
+                    contentType(ContentType.Application.Json)
                     setBody("""{"email":"$ADMIN_EMAIL","password":"${DevSeedData.DEMO_PASSWORD}"}""")
                 }
             val match = Regex(""""sessionToken"\s*:\s*"([^"]+)"""").find(response.bodyAsText())
@@ -173,7 +176,11 @@ class MobileConferenceRoutesTest :
                 application { module() }
                 val token = loginAndGetSessionToken()
 
-                val logoutResponse = client.post("/api/auth/logout") { header(HttpHeaders.Authorization, "Bearer $token") }
+                val logoutResponse =
+                    client.post("/api/auth/logout") {
+                        contentType(ContentType.Application.Json)
+                        header(HttpHeaders.Authorization, "Bearer $token")
+                    }
                 logoutResponse.status shouldBe HttpStatusCode.NoContent
 
                 val response =

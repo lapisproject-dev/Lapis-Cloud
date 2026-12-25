@@ -54,6 +54,19 @@ class ClientShellTest :
             html shouldContain "<title>Lapis Cloud</title>"
         }
 
+        test("V1.9.389: every executable inline script of the served shell is covered by a CSP hash, in both variants") {
+            val root = tempRoot()
+            File(root, "index.html").writeText(REAL_INDEX_HTML.readText())
+            File(root, ClientBuildId.BUNDLE_FILE_NAME).writeText("console.log('bundle');")
+            val shell = ClientShell.load(clientDistRoot = root, branding = BRANDING)
+            shell.inlineScriptHashes.isNotEmpty() shouldBe true
+            listOfNotNull(shell.indexHtml, shell.indexHtmlMembershipClosed).forEach { html ->
+                network.lapis.cloud.server.security.ShellCsp
+                    .inlineScriptHashes(html)
+                    .all { it in shell.inlineScriptHashes } shouldBe true
+            }
+        }
+
         test("real index.html without a bundle -> shell served un-versioned (dev sentinel stays)") {
             val root = tempRoot()
             File(root, "index.html").writeText(REAL_INDEX_HTML.readText())

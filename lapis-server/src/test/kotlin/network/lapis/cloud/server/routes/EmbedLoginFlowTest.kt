@@ -9,8 +9,10 @@ import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.install
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
@@ -170,6 +172,7 @@ class EmbedLoginFlowTest :
                 createMemberWithPassword(email = email, password = "correct horse battery staple 42")
                 val response =
                     client.post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
                         header(HttpHeaders.Origin, "https://partei.example")
                         setBody("""{"email":"$email","password":"correct horse battery staple 42"}""")
                     }

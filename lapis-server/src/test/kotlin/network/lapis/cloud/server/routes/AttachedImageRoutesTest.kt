@@ -129,7 +129,9 @@ class AttachedImageRoutesTest :
                 setBody(MultiPartFormDataContent(parts(*files)))
             }
 
-        test("CSRF: a foreign Origin and Origin null are refused with a JSON code before anything else") {
+        test(
+            "CSRF: a foreign Origin and Origin null are refused (V1.9.389: by the same-origin guard, before the route) and nothing is stored",
+        ) {
             testApplication {
                 application { module() }
                 val seller = fx.member(label = "seller")
@@ -137,7 +139,7 @@ class AttachedImageRoutesTest :
                 for (origin in listOf("https://evil.example", "null")) {
                     val response = client.upload(seller, "AUCTION_LISTING", auction.toString(), picture(format = "jpeg"), origin = origin)
                     response.status shouldBe HttpStatusCode.Forbidden
-                    error(response.bodyAsText()) shouldBe GalleryUploadErrorCode.INVALID_ORIGIN
+                    response.bodyAsText() shouldBe """{"code":"CROSS_ORIGIN_REFUSED"}"""
                 }
                 fx.rows(type = AUCTION, ownerId = auction).size shouldBe 0
             }

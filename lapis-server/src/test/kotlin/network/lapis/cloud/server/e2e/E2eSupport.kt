@@ -5,7 +5,9 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.contentType
 import kotlinx.datetime.LocalDate
 import network.lapis.cloud.server.db.generated.AccountTable
 import network.lapis.cloud.server.db.generated.AgendaItemTable
@@ -83,6 +85,7 @@ suspend fun HttpClient.realLogin(
 ): String {
     val response =
         post("/api/auth/login") {
+            contentType(ContentType.Application.Json)
             setBody("""{"email":"$email","password":"$password"}""")
         }
     val setCookie =

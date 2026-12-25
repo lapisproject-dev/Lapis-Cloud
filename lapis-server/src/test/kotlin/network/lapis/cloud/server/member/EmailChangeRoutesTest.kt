@@ -10,8 +10,10 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.call
 import io.ktor.server.application.install
@@ -255,16 +257,34 @@ class EmailChangeRoutesTest :
                 svc.propose(actor = fx.initiator(), targetIdRaw = id.toString(), newEmail = fresh, newEmailRepeat = fresh)
 
                 // password reset: the PENDING address gets nothing, the current one does
-                client.post("/api/auth/password-reset/request") { setBody("""{"email":"$fresh"}""") }.status shouldBe HttpStatusCode.OK
+                client
+                    .post("/api/auth/password-reset/request") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$fresh"}""")
+                    }.status shouldBe
+                    HttpStatusCode.OK
                 resetMailer.sentTo.toList() shouldBe emptyList()
-                client.post("/api/auth/password-reset/request") { setBody("""{"email":"$old"}""") }.status shouldBe HttpStatusCode.OK
+                client
+                    .post("/api/auth/password-reset/request") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$old"}""")
+                    }.status shouldBe
+                    HttpStatusCode.OK
                 resetMailer.sentTo.toList() shouldBe listOf(old)
                 transaction { PasswordResetTokenTable.selectAll().where { PasswordResetTokenTable.memberId eq id }.count() } shouldBe 1L
 
                 // login: only the current address
-                client.post("/api/auth/login") { setBody("""{"email":"$fresh","password":"$EC_PASSWORD"}""") }.status shouldBe
+                client
+                    .post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$fresh","password":"$EC_PASSWORD"}""")
+                    }.status shouldBe
                     HttpStatusCode.Unauthorized
-                client.post("/api/auth/login") { setBody("""{"email":"$old","password":"$EC_PASSWORD"}""") }.status shouldBe
+                client
+                    .post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$old","password":"$EC_PASSWORD"}""")
+                    }.status shouldBe
                     HttpStatusCode.OK
 
                 // after the change took effect it is the other way round
@@ -275,9 +295,17 @@ class EmailChangeRoutesTest :
                     currentPassword = EC_PASSWORD,
                     ownRawSessionToken = null,
                 )
-                client.post("/api/auth/login") { setBody("""{"email":"$old","password":"$EC_PASSWORD"}""") }.status shouldBe
+                client
+                    .post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$old","password":"$EC_PASSWORD"}""")
+                    }.status shouldBe
                     HttpStatusCode.Unauthorized
-                client.post("/api/auth/login") { setBody("""{"email":"$fresh","password":"$EC_PASSWORD"}""") }.status shouldBe
+                client
+                    .post("/api/auth/login") {
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"email":"$fresh","password":"$EC_PASSWORD"}""")
+                    }.status shouldBe
                     HttpStatusCode.OK
             }
         }

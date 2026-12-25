@@ -114,6 +114,47 @@ systemd unit then fails to start (`permission denied`) because it drops privileg
 user before opening that file for real. Fix: `rm` the stale root-owned log file (under
 `/var/log/caddy/`) and let the service recreate it fresh on its next start/reload.
 
+=== Browser headers, the public origin and the access log (V1.9.389)
+
+* **`LAPIS_PUBLIC_BASE_URL` must be exactly the origin the browser shows** (scheme, host and port; `www.`, an alias or an IP address are different origins). Since V1.9.389 every
+  cookie-authenticated write (`/api/**` and the RPC calls under `/rpc/**`) is refused with `403 CROSS_ORIGIN_REFUSED` when its `Origin` is not that origin. A wrong value
+  makes the whole client unusable after the deploy. Check it per instance before updating: `curl -sI https://HOST/app` and compare HOST with the variable.
+* HSTS: the application sets `Strict-Transport-Security: max-age=31536000` itself when the request arrives over https (or with `X-Forwarded-Proto: https`).
+  To have the proxy set it too (also on its own error pages), add it per site block, **without** `includeSubDomains` and `preload` while sibling hosts may still be plain http:
++
+[source,caddyfile]
+----
+PROD_HOST {
+    header Strict-Transport-Security "max-age=31536000"
+    reverse_proxy 127.0.0.1:8080
+}
+----
++
+Verify with `curl -sI https://HOST/app | grep -i strict-transport`.
+* Content-Security-Policy of the SPA shell: by default only `frame-ancestors 'none'; base-uri 'none'; object-src 'none'` is enforced and the full policy is sent as
+  `Content-Security-Policy-Report-Only`. Open the client on staging, use the video conference, the background effects and the noise suppression, and read the browser console for
+  violations. Then set `LAPIS_CSP_ENFORCE=true` and restart. No report endpoint exists on purpose.
+* Access log of the proxy: the proxy writes the full request URI including the query (ticket, cancellation and member-card codes, OIDC `code`/`state`). Remove the query from the
+  logged URI:
++
+[source,caddyfile]
+----
+PROD_HOST {
+    log {
+        output file /var/log/caddy/prod-host-access.log
+        format filter {
+            request>uri query {
+                delete code
+                delete state
+                delete token
+            }
+        }
+    }
+}
+----
++
+The application's own access log already omits the query and masks token path segments (`logging-privacy.adoc`). The Caddy filter has not been verified on a running instance.
+
 == Prerequisites
 
 * Docker Engine + `docker compose` v2 on the host.

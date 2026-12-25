@@ -2,6 +2,7 @@ package network.lapis.cloud.server.clientversion
 
 import network.lapis.cloud.server.branding.BrandingHtml
 import network.lapis.cloud.server.branding.ResolvedBranding
+import network.lapis.cloud.server.security.ShellCsp
 import network.lapis.cloud.server.theme.ResolvedTheme
 import network.lapis.cloud.server.theme.ThemeHtml
 import java.io.File
@@ -26,6 +27,8 @@ internal data class ClientShell(
      * one. `null` (hand-built shells in tests) falls back to [indexHtml].
      */
     val indexHtmlMembershipClosed: String? = null,
+    /** V1.9.389 -- CSP hash sources of every executable inline script of the served shell (union of both variants). */
+    val inlineScriptHashes: List<String> = emptyList(),
 ) {
     /** The shell matching the current state of the switch "Mitglied werden". */
     fun indexHtmlFor(membershipApplicationEnabled: Boolean): String? =
@@ -76,10 +79,13 @@ internal data class ClientShell(
                         buildId = buildId,
                     )
                 }
+            val open = render(membershipApplicationEnabled = true)
+            val closed = render(membershipApplicationEnabled = false)
             return ClientShell(
-                indexHtml = render(membershipApplicationEnabled = true),
+                indexHtml = open,
                 buildId = buildId,
-                indexHtmlMembershipClosed = render(membershipApplicationEnabled = false),
+                indexHtmlMembershipClosed = closed,
+                inlineScriptHashes = listOfNotNull(open, closed).flatMap { ShellCsp.inlineScriptHashes(it) }.distinct(),
             )
         }
     }

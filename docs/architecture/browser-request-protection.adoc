@@ -1,0 +1,122 @@
+= Browser request protection (V1.9.389)
+:toc:
+
+This page describes four protections against browser-borne attacks: the same-origin guard for cookie-authenticated writes (SEC-04, SEC-06), the login limiter (SEC-05),
+the response headers of the server and the single-page shell (SEC-07), and the masking of the access log (SEC-10). Findings come from the Fable audit of 2026-12-24.
+
+== Same-origin guard (SEC-04)
+
+`SameOriginGuard` (`routes/SameOriginGuard.kt`) is a route-scoped Ktor plugin installed first in `routing { }`, so it also covers the Kilua RPC routes registered later.
+
+Every POST, PUT, PATCH and DELETE whose route template starts with `/api/` or `/rpc/` is checked, in this order:
+
+[cols="1,3"]
+|===
+| Step | Rule
+
+| 1 | The route is resolved from the routing tree (`routeTemplate`, never from the raw path, so `//rpc`, `%2f` and `/%72pc` spellings cannot slip past). If it cannot be resolved the request is refused (fail closed).
+| 2 | The route is in `SameOriginExemptions.ALL`: pass.
+| 3 | `Authorization: Bearer ...` and **no** `lapis_session` and **no** `lapis_pruefung` cookie: pass (mobile app; `extractSessionToken` prefers the cookie, so a cookie always means cookie authentication).
+| 4 | `Sec-Fetch-Site` present and not exactly `same-origin` (this includes `same-site`, a sibling host, and `none`): refuse.
+| 5 | `Origin` present: must equal `LAPIS_PUBLIC_BASE_URL` (`matchesCanonicalOrigin`): same scheme, host and effective port, case-insensitive; `null`, userinfo, a path, a query, a fragment, a trailing dot on the host, or a non-http(s) scheme are refused.
+| 6 | Several `Origin` or `Sec-Fetch-Site` headers: refuse.
+| 7 | Neither header: pass. A browser always sends at least one of them on a cross-site write, so a request with neither is a non-browser client without a victim cookie (the mobile app at login).
+|===
+
+A refusal is `403`, `application/json`, `{"code":"CROSS_ORIGIN_REFUSED"}`, `Cache-Control: no-store`. The log line (INFO) carries the method, the route template and the refusal reason, never a header value.
+
+`OriginMatching.kt` is the one comparison used by the guard, by `isSameOriginRequest` (uploads) and by `isStrictSameOriginFormPost` (server-rendered forms).
+
+=== Exemptions (each tested)
+
+[cols="2,2,3"]
+|===
+| Route | Why | Own protection
+
+| `POST /api/webhooks/paypal`, `POST /api/webhooks/stripe` | the payment provider calls | signature verification
+| `POST /api/embed/v1/donation/checkout` | deliberately cross-origin (embed on another site) | CORS allowlist, reads no session cookie
+| `POST /api/embed/v1/event/{slug}/registration` | deliberately cross-origin | CORS allowlist, reads no session cookie
+|===
+
+The mobile routes under `/api/mobile/v1/` are not exempt: they pass by the Bearer rule.
+
+=== Routes outside `/api` and `/rpc`
+
+The guard does not look at them. `SameOriginCoverageTripwireTest` lists each with the protection that stands in (`OUTSIDE_GUARD`): federation inbox (signature), OIDC token/register/back-channel logout (machine endpoints), the
+public event forms (own strict check or token), `/mcp` (API key), and so on. **Open question Q5:** `POST /federation/oidc/authorize/consent` is cookie-authenticated, reads a form, and checks neither `Origin` nor a token.
+It is listed as an open question in the tripwire; `isStrictSameOriginFormPost` would close it. This was not changed in this wave.
+
+=== The tripwire
+
+`SameOriginCoverageTripwireTest` finds every write route twice (a scan of the source for route literals, and the live routing tree including the generated `/rpc` routes) and fails for any route that is neither
+under `/api`/`/rpc`, nor exempt, nor listed with its own protection. For every protected route it sends a foreign `Origin` with a session cookie and expects `403 CROSS_ORIGIN_REFUSED`, so the guard is proven to act on each route,
+not only listed. Stale list entries fail the test too.
+
+=== Kilua RPC (measured)
+
+* Routes are `/rpc/<name>ServiceManager<n>`, all POST in practice. `kilua-rpc-ktor` also registers other methods; the guard covers PUT and DELETE there as well (the tripwire sends every registered write method).
+* `Content-Type: text/plain` with a valid JSON-RPC body and no `Origin` is answered `415 Unsupported Media Type` ("Cannot transform this request's content to dev.kilua.rpc.JsonRpcRequest") by content negotiation, before any service code runs.
+  `KiluaRpcRequestShapeTest` pins this. So a cross-site HTML form (which can only send `text/plain`, `multipart/form-data` or `application/x-www-form-urlencoded`) cannot reach an RPC method even without the guard; the guard is the second layer.
+* The browser client sends Kilua calls as JSON `POST`s with credentials; this is not pinned by a client test in this wave (`AuthHttpLogoutDomTest` pins the logout request only).
+
+== Content type of the auth routes (SEC-06)
+
+`login`, `password-reset/request` and `password-reset/confirm` answer `415` unless the request declares `application/json` (parameters ignored, an unparseable header is refused). `logout` requires it unless the request is Bearer-only
+(the mobile app signs out with a bearer token and no body). The web client sends `Content-Type: application/json` and the body `{}` on logout.
+
+== Login limiter (SEC-05)
+
+Order in `POST /api/auth/login`: content type, parse, required fields, then
+
+. `LoginRateLimiter.tryAcquire("login-" + rateLimitKeyFor(ip))` (atomic, /64 normalisation for IPv6). Refused: `429`.
+. `LoginEmailThrottle.tryTake(email)`: a token bucket of 5 tokens, one refilled every 3 minutes. Empty: the IP slot is released and `429` with `Retry-After`.
+. The account lookup, then `BcryptGate.withPermitOrNull { verify }` (half the cores, at least 2 permits, 5 s wait). No permit: both reservations are returned and the answer is `503` with `Retry-After: 2`. The dummy-hash comparison of an unknown account goes through the same gate.
+. A failure keeps both reservations. A success refills the email bucket and releases **one** IP slot (the former `reset` let anyone who owns an account wipe the IP counter with one correct login between spraying attempts).
+
+Ceiling: the same as before, 5 attempts per 15 minutes and email (480 a day). An attacker who stops after a burst locks the owner out for at most 3 minutes instead of 15; a persistent attacker can still keep the bucket empty (a device cookie, as OWASP suggests, would
+be a separate wave). The IP slot is taken before the semaphore, so one IP can hold at most 5 permits in 15 minutes; a distributed flood can make real logins wait up to 5 s and then answer `503`. The state is per JVM.
+
+== Response headers (SEC-07)
+
+All responses (`LapisSecurityHeaders`, set only when the route has not set the header itself):
+
+* `X-Content-Type-Options: nosniff`
+* `Referrer-Policy: strict-origin-when-cross-origin`. Never a global `no-referrer`: a form POST would then carry `Origin: null`, which the guard refuses. The existing `no-referrer` and `same-origin` values of single routes stay.
+* `Strict-Transport-Security: max-age=31536000` only when the request arrived over https (`X-Forwarded-Proto` via `XForwardedHeaders`), without `includeSubDomains` and `preload`.
+
+`Permissions-Policy` is deliberately not set on the shell: the client needs camera, microphone, screen capture and fullscreen.
+
+=== The shell (`/app`, `/index.html`, `/pruefung`)
+
+Always enforced: `Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'; object-src 'none'` and `X-Frame-Options: DENY`. The shell is framed nowhere; the embed pages are separate routes and do not touch this.
+
+The full policy is sent as `Content-Security-Policy-Report-Only` unless `LAPIS_CSP_ENFORCE=true`, in which case it is the enforced header:
+
+----
+default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-<theme pre-script>'; worker-src 'self' blob:; child-src 'self' blob:;
+connect-src 'self' blob: <wss://livekit> <https://livekit>; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:;
+style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'
+----
+
+* The hash covers the one executable inline script of `index.html` (the theme pre-script). `ShellCsp.inlineScriptHashes` computes it once from the injected HTML (both variants of the shell); a test fails if a script is not covered.
+* `'unsafe-inline'` is only in `style-src`: KVision's style-loader inserts `<style>` elements at run time and the shell has one inline `<style media="print">`.
+* No `'unsafe-eval'`: the single `new Function` of the production bundle is in the Pixi chunk, which `EncounterPixiLoader` replaces with the `pixi.js/unsafe-eval` build.
+* The LiveKit URL comes from configuration and is re-serialised from its parsed parts (`wss://host[:port]` plus its https twin); a value containing `;`, `,`, quotes, whitespace, a path or userinfo is dropped with one warning.
+* There is no report endpoint on purpose (it would be a new unauthenticated POST surface).
+
+==== Measurement of the production bundle (`:lapis-client:jsBrowserProductionWebpack`)
+
+Searched in `main.bundle.js` and the chunks: `new Function` 1 (Pixi chunk, see above); `eval(` 0; `importScripts` 7 (library code); `blob:` 3 and `createObjectURL` 11 (workers, images, media: hence `blob:` in
+worker, child, img, media and connect); `new Worker` 3; `addModule` 1 (the noise-suppression worklet from the own origin); `createElement("style")` 1 (style-loader: `style-src 'unsafe-inline'`); `url("data:image/svg+xml` 10 (hence `img-src data:`);
+fonts are emitted as `.woff2` files (`font-src 'self'`). External URLs in the bundle are documentation links and the default model URL of the MediaPipe library, which the application overrides with its own
+`/assets/mediapipe/selfie_segmenter.tflite`. The member map uses a self-hosted PMTiles file. Not measured: images that a user pastes into an article by external URL (they would be reported under `img-src`).
+
+== Access log (SEC-10)
+
+See link:logging-privacy.adoc[logging-privacy.adoc], section "Access log".
+
+== Not verified
+
+* No real browser run of the policy on a running instance (conference, background effects, noise suppression, map, embed popup, `/pruefung`), which is why the full policy is report-only by default.
+* The cross-site and sibling-host attack was simulated with headers only. In particular it is not verified in a browser that `fetch` from the embed popup and from `/pruefung` (both `Referrer-Policy: no-referrer`) sends the real `Origin` (it should: only form posts send `null`).
+* The mobile app was not tested live. Caddy and the production headers were not checked.

@@ -213,6 +213,7 @@ import network.lapis.cloud.server.keycloak.KeycloakProfileSync
 import network.lapis.cloud.server.keycloak.KeycloakStartupCheck
 import network.lapis.cloud.server.legal.LegalConfig
 import network.lapis.cloud.server.legal.LegalStartupCheck
+import network.lapis.cloud.server.logging.AccessLogFormat
 import network.lapis.cloud.server.lupabb.LupaBbSuppression
 import network.lapis.cloud.server.lupabb.LupaBbSyncRuntime
 import network.lapis.cloud.server.mail.AdminPasswordResetNotificationMailer
@@ -320,8 +321,10 @@ import network.lapis.cloud.server.routes.DsgvoExportRateLimits
 import network.lapis.cloud.server.routes.EmbedFeedTranslation
 import network.lapis.cloud.server.routes.PartgReviewerRateLimits
 import network.lapis.cloud.server.routes.PublicNavAvailabilityProvider
+import network.lapis.cloud.server.routes.SameOriginGuard
 import network.lapis.cloud.server.routes.installArticleImportImagesBodyLimit
 import network.lapis.cloud.server.routes.mobileWebviewBridgeEnabled
+import network.lapis.cloud.server.routes.parseCanonicalOrigin
 import network.lapis.cloud.server.routes.registerAgendaItemAttachmentRoutes
 import network.lapis.cloud.server.routes.registerArticleCoverRoutes
 import network.lapis.cloud.server.routes.registerArticleImportImageRoutes
@@ -498,7 +501,13 @@ import network.lapis.cloud.server.rpc.WebhookService
 import network.lapis.cloud.server.rpc.installArticleImportBodyLimit
 import network.lapis.cloud.server.rpc.installEventImportBodyLimit
 import network.lapis.cloud.server.rpc.installRpcErrorSanitizer
+import network.lapis.cloud.server.security.BcryptGate
+import network.lapis.cloud.server.security.LapisSecurityHeaders
+import network.lapis.cloud.server.security.LoginEmailThrottle
 import network.lapis.cloud.server.security.LoginRateLimiter
+import network.lapis.cloud.server.security.ShellCsp
+import network.lapis.cloud.server.security.ShellSecurityPolicy
+import network.lapis.cloud.server.security.applyShellSecurityHeaders
 import network.lapis.cloud.server.share.ShareConfig
 import network.lapis.cloud.server.social.PostDraftRetentionPoller
 import network.lapis.cloud.server.theme.ThemeConfig
@@ -629,6 +638,7 @@ import network.lapis.cloud.shared.rpc.UnauthenticatedException
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.slf4j.LoggerFactory
 import java.io.File
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -886,6 +896,9 @@ internal fun Application.module(
     // LAPIS_COOKIE_SECURE=false -- ONLY for local plaintext-HTTP dev, see registerAuthRoutes KDoc
     // "Cookie transport".
     val loginRateLimiter = LoginRateLimiter()
+    // V1.9.389 (SEC-05): per-email token bucket and the bcrypt concurrency cap, same lifecycle as loginRateLimiter.
+    val loginEmailThrottle = LoginEmailThrottle()
+    val loginBcryptGate = BcryptGate()
     val cookieSecure = SecretEnv.get("LAPIS_COOKIE_SECURE")?.equals("false", ignoreCase = true) != true
 
     // V1.7.1b "Keycloak als externe Benutzerverwaltung -- Server-Kern" -- optional, DEFAULT OFF
@@ -1289,6 +1302,14 @@ internal fun Application.module(
     // provider in this block (postalMailProvider) is also always constructed regardless of whether
     // its own credentials are configured.
     val conferenceConfig = ConferenceConfig.load()
+    // V1.9.389 (SEC-07): headers of the SPA shell; the full CSP is report-only unless LAPIS_CSP_ENFORCE=true.
+    val shellSecurityPolicy: ShellSecurityPolicy by lazy {
+        ShellCsp.build(
+            livekitUrl = conferenceConfig.livekitUrl,
+            scriptHashes = clientShell.inlineScriptHashes,
+            enforceFull = SecretEnv.get("LAPIS_CSP_ENFORCE")?.equals("true", ignoreCase = true) == true,
+        )
+    }
     val liveKitAdminClient: LiveKitAdminClient =
         HttpLiveKitAdminClient(
             apiUrl = conferenceConfig.livekitApiUrl,
@@ -2815,7 +2836,12 @@ internal fun Application.module(
     install(XForwardedHeaders) {
         useLastProxy()
     }
-    install(CallLogging)
+    install(LapisSecurityHeaders)
+    // V1.9.389 (SEC-10): own line format -- the default logs the whole URI including query and token path segments.
+    install(CallLogging) {
+        logger = LoggerFactory.getLogger("network.lapis.cloud.server.AccessLog")
+        format { call -> AccessLogFormat.line(call) }
+    }
     // V1.4.23, Audit-Befund N3 (teilweise): ein Konfigurations-Block, der KEINEN Encoder registriert, laesst
     // Ktors Defaults (gzip/deflate/identity samt Standard-Bedingungen) unangetastet -- der Plugin-Aufbau ruft
     // `default()` genau dann, wenn `encoders` leer ist (verifiziert im Bytecode von
@@ -3621,6 +3647,14 @@ internal fun Application.module(
     }
 
     routing {
+        // V1.9.389 (SEC-04): FIRST in the block, so it covers every write route of this application including the Kilua-RPC ones.
+        val sameOriginCanonical = parseCanonicalOrigin(FederationConfig.publicBaseUrl.trimEnd('/'))
+        if (sameOriginCanonical == null) {
+            applicationLogger.warn {
+                "LAPIS_PUBLIC_BASE_URL is not a plain http(s) origin: the same-origin guard will refuse every protected write"
+            }
+        }
+        install(SameOriginGuard) { canonicalOrigin = sameOriginCanonical }
         // V0.7.3: was the placeholder `get("/") { respondText(Greeting.message()) }` -- relocated
         // rather than dropped, since ApplicationTest already exercised it as a basic
         // server-is-alive smoke check. Welle V1.4.6: "/" itself is no longer the SPA shell -- see
@@ -3748,6 +3782,8 @@ internal fun Application.module(
             passwordResetMailer = passwordResetMailer,
             friendEmailVerifyRateLimiter = friendEmailVerifyRateLimiter,
             keycloakConfig = keycloakConfig,
+            emailThrottle = loginEmailThrottle,
+            bcryptGate = loginBcryptGate,
         )
         // Welle V1.9.56 -- the two unauthenticated link endpoints of the address-change lifecycle.
         registerEmailChangeRoutes(
@@ -4091,17 +4127,17 @@ internal fun Application.module(
         // would resolve to the nonexistent "/app/main.bundle.js" (a blank page, no console error).
         // No `IgnoreTrailingSlash` plugin is installed anywhere in this application, so "/app" and
         // "/app/" are two distinct route registrations, never automatically unified.
-        get("/app") { serveIndexHtml(call = call, shell = clientShell) }
+        get("/app") { serveIndexHtml(call = call, shell = clientShell, policy = shellSecurityPolicy) }
         // V1.9.379: before get("/app/"); 404 while push is not configured.
         registerPushServiceWorkerRoute(enabled = pushConfig?.webPushConfigured == true)
         registerMessagingEventRoutes(hub = messagingEventHub)
         get("/app/") { call.respondPublicCanonicalRedirect(canonicalUrl = "${FederationConfig.publicBaseUrl.trimEnd('/')}/app") }
-        get("/index.html") { serveIndexHtml(call = call, shell = clientShell) }
+        get("/index.html") { serveIndexHtml(call = call, shell = clientShell, policy = shellSecurityPolicy) }
         // V1.9.310 (R6b): the auditor's page. The SPA shell, entered by its own app (the link carries a token in the FRAGMENT, which the browser never
         // sends). "no-referrer" so nothing leaves the page; "/pruefung/" 308s to "/pruefung" like "/app/" (the bundle URL is relative).
         get("/pruefung") {
             call.response.header("Referrer-Policy", "no-referrer")
-            serveIndexHtml(call = call, shell = clientShell)
+            serveIndexHtml(call = call, shell = clientShell, policy = shellSecurityPolicy)
         }
         get("/pruefung/") { call.respondPublicCanonicalRedirect(canonicalUrl = "${FederationConfig.publicBaseUrl.trimEnd('/')}/pruefung") }
         registerBrandingLogoRoutes(branding = resolvedBranding)
@@ -4132,6 +4168,7 @@ internal fun Application.module(
 private suspend fun serveIndexHtml(
     call: ApplicationCall,
     shell: ClientShell,
+    policy: ShellSecurityPolicy,
 ) {
     // V1.9.315: the shell is built once per process, the switch "Mitglied werden" changes at runtime -- pick the matching variant per
     // request (one primary-key read, a DB failure means "on"; the server gate stays strict).
@@ -4144,6 +4181,8 @@ private suspend fun serveIndexHtml(
     // browser caches the shell heuristically; a reload triggered by the "new version" hint could
     // then be answered with the OLD shell from cache and the hint would return forever.
     call.response.header(HttpHeaders.CacheControl, "no-cache")
+    // V1.9.389 (SEC-07): the always-safe directives are enforced; the full policy is report-only until LAPIS_CSP_ENFORCE=true.
+    call.applyShellSecurityHeaders(policy)
     // Explicit charset -- `staticFiles` derives Content-Type/charset from the file extension
     // automatically; this manual handler must set it itself or a default-encoding mismatch could
     // corrupt the umlauts already present in index.html (stolperfalle 8.5).
