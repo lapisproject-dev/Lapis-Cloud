@@ -3,16 +3,12 @@ package network.lapis.cloud.server.conference
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toInstant
 import network.lapis.cloud.server.audit.AuditLogRecorder
@@ -22,6 +18,12 @@ import network.lapis.cloud.server.db.generated.ConferenceRecordingTable
 import network.lapis.cloud.server.db.generated.ConferenceRecordingTrackTable
 import network.lapis.cloud.server.db.generated.ConferenceRoomTable
 import network.lapis.cloud.server.documents.StorageSpaceProbe
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.isFatalForBackgroundWork
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.server.routes.archiveGeneratedFile
 import network.lapis.cloud.server.routes.archiveNewVersionOfFile
 import network.lapis.cloud.server.time.ServerClock
@@ -275,7 +277,9 @@ class RecordingPoller(
     private val speechAnalyzer: SpeechActivityAnalyzer = SpeechActivityAnalyzer.None,
 ) {
     private val composeSemaphore = Semaphore(1)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = pollerScope("RecordingPoller")
+    private val liveness = PollerLiveness(name = "RecordingPoller", expectedInterval = { recordingConfig.pollIntervalSeconds.seconds })
+    internal val managed: ManagedBackgroundTask = ManagedPoller(taskName = "RecordingPoller", scope = scope, liveness = liveness) { stop() }
     private var loopJob: Job? = null
 
     /** V1.9.109: the ONE running composition/recompute (see class KDoc "Worker"); `null` while idle. */
@@ -309,13 +313,8 @@ class RecordingPoller(
     fun start() {
         if (loopJob != null) return
         loopJob =
-            scope.launch {
-                while (isActive) {
-                    tick()
-                    // Sleep until the interval elapses OR requestTick() wakes us -- see class KDoc.
-                    withTimeoutOrNull(recordingConfig.pollIntervalSeconds.seconds) { wake.receive() }
-                }
-            }
+            // Sleeps until the interval elapses OR requestTick() wakes the loop -- see class KDoc.
+            scope.launchPollerLoop(liveness = liveness, interval = { recordingConfig.pollIntervalSeconds.seconds }, wake = wake) { tick() }
     }
 
     /**
@@ -381,11 +380,13 @@ class RecordingPoller(
                         else -> Unit
                     }
                 } catch (e: Throwable) {
+                    if (e.isFatalForBackgroundWork()) throw e
                     logger.warn(e) { "RecordingPoller: tick failed for recording ${row.id} (status ${row.status})" }
                 }
             }
             if (workQueue.isNotEmpty()) launchWorker(workQueue)
         } catch (e: Throwable) {
+            if (e.isFatalForBackgroundWork()) throw e
             logger.warn(e) { "RecordingPoller: tick failed" }
         }
     }
@@ -952,6 +953,7 @@ class RecordingPoller(
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Throwable) {
+                            if (e.isFatalForBackgroundWork()) throw e
                             logger.warn(e) { "RecordingPoller: worker failed for recording ${item.recordingId}" }
                         } finally {
                             workerRecordingId = null

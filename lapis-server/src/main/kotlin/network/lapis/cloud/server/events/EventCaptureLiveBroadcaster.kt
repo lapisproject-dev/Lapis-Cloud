@@ -1,13 +1,8 @@
 package network.lapis.cloud.server.events
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import network.lapis.cloud.server.conference.LiveKitAdminClient
@@ -17,6 +12,11 @@ import network.lapis.cloud.server.db.generated.ConferenceParticipationTable
 import network.lapis.cloud.server.db.generated.ConferenceRoomTable
 import network.lapis.cloud.server.db.generated.EventConferenceTable
 import network.lapis.cloud.server.db.generated.EventTable
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.server.time.ServerClock
 import network.lapis.cloud.shared.domain.ConferenceRole
 import network.lapis.cloud.shared.domain.EVENT_CAPTURE_ASK_TOPIC
@@ -90,16 +90,23 @@ internal class EventCaptureLiveBroadcaster(
 
     private fun lockOf(roomId: Uuid): Mutex = roomLocks.computeIfAbsent(roomId) { Mutex() }
 
+    private val scope = pollerScope("EventCaptureLiveBroadcaster")
+    private val liveness = PollerLiveness(name = "EventCaptureLiveBroadcaster", expectedInterval = { intervalSeconds.seconds })
+    private val consentLiveness =
+        PollerLiveness(name = "EventCaptureLiveBroadcaster.consent", expectedInterval = { capturingIntervalSeconds.seconds })
+    internal val managed: ManagedBackgroundTask =
+        ManagedPoller(
+            taskName = "EventCaptureLiveBroadcaster",
+            scope = scope,
+            liveness = liveness,
+            extraLiveness = listOf(consentLiveness),
+        ) { stop() }
+
     /** Idempotent. */
     fun start() {
         if (job?.isActive == true) return
         job =
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                while (isActive) {
-                    sweep()
-                    delay(intervalSeconds.seconds)
-                }
-            }
+            scope.launchPollerLoop(liveness = liveness, interval = { intervalSeconds.seconds }) { sweep() }
     }
 
     /**
@@ -109,12 +116,7 @@ internal class EventCaptureLiveBroadcaster(
     fun startConsentPass() {
         if (consentJob?.isActive == true) return
         consentJob =
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                while (isActive) {
-                    consentSweep()
-                    delay(capturingIntervalSeconds.seconds)
-                }
-            }
+            scope.launchPollerLoop(liveness = consentLiveness, interval = { capturingIntervalSeconds.seconds }) { consentSweep() }
     }
 
     fun stop() {

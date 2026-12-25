@@ -4,7 +4,6 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -36,6 +35,7 @@ import network.lapis.cloud.server.mail.isValidMailboxAddress
 import network.lapis.cloud.server.mail.maskEmailForLogging
 import network.lapis.cloud.server.mail.plusDuration
 import network.lapis.cloud.server.mail.secondsUntil
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.server.security.AccountRights
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.shared.domain.AccountRole
@@ -133,7 +133,7 @@ class MailingDeliveryWorker(
     private val trackingToken: MailingTrackingToken,
     /** Public base URL (no trailing slash) the click/open tracking URLs are built from. */
     private val baseUrl: String,
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val scope: CoroutineScope = pollerScope("MailingDeliveryWorker"),
     private val perSendTimeout: Duration = DEFAULT_PER_SEND_TIMEOUT,
     private val sendDelay: Duration = DEFAULT_SEND_DELAY,
     /** Hourly budget (V1.9.81). The default has no budget, hence no throttling -- but the global bulk pause still applies. */

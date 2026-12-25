@@ -1,13 +1,8 @@
 package network.lapis.cloud.server.payment.fints
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -21,6 +16,11 @@ import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.BankAccountTable
 import network.lapis.cloud.server.db.generated.BankStatementImportTable
 import network.lapis.cloud.server.mail.FinTsReauthNotificationMailer
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.server.payment.bankstatement.BankStatementImportService
 import network.lapis.cloud.server.payment.bankstatement.BankStatementRejectedException
 import network.lapis.cloud.server.time.OrganizationTimeZone
@@ -84,19 +84,15 @@ internal class FinTsPoller(
     private val reauthMailer: FinTsReauthNotificationMailer,
     private val clock: () -> LocalDateTime = { DbClock.nowLocalDateTime() },
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = pollerScope("FinTsPoller")
+    private val liveness = PollerLiveness(name = "FinTsPoller", expectedInterval = { config.pollIntervalSeconds.seconds })
+    internal val managed: ManagedBackgroundTask = ManagedPoller(taskName = "FinTsPoller", scope = scope, liveness = liveness) { stop() }
     private var loopJob: Job? = null
 
     /** Idempotent -- a second call while already running is a no-op. */
     fun start() {
         if (loopJob != null) return
-        loopJob =
-            scope.launch {
-                while (isActive) {
-                    tick()
-                    delay(config.pollIntervalSeconds.seconds)
-                }
-            }
+        loopJob = scope.launchPollerLoop(liveness = liveness, interval = { config.pollIntervalSeconds.seconds }) { tick() }
     }
 
     /** Cancels the poll loop -- for tests/graceful shutdown. */

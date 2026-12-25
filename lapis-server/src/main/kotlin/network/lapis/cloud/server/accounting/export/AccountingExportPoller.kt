@@ -1,13 +1,7 @@
 package network.lapis.cloud.server.accounting.export
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -15,6 +9,11 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import network.lapis.cloud.server.crypto.SecretBox
 import network.lapis.cloud.server.db.DbClock
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.shared.domain.AccountingExportProvider
 import network.lapis.cloud.shared.domain.AccountingExportUnknownItemResolution
 import network.lapis.cloud.shared.domain.displayName
@@ -131,7 +130,10 @@ internal class AccountingExportPoller(
     private val adaptersByProvider: Map<AccountingExportProvider, AccountingExportProviderAdapter>,
     private val clock: () -> LocalDateTime = { DbClock.nowLocalDateTime(TimeZone.UTC) },
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = pollerScope("AccountingExportPoller")
+    private val liveness = PollerLiveness(name = "AccountingExportPoller", expectedInterval = { config.pollIntervalSeconds.seconds })
+    internal val managed: ManagedBackgroundTask =
+        ManagedPoller(taskName = "AccountingExportPoller", scope = scope, liveness = liveness) { stop() }
     private var loopJob: Job? = null
 
     /** Idempotent -- a second call while already running is a no-op. No-op entirely when
@@ -139,13 +141,7 @@ internal class AccountingExportPoller(
     fun start() {
         if (!config.enabled) return
         if (loopJob != null) return
-        loopJob =
-            scope.launch {
-                while (isActive) {
-                    tick()
-                    delay(config.pollIntervalSeconds.seconds)
-                }
-            }
+        loopJob = scope.launchPollerLoop(liveness = liveness, interval = { config.pollIntervalSeconds.seconds }) { tick() }
     }
 
     fun stop() {

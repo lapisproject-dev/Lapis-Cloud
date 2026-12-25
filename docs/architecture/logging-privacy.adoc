@@ -129,3 +129,5 @@ with doubled slashes and dot segments resolved and ignores case, so `//M/C/...` 
   link:database-timeouts-and-retries.adoc[database-timeouts-and-retries.adoc].
 * Secrets handed over as files (`<NAME>_FILE`, V1.9.266) are never logged: the log line and every error name the variable only,
   see link:secret-files.adoc[secret-files.adoc].
+* Health probe and background-loop log lines name only poller and exception class names, see
+  link:container-operations.adoc[container-operations.adoc].

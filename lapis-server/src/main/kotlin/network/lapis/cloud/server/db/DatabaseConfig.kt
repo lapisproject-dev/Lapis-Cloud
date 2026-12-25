@@ -38,6 +38,24 @@ object DatabaseConfig {
 
     fun connect(): Database = database
 
+    // V1.9.390: the application pool, kept so main() can close it after the server stopped (never in module(): the pool is a JVM
+    // singleton re-used by thousands of testApplication runs).
+    @Volatile
+    private var applicationPool: HikariDataSource? = null
+
+    /** The application pool (initialises it on first use). */
+    internal fun applicationDataSource(): javax.sql.DataSource {
+        database
+        return checkNotNull(applicationPool) { "application pool not initialised" }
+    }
+
+    /** Idempotent; closes the pool only if it was ever initialised. Called from main() after the server stopped. */
+    fun closePool() {
+        val pool = applicationPool ?: return
+        applicationPool = null
+        runCatching { pool.close() }
+    }
+
     private fun buildAndMigrate(): Database {
         val settings = dbConnectionSettings(inMemoryName = inMemoryDatabaseName)
         val jdbcUrl = settings.jdbcUrl
@@ -68,6 +86,7 @@ object DatabaseConfig {
                 "idleInTransaction=${timeouts.idleInTransactionTimeoutMs}"
         }
 
+        applicationPool = dataSource
         return Database.connect(dataSource)
     }
 

@@ -2,11 +2,8 @@ package network.lapis.cloud.server.encounter
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -16,6 +13,11 @@ import network.lapis.cloud.server.conference.LiveKitAdminClient
 import network.lapis.cloud.server.conference.LiveKitAdminException
 import network.lapis.cloud.server.conference.LiveKitParticipantInfo
 import network.lapis.cloud.server.conference.rateLimited
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.shared.domain.ENCOUNTER_PROXIMITY_TICK_MS
 import network.lapis.cloud.shared.domain.EncounterProximityStateDto
 import java.util.concurrent.ConcurrentHashMap
@@ -67,6 +69,10 @@ class EncounterProximityCoordinator(
     private val statsEveryTicks: Int = 300,
     private val forcedListMinIntervalMs: Long = 400L,
 ) {
+    private val scope = pollerScope("EncounterProximityCoordinator")
+    private val liveness = PollerLiveness(name = "EncounterProximityCoordinator", expectedInterval = { tickMs.milliseconds })
+    internal val managed: ManagedBackgroundTask =
+        ManagedPoller(taskName = "EncounterProximityCoordinator", scope = scope, liveness = liveness) { stop() }
     private var job: Job? = null
     private var ticks = 0L
 
@@ -106,12 +112,9 @@ class EncounterProximityCoordinator(
     fun start() {
         if (!liveKitEnabled || !instanceEnabled || job?.isActive == true) return
         job =
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            scope.launch {
                 sweepOrphans()
-                while (isActive) {
-                    tick()
-                    delay(tickMs.milliseconds)
-                }
+                launchPollerLoop(liveness = liveness, interval = { tickMs.milliseconds }) { tick() }.join()
             }
     }
 

@@ -1,17 +1,16 @@
 package network.lapis.cloud.server.economy.oracle
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.datetime.toLocalDateTime
 import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.PriceOracleConfigTable
 import network.lapis.cloud.server.db.truncatedToDbPrecision
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.server.rpc.PRICE_ORACLE_CONFIG_ID
 import network.lapis.cloud.server.time.ServerClock
 import network.lapis.cloud.shared.domain.AnchorAsset
@@ -59,7 +58,10 @@ class PriceOracleSnapshotPoller(
     private val config: PriceOracleSnapshotConfig,
     private val clock: () -> kotlinx.datetime.LocalDateTime = { DbClock.nowLocalDateTime() },
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = pollerScope("PriceOracleSnapshotPoller")
+    private val liveness = PollerLiveness(name = "PriceOracleSnapshotPoller", expectedInterval = { config.intervalSeconds.seconds })
+    internal val managed: ManagedBackgroundTask =
+        ManagedPoller(taskName = "PriceOracleSnapshotPoller", scope = scope, liveness = liveness) { stop() }
     private var loopJob: Job? = null
 
     /**
@@ -87,12 +89,7 @@ class PriceOracleSnapshotPoller(
     fun start() {
         if (loopJob != null) return
         loopJob =
-            scope.launch {
-                while (isActive) {
-                    delay(config.intervalSeconds.seconds)
-                    tick()
-                }
-            }
+            scope.launchPollerLoop(liveness = liveness, interval = { config.intervalSeconds.seconds }, delayFirst = true) { tick() }
     }
 
     /** Cancels the poll loop -- for tests/graceful shutdown. */

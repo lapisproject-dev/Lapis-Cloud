@@ -1,14 +1,14 @@
 package network.lapis.cloud.server.memberfinder
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.server.rpc.MemberFinderSettingsStore
 import network.lapis.cloud.server.time.ServerClock
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -26,15 +26,14 @@ internal class MemberFinderPoller(
 ) {
     private var job: Job? = null
 
+    private val scope = pollerScope("MemberFinderPoller")
+    private val liveness = PollerLiveness(name = "MemberFinderPoller", expectedInterval = { intervalHours.hours })
+    internal val managed: ManagedBackgroundTask =
+        ManagedPoller(taskName = "MemberFinderPoller", scope = scope, liveness = liveness) { stop() }
+
     fun start() {
         if (job?.isActive == true) return
-        job =
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                while (isActive) {
-                    tick()
-                    delay(intervalHours.hours)
-                }
-            }
+        job = scope.launchPollerLoop(liveness = liveness, interval = { intervalHours.hours }) { tick() }
     }
 
     fun stop() {

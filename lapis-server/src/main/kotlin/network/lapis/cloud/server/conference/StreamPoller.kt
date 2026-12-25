@@ -1,13 +1,7 @@
 package network.lapis.cloud.server.conference
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toInstant
 import network.lapis.cloud.server.audit.AuditLogRecorder
@@ -21,6 +15,11 @@ import network.lapis.cloud.server.db.generated.ConferenceStreamDestinationTable
 import network.lapis.cloud.server.db.generated.ConferenceStreamTable
 import network.lapis.cloud.server.db.generated.ConferenceStreamTargetTable
 import network.lapis.cloud.server.db.truncatedToDbPrecision
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.server.rpc.ConferenceStreamPauseCoordinator
 import network.lapis.cloud.server.rpc.SecretBallotStreamLock
 import network.lapis.cloud.server.rpc.restartEgressForStream
@@ -162,7 +161,9 @@ class StreamPoller(
     /** V1.9.255 -- the pause feed; this poller reconciles it (starts missing feeds, stops those no longer wanted) at the end of every tick. */
     private val pauseFeed: PauseFeedControl = PauseFeeds.current,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = pollerScope("StreamPoller")
+    private val liveness = PollerLiveness(name = "StreamPoller", expectedInterval = { streamingConfig.pollIntervalSeconds.seconds })
+    internal val managed: ManagedBackgroundTask = ManagedPoller(taskName = "StreamPoller", scope = scope, liveness = liveness) { stop() }
     private var loopJob: Job? = null
 
     private val secretBox: SecretBox? = streamingConfig.secretEncryptionKey?.let { SecretBox(it) }
@@ -170,13 +171,7 @@ class StreamPoller(
     /** Idempotent -- a second call while already running is a no-op. See class KDoc. */
     fun start() {
         if (loopJob != null) return
-        loopJob =
-            scope.launch {
-                while (isActive) {
-                    tick()
-                    delay(streamingConfig.pollIntervalSeconds.seconds)
-                }
-            }
+        loopJob = scope.launchPollerLoop(liveness = liveness, interval = { streamingConfig.pollIntervalSeconds.seconds }) { tick() }
     }
 
     /** Cancels the poll loop -- for tests/graceful shutdown. Any in-flight [tick] finishes; nothing is force-killed. */

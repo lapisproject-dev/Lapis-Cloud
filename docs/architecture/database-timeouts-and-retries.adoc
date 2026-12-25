@@ -120,3 +120,5 @@ this (a held lock turns into a `WaitUntil` within seconds, the pool stays usable
 * The sanitizer relies on the Hikari override running on the call's own coroutine context. Database work in a foreign executor falls
   back to the generic text (the message-prefix check still blanks driver text).
 * Wait time per request is up to three lock timeouts (see above).
+
+See also link:container-operations.adoc[container-operations.adoc] for the connection pool, the health probe (raw JDBC, never Exposed `transaction`) and the shutdown order.

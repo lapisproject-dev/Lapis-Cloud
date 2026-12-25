@@ -1,13 +1,7 @@
 package network.lapis.cloud.server.payment.sepa
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.plus
@@ -19,6 +13,11 @@ import network.lapis.cloud.server.db.generated.SepaDebitBatchTable
 import network.lapis.cloud.server.db.generated.SepaDebitItemTable
 import network.lapis.cloud.server.db.generated.SepaMandateTable
 import network.lapis.cloud.server.db.generated.SepaReturnTable
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.server.rpc.ORGANIZATION_SETTINGS_ID
 import network.lapis.cloud.server.rpc.resetGeneratedBatchesForUnusableMandate
 import network.lapis.cloud.server.time.OrganizationTimeZone
@@ -61,19 +60,15 @@ class SepaBatchPoller(
     private val sepaConfig: SepaConfig,
     private val clock: () -> LocalDateTime = { DbClock.nowLocalDateTime() },
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = pollerScope("SepaBatchPoller")
+    private val liveness = PollerLiveness(name = "SepaBatchPoller", expectedInterval = { sepaConfig.pollIntervalSeconds.seconds })
+    internal val managed: ManagedBackgroundTask = ManagedPoller(taskName = "SepaBatchPoller", scope = scope, liveness = liveness) { stop() }
     private var loopJob: Job? = null
 
     /** Idempotent -- a second call while already running is a no-op. */
     fun start() {
         if (loopJob != null) return
-        loopJob =
-            scope.launch {
-                while (isActive) {
-                    tick()
-                    delay(sepaConfig.pollIntervalSeconds.seconds)
-                }
-            }
+        loopJob = scope.launchPollerLoop(liveness = liveness, interval = { sepaConfig.pollIntervalSeconds.seconds }) { tick() }
     }
 
     /** Cancels the poll loop -- for tests/graceful shutdown. */

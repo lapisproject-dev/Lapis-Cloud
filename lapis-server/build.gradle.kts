@@ -23,7 +23,13 @@ application {
     // silently replace a Dockerfile `ENV JAVA_TOOL_OPTIONS`, but it cannot remove an argument baked into the script.
     // The server code does not depend on it (ServerClock.zone is a constant UTC) -- this only keeps third-party
     // libraries that read the default zone consistent with the storage zone.
-    applicationDefaultJvmArgs = listOf("-Duser.timezone=UTC")
+    //
+    // V1.9.390 (REL-05): `-XX:+ExitOnOutOfMemoryError` ends the JVM on a real OutOfMemoryError instead of leaving a half-dead process
+    // behind, so the container restart policy takes over. `-XX:MaxRAMPercentage=25.0` makes the former implicit default explicit (no
+    // behaviour change for instances without a memory limit; the host is shared with Postgres, LiveKit and egress). An operator who sets
+    // a `mem_limit` raises it via LAPIS_JAVA_OPTS (the start script appends $JAVA_OPTS after these defaults, so a later -XX flag wins).
+    // Heap dumps are deliberately NOT enabled: they contain personal data and secrets.
+    applicationDefaultJvmArgs = listOf("-Duser.timezone=UTC", "-XX:+ExitOnOutOfMemoryError", "-XX:MaxRAMPercentage=25.0")
 }
 
 dependencies {

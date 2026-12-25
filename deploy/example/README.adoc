@@ -391,6 +391,22 @@ Not covered here (found while writing this section): `LAPIS_FINTS_PASSPORT_DIR` 
 access material) are lost when the container is recreated and are in no backup. If you use FinTS, mount a volume for it and add that
 volume to your backup.
 
+== Container operations (V1.9.390)
+
+The `lapis-server` service of the compose file carries an HTTP health check, a longer stop grace period and a few JVM and pool settings. The design, the liveness rules and the shutdown phases are described in `docs/architecture/container-operations.adoc`.
+
+*Health check.* `GET /healthz` is anonymous and answers only `ok` (HTTP 200) or `not ok` (HTTP 503): the database answered `SELECT 1` within two seconds (cached for five seconds, at most one probe at a time) and no registered background poller is stalled or dead. The image has neither `curl` nor `wget`, so the compose health check uses `bash` and `/dev/tcp`. Look at the result with `docker ps` or `docker inspect --format '{{.State.Health.Status}}' lapis-cloud-server`. The route is excluded from the access log. It is reachable through the reverse proxy like any other path; if you do not want that, block `/healthz` in the proxy (the compose health check talks to the container directly, not through the proxy).
+
+*Limits of the health check.* Under plain `docker compose`, an `unhealthy` container is reported but *not* restarted: `restart: unless-stopped` only reacts to a process that has ended. A server that hangs (deadlock, exhausted pool) stays up until somebody restarts it, but it is now visible. Automatic restarts on `unhealthy` need Swarm or an extra sidecar and are not part of this template. A poller that runs once a day is recognised as stalled only after about 73 hours; a fatal error in any poller is visible at once.
+
+*Out of memory.* The JVM now starts with `-XX:+ExitOnOutOfMemoryError`: a real `OutOfMemoryError` ends the process and `restart: unless-stopped` brings it back, instead of leaving a half-dead server behind. The heap limit stays at `-XX:MaxRAMPercentage=25.0` (the former implicit default). If you set a `mem_limit` on `lapis-server`, raise the share with `LAPIS_JAVA_OPTS=-XX:MaxRAMPercentage=70.0` and remember that ffmpeg (recording composition) runs in the same container and counts against the limit. Heap dumps are deliberately *off*: a dump contains personal data and secrets and is as large as the heap. To enable them for a short investigation, add a dedicated volume and `LAPIS_JAVA_OPTS=-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/dumps`, treat the files as personal data and delete them afterwards.
+
+*Pool size.* `LAPIS_DB_POOL_SIZE` (default 10) and `LAPIS_DB_CONNECTION_TIMEOUT_MS` (default 30000) are now passed through by the compose file. The sum of the pools of all instances that share one Postgres must stay below its `max_connections`. A larger pool does not help against the single global audit-log lock.
+
+*Stopping.* `stop_grace_period` is 30 seconds. On `docker stop` the server stops Netty (at most 7 s), stops and joins the pollers (at most 10 s), gives queued mail up to 8 s to leave and then closes the database pool, about 26 s at most. A running ffmpeg composition cannot be interrupted; the log names tasks that did not finish in time. Without the durable mail outbox, mail is lost only if the drain limit is exceeded or the process is killed hard.
+
+**Upgrade to V1.9.390.** No database migration. `docker compose up -d lapis-server` picks up the health check and the grace period (the container is recreated). The heap limit is unchanged unless you set `LAPIS_JAVA_OPTS`.
+
 == Updating an existing deployment
 
 This is the routine used to deploy a new release to an already-running instance -- unlike

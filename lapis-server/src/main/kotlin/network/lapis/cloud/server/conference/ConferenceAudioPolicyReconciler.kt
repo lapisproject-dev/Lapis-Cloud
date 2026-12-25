@@ -2,14 +2,14 @@ package network.lapis.cloud.server.conference
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import network.lapis.cloud.server.db.generated.ConferenceRoomTable
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -54,15 +54,14 @@ class ConferenceAudioPolicyReconciler(
     /** `true` once the one-off heal pass after a (re)start has marked the active unlocked rooms (the unlock-pending mark is in memory only). */
     private var startupHealMarked = false
 
+    private val scope = pollerScope("ConferenceAudioPolicyReconciler")
+    private val liveness = PollerLiveness(name = "ConferenceAudioPolicyReconciler", expectedInterval = { intervalSeconds.seconds })
+    internal val managed: ManagedBackgroundTask =
+        ManagedPoller(taskName = "ConferenceAudioPolicyReconciler", scope = scope, liveness = liveness) { stop() }
+
     fun start() {
         if (!liveKitEnabled || job?.isActive == true) return
-        job =
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                while (isActive) {
-                    tick()
-                    delay(intervalSeconds.seconds)
-                }
-            }
+        job = scope.launchPollerLoop(liveness = liveness, interval = { intervalSeconds.seconds }) { tick() }
     }
 
     fun stop() {

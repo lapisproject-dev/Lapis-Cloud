@@ -76,6 +76,13 @@ services:
       LAPIS_DB_LOCK_TIMEOUT_MS: ${LAPIS_DB_LOCK_TIMEOUT_MS:-10000}
       LAPIS_DB_STATEMENT_TIMEOUT_MS: ${LAPIS_DB_STATEMENT_TIMEOUT_MS:-60000}
       LAPIS_DB_IDLE_TX_TIMEOUT_MS: ${LAPIS_DB_IDLE_TX_TIMEOUT_MS:-120000}
+      # V1.9.390 -- connection pool of this instance. The defaults are written out (a blank value is a startup error). The sum of the pools of all
+      # instances sharing one Postgres must stay below its max_connections. See docs/architecture/container-operations.adoc.
+      LAPIS_DB_POOL_SIZE: ${LAPIS_DB_POOL_SIZE:-10}
+      LAPIS_DB_CONNECTION_TIMEOUT_MS: ${LAPIS_DB_CONNECTION_TIMEOUT_MS:-30000}
+      # V1.9.390 -- extra JVM options appended after the built-in defaults (-XX:+ExitOnOutOfMemoryError, -XX:MaxRAMPercentage=25.0); a later
+      # flag wins. Example together with mem_limit below: -XX:MaxRAMPercentage=70.0. Heap dumps are deliberately not enabled (personal data).
+      JAVA_OPTS: ${LAPIS_JAVA_OPTS:-}
       LAPIS_PUBLIC_BASE_URL: ${LAPIS_PUBLIC_BASE_URL:?LAPIS_PUBLIC_BASE_URL must be set in .env}
       # V1.9.389 -- "true" sends the full Content-Security-Policy of the SPA shell as an ENFORCED header; the default sends it
       # report-only (only frame-ancestors, base-uri and object-src are enforced). Check the browser console on staging first.
@@ -310,6 +317,17 @@ services:
       - "127.0.0.1:8080:8080"
     networks: [internal]
     restart: unless-stopped
+    # V1.9.390 -- the image has no curl/wget; bash /dev/tcp does the request. /healthz answers only "ok" / "not ok" (HTTP 200 / 503).
+    # NOTE: under plain Docker Compose "unhealthy" is only REPORTED (docker ps, monitoring); it does not restart the container.
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /healthz HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200 '"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 180s # Flyway migrations and seeds on the first start
+    # V1.9.390 -- time for an orderly stop (Netty, pollers, mail drain, pool: about 26 s at most).
+    stop_grace_period: 30s
+    # mem_limit: 3g # if set, also set LAPIS_JAVA_OPTS=-XX:MaxRAMPercentage=70.0; ffmpeg (recording) runs in this container and counts against the limit
 
   # Video conferencing (Videokonferenzen Wave 1: live audio/video/screen-share/chat + Wave 2
   # "Aufzeichnung" + Wave 3 "Externes Streaming" via the redis/egress services below).

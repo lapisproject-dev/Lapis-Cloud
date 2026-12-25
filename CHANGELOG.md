@@ -6,6 +6,20 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.390 Container operations
+
+No migration (V198 stays the last one). Closes REL-05 and REL-08 of the Fable audit of 2026-12-24 and passes the pool settings of PERF-14 / REL-04 through to the compose file. Details: `docs/architecture/container-operations.adoc`.
+
+- `GET /healthz` (REL-05): anonymous, answers only `ok` (200) or `not ok` (503), `Cache-Control: no-store`. The verdict is "`SELECT 1` answered within 2 s (raw JDBC, cached for 5 s, at most one probe and one thread at a time) and no registered poller is stalled or dead". No detail in the response; the log names only poller and exception class names, on a change of state. The route is excluded from the access log (`CallLogging` filter on exactly `/healthz`).
+- JVM flags: `-XX:+ExitOnOutOfMemoryError` (a real OOM ends the process so the restart policy takes over) and `-XX:MaxRAMPercentage=25.0` (the former implicit default, now explicit). Heap dumps stay off on purpose (personal data). `JAVA_OPTS` (compose: `LAPIS_JAVA_OPTS`) is appended after the defaults and can override them.
+- Poller error policy: every periodic loop runs through `launchPollerLoop` with a heartbeat (`PollerLiveness`). Non-fatal errors (including `ExceptionInInitializerError`, `NoClassDefFoundError`, `StackOverflowError`) are logged by class name and the loop continues; `OutOfMemoryError` and other VM errors end the loop, mark it DEAD and are rethrown. `MailDispatcher.sendOne`, `MailOutbox` and `RecordingPoller` follow the same rule: this reverses their earlier "swallow everything including OOM" behaviour.
+- All background scopes come from `pollerScope(name)` and carry a `CoroutineExceptionHandler` (class name only, never the message; it never calls `exitProcess`).
+- Shutdown (REL-08): `BackgroundTasks` stops all pollers in parallel with a bounded join (10 s), drains the mail queue (8 s), then closes transports and the health-probe executor; the database pool is closed in `main()` after the server stopped. The three pollers that had no stop hook (`RecordingPoller`, `StreamPoller`, `SepaBatchPoller`) are now stopped. Mail workers are no longer cancelled instantly: `MailDispatcher.drain` gives queued mail time to leave (without the durable outbox mail is lost only when the limit is exceeded or the process is killed hard). `shutdown()` is unchanged.
+- Compose (`deploy/example`): healthcheck on `/healthz` (bash `/dev/tcp`, the image has no curl/wget; `start_period` 180 s), `stop_grace_period: 30s`, `LAPIS_DB_POOL_SIZE`, `LAPIS_DB_CONNECTION_TIMEOUT_MS` and `LAPIS_JAVA_OPTS` passed through, a commented `mem_limit` hint; `.env.example` and README ("Container operations") document them.
+- Tests: `PollerLivenessTest`, `PollerLoopTest`, `BackgroundTasksTest`, `HealthRoutesTest`, `HealthCheckScenarios` (H2 + PostgreSQL twin), `MailDispatcherDrainTest`, `ApplicationHealthzTest` (also pins that the coordinator hook runs before later hooks), `BackgroundScopeTripwireTest`, `ExampleComposeOperationsTest`.
+- Operator note: `docker compose up -d` picks up the healthcheck and the grace period (the container is recreated). An `unhealthy` state is reported (`docker ps`) but does NOT restart the container under plain Docker Compose. The heap stays at 25 % unless `LAPIS_JAVA_OPTS` is set; when you set `mem_limit`, raise `MaxRAMPercentage` (for example 70). `/healthz` is also reachable through the reverse proxy; block it there if you do not want that.
+- Not verified: no real container OOM, no restart after an OOM, no real `docker stop` against production data.
+
 ### V1.9.389 Same-origin protection and browser headers
 
 No migration (V198 stays the last one; all state is in memory or constant). Closes SEC-04, SEC-05, SEC-06, SEC-07 and SEC-10 of the Fable audit of 2026-12-24. Details: `docs/architecture/browser-request-protection.adoc`.

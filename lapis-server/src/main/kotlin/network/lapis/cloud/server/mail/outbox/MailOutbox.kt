@@ -3,9 +3,7 @@ package network.lapis.cloud.server.mail.outbox
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -34,6 +32,8 @@ import network.lapis.cloud.server.mail.maskEmailForLogging
 import network.lapis.cloud.server.mail.minusDuration
 import network.lapis.cloud.server.mail.plusDuration
 import network.lapis.cloud.server.mail.secondsUntil
+import network.lapis.cloud.server.ops.isFatalForBackgroundWork
+import network.lapis.cloud.server.ops.pollerScope
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -117,7 +117,7 @@ class MailOutbox(
     private val lookupHasher: MailRecipientHasher,
     private val budget: MailBudgetStore,
     private val transport: MailTransport,
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val scope: CoroutineScope = pollerScope("MailOutbox"),
     handoffCapacity: Int = DEFAULT_HANDOFF_CAPACITY,
     private val maxQueued: Int = DEFAULT_MAX_QUEUED,
     private val maxPayloadBytes: Int = DEFAULT_MAX_PAYLOAD_BYTES,
@@ -212,6 +212,7 @@ class MailOutbox(
             try {
                 batch.map(::seal)
             } catch (t: Throwable) {
+                if (t.isFatalForBackgroundWork()) throw t
                 logger.error { "Mail batch dropped, encryption failed (${t::class.simpleName}): ${batch.size} mail(s)" }
                 return
             }
@@ -228,6 +229,7 @@ class MailOutbox(
             } catch (c: CancellationException) {
                 throw c
             } catch (t: Throwable) {
+                if (t.isFatalForBackgroundWork()) throw t
                 if (attempt >= PERSIST_ATTEMPTS) {
                     logger.error {
                         "Mail batch dropped, outbox write failed after $attempt attempts (${t::class.simpleName}): " +
@@ -315,6 +317,7 @@ class MailOutbox(
                 } catch (c: CancellationException) {
                     throw c
                 } catch (t: Throwable) {
+                    if (t.isFatalForBackgroundWork()) throw t
                     logger.warn { "MailOutbox: tick failed (${t::class.simpleName})" }
                     null
                 }
@@ -539,6 +542,7 @@ class MailOutbox(
             // Shutdown mid-send: the row stays SENDING and the reaper turns it into FAILED/INTERRUPTED -- never re-sent.
             throw c
         } catch (t: Throwable) {
+            if (t.isFatalForBackgroundWork()) throw t
             logger.error {
                 "Mail delivery FAILED: purpose=${row.purpose} to=$masked outboxId=${row.id} errorClass=UNKNOWN (${t::class.simpleName})"
             }
@@ -564,6 +568,7 @@ class MailOutbox(
         } catch (c: CancellationException) {
             throw c
         } catch (t: Throwable) {
+            if (t.isFatalForBackgroundWork()) throw t
             MailSendOutcome.Failed(sanitizedErrorMessage = "send failed (${t::class.simpleName})", errorClass = "UNKNOWN")
         }
 

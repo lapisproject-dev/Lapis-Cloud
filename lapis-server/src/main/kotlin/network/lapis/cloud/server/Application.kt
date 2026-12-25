@@ -9,9 +9,11 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.ApplicationStopped
 import io.ktor.server.application.ApplicationStopping
 import io.ktor.server.application.call
 import io.ktor.server.application.install
+import io.ktor.server.engine.connector
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.http.content.LocalFileContent
 import io.ktor.server.http.content.staticFiles
@@ -285,6 +287,11 @@ import network.lapis.cloud.server.messaging.registerMessagingEventRoutes
 import network.lapis.cloud.server.openitem.dunning.ReceivableDunningConfig
 import network.lapis.cloud.server.openitem.dunning.ReceivableDunningPoller
 import network.lapis.cloud.server.openitem.dunning.ReceivableDunningService
+import network.lapis.cloud.server.ops.BackgroundTasks
+import network.lapis.cloud.server.ops.BackgroundTasksKey
+import network.lapis.cloud.server.ops.DatabaseProbe
+import network.lapis.cloud.server.ops.HealthCheck
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.server.partg.PartgImportPreviewStore
 import network.lapis.cloud.server.partg.PartgReviewerAccess
 import network.lapis.cloud.server.partg.PartgReviewerRetentionPoller
@@ -322,6 +329,7 @@ import network.lapis.cloud.server.routes.EmbedFeedTranslation
 import network.lapis.cloud.server.routes.PartgReviewerRateLimits
 import network.lapis.cloud.server.routes.PublicNavAvailabilityProvider
 import network.lapis.cloud.server.routes.SameOriginGuard
+import network.lapis.cloud.server.routes.healthRoutes
 import network.lapis.cloud.server.routes.installArticleImportImagesBodyLimit
 import network.lapis.cloud.server.routes.mobileWebviewBridgeEnabled
 import network.lapis.cloud.server.routes.parseCanonicalOrigin
@@ -686,11 +694,30 @@ fun main() {
     // Welle V1.9.59 -- operations signal only (the NUMBER of members whose status history disagrees with member.status, never an id);
     // never blocks the start. Deliberately ONLY here: it reads the whole member table.
     runCatching { MemberStatusHistoryConsistency.warnIfInconsistent(transaction { MemberStatusHistoryConsistency.countMismatches() }) }
-    embeddedServer(Netty, port = 8080, host = "0.0.0.0", module = Application::module)
-        .start(wait = true)
+    val server =
+        embeddedServer(
+            Netty,
+            // Time budget of `docker stop` (30 s grace): Netty <= 7 s, pollers <= 10 s, mail drain <= 8 s, pool close < 1 s.
+            configure = {
+                connector {
+                    port = 8080
+                    host = "0.0.0.0"
+                }
+                shutdownGracePeriod = 2_000
+                shutdownTimeout = 5_000
+            },
+            module = Application::module,
+        )
+    // V1.9.390 (REL-08): the pool is closed here, after the application (and every poller) has stopped -- never in module(), whose pool is a
+    // JVM singleton shared by thousands of test applications.
+    server.monitor.subscribe(ApplicationStopped) { DatabaseConfig.closePool() }
+    server.start(wait = true)
 }
 
 private val applicationLogger = KotlinLogging.logger {}
+
+/** V1.9.390: time the mail queue gets to drain on shutdown (see [BackgroundTasks]). */
+private val DEFAULT_MAIL_DRAIN_LIMIT = 8.seconds
 
 fun Application.module() = module(aiConfig = AiConfig.load(), mcpConfig = McpConfig.load(), memberMapConfig = MemberMapConfig.load())
 
@@ -722,6 +749,16 @@ internal fun Application.module(
     // seeded H2 database without needing its own main()/DB bootstrap.
     DatabaseConfig.connect()
     DevSeedData.seedIfEmpty()
+
+    // V1.9.390 (REL-08): the one coordinator that stops, joins and drains everything running in the background. Its ApplicationStopping hook is
+    // deliberately the FIRST subscription of this module (Ktor raises handlers in subscription order), so pollers are quiet before any
+    // later hook closes the things they use.
+    val backgroundTasks = BackgroundTasks()
+    attributes.put(BackgroundTasksKey, backgroundTasks)
+    monitor.subscribe(ApplicationStopping) { backgroundTasks.stopAll() }
+    val databaseProbe = DatabaseProbe(dataSource = { DatabaseConfig.applicationDataSource() })
+    backgroundTasks.afterStop(name = "databaseProbe") { databaseProbe.close() }
+    val healthCheck = HealthCheck(db = databaseProbe, pollers = { backgroundTasks.liveness() })
 
     val documentStorageRoot = File(SecretEnv.get("LAPIS_DOCUMENT_STORAGE_ROOT") ?: "build/document-storage")
     documentStorageRoot.mkdirs()
@@ -1088,12 +1125,11 @@ internal fun Application.module(
     // D2 (plan) -- close out anything an earlier process instance left mid-send BEFORE this
     // instance serves any request, see MailingDeliveryWorker.recoverInterrupted KDoc.
     mailingDeliveryWorker.recoverInterrupted()
-    monitor.subscribe(ApplicationStopping) {
-        mailDispatcher.shutdown()
-        mailingDeliveryWorker.shutdown()
-        // V1.9.361 -- SendGridMailTransport owns an HTTP client; close it only after every sender above has stopped.
-        (mailTransport as? AutoCloseable)?.close()
-    }
+    // V1.9.390 (REL-08): queued mail gets a bounded chance to leave on `docker stop` (phase 2), the transport is closed afterwards (phase 3).
+    backgroundTasks.registerDrain(name = "MailDispatcher") { mailDispatcher.drain(DEFAULT_MAIL_DRAIN_LIMIT) }
+    backgroundTasks.registerDrain(name = "MailingDeliveryWorker") { mailingDeliveryWorker.shutdown() }
+    // V1.9.361 -- SendGridMailTransport owns an HTTP client; close it only after every sender above has stopped.
+    backgroundTasks.afterStop(name = "mailTransport") { (mailTransport as? AutoCloseable)?.close() }
 
     // V0.7.2 Beitritts-/Registrierungs-Workflow -- constructed once here, same lifecycle as
     // loginRateLimiter above. passwordResetMailer delegates to mailDispatcher above -- a real
@@ -1524,7 +1560,7 @@ internal fun Application.module(
                     ),
                 ),
         )
-    monitor.subscribe(ApplicationStopping) { encounterEntryNotifier.stop() }
+    backgroundTasks.register(encounterEntryNotifier.managed)
     val encounterListRateLimiter = FederationInboxRateLimiter(maxRequests = 60, window = 1.minutes)
     val encounterEnterRateLimiter = FederationInboxRateLimiter(maxRequests = 30, window = 1.minutes)
     val encounterLeaveRateLimiter = FederationInboxRateLimiter(maxRequests = 30, window = 1.minutes)
@@ -1605,6 +1641,7 @@ internal fun Application.module(
         // the config holds no secret (see ConferenceRecordingConfig.toString).
         applicationLogger.info { "Conference recording enabled: $conferenceRecordingConfig" }
         recordingPoller.start()
+        backgroundTasks.register(recordingPoller.managed)
     }
 
     // V1.9.143 "Kanzel-Aufzeichnung" -- the engine of the optional recording of the pulpit of an encounter room (module singleton: its in-memory state
@@ -1625,7 +1662,7 @@ internal fun Application.module(
             prober = recordingMediaProber,
         )
     pulpitRecordingCoordinator.start()
-    monitor.subscribe(ApplicationStopping) { pulpitRecordingCoordinator.stop() }
+    backgroundTasks.register(pulpitRecordingCoordinator.managed)
     val pulpitRecordingControlRateLimiter = FederationInboxRateLimiter(maxRequests = 20, window = 1.minutes)
     val pulpitRecordingReadRateLimiter = FederationInboxRateLimiter(maxRequests = 60, window = 1.minutes)
 
@@ -1681,7 +1718,7 @@ internal fun Application.module(
                 EventCaptureLiveBroadcaster.notifyRoomChanged(roomId)
             },
             onFeedEnded = { pauseMediaStore.sweep() },
-            scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO),
+            scope = pollerScope("PauseFeedSupervisor"),
         )
     PauseFeeds.current = pauseFeedSupervisor
     monitor.subscribe(ApplicationStopping) { pauseFeedSupervisor.shutdown() }
@@ -1707,6 +1744,7 @@ internal fun Application.module(
         )
     if (conferenceStreamingConfig.enabled) {
         streamPoller.start()
+        backgroundTasks.register(streamPoller.managed)
     }
 
     // V1.2.2 SEPA-Lastschriftmandate -- SepaConfig.load() is pure string parsing (same
@@ -1719,6 +1757,7 @@ internal fun Application.module(
     val sepaBatchPoller = SepaBatchPoller(sepaConfig = sepaConfig)
     if (sepaConfig.pollerEnabled) {
         sepaBatchPoller.start()
+        backgroundTasks.register(sepaBatchPoller.managed)
     }
 
     // Welle "Price-Oracle-Preishistorie" -- persists an hourly snapshot per anchor. Deliberately
@@ -1732,7 +1771,7 @@ internal fun Application.module(
     if (priceOracleSnapshotConfig.enabled) {
         priceOracleSnapshotPoller.start()
     }
-    monitor.subscribe(ApplicationStopping) { priceOracleSnapshotPoller.stop() }
+    backgroundTasks.register(priceOracleSnapshotPoller.managed)
 
     // Security Round 1 (2026-08-20, MINOR-4) -- shared, module-scoped instance for
     // SepaService.grantMandate/revokeMandate; see that class' own "Rate limiting" KDoc for why a
@@ -1772,7 +1811,7 @@ internal fun Application.module(
     if (finTsConfig.pollerEnabled) {
         finTsPoller.start()
     }
-    monitor.subscribe(ApplicationStopping) { finTsPoller.stop() }
+    backgroundTasks.register(finTsPoller.managed)
     // Review fix (MINOR): unlike sweepExpiredHandles' best-effort call on every begin/submitTan
     // entry, an ADMIN who opens the TAN modal and then simply abandons it (closes the tab, no
     // cancelFinTsSetup call) previously left the plaintext-credential-holding handle/worker thread
@@ -1826,7 +1865,7 @@ internal fun Application.module(
     if (dunningConfig.pollerEnabled) {
         dunningPoller.start()
     }
-    monitor.subscribe(ApplicationStopping) { dunningPoller.stop() }
+    backgroundTasks.register(dunningPoller.managed)
     // Welle V1.4.15 "Kreditoren-/Debitorenbuchhaltung" -- structurally independent poller, same
     // "constructed unconditionally, .start() gated on pollerEnabled" pattern as dunningPoller
     // above. See ReceivableDunningService KDoc for why this is NOT the same poller/domain.
@@ -1835,7 +1874,7 @@ internal fun Application.module(
     if (receivableDunningConfig.pollerEnabled) {
         receivableDunningPoller.start()
     }
-    monitor.subscribe(ApplicationStopping) { receivableDunningPoller.stop() }
+    backgroundTasks.register(receivableDunningPoller.managed)
     // V1.9.372 -- meeting series: constructed unconditionally, `.start()` gated on LAPIS_MEETING_SERIES_POLLER_ENABLED (enable on exactly ONE
     // instance); the DB switch organization_settings.meeting_series_enabled is the second gate.
     val meetingSeriesRateLimiter = FederationInboxRateLimiter(maxRequests = EventSeriesLimits.WRITE_RATE_PER_MINUTE, window = 1.minutes)
@@ -1865,7 +1904,7 @@ internal fun Application.module(
     if (meetingSeriesConfig.pollerEnabled) {
         meetingSeriesPoller.start()
     }
-    monitor.subscribe(ApplicationStopping) { meetingSeriesPoller.stop() }
+    backgroundTasks.register(meetingSeriesPoller.managed)
     // V1.9.374 -- invitation mail worker: constructed unconditionally, `.start()` gated on LAPIS_MEETING_INVITATION_WORKER_ENABLED (enable on exactly
     // ONE instance); the DB switch organization_settings.meeting_invitation_mail_enabled (ADMIN + statute acknowledgement) is the second gate.
     val meetingInvitationMailConfig = MeetingInvitationMailConfig.load()
@@ -1882,7 +1921,7 @@ internal fun Application.module(
     if (meetingInvitationMailConfig.workerEnabled) {
         meetingInvitationMailWorker.start()
     }
-    monitor.subscribe(ApplicationStopping) { meetingInvitationMailWorker.stop() }
+    backgroundTasks.register(meetingInvitationMailWorker.managed)
     val dunningIssueRateLimiter = FederationInboxRateLimiter(maxRequests = 10, window = 1.minutes)
     // Security review LOW finding -- `POST /api/dunning/contributions/{id}/preview.pdf` had no rate
     // limit at all (see registerDunningRoutes' own `previewRateLimiter` KDoc). Own instance, same
@@ -1894,39 +1933,39 @@ internal fun Application.module(
     // Secrets), siehe ContributionReliefRedactionPoller KDoc.
     val contributionReliefRedactionPoller = ContributionReliefRedactionPoller()
     contributionReliefRedactionPoller.start()
-    monitor.subscribe(ApplicationStopping) { contributionReliefRedactionPoller.stop() }
+    backgroundTasks.register(contributionReliefRedactionPoller.managed)
 
     // Welle V1.8.2b (MINOR-3) -- immer aktiv, unabhängig von mcpConfig (siehe
     // PostDraftRetentionPoller KDoc): bestehende Entwürfe müssen auch dann aufgeräumt werden, wenn
     // MCP nachträglich abgeschaltet wird.
     val postDraftRetentionPoller = PostDraftRetentionPoller()
     postDraftRetentionPoller.start()
-    monitor.subscribe(ApplicationStopping) { postDraftRetentionPoller.stop() }
+    backgroundTasks.register(postDraftRetentionPoller.managed)
 
     // Welle V1.9.12 "Mitfahrzentrale" -- immer aktiv, gleiches Muster wie postDraftRetentionPoller:
     // ein Feed-Eintrag verschwindet schon vorher aus CarpoolService.listPostings, dieser Poller
     // räumt erst CarpoolRetention.RETENTION_DAYS_AFTER_DEPARTURE Tage später endgültig auf.
     val carpoolRetentionPoller = CarpoolRetentionPoller(intervalHours = CarpoolRetentionConfig.load())
     carpoolRetentionPoller.start()
-    monitor.subscribe(ApplicationStopping) { carpoolRetentionPoller.stop() }
+    backgroundTasks.register(carpoolRetentionPoller.managed)
     // V1.9.297 bulletin board: marks passed notices EXPIRED and deletes closed ones 30 days after they closed (pictures after the commit).
     // The read path never relies on this (it filters on expires_at itself).
     val noticeRetentionPoller = NoticeRetentionPoller(storage = attachedImageStorage)
     noticeRetentionPoller.start()
-    monitor.subscribe(ApplicationStopping) { noticeRetentionPoller.stop() }
+    backgroundTasks.register(noticeRetentionPoller.managed)
     // V1.9.380 group chats: purges groups that have been dissolved for 30 days. Always on (a deletion duty), independent of the instance switch.
     val groupChatRetentionPoller = GroupChatRetentionPoller()
     groupChatRetentionPoller.start()
-    monitor.subscribe(ApplicationStopping) { groupChatRetentionPoller.stop() }
+    backgroundTasks.register(groupChatRetentionPoller.managed)
     // V1.9.320 Fiat auctions: deletes the sealed payment details of finished/abandoned auctions (CLOSED_NO_SALE at once, COMPLETED +30 days, an
     // award that never completes +180 days). The read path also purges lazily, this poller only guarantees it for auctions nobody opens again.
     val auctionPaymentDetailsRetentionPoller = AuctionPaymentDetailsRetentionPoller()
     auctionPaymentDetailsRetentionPoller.start()
-    monitor.subscribe(ApplicationStopping) { auctionPaymentDetailsRetentionPoller.stop() }
+    backgroundTasks.register(auctionPaymentDetailsRetentionPoller.managed)
     // V1.9.144 member finder: hourly housekeeping (expiry, detaching, deletion, once-a-day band evaluation); idle while the instance switch is off.
     val memberFinderPoller = MemberFinderPoller()
     memberFinderPoller.start()
-    monitor.subscribe(ApplicationStopping) { memberFinderPoller.stop() }
+    backgroundTasks.register(memberFinderPoller.managed)
     // One limiter for the whole process (the service is constructed per request).
     val memberFinderRateLimiter = MemberFinderRateLimiter()
     // V1.9.224 dashboard: one cache pair and one limiter per method for the whole process (the service is constructed per request).
@@ -1938,13 +1977,13 @@ internal fun Application.module(
     // warning period elapsed, purges old resolved rows. Idempotent (status guard under the member lock).
     val emailChangePoller = EmailChangePoller(service = emailChangeService)
     emailChangePoller.start()
-    monitor.subscribe(ApplicationStopping) { emailChangePoller.stop() }
+    backgroundTasks.register(emailChangePoller.managed)
 
     // Welle V1.9.57 -- always on: expires overdue four-eyes requests, purges old resolved rows. Idempotent (open-status guard
     // under the member and account locks); the service also finishes a lapsed request lazily, so nothing depends on this timer.
     val privilegedActionPoller = PrivilegedActionPoller(service = privilegedActionService)
     privilegedActionPoller.start()
-    monitor.subscribe(ApplicationStopping) { privilegedActionPoller.stop() }
+    backgroundTasks.register(privilegedActionPoller.managed)
 
     // Welle V1.9.61 "Begegnungsraum" -- the data-protection safety net of the encounter spaces (deletes orphaned presence rows, closes
     // forgotten sessions). Runs once right now (also clears leftovers of a crash), then every 60 s. Always started: its LiveKit part is
@@ -1966,7 +2005,7 @@ internal fun Application.module(
             knockStats = encounterKnockStats,
         )
     encounterSpacePoller.start()
-    monitor.subscribe(ApplicationStopping) { encounterSpacePoller.stop() }
+    backgroundTasks.register(encounterSpacePoller.managed)
     // V1.9.166 -- delivers the grid map packets (members only, through sendDataTo) and re-checks who may still stand on the map.
     val encounterMapBroadcaster =
         EncounterMapBroadcaster(
@@ -1975,10 +2014,10 @@ internal fun Application.module(
             liveKitEnabled = conferenceConfig.enabled,
         )
     encounterMapBroadcaster.start()
-    monitor.subscribe(ApplicationStopping) { encounterMapBroadcaster.stop() }
+    backgroundTasks.register(encounterMapBroadcaster.managed)
     // V1.9.362 -- subscription control of the proximity audio rooms (only started when the instance switch is on).
     encounterProximityCoordinator.start()
-    monitor.subscribe(ApplicationStopping) { encounterProximityCoordinator.stop() }
+    backgroundTasks.register(encounterProximityCoordinator.managed)
     // V1.9.138 -- the clock of the temporary floor: lets it lapse, retries a failed revoke, re-applies it after a LiveKit reconnect.
     val encounterFloorEnforcer =
         EncounterFloorEnforcer(
@@ -1987,7 +2026,7 @@ internal fun Application.module(
             liveKitEnabled = conferenceConfig.enabled,
         )
     encounterFloorEnforcer.start()
-    monitor.subscribe(ApplicationStopping) { encounterFloorEnforcer.stop() }
+    backgroundTasks.register(encounterFloorEnforcer.managed)
     // V1.9.80 -- defence in depth for the table audio rooms: deletes orphaned table rooms and rotates a table with an unexpected listener.
     val encounterTableReconciler =
         EncounterTableReconciler(
@@ -1997,7 +2036,7 @@ internal fun Application.module(
             moderationState = encounterModerationState,
         )
     encounterTableReconciler.start()
-    monitor.subscribe(ApplicationStopping) { encounterTableReconciler.stop() }
+    backgroundTasks.register(encounterTableReconciler.managed)
     // V1.9.108 -- makes the lock of a conference room real even if LiveKit does not enforce a permission taken away from a published
     // track, and closes the stale-token reconnect gap (see ConferenceAudioPolicyReconciler KDoc).
     val conferenceAudioPolicyReconciler =
@@ -2008,7 +2047,7 @@ internal fun Application.module(
             liveKitEnabled = conferenceConfig.enabled,
         )
     conferenceAudioPolicyReconciler.start()
-    monitor.subscribe(ApplicationStopping) { conferenceAudioPolicyReconciler.stop() }
+    backgroundTasks.register(conferenceAudioPolicyReconciler.managed)
     // V1.9.282 -- an event guest shares the screen only while a moderator allowed exactly this session (see EventGuestScreenShareReconciler KDoc).
     val eventGuestScreenShareReconciler =
         EventGuestScreenShareReconciler(
@@ -2018,7 +2057,7 @@ internal fun Application.module(
             liveKitEnabled = conferenceConfig.enabled,
         )
     eventGuestScreenShareReconciler.start()
-    monitor.subscribe(ApplicationStopping) { eventGuestScreenShareReconciler.stop() }
+    backgroundTasks.register(eventGuestScreenShareReconciler.managed)
     // V1.9.127 -- drops raised hands of people who left the room (20 s grace) and tells newly arrived people the queue (see KDoc).
     val conferenceHandQueueReconciler =
         ConferenceHandQueueReconciler(
@@ -2027,7 +2066,7 @@ internal fun Application.module(
             liveKitEnabled = conferenceConfig.enabled,
         )
     conferenceHandQueueReconciler.start()
-    monitor.subscribe(ApplicationStopping) { conferenceHandQueueReconciler.stop() }
+    backgroundTasks.register(conferenceHandQueueReconciler.managed)
     // V1.9.133 -- tells people who arrive while a timer is running/paused/expired the current state (see KDoc).
     val conferenceTimerReconciler =
         ConferenceTimerReconciler(
@@ -2036,19 +2075,19 @@ internal fun Application.module(
             liveKitEnabled = conferenceConfig.enabled,
         )
     conferenceTimerReconciler.start()
-    monitor.subscribe(ApplicationStopping) { conferenceTimerReconciler.stop() }
+    backgroundTasks.register(conferenceTimerReconciler.managed)
 
     // Welle V1.9.15 -- erases raw mailing open/click events after MailingHtmlPolicy.RETENTION_DAYS.
     // V1.9.233 -- hourly: pending (never sent) direct-message uploads are gone after about 25 h at the latest.
     val directMessageAttachmentPendingPoller = DirectMessageAttachmentPendingPoller(storageRoot = documentStorageRoot)
     directMessageAttachmentPendingPoller.start()
-    monitor.subscribe(ApplicationStopping) { directMessageAttachmentPendingPoller.stop() }
+    backgroundTasks.register(directMessageAttachmentPendingPoller.managed)
     val motionAttachmentPendingPoller = MotionAttachmentPendingPoller(storageRoot = documentStorageRoot)
     motionAttachmentPendingPoller.start()
-    monitor.subscribe(ApplicationStopping) { motionAttachmentPendingPoller.stop() }
+    backgroundTasks.register(motionAttachmentPendingPoller.managed)
     val mailingTrackingRetentionPoller = MailingTrackingRetentionPoller(attachmentStorageRoot = documentStorageRoot)
     mailingTrackingRetentionPoller.start()
-    monitor.subscribe(ApplicationStopping) { mailingTrackingRetentionPoller.stop() }
+    backgroundTasks.register(mailingTrackingRetentionPoller.managed)
 
     // Welle V1.9.15 -- public tracking endpoints: click budget per IP, and a higher pixel budget
     // because image proxies (Gmail, Apple Mail Privacy Protection) bundle many recipients behind few IPs.
@@ -2092,7 +2131,7 @@ internal fun Application.module(
             adaptersByProvider = accountingExportAdapters,
         )
     accountingExportPoller.start()
-    monitor.subscribe(ApplicationStopping) { accountingExportPoller.stop() }
+    backgroundTasks.register(accountingExportPoller.managed)
     // D2-shaped: the synchronous testConnection/listCategories RPC path gets its own, tighter
     // budget, separate from a future write-mutation budget -- same split
     // webhookTestRateLimiter/webhookConfigureRateLimiter already establish.
@@ -2153,10 +2192,8 @@ internal fun Application.module(
             )
         pushOutboxPoller.start()
         PushTrigger.sink = pushOutboxPoller
-        monitor.subscribe(ApplicationStopping) {
-            PushTrigger.sink = null
-            pushOutboxPoller.stop()
-        }
+        backgroundTasks.register(pushOutboxPoller.managed)
+        monitor.subscribe(ApplicationStopping) { PushTrigger.sink = null }
     }
     val webhookConfig = WebhookConfig.load()
     val webhookSecretBox: SecretBox? = webhookConfig.secretEncryptionKey?.let { SecretBox(it) }
@@ -2177,17 +2214,17 @@ internal fun Application.module(
     // placeholder all-zero key above is never actually used to seal/open anything in that case
     // (WebhookConfig.load already fail-fasts before enabled can be true with a null key).
     webhookDeliveryPoller.start()
-    monitor.subscribe(ApplicationStopping) { webhookDeliveryPoller.stop() }
+    backgroundTasks.register(webhookDeliveryPoller.managed)
     // V1.9.244 "Partnerserver P1": the hourly refresh of the partner caches (no-op while no partner exists), the flood guard of the public feed
     // route (per client, 30/min) and the probe budget of the admin form (per admin, 10/min). Module-scoped, never a constructor default.
     val partnerFeedPoller = PartnerFeedPoller()
     partnerFeedPoller.start()
-    monitor.subscribe(ApplicationStopping) { partnerFeedPoller.stop() }
+    backgroundTasks.register(partnerFeedPoller.managed)
     // V1.9.314 W4: pulls the carpool teaser feed of the direct partners that share with this server (instance switch off = housekeeping only).
     CarpoolPullCounters.markStarted(ServerClock.now())
     val carpoolPullPoller = CarpoolPullPoller()
     carpoolPullPoller.start()
-    monitor.subscribe(ApplicationStopping) { carpoolPullPoller.stop() }
+    backgroundTasks.register(carpoolPullPoller.managed)
     val partnerFeedRateLimiter = FederationInboxRateLimiter(maxRequests = 30, window = 1.minutes)
     val partnerProbeRateLimiter = FederationInboxRateLimiter(maxRequests = 10, window = 1.minutes)
     // V1.9.312 Mitfahrzentrale-Foederation W2: the signed teaser feed. Per IP BEFORE the signature check, per partner and globally only AFTER the
@@ -2318,7 +2355,7 @@ internal fun Application.module(
     eventOnline.provisioner?.let { provisioner ->
         val eventConferencePoller = EventConferencePoller(provisioner = provisioner)
         eventConferencePoller.start()
-        monitor.subscribe(ApplicationStopping) { eventConferencePoller.stop() }
+        backgroundTasks.register(eventConferencePoller.managed)
         // Welle V1.9.156 -- the banner of event rooms (recording / streaming on or off), sent by the server only. Installed so the recording service
         // can nudge it right after a start; the sweep catches everything the pollers change. A no-op for rooms of events that are not released.
         // V1.9.280: the consent gate at the start of a recording / stream needs the same boundary (who is in the room, pending guest tokens, the
@@ -2339,8 +2376,8 @@ internal fun Application.module(
         EventCaptureLiveBroadcaster.install(eventCaptureBroadcaster)
         eventCaptureBroadcaster.start()
         eventCaptureBroadcaster.startConsentPass()
+        backgroundTasks.register(eventCaptureBroadcaster.managed)
         monitor.subscribe(ApplicationStopping) {
-            eventCaptureBroadcaster.stop()
             EventCaptureLiveBroadcaster.install(null)
             EventCaptureConsentGate.install(null)
         }
@@ -2418,7 +2455,7 @@ internal fun Application.module(
         )
     val partgReviewerRetentionPoller = PartgReviewerRetentionPoller()
     partgReviewerRetentionPoller.start()
-    monitor.subscribe(ApplicationStopping) { partgReviewerRetentionPoller.stop() }
+    backgroundTasks.register(partgReviewerRetentionPoller.managed)
     val attachedImageListRateLimiter = FederationInboxRateLimiter(maxRequests = 600, window = 60.minutes)
     val attachedImageReadRateLimiter = FederationInboxRateLimiter(maxRequests = 240, window = 1.minutes, maxTrackedKeys = 50_000)
 
@@ -2642,7 +2679,7 @@ internal fun Application.module(
     AuctionPullCounters.markStarted(ServerClock.now())
     val auctionPullPoller = AuctionPullPoller(translation = translationService)
     auctionPullPoller.start()
-    monitor.subscribe(ApplicationStopping) { auctionPullPoller.stop() }
+    backgroundTasks.register(auctionPullPoller.managed)
     // V1.9.347 (T6): the carpool service gets the translation service (same rate-limit windows and tokens as `carpoolDeps`).
     val carpoolDepsWithTranslation = carpoolDeps.withTranslation(translationService)
     // V1.9.348 (T5b): one limiter for the whole process (the auction service is constructed per request).
@@ -2841,6 +2878,8 @@ internal fun Application.module(
     install(CallLogging) {
         logger = LoggerFactory.getLogger("network.lapis.cloud.server.AccessLog")
         format { call -> AccessLogFormat.line(call) }
+        // V1.9.390 (REL-05): the container health probe would add a line every 30 seconds.
+        filter { call -> call.request.path() != "/healthz" }
     }
     // V1.4.23, Audit-Befund N3 (teilweise): ein Konfigurations-Block, der KEINEN Encoder registriert, laesst
     // Ktors Defaults (gzip/deflate/identity samt Standard-Bedingungen) unangetastet -- der Plugin-Aufbau ruft
@@ -3655,6 +3694,8 @@ internal fun Application.module(
             }
         }
         install(SameOriginGuard) { canonicalOrigin = sameOriginCanonical }
+        // V1.9.390 (REL-05): anonymous container health probe, outside every authenticate {} block.
+        healthRoutes(healthCheck)
         // V0.7.3: was the placeholder `get("/") { respondText(Greeting.message()) }` -- relocated
         // rather than dropped, since ApplicationTest already exercised it as a basic
         // server-is-alive smoke check. Welle V1.4.6: "/" itself is no longer the SPA shell -- see

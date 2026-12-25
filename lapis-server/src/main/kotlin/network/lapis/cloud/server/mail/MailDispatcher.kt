@@ -2,14 +2,18 @@ package network.lapis.cloud.server.mail
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import network.lapis.cloud.server.mail.outbox.MailOutbox
 import network.lapis.cloud.server.mail.outbox.OutboundMail
+import network.lapis.cloud.server.ops.isFatalForBackgroundWork
+import network.lapis.cloud.server.ops.pollerScope
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -77,7 +81,7 @@ private val logger = KotlinLogging.logger {}
  */
 class MailDispatcher(
     private val transport: MailTransport,
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val scope: CoroutineScope = pollerScope("MailDispatcher"),
     maxConcurrentSends: Int = DEFAULT_MAX_CONCURRENT_SENDS,
     queueCapacity: Int = DEFAULT_QUEUE_CAPACITY,
     private val perSendTimeout: Duration = DEFAULT_PER_SEND_TIMEOUT,
@@ -93,6 +97,7 @@ class MailDispatcher(
     )
 
     private val queue = Channel<QueuedMail>(capacity = queueCapacity)
+    private val workers = java.util.concurrent.CopyOnWriteArrayList<kotlinx.coroutines.Job>()
 
     init {
         // Exactly `maxConcurrentSends` long-lived worker coroutines, each pulling and fully
@@ -101,11 +106,12 @@ class MailDispatcher(
         // pair with something that has no separate permit-leak surface to reason about at all.
         if (outbox == null) {
             repeat(maxConcurrentSends) {
-                scope.launch {
-                    for (mail in queue) {
-                        sendOne(mail)
+                workers +=
+                    scope.launch {
+                        for (mail in queue) {
+                            sendOne(mail)
+                        }
                     }
-                }
             }
         }
     }
@@ -234,6 +240,11 @@ class MailDispatcher(
             // `transport.send` -- e.g. an `OutOfMemoryError` building the `MimeMessage`/multipart body
             // under memory pressure, or an `ExceptionInInitializerError`/`NoClassDefFoundError` from a
             // broken Angus-provider classpath -- must not be allowed to take a worker down.
+            //
+            // V1.9.390 (REL-05): EXCEPT a fatal VM error (OutOfMemoryError and friends, see isFatalForBackgroundWork): that is
+            // rethrown, the worker ends and the JVM flag -XX:+ExitOnOutOfMemoryError lets the restart policy take over; a process that
+            // keeps running half-dead after an OOM is worse than a restart. Every other Error is survived as before.
+            if (t.isFatalForBackgroundWork()) throw t
             logger.error {
                 "Mail delivery FAILED: purpose=${mail.purpose} to=${mail.maskedTo} reason=${t::class.simpleName ?: "unknown error"}"
             }
@@ -251,6 +262,30 @@ class MailDispatcher(
         queue.close()
         outbox?.shutdown()
         scope.cancel()
+    }
+
+    /**
+     * V1.9.390 (REL-08) -- orderly stop for `docker stop`: closes the queue (no new mail), gives the workers up to [limit] to send what is
+     * already queued, then stops the outbox and cancels the scope. When the limit is exceeded the log names only the NUMBER of discarded
+     * mails. [shutdown] stays the immediate variant.
+     */
+    suspend fun drain(limit: Duration) {
+        queue.close()
+        var finished = false
+        try {
+            finished = withTimeoutOrNull(limit) { workers.toList().joinAll() } != null
+        } finally {
+            // Also runs when an outer timeout cancels this call: the outbox and the worker scope must never be left running.
+            withContext(NonCancellable) {
+                if (!finished) {
+                    var discarded = 0
+                    while (queue.tryReceive().isSuccess) discarded++
+                    logger.warn { "Mail drain: limit reached, $discarded queued mail(s) discarded" }
+                }
+                outbox?.shutdown()
+                scope.cancel()
+            }
+        }
     }
 
     companion object {

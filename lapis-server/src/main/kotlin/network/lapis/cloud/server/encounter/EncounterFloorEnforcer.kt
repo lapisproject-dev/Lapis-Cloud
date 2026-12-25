@@ -2,17 +2,18 @@ package network.lapis.cloud.server.encounter
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import network.lapis.cloud.server.conference.LiveKitAdminClient
 import network.lapis.cloud.server.conference.LiveKitAdminException
 import network.lapis.cloud.server.conference.LiveKitParticipantInfo
 import network.lapis.cloud.server.conference.encounterFloorPermission
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.shared.domain.ENCOUNTER_FLOOR_TOPIC
 import network.lapis.cloud.shared.domain.EncounterFloorSignal
 import network.lapis.cloud.shared.domain.encounterFloorPayload
@@ -53,15 +54,14 @@ class EncounterFloorEnforcer(
     private var job: Job? = null
 
     /** Idempotent. */
+    private val scope = pollerScope("EncounterFloorEnforcer")
+    private val liveness = PollerLiveness(name = "EncounterFloorEnforcer", expectedInterval = { tickMillis.milliseconds })
+    internal val managed: ManagedBackgroundTask =
+        ManagedPoller(taskName = "EncounterFloorEnforcer", scope = scope, liveness = liveness) { stop() }
+
     fun start() {
         if (job?.isActive == true) return
-        job =
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                while (isActive) {
-                    tick()
-                    delay(tickMillis.milliseconds)
-                }
-            }
+        job = scope.launchPollerLoop(liveness = liveness, interval = { tickMillis.milliseconds }) { tick() }
     }
 
     fun stop() {

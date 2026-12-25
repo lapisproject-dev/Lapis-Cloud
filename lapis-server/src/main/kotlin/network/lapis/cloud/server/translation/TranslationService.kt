@@ -6,7 +6,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
@@ -27,6 +26,7 @@ import network.lapis.cloud.server.db.generated.CarpoolPostingTable
 import network.lapis.cloud.server.db.generated.EventTable
 import network.lapis.cloud.server.events.EventStore
 import network.lapis.cloud.server.events.series.EventSeriesLineage
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.server.partner.PartnerEventDisplay
 import network.lapis.cloud.server.partner.PartnerServerStore
 import network.lapis.cloud.server.time.OrganizationTimeZone
@@ -88,7 +88,7 @@ internal class TranslationService(
     private val config: TranslateConfig,
     private val llm: LlmClient?,
     private val budget: TranslationDailyBudget = TranslationDailyBudget(dailyChars = config.dailyCharBudget),
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val scope: CoroutineScope = pollerScope("TranslationService"),
     private val now: () -> Instant = { Clock.System.now() },
     /** V1.9.345 (T4): the extra bounds of the translation of partner content (per origin, per root partner, share of the daily budget). */
     val partnerBudget: TranslationPartnerBudget = TranslationPartnerBudget(dailyChars = config.dailyCharBudget, now = now),

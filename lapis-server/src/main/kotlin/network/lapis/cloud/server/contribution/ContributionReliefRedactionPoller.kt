@@ -1,14 +1,14 @@
 package network.lapis.cloud.server.contribution
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import network.lapis.cloud.server.db.DbClock
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import kotlin.time.Duration.Companion.hours
 
 private val logger = KotlinLogging.logger {}
@@ -27,15 +27,14 @@ class ContributionReliefRedactionPoller(
 ) {
     private var job: Job? = null
 
+    private val scope = pollerScope("ContributionReliefRedactionPoller")
+    private val liveness = PollerLiveness(name = "ContributionReliefRedactionPoller", expectedInterval = { intervalHours.hours })
+    internal val managed: ManagedBackgroundTask =
+        ManagedPoller(taskName = "ContributionReliefRedactionPoller", scope = scope, liveness = liveness) { stop() }
+
     fun start() {
         if (job?.isActive == true) return
-        job =
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                while (isActive) {
-                    tick()
-                    delay(intervalHours.hours)
-                }
-            }
+        job = scope.launchPollerLoop(liveness = liveness, interval = { intervalHours.hours }) { tick() }
     }
 
     fun stop() {

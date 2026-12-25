@@ -1,14 +1,14 @@
 package network.lapis.cloud.server.social
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import network.lapis.cloud.server.db.DbClock
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import kotlin.time.Duration.Companion.hours
 
 private val logger = KotlinLogging.logger {}
@@ -30,15 +30,14 @@ internal class PostDraftRetentionPoller(
 ) {
     private var job: Job? = null
 
+    private val scope = pollerScope("PostDraftRetentionPoller")
+    private val liveness = PollerLiveness(name = "PostDraftRetentionPoller", expectedInterval = { intervalHours.hours })
+    internal val managed: ManagedBackgroundTask =
+        ManagedPoller(taskName = "PostDraftRetentionPoller", scope = scope, liveness = liveness) { stop() }
+
     fun start() {
         if (job?.isActive == true) return
-        job =
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                while (isActive) {
-                    tick()
-                    delay(intervalHours.hours)
-                }
-            }
+        job = scope.launchPollerLoop(liveness = liveness, interval = { intervalHours.hours }) { tick() }
     }
 
     fun stop() {

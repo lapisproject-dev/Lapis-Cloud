@@ -1,16 +1,12 @@
 package network.lapis.cloud.server.carpool.pull
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.datetime.LocalDateTime
@@ -23,6 +19,11 @@ import network.lapis.cloud.server.carpool.CarpoolOwnSigningKey
 import network.lapis.cloud.server.carpool.CarpoolPullCounters
 import network.lapis.cloud.server.carpool.CarpoolReceivedStore
 import network.lapis.cloud.server.federation.FederationConfig
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.server.partner.PartnerHost
 import network.lapis.cloud.server.partner.PartnerRow
 import network.lapis.cloud.server.partner.PartnerServerStore
@@ -91,19 +92,16 @@ internal class CarpoolPullPoller(
         }
     }
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = pollerScope("CarpoolPullPoller")
+    private val liveness = PollerLiveness(name = "CarpoolPullPoller", expectedInterval = { tickInterval })
+    internal val managed: ManagedBackgroundTask =
+        ManagedPoller(taskName = "CarpoolPullPoller", scope = scope, liveness = liveness) { stop() }
     private var loopJob: Job? = null
 
     /** Idempotent -- a second call while already running is a no-op. */
     fun start() {
         if (loopJob != null) return
-        loopJob =
-            scope.launch {
-                while (isActive) {
-                    tick()
-                    delay(tickInterval)
-                }
-            }
+        loopJob = scope.launchPollerLoop(liveness = liveness, interval = { tickInterval }) { tick() }
     }
 
     fun stop() {

@@ -1,13 +1,7 @@
 package network.lapis.cloud.server.governance.series
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -20,6 +14,11 @@ import network.lapis.cloud.server.db.generated.MeetingTable
 import network.lapis.cloud.server.governance.invitation.MeetingInvitationDispatchTable
 import network.lapis.cloud.server.mail.MeetingInvitationReminderMailer
 import network.lapis.cloud.server.mail.MeetingInvitationReminderNotification
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.shared.domain.MeetingAuditKind
 import network.lapis.cloud.shared.domain.MeetingAuditSnapshot
@@ -61,7 +60,10 @@ class MeetingSeriesPoller(
     // V1.9.376 -- phase E: dispatches the invitation of a Sitzung of a series with `auto_invitation_enabled` (never sends itself). `null` = phase E off.
     private val automaticInvitation: ((meetingId: Uuid, today: LocalDate) -> Uuid?)? = null,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = pollerScope("MeetingSeriesPoller")
+    private val liveness = PollerLiveness(name = "MeetingSeriesPoller", expectedInterval = { config.pollIntervalSeconds.seconds })
+    internal val managed: ManagedBackgroundTask =
+        ManagedPoller(taskName = "MeetingSeriesPoller", scope = scope, liveness = liveness) { stop() }
     private var loopJob: Job? = null
 
     /** Fairness cursor of phase A: the last series id of the previous batch (`null` = start over). Only an ordering aid, safe to lose on restart. */
@@ -73,13 +75,7 @@ class MeetingSeriesPoller(
     /** Idempotent -- a second call while already running is a no-op. */
     fun start() {
         if (loopJob != null) return
-        loopJob =
-            scope.launch {
-                while (isActive) {
-                    tick()
-                    delay(config.pollIntervalSeconds.seconds)
-                }
-            }
+        loopJob = scope.launchPollerLoop(liveness = liveness, interval = { config.pollIntervalSeconds.seconds }) { tick() }
     }
 
     fun stop() {

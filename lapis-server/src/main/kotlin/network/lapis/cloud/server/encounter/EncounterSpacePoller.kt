@@ -1,13 +1,8 @@
 package network.lapis.cloud.server.encounter
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -19,6 +14,11 @@ import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.ConferenceParticipationTable
 import network.lapis.cloud.server.db.generated.ConferenceRoomTable
 import network.lapis.cloud.server.db.generated.EncounterSpaceTable
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.server.time.ServerClock
 import network.lapis.cloud.shared.domain.AuditAction
 import network.lapis.cloud.shared.domain.AuditEntityType
@@ -108,15 +108,14 @@ class EncounterSpacePoller(
     @Volatile private var absentInPreviousSweep: Set<Pair<Uuid, Uuid>> = emptySet()
 
     /** Idempotent. Runs one [tick] immediately, then every [intervalSeconds]. */
+    private val scope = pollerScope("EncounterSpacePoller")
+    private val liveness = PollerLiveness(name = "EncounterSpacePoller", expectedInterval = { intervalSeconds.seconds })
+    internal val managed: ManagedBackgroundTask =
+        ManagedPoller(taskName = "EncounterSpacePoller", scope = scope, liveness = liveness) { stop() }
+
     fun start() {
         if (job?.isActive == true) return
-        job =
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                while (isActive) {
-                    tick()
-                    delay(intervalSeconds.seconds)
-                }
-            }
+        job = scope.launchPollerLoop(liveness = liveness, interval = { intervalSeconds.seconds }) { tick() }
     }
 
     fun stop() {

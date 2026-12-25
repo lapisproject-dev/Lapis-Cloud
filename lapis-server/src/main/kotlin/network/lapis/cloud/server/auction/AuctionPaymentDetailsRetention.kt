@@ -1,19 +1,19 @@
 package network.lapis.cloud.server.auction
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.AuctionPaymentDetailsTable
 import network.lapis.cloud.server.db.generated.AuctionTable
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.server.time.ServerClock
 import network.lapis.cloud.server.translation.AuctionTranslationCleanup
 import network.lapis.cloud.shared.domain.AuctionStatus
@@ -137,15 +137,14 @@ internal class AuctionPaymentDetailsRetentionPoller(
 ) {
     private var job: Job? = null
 
+    private val scope = pollerScope("AuctionPaymentDetailsRetention")
+    private val liveness = PollerLiveness(name = "AuctionPaymentDetailsRetention", expectedInterval = { intervalHours.hours })
+    internal val managed: ManagedBackgroundTask =
+        ManagedPoller(taskName = "AuctionPaymentDetailsRetention", scope = scope, liveness = liveness) { stop() }
+
     fun start() {
         if (job?.isActive == true) return
-        job =
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                while (isActive) {
-                    tick()
-                    delay(intervalHours.hours)
-                }
-            }
+        job = scope.launchPollerLoop(liveness = liveness, interval = { intervalHours.hours }) { tick() }
     }
 
     fun stop() {

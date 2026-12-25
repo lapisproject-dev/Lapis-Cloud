@@ -1,13 +1,8 @@
 package network.lapis.cloud.server.encounter
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
@@ -19,6 +14,11 @@ import network.lapis.cloud.server.db.generated.EncounterSpaceTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.mail.EncounterEntryNotice
 import network.lapis.cloud.server.mail.EncounterEntryNoticeMailer
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.server.time.ServerClock
 import network.lapis.cloud.shared.domain.EncounterNotifyMode
@@ -62,6 +62,10 @@ class EncounterEntryNotifier(
     private val mailer: EncounterEntryNoticeMailer,
     private val flushIntervalSeconds: Long = 30,
 ) {
+    private val scope = pollerScope("EncounterEntryNotifier")
+    private val liveness = PollerLiveness(name = "EncounterEntryNotifier", expectedInterval = { flushIntervalSeconds.seconds })
+    internal val managed: ManagedBackgroundTask =
+        ManagedPoller(taskName = "EncounterEntryNotifier", scope = scope, liveness = liveness) { stop() }
     private var job: Job? = null
 
     /** What [resolveNotice] reads: everything the mail needs, and nothing about the entrant. */
@@ -75,12 +79,7 @@ class EncounterEntryNotifier(
     fun start() {
         if (job?.isActive == true) return
         job =
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                while (isActive) {
-                    delay(flushIntervalSeconds.seconds)
-                    flushDue()
-                }
-            }
+            scope.launchPollerLoop(liveness = liveness, interval = { flushIntervalSeconds.seconds }, delayFirst = true) { flushDue() }
     }
 
     fun stop() {

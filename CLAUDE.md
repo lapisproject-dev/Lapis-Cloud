@@ -883,3 +883,7 @@ Details: Abschnitt "Stage 3 wave 7" in `docs/architecture/encounter-space.adoc`.
 - Der Service Worker liegt in `lapis-server/src/main/resources/push/sw.js` und nur unter `/app/sw.js`, nie in den Client-Ressourcen.
 - `IPushService` wird nur am Ende erweitert.
 - Geräte hängen an der Login-Sitzung (8 Stunden, keine Verlängerung).
+
+## Hintergrundarbeit und Herunterfahren (V1.9.390)
+
+- Neue Hintergrundschleifen nutzen `pollerScope("<Klasse>")` und `launchPollerLoop` (Paket `server/ops`) und werden mit `backgroundTasks.register(x.managed)` angemeldet, dort wo sie gestartet werden. Der Tripwire heißt `BackgroundScopeTripwireTest`. Der Pool wird nur in `main()` geschlossen, nie in `module()`. Siehe `docs/architecture/container-operations.adoc`.

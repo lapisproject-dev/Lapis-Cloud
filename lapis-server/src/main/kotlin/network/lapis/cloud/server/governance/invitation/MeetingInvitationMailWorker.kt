@@ -1,13 +1,7 @@
 package network.lapis.cloud.server.governance.invitation
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.MeetingTable
@@ -16,6 +10,11 @@ import network.lapis.cloud.server.governance.invitation.consent.InvitationConsen
 import network.lapis.cloud.server.governance.invitation.consent.InvitationConsentSwitch
 import network.lapis.cloud.server.mail.minusDuration
 import network.lapis.cloud.server.mail.plusDuration
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.shared.domain.InvitationConsentGap
 import network.lapis.cloud.shared.domain.MeetingInvitationAuditKind
 import network.lapis.cloud.shared.domain.MeetingInvitationAuditSnapshot
@@ -55,19 +54,16 @@ class MeetingInvitationMailWorker(
     private val sender: MeetingInvitationMailSender,
     private val clock: () -> LocalDateTime = { DbClock.nowLocalDateTime() },
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = pollerScope("MeetingInvitationMailWorker")
+    private val liveness = PollerLiveness(name = "MeetingInvitationMailWorker", expectedInterval = { config.pollIntervalSeconds.seconds })
+    internal val managed: ManagedBackgroundTask =
+        ManagedPoller(taskName = "MeetingInvitationMailWorker", scope = scope, liveness = liveness) { stop() }
     private var loopJob: Job? = null
 
     /** Idempotent -- a second call while already running is a no-op. */
     fun start() {
         if (loopJob != null) return
-        loopJob =
-            scope.launch {
-                while (isActive) {
-                    tick()
-                    delay(config.pollIntervalSeconds.seconds)
-                }
-            }
+        loopJob = scope.launchPollerLoop(liveness = liveness, interval = { config.pollIntervalSeconds.seconds }) { tick() }
     }
 
     fun stop() {

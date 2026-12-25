@@ -1,19 +1,19 @@
 package network.lapis.cloud.server.partner
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.datetime.LocalDateTime
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.server.time.ServerClock
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import kotlin.coroutines.cancellation.CancellationException
@@ -45,19 +45,16 @@ internal class PartnerFeedPoller(
         const val MAX_PARALLEL = 4
     }
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = pollerScope("PartnerFeedPoller")
+    private val liveness = PollerLiveness(name = "PartnerFeedPoller", expectedInterval = { tickInterval })
+    internal val managed: ManagedBackgroundTask =
+        ManagedPoller(taskName = "PartnerFeedPoller", scope = scope, liveness = liveness) { stop() }
     private var loopJob: Job? = null
 
     /** Idempotent -- a second call while already running is a no-op. */
     fun start() {
         if (loopJob != null) return
-        loopJob =
-            scope.launch {
-                while (isActive) {
-                    tick()
-                    delay(tickInterval)
-                }
-            }
+        loopJob = scope.launchPollerLoop(liveness = liveness, interval = { tickInterval }) { tick() }
     }
 
     fun stop() {

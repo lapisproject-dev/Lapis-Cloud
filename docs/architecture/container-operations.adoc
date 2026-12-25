@@ -1,0 +1,163 @@
+= Container operations: health, background work and shutdown (V1.9.390)
+:toc:
+
+NOTE: The `[kuml]` blocks of this document are rendered and validated by the `:docs-render:renderDocs` Gradle task.
+
+== Purpose
+
+The server runs about forty background loops (pollers, reconcilers, workers) next to the request handlers. Before V1.9.390 nothing told the
+container runtime whether the process was really working, an `Error` inside a loop could end a loop silently, and a `docker stop` cancelled
+mail workers and left three pollers without any stop hook. This page records the rules that replace that. Operator-facing settings are in
+link:../../deploy/example/README.adoc[deploy/example/README.adoc] ("Container operations").
+
+== `/healthz`
+
+`GET /healthz` is anonymous, outside every `authenticate {}` block, and answers exactly `ok` (200) or `not ok` (503) as `text/plain` with
+`Cache-Control: no-store`. It deliberately gives **no detail**: no poller name, no exception text, no URL. Details go to the log, as class and
+poller names only (see link:logging-privacy.adoc[logging-privacy.adoc]); the log line is written on a change of state, not on every probe.
+The route is excluded from the access log. The same-origin guard only covers write methods, so a `GET` needs no exception.
+
+The verdict is "database reachable AND no registered poller stalled or dead":
+
+[source,kuml,name="healthz-flow"]
+----
+activityDiagram(name = "/healthz verdict") {
+    val start = initialNode()
+    val cached = decision(name = "database result cached (5 s)?")
+    edge(from = start, to = cached)
+    val inflight = decision(name = "previous probe still running?")
+    edge(from = cached, to = inflight, guard = "no")
+    val probe = action(name = "SELECT 1 on one pool connection (raw JDBC, 2 s)")
+    edge(from = inflight, to = probe, guard = "no")
+    val notOk = action(name = "503 not ok")
+    edge(from = inflight, to = notOk, guard = "yes")
+    val pollers = decision(name = "every registered poller OK?")
+    edge(from = cached, to = pollers, guard = "yes, healthy")
+    edge(from = probe, to = pollers)
+    val ok = action(name = "200 ok")
+    edge(from = pollers, to = ok, guard = "yes")
+    edge(from = pollers, to = notOk, guard = "no")
+    edge(from = ok, to = finalNode())
+    edge(from = notOk, to = finalNode())
+}
+----
+
+* **One probe at a time.** `DatabaseProbe` uses raw JDBC (Exposed `transaction` would retry up to three times), runs on a lazily created daemon
+  thread (`lapis-healthz-db`) and waits at most two seconds. While a probe is still running every other caller gets `not ok` at once, so
+  `/healthz` can never hold more than one pool connection and one thread. The result is cached for five seconds.
+* **Not a restart mechanism.** Plain Docker Compose does not restart an `unhealthy` container (see the README). A real `OutOfMemoryError`
+  ends the process through `-XX:+ExitOnOutOfMemoryError`; the restart policy handles that case.
+
+== Poller liveness
+
+Each periodic loop owns a `PollerLiveness` (monotonic clock only, never the database clock). Status per loop:
+
+* `OK`: not started (feature switched off), or running within the limits below.
+* `STALLED`: one tick runs longer than `maxTickDuration` (15 minutes), or no tick runs and the last one ended more than
+  `3 x interval + 1 minute` ago.
+* `DEAD`: a fatal error ended the loop.
+
+A loop that runs once a day is recognised as stalled only after about 73 hours; a fatal error shows at once. The recording composition runs in its
+own worker job, not in the tick, so the default tick limit fits `RecordingPoller`.
+
+== Error policy of background loops
+
+`launchPollerLoop` runs `tick()` in a loop. Cancellation is rethrown. A *fatal* error (a `VirtualMachineError` such as `OutOfMemoryError`, but not
+`StackOverflowError`) marks the loop `DEAD` and is rethrown, so the loop ends and the `CoroutineExceptionHandler` of the scope logs it (class
+name only). Every other throwable, including `ExceptionInInitializerError` and `NoClassDefFoundError`, is logged (class name only) and the loop
+continues. The handler never calls `exitProcess`: in production the JVM flag ends the process for a real out-of-memory error; a hand-thrown
+`OutOfMemoryError` (tests) or a direct-buffer error from Java code ends only the coroutine, and the `DEAD` status turns `/healthz` to `not ok`.
+
+This reverses an earlier decision: `MailDispatcher` and `RecordingPoller` used to swallow everything including `OutOfMemoryError`. They now use
+the same classifier as the loops; many tick bodies still catch `Throwable` internally, which is harmless for a real OOM because the JVM flag acts
+at the point of the error.
+
+All background scopes come from `pollerScope(name)` (supervisor job, IO dispatcher, name, handler). Event-driven loops (mail workers, the push
+persister, translation) use the scope and the fatal-aware catch but have no stall detection.
+
+== Loops and their liveness
+
+[cols="2,1,3",options="header"]
+|===
+|Class |Liveness |Interval source
+
+|`AccountingExportPoller` |yes |`config.pollIntervalSeconds.seconds`
+|`AuctionPaymentDetailsRetention` |yes |`intervalHours.hours`
+|`AuctionPullPoller` |yes |`tickInterval`
+|`NoticeRetentionPoller` |yes |`intervalHours.hours`
+|`CarpoolRetentionPoller` |yes |`intervalHours.hours`
+|`CarpoolPullPoller` |yes |`tickInterval`
+|`ConferenceAudioPolicyReconciler` |yes |`intervalSeconds.seconds`
+|`ConferenceHandQueueReconciler` |yes |`intervalSeconds.seconds`
+|`ConferenceTimerReconciler` |yes |`intervalSeconds.seconds`
+|`EventGuestScreenShareReconciler` |yes |`intervalSeconds.seconds`
+|`StreamPoller` |yes |`streamingConfig.pollIntervalSeconds.seconds`
+|`ContributionReliefRedactionPoller` |yes |`intervalHours.hours`
+|`PriceOracleSnapshotPoller` |yes |`config.intervalSeconds.seconds`
+|`EncounterEntryNotifier` |yes |`flushIntervalSeconds.seconds`
+|`EncounterFloorEnforcer` |yes |`tickMillis.milliseconds`
+|`EncounterMapBroadcaster` |yes |`tickMs.milliseconds`
+|`EncounterProximityCoordinator` |yes |`tickMs.milliseconds`
+|`EncounterSpacePoller` |yes |`intervalSeconds.seconds`
+|`EncounterTableReconciler` |yes |`intervalSeconds.seconds`
+|`PulpitRecordingCoordinator` |yes |`intervalSeconds.seconds`
+|`EventConferencePoller` |yes |`intervalSeconds.seconds`
+|`MotionAttachmentPendingPoller` |yes |`intervalHours.hours`
+|`MeetingInvitationMailWorker` |yes |`config.pollIntervalSeconds.seconds`
+|`MeetingSeriesPoller` |yes |`config.pollIntervalSeconds.seconds`
+|`GroupChatRetentionPoller` |yes |`intervalHours.hours`
+|`MailingTrackingRetentionPoller` |yes |`intervalHours.hours`
+|`EmailChangePoller` |yes |`intervalMinutes.minutes`
+|`PrivilegedActionPoller` |yes |`intervalMinutes.minutes`
+|`MemberFinderPoller` |yes |`intervalHours.hours`
+|`DirectMessageAttachmentPendingPoller` |yes |`intervalHours.hours`
+|`ReceivableDunningPoller` |yes |`config.pollIntervalSeconds.seconds`
+|`PartgReviewerRetentionPoller` |yes |`intervalHours.hours`
+|`PartnerFeedPoller` |yes |`tickInterval`
+|`DunningPoller` |yes |`dunningConfig.pollIntervalSeconds.seconds`
+|`FinTsPoller` |yes |`config.pollIntervalSeconds.seconds`
+|`SepaBatchPoller` |yes |`sepaConfig.pollIntervalSeconds.seconds`
+|`PostDraftRetentionPoller` |yes |`intervalHours.hours`
+|`WebhookDeliveryPoller` |yes |`config.pollIntervalSeconds.seconds`
+|`PushOutboxPoller` |yes |`pollInterval` (wakes early on new events)
+|`RecordingPoller` |yes |`recordingConfig.pollIntervalSeconds` (wakes early on `requestTick`)
+|`EventCaptureLiveBroadcaster` |yes |`intervalSeconds` (the consent pass reports a second liveness, `EventCaptureLiveBroadcaster.consent`)
+|`MailDispatcher`, `MailOutbox`, `MailingDeliveryWorker`, `TranslationService` |no |event-driven
+|===
+
+== Shutdown
+
+`BackgroundTasks` is created first in `module()` and its `ApplicationStopping` hook is the first subscription (Ktor raises handlers in
+subscription order; `ApplicationHealthzTest` pins that). Pollers are registered where they are started, so a disabled feature never counts.
+
+[source,kuml,name="shutdown-sequence"]
+----
+sequenceDiagram(name = "docker stop") {
+    val docker = lifeline(name = "Docker (SIGTERM, 30 s)")
+    val ktor = lifeline(name = "Ktor / Netty")
+    val tasks = lifeline(name = "BackgroundTasks")
+    val mail = lifeline(name = "MailDispatcher")
+    val main = lifeline(name = "main()")
+
+    message(from = docker, to = ktor, label = "SIGTERM, shutdown hook")
+    message(from = ktor, to = tasks, label = "ApplicationStopping (first hook)")
+    message(from = tasks, to = tasks, label = "phase 1: stop all pollers, join in parallel (10 s)")
+    message(from = tasks, to = mail, label = "phase 2: drain queue (8 s), then stop outbox")
+    message(from = tasks, to = tasks, label = "phase 3: close transport, probe executor")
+    message(from = ktor, to = ktor, label = "stop Netty (grace 2 s, timeout 5 s)")
+    message(from = ktor, to = main, label = "ApplicationStopped")
+    message(from = main, to = main, label = "close the database pool")
+}
+----
+
+Time budget: Netty up to 7 s, poller join up to 10 s, mail drain up to 8 s, pool close under 1 s, about 26 s in total, below the 30 s
+`stop_grace_period`. The pool is closed only in `main()` (`ApplicationStopped`), never in `module()`: the pool is a JVM singleton that thousands of
+test applications share. A running ffmpeg composition cannot be interrupted; its task name appears in the warning "not finished in time". Without
+the durable mail outbox, queued mail is lost only if the drain limit is exceeded or the process is killed hard (SIGKILL, OOM).
+
+== Conventions for new code
+
+* New background scopes: `pollerScope("<ClassName>")`; periodic loops: `launchPollerLoop`; register started loops with
+  `backgroundTasks.register(x.managed)`. `BackgroundScopeTripwireTest` fails the build otherwise.
+* Never `exitProcess` or `Runtime.halt` in `ops/`.
+* No personal data, messages or URLs in health or loop log lines: class and poller names only.

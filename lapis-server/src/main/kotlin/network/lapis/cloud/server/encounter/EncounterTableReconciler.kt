@@ -1,18 +1,18 @@
 package network.lapis.cloud.server.encounter
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import network.lapis.cloud.server.conference.LiveKitAdminClient
 import network.lapis.cloud.server.conference.LiveKitAdminException
 import network.lapis.cloud.server.conference.LiveKitParticipantInfo
 import network.lapis.cloud.server.conference.LiveKitTrackInfo
 import network.lapis.cloud.server.conference.tableParticipantPermission
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.shared.domain.ENCOUNTER_VIDEO_BUBBLE_MAX_DIMENSION_PX
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
@@ -54,15 +54,14 @@ class EncounterTableReconciler(
 ) {
     private var job: Job? = null
 
+    private val scope = pollerScope("EncounterTableReconciler")
+    private val liveness = PollerLiveness(name = "EncounterTableReconciler", expectedInterval = { intervalSeconds.seconds })
+    internal val managed: ManagedBackgroundTask =
+        ManagedPoller(taskName = "EncounterTableReconciler", scope = scope, liveness = liveness) { stop() }
+
     fun start() {
         if (!liveKitEnabled || job?.isActive == true) return
-        job =
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                while (isActive) {
-                    tick()
-                    delay(intervalSeconds.seconds)
-                }
-            }
+        job = scope.launchPollerLoop(liveness = liveness, interval = { intervalSeconds.seconds }) { tick() }
     }
 
     fun stop() {

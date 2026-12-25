@@ -3,19 +3,15 @@ package network.lapis.cloud.server.push
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.server.crypto.SecretBox
 import network.lapis.cloud.server.crypto.SecretBoxException
@@ -24,6 +20,12 @@ import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.groupchat.GroupChatStore
 import network.lapis.cloud.server.groupchat.GroupChatSwitch
 import network.lapis.cloud.server.messaging.DirectMessageBlockStore
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.isFatalForBackgroundWork
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.shared.domain.MemberStatusSets
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.select
@@ -44,13 +46,16 @@ internal class PushOutboxPoller(
     private val secretBox: SecretBox,
     private val webPush: WebPushSender?,
     private val fcm: FcmSender?,
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val scope: CoroutineScope = pollerScope("PushOutboxPoller"),
     private val pollInterval: Duration = 15.seconds,
     private val batchSize: Int = 50,
     private val clock: () -> LocalDateTime = { DbClock.nowLocalDateTime() },
 ) : PushTriggerSink {
     private val handoff = Channel<List<PushEvent>>(capacity = HANDOFF_CAPACITY)
     private val wake = Channel<Unit>(Channel.CONFLATED)
+    private val liveness = PollerLiveness(name = "PushOutboxPoller", expectedInterval = { pollInterval })
+    internal val managed: ManagedBackgroundTask =
+        ManagedPoller(taskName = "PushOutboxPoller", scope = scope, liveness = liveness) { stop() }
     private var persisterJob: Job? = null
     private var pollerJob: Job? = null
     private var nextPurgeAt: LocalDateTime? = null
@@ -68,23 +73,18 @@ internal class PushOutboxPoller(
         persisterJob =
             scope.launch {
                 for (events in handoff) {
-                    persist(events)
+                    try {
+                        persist(events)
+                    } catch (c: CancellationException) {
+                        throw c
+                    } catch (t: Throwable) {
+                        if (t.isFatalForBackgroundWork()) throw t
+                        logger.warn { "Push persist failed (${t::class.simpleName})" }
+                    }
                     wake.trySend(Unit)
                 }
             }
-        pollerJob =
-            scope.launch {
-                while (isActive) {
-                    try {
-                        tick()
-                    } catch (c: CancellationException) {
-                        throw c
-                    } catch (e: Exception) {
-                        logger.warn { "Push poll failed (${e::class.simpleName})" }
-                    }
-                    withTimeoutOrNull(pollInterval) { wake.receive() }
-                }
-            }
+        pollerJob = scope.launchPollerLoop(liveness = liveness, interval = { pollInterval }, wake = wake) { tick() }
     }
 
     fun stop() {

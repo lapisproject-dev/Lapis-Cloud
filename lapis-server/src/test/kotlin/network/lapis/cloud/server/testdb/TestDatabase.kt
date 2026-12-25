@@ -29,6 +29,9 @@ sealed interface TestDatabase {
     /** Dialect + database-identity guard; call from `beforeTest`. */
     fun assertActive()
 
+    /** The pool of the active database (H2: the application pool; Postgres: the spec database's own pool). */
+    fun dataSource(): javax.sql.DataSource
+
     data object H2 : TestDatabase {
         override val isPostgres: Boolean = false
 
@@ -39,6 +42,8 @@ sealed interface TestDatabase {
         override fun deactivate() = Unit
 
         override fun assertActive() = Unit
+
+        override fun dataSource(): javax.sql.DataSource = DatabaseConfig.applicationDataSource()
     }
 
     class Postgres internal constructor(
@@ -63,6 +68,8 @@ sealed interface TestDatabase {
             specDb?.close()
             specDb = null
         }
+
+        override fun dataSource(): javax.sql.DataSource = db.dataSource
 
         override fun assertActive() {
             val expected = db.name

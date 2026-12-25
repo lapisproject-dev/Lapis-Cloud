@@ -1,13 +1,7 @@
 package network.lapis.cloud.server.payment.dunning
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -21,6 +15,11 @@ import network.lapis.cloud.server.db.generated.MembershipTierTable
 import network.lapis.cloud.server.db.generated.OrganizationSettingsTable
 import network.lapis.cloud.server.db.generated.PostalDeliveryLogTable
 import network.lapis.cloud.server.db.generated.SepaMandateTable
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.server.pdf.MahnungPdfGenerator
 import network.lapis.cloud.server.postal.PostalDispatchOutcome
 import network.lapis.cloud.server.postal.PostalMailProvider
@@ -105,19 +104,15 @@ class DunningPoller(
     /** Test-only override -- see [PHASE_B_QUERY_BATCH_SIZE] KDoc. */
     private val phaseBQueryBatchSize: Int = PHASE_B_QUERY_BATCH_SIZE,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = pollerScope("DunningPoller")
+    private val liveness = PollerLiveness(name = "DunningPoller", expectedInterval = { dunningConfig.pollIntervalSeconds.seconds })
+    internal val managed: ManagedBackgroundTask = ManagedPoller(taskName = "DunningPoller", scope = scope, liveness = liveness) { stop() }
     private var loopJob: Job? = null
 
     /** Idempotent -- a second call while already running is a no-op. */
     fun start() {
         if (loopJob != null) return
-        loopJob =
-            scope.launch {
-                while (isActive) {
-                    tick()
-                    delay(dunningConfig.pollIntervalSeconds.seconds)
-                }
-            }
+        loopJob = scope.launchPollerLoop(liveness = liveness, interval = { dunningConfig.pollIntervalSeconds.seconds }) { tick() }
     }
 
     /** Cancels the poll loop -- for tests/graceful shutdown. */

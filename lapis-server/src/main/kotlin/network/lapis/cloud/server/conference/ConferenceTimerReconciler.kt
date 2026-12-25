@@ -2,14 +2,14 @@ package network.lapis.cloud.server.conference
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import network.lapis.cloud.server.db.generated.ConferenceRoomTable
+import network.lapis.cloud.server.ops.ManagedBackgroundTask
+import network.lapis.cloud.server.ops.ManagedPoller
+import network.lapis.cloud.server.ops.PollerLiveness
+import network.lapis.cloud.server.ops.launchPollerLoop
+import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.shared.domain.CONFERENCE_TIMER_TOPIC
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.inList
@@ -39,15 +39,14 @@ class ConferenceTimerReconciler(
 ) {
     private var job: Job? = null
 
+    private val scope = pollerScope("ConferenceTimerReconciler")
+    private val liveness = PollerLiveness(name = "ConferenceTimerReconciler", expectedInterval = { intervalSeconds.seconds })
+    internal val managed: ManagedBackgroundTask =
+        ManagedPoller(taskName = "ConferenceTimerReconciler", scope = scope, liveness = liveness) { stop() }
+
     fun start() {
         if (!liveKitEnabled || job?.isActive == true) return
-        job =
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                while (isActive) {
-                    tick()
-                    delay(intervalSeconds.seconds)
-                }
-            }
+        job = scope.launchPollerLoop(liveness = liveness, interval = { intervalSeconds.seconds }) { tick() }
     }
 
     fun stop() {
