@@ -77,7 +77,7 @@ class MailDispatcherDrainTest :
                 repeat(4) { dispatcher.offer("recipient$it@example.org") }
                 runBlocking { delay(200) }
                 runBlocking { dispatcher.drain(300.milliseconds) }
-                val texts = appender.list.map { it.formattedMessage }
+                val texts = synchronized(appender) { appender.list.toList() }.map { it.formattedMessage }
                 texts.any { it.contains("limit reached") && it.contains("3 queued mail") } shouldBe true
                 texts.forEach {
                     it.shouldNotContain("recipient")
@@ -112,7 +112,7 @@ class MailDispatcherDrainTest :
                 val tasks = BackgroundTasks(pollerJoinLimit = 1.seconds, drainLimit = limit)
                 tasks.registerDrain(name = "MailDispatcher") { dispatcher.drain(limit) }
                 tasks.stopAll()
-                val texts = appender.list.map { it.formattedMessage }
+                val texts = synchronized(appender) { appender.list.toList() }.map { it.formattedMessage }
                 texts.any { it.contains("limit reached") && it.contains("3 queued mail") } shouldBe true
                 scope.coroutineContext[Job]!!.isCancelled shouldBe true
             } finally {
