@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Docs: deployment README quick start
+
+Documentation only (`deploy/example/README.adoc` and a comment in `deploy/example/docker-compose.yml`); no code, no migration.
+
+- The quick start named three variables; `docker-compose.yml` requires ten (`LAPIS_IMAGE_TAG`, `LAPIS_DB_USER`, `LAPIS_DB_PASSWORD`, `LAPIS_PUBLIC_BASE_URL`, `LAPIS_PUBLIC_IP`, `LAPIS_LIVEKIT_URL`, `LAPIS_LIVEKIT_API_KEY`, `LAPIS_LIVEKIT_API_SECRET`, `LAPIS_TURN_SECRET`, `LAPIS_SECRET_ENCRYPTION_KEY`). They are now listed in a table.
+- The quick start starts `postgres` and `lapis-server` by name. A plain `docker compose pull` fails at the local `egress-template` image; the whole stack is now described as `./render-secrets.sh` (needs `LAPIS_TURN_REALM` and `envsubst`), `docker compose build egress-template`, `docker compose pull --ignore-buildable`, `docker compose up -d`.
+- A plain `docker compose pull` was corrected in four more places of the README (migration runbook, the `v0.31.1` caution, the switch to the published image, several instances on one host) and in the header comment of `deploy/example/docker-compose.yml`; the source build has its own subsection.
+- New notice: template and image must belong to the same release (`git clone --branch v<version>`); the `master` template with the image `0.62.0` shows the server as `unhealthy` (`/healthz` exists from V1.9.390 on; derived from the source at `v0.62.0`, not observed).
+- Verified with `docker compose config -q` and `--dry-run` of the pull, build and up commands with test values (Docker Compose 5.8.1), and `render-secrets.sh` with test values in a copy of the directory. Not verified: no container was started, nothing was tried on a real host.
+
 ### V1.9.392 Request path
 
 No migration (V198 stays the last one). Closes PERF-03, PERF-05, PERF-13 and REL-04 of the Fable audit of 2026-12-24. Details: `docs/architecture/request-path.adoc`.

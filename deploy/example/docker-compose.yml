@@ -8,7 +8,8 @@
 #
 # Usage (from this directory):
 #   cp .env.example .env   # fill in real secrets, never commit .env
-#   docker compose pull && docker compose up -d
+#   docker compose pull postgres lapis-server && docker compose up -d postgres lapis-server
+#   (server and database only; for the whole stack incl. video see README.adoc "Quick start")
 #   docker compose logs -f lapis-server
 #
 # All secrets (DB password, LiveKit/coturn keys once the video-conferencing stack is added) live

@@ -6,7 +6,7 @@
 A complete, working example for deploying Lapis Cloud with Docker: `lapis-server` (built from the
 repo-root `Dockerfile`, with the `lapis-client` production bundle baked in) plus PostgreSQL, both
 managed by `docker-compose.yml` in this directory. Copy this whole directory as the starting point
-for your own deployment -- fill in `.env` (see `.env.example`), everything else works as-is.
+for your own deployment -- fill in `.env` (see `.env.example` and "Quick start" for the required values).
 
 This is a generic, redacted template: every value that would identify a specific real deployment
 (hostname, IP, organization name) is a placeholder (`PROD_HOST` etc., see the NOTE block below) or
@@ -202,16 +202,81 @@ still wrong.
 
 == Quick start
 
+[IMPORTANT]
+====
+**The template and the image must belong to the same release.** Clone this directory at the release tag whose image you run
+(`git clone --branch v<version>`), and set `LAPIS_IMAGE_TAG` to that same version without the `v`. Do not combine the template of the
+`master` branch with a released image: `master` is ahead of the newest image and may already expect things that image does not have. For
+example, the `/healthz` health check of `lapis-server` in `docker-compose.yml` (V1.9.390) and the origin check behind `LAPIS_PUBLIC_BASE_URL`
+(V1.9.389) are in the image only from the first release after `v0.62.0` on; with the `master` template and the image `0.62.0`, the health check
+asks for a route that image does not have, so Docker reports the server container as `unhealthy` although it runs (derived from the
+compose file and the source at `v0.62.0`, not observed on a host). The same holds for this README, with one exception: the README at the tag `v0.62.0` still carries the old, incomplete quick start. For
+`v0.62.0` use the quick start below together with the files of that tag; from the first release after `v0.62.0` on, read the README at
+the tag you deploy.
+====
+
+The commands below start only the server and the database. Video conferencing does not work until the rest of the stack is set up
+(see "The rest of the stack" below).
+
 [source,bash]
 ----
-cd deploy/example
-cp .env.example .env   # fill in LAPIS_IMAGE_TAG (e.g. 0.62.0) / LAPIS_DB_PASSWORD / LAPIS_PUBLIC_BASE_URL
-docker compose pull
-docker compose up -d
+git clone --branch v0.62.0 --depth 1 https://github.com/lapisproject-dev/Lapis-Cloud.git   # the tag of the release you run
+cd Lapis-Cloud/deploy/example
+cp .env.example .env   # then fill in the required values listed below
+docker compose pull postgres lapis-server
+docker compose up -d postgres lapis-server
 docker compose logs -f lapis-server
 ----
 
-Alternative, build the image from this checkout instead of pulling it (needs at least 8 GB of RAM; the local image is named
+`docker-compose.yml` refuses to run -- for every command, also for these two services alone -- until ten variables in `.env` have a value
+(`docker compose config -q` names the missing ones):
+
+[cols="2,5", options="header"]
+|===
+| Variable | Value
+| `LAPIS_IMAGE_TAG` | The exact release version without the leading `v` (e.g. `0.62.0`), the same release as the cloned tag. There is no `latest`.
+| `LAPIS_DB_USER` | Already filled in by `.env.example` (`lapiscloud`); leave it.
+| `LAPIS_DB_PASSWORD` | A database password of your choice, e.g. `openssl rand -base64 24`.
+| `LAPIS_PUBLIC_BASE_URL` | The public origin of the instance exactly as the browser shows it (scheme, host, port), e.g. `https://PROD_HOST`. See "Browser headers, the public origin and the access log" above.
+| `LAPIS_PUBLIC_IP` | The public IPv4 address of the host.
+| `LAPIS_LIVEKIT_URL` | The public signaling address, `wss://video.<your-domain>` by convention.
+| `LAPIS_LIVEKIT_API_KEY` | Any identifier; not a secret.
+| `LAPIS_LIVEKIT_API_SECRET` | `openssl rand -base64 32`
+| `LAPIS_TURN_SECRET` | `openssl rand -base64 32`
+| `LAPIS_SECRET_ENCRYPTION_KEY` | `openssl rand -base64 32`. Back it up separately from the data (see "Backup and restore").
+|===
+
+Generate each secret on its own and never reuse one for another. `LAPIS_PUBLIC_IP`, `LAPIS_LIVEKIT_URL`, the LiveKit
+key and secret and `LAPIS_TURN_SECRET` are required even if you do not use video conferencing yet, because the compose file interpolates
+them for `lapis-server` too. `LAPIS_SECRET_ENCRYPTION_KEY` is not a video value: it seals stored secrets such as SEPA IBANs, the lexoffice
+and sevDesk tokens and stream keys.
+
+=== The rest of the stack (video conferencing)
+
+Without service names, `docker compose pull` and `docker compose up -d` address the whole stack. Two separate things are missing before that works:
+
+* `docker compose pull` fails at the `egress-template` image (`lapis-cloud-egress-template:<LAPIS_IMAGE_TAG>`): it is not published in any
+  registry, it is built on the host from `deploy/egress-template/`. Hence `docker compose build egress-template` and
+  `docker compose pull --ignore-buildable`.
+* `docker compose up -d` would build that image itself (the service has a `build:` section), but `livekit`, `coturn` and `egress` mount
+  `./livekit.yaml`, `./turnserver.conf` and `./egress.yaml`, which exist only after `./render-secrets.sh` has run. Starting them without
+  these files was not tried here; they have no configuration to read.
+
+[source,bash]
+----
+# in .env also set LAPIS_TURN_REALM (the domain of this deployment), then:
+./render-secrets.sh                      # writes livekit.yaml, turnserver.conf and egress.yaml; needs envsubst (Debian: gettext-base)
+docker compose build egress-template     # local image, there is nothing to pull for it
+docker compose pull --ignore-buildable   # every other image
+docker compose up -d
+----
+
+Re-run `./render-secrets.sh` whenever one of these values in `.env` changes. DNS, the reverse proxy block for signaling, the firewall
+ports and the verification are described in "Video conferencing" below.
+
+=== Building from source
+
+Alternative to the published server image: build `lapis-server` from this checkout instead of pulling it (needs at least 8 GB of RAM; the local image is named
 `lapis-cloud-local:<tag>` so it cannot be mistaken for the published one). `LAPIS_IMAGE_TAG` must be set in `.env` for this too
 (it only names the local image; `LAPIS_IMAGE_TAG=dev` is fine):
 
@@ -307,7 +372,7 @@ docker run --rm -v lapis-cloud_lapis-document-storage:/target -v /tmp:/backup \
 +
 [source,bash]
 ----
-docker compose up -d lapis-server     # the image comes from `docker compose pull`; add the build override (see "Quick start") to build locally
+docker compose up -d lapis-server     # the image comes from `docker compose pull lapis-server`; add the build override (see "Quick start") to build locally
 docker compose logs -f lapis-server   # Flyway should report "Successfully validated N migrations"
                                        # against the RESTORED schema, not a fresh baseline
 ----
@@ -420,7 +485,7 @@ Postgres database name in the commands below.
 **`v0.31.1` is the first release published as an image, and that pipeline is verified.** The image
 `ghcr.io/lapisproject-dev/lapis-cloud:0.31.1` was published by the "Release image" workflow (`.github/workflows/release-image.yml`)
 on 2026-10-10 (the tag `v0.31.0` has no image: its first build ran out of heap, see `CHANGELOG.md` `[0.31.1]`). The package is Public, so
-`docker compose pull` works without a token. If you fork the project and publish your own image, the package has to be set to Public once
+`docker compose pull lapis-server` works without a token. If you fork the project and publish your own image, the package has to be set to Public once
 (GitHub package settings; an organisation must allow public packages first). Check
 `docker buildx imagetools inspect ghcr.io/lapisproject-dev/lapis-cloud:0.31.1` before switching an instance; an instance on the old server-side build
 keeps working until it is switched (see "Switching a real instance from server-side builds to the published image" below). Example:
@@ -2100,7 +2165,7 @@ GitHub attestation (see `docs/architecture/ci-pipeline.adoc`, known limitations)
 
 Runbook only: it changes nothing by itself. Do it per instance, in this order: staging first, then the production instances, a separate
 test instance such as Apolda last. Prerequisite: the package is public (one-time step by the project owner, see
-`docs/architecture/ci-pipeline.adoc`), otherwise `docker compose pull` fails without a token.
+`docs/architecture/ci-pipeline.adoc`), otherwise `docker compose pull lapis-server` fails without a token.
 
 . In the private operations repository, in the instance's compose file, replace the `build:` block of `lapis-server` by
   `image: ghcr.io/lapisproject-dev/lapis-cloud:${LAPIS_IMAGE_TAG:?LAPIS_IMAGE_TAG must be set in .env}` (compare `docker-compose.yml` here).
@@ -2118,7 +2183,7 @@ You can co-locate several fully independent instances (their own Postgres, their
 `lapis-server`/LiveKit/coturn/redis/egress containers, their own named volumes) on one physical
 host -- for example a production instance plus a staging/test instance, or separate instances for
 separate organizations. Copy this whole directory, set it up exactly like this one (`cp
-.env.example .env`, fill in real values, `./render-secrets.sh`, `docker compose pull`, `docker compose up -d`),
+.env.example .env`, fill in real values, `./render-secrets.sh`, `docker compose build egress-template`, `docker compose pull --ignore-buildable`, `docker compose up -d`),
 then add its own Caddy vhost blocks (see "Reverse proxy" above) for its own subdomain(s).
 
 **Every host-visible port has to move** to avoid colliding with the first instance's own -- copy
