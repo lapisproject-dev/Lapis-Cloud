@@ -13,11 +13,8 @@ import io.ktor.server.application.ApplicationStopped
 import io.ktor.server.application.ApplicationStopping
 import io.ktor.server.application.call
 import io.ktor.server.application.install
-import io.ktor.server.engine.connector
-import io.ktor.server.engine.embeddedServer
 import io.ktor.server.http.content.LocalFileContent
 import io.ktor.server.http.content.staticFiles
-import io.ktor.server.netty.Netty
 import io.ktor.server.plugins.autohead.AutoHeadResponse
 import io.ktor.server.plugins.calllogging.CallLogging
 import io.ktor.server.plugins.compression.Compression
@@ -207,6 +204,8 @@ import network.lapis.cloud.server.governance.series.MeetingSeriesConfig
 import network.lapis.cloud.server.governance.series.MeetingSeriesPoller
 import network.lapis.cloud.server.groupchat.GroupChatRateLimiter
 import network.lapis.cloud.server.groupchat.GroupChatRetentionPoller
+import network.lapis.cloud.server.http.installRequestOffload
+import network.lapis.cloud.server.http.lapisEmbeddedServer
 import network.lapis.cloud.server.keycloak.KeycloakConfig
 import network.lapis.cloud.server.keycloak.KeycloakExternalIdSync
 import network.lapis.cloud.server.keycloak.KeycloakMemberProvisioner
@@ -283,6 +282,7 @@ import network.lapis.cloud.server.messaging.DirectMessageAttachmentPendingPoller
 import network.lapis.cloud.server.messaging.DirectMessageRateLimiter
 import network.lapis.cloud.server.messaging.MessagingEventHub
 import network.lapis.cloud.server.messaging.MessagingEventTrigger
+import network.lapis.cloud.server.messaging.MessagingStreamRevalidator
 import network.lapis.cloud.server.messaging.registerMessagingEventRoutes
 import network.lapis.cloud.server.openitem.dunning.ReceivableDunningConfig
 import network.lapis.cloud.server.openitem.dunning.ReceivableDunningPoller
@@ -694,20 +694,7 @@ fun main() {
     // Welle V1.9.59 -- operations signal only (the NUMBER of members whose status history disagrees with member.status, never an id);
     // never blocks the start. Deliberately ONLY here: it reads the whole member table.
     runCatching { MemberStatusHistoryConsistency.warnIfInconsistent(transaction { MemberStatusHistoryConsistency.countMismatches() }) }
-    val server =
-        embeddedServer(
-            Netty,
-            // Time budget of `docker stop` (30 s grace): Netty <= 7 s, pollers <= 10 s, mail drain <= 8 s, pool close < 1 s.
-            configure = {
-                connector {
-                    port = 8080
-                    host = "0.0.0.0"
-                }
-                shutdownGracePeriod = 2_000
-                shutdownTimeout = 5_000
-            },
-            module = Application::module,
-        )
+    val server = lapisEmbeddedServer(module = Application::module)
     // V1.9.390 (REL-08): the pool is closed here, after the application (and every poller) has stopped -- never in module(), whose pool is a
     // JVM singleton shared by thousands of test applications.
     server.monitor.subscribe(ApplicationStopped) { DatabaseConfig.closePool() }
@@ -2175,6 +2162,10 @@ internal fun Application.module(
     // V1.9.382: the live signal. One in-process hub per application; the trigger is reset on stop so tests never see a stale hub.
     val messagingEventHub = MessagingEventHub()
     MessagingEventTrigger.hub = messagingEventHub
+    // V1.9.392 (PERF-13): one sweep per heartbeat revalidates the sessions of ALL open streams in one query.
+    val messagingStreamRevalidator = MessagingStreamRevalidator(hub = messagingEventHub)
+    messagingStreamRevalidator.start()
+    backgroundTasks.register(messagingStreamRevalidator.managed)
     monitor.subscribe(ApplicationStopping) {
         MessagingEventTrigger.hub = null
         messagingEventHub.closeAll()
@@ -2929,6 +2920,9 @@ internal fun Application.module(
 
     // V1.9.55: must precede initRpc (see RpcErrorSanitizer KDoc).
     installRpcErrorSanitizer()
+    // V1.9.392 (PERF-03/REL-04): request bodies run on a bounded IO dispatcher, not on the Netty call group. MUST stay directly after the
+    // sanitizer, so that its DbFailureContext is inherited across the thread switch (see installRequestOffload KDoc).
+    installRequestOffload()
     // V1.9.82: 413 before Kilua reads the body of the event-import route (size guard, see EventImportBodyLimit).
     installEventImportBodyLimit()
     // V1.9.105: same 413-before-Kilua guard for the article-import route.
@@ -4171,7 +4165,7 @@ internal fun Application.module(
         get("/app") { serveIndexHtml(call = call, shell = clientShell, policy = shellSecurityPolicy) }
         // V1.9.379: before get("/app/"); 404 while push is not configured.
         registerPushServiceWorkerRoute(enabled = pushConfig?.webPushConfigured == true)
-        registerMessagingEventRoutes(hub = messagingEventHub)
+        registerMessagingEventRoutes(hub = messagingEventHub, revalidator = messagingStreamRevalidator)
         get("/app/") { call.respondPublicCanonicalRedirect(canonicalUrl = "${FederationConfig.publicBaseUrl.trimEnd('/')}/app") }
         get("/index.html") { serveIndexHtml(call = call, shell = clientShell, policy = shellSecurityPolicy) }
         // V1.9.310 (R6b): the auditor's page. The SPA shell, entered by its own app (the link carries a token in the FRAGMENT, which the browser never

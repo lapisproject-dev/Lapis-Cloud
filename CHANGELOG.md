@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.392 Request path
+
+No migration (V198 stays the last one). Closes PERF-03, PERF-05, PERF-13 and REL-04 of the Fable audit of 2026-12-24. Details: `docs/architecture/request-path.adoc`.
+
+- Request bodies (Kilua RPC and plain routes) no longer run on the Netty call group, but on a bounded view of `Dispatchers.IO` with a parallelism of `2 x LAPIS_DB_POOL_SIZE` (16 to 256). No new environment variable. Before, at most as many requests as CPU cores ran at once, and a slow one stalled every other connection pinned to the same call thread (head of line), including static files and `/healthz`.
+- Measured with the real Netty engine (16-core machine, pool 10): RPC and route bodies ran on `eventLoopGroupProxy-*` before, on `DefaultDispatcher-worker-*` now. Blocking requests in the handler at once, with an emulated 2-thread call group: 2 before, 6 of 6 now; with the default call group (16) and 48 requests: 16 before (10 in a transaction), 20 now (10 in a transaction). A fast request on a second connection while the only call thread was blocked: still waiting after 2 s before, answered after 4 ms now. 15 requests on a pool of 10: 10 in a transaction, the others wait and succeed. Client disconnect: the handler is not cancelled, neither before nor now. Decision: implement the central offload.
+- `session.last_used_at` is written at most once per 60 s per session instead of on every request. The "active in the last 15 minutes" tile and `lastUsedAt` in the data export are up to 60 s behind.
+- The open live-signal streams are revalidated by one sweep per 25 s with one transaction (one statement per 500 session hashes) instead of one transaction per stream; at 2000 streams about 80 tx/s become 0.04 tx/s (arithmetic, not measured). A revoked, expired or deleted session and a member who is no longer ACTIVE are still cut off within 25 s plus the query time. A failing sweep closes every stream (fail closed). If the sweep loop stops altogether, every stream checks for itself again (worst case 2 x 25 s + 5 s).
+- Tests: `RequestPathMeasurementTest`, `RequestOffloadTest`, `RequestOffloadTripwireTest`, `SessionTouch*`, `NeedsTouchTest`, `SessionHashesReadOnly*`, `MessagingStreamRevalidatorTest`, `MessagingEventScenarios` / `MessagingEventTripwireTest` (extended).
+- Not verified: no load test on a real instance; the numbers come from a local Netty test with an emulated call group; the PostgreSQL lane only ran in a local container; Ktor's behaviour on a client disconnect was only observed for HTTP/1.1 in the test; handbook and website not checked.
+
 ### V1.9.391 Push robustness
 
 No migration (V198 stays the last one). Closes REL-01 of the Fable audit of 2026-12-24. Details: `docs/architecture/push-notifications.adoc`.

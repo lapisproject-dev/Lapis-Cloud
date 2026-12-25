@@ -12,24 +12,44 @@ import network.lapis.cloud.server.db.generated.SessionTable
 import network.lapis.cloud.server.messaging.MessagingEventTrigger
 import network.lapis.cloud.server.push.PushDeviceStore
 import network.lapis.cloud.shared.domain.LoginMethod
+import network.lapis.cloud.shared.domain.MemberStatus
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 private val logger = KotlinLogging.logger {}
+
+/** V1.9.392 (PERF-05): `last_used_at` is refreshed only when older than this; it is therefore the resolution of every reader. */
+internal val LAST_USED_TOUCH_INTERVAL: Duration = 60.seconds
+
+internal fun lastUsedTouchCutoff(now: LocalDateTime): LocalDateTime =
+    (now.toInstant(TimeZone.UTC) - LAST_USED_TOUCH_INTERVAL).toLocalDateTime(TimeZone.UTC)
+
+/** Strictly older than the cutoff, or never used; exactly [LAST_USED_TOUCH_INTERVAL] old is not stale. */
+internal fun needsTouch(
+    lastUsedAt: LocalDateTime?,
+    now: LocalDateTime,
+): Boolean = lastUsedAt == null || lastUsedAt < lastUsedTouchCutoff(now)
+
+/** Hashes per `IN (...)` statement of [SessionStore.activeMemberSessionHashesReadOnly]. */
+private const val SESSION_HASH_CHUNK = 500
 
 /**
  * Server-side, DB-persisted, revocable session store (V0.7.1 Authentifizierung) — replaces the
@@ -105,7 +125,9 @@ object SessionStore {
     /**
      * Resolves [rawToken] to the [CurrentMember] it authenticates, or `null` if the token is
      * unknown, revoked, or expired. On a hit, also "touches" [SessionTable.lastUsedAt] to `now` —
-     * best-effort session-activity bookkeeping, not itself security-relevant.
+     * best-effort session-activity bookkeeping, not itself security-relevant. V1.9.392 (PERF-05): only when the stored value is older
+     * than [LAST_USED_TOUCH_INTERVAL], so the column (and every reader of it) has a resolution of 60 s. The `UPDATE` repeats the staleness
+     * condition, so of several concurrent requests of one session only one writes.
      */
     fun resolve(rawToken: String): CurrentMember? {
         val tokenHash = SessionTokens.hash(rawToken)
@@ -120,8 +142,14 @@ object SessionStore {
                             (SessionTable.expiresAt greater now)
                     }.singleOrNull() ?: return@transaction null
 
-            SessionTable.update({ SessionTable.tokenHash eq tokenHash }) {
-                it[lastUsedAt] = now
+            if (needsTouch(lastUsedAt = row[SessionTable.lastUsedAt], now = now)) {
+                val cutoff = lastUsedTouchCutoff(now)
+                SessionTable.update({
+                    (SessionTable.tokenHash eq tokenHash) and
+                        (SessionTable.lastUsedAt.isNull() or (SessionTable.lastUsedAt less cutoff))
+                }) {
+                    it[lastUsedAt] = now
+                }
             }
 
             // V0.8.2 OIDC-Gastzugang-Federation / V0.11.0: MemberTable is already joined above (no
@@ -148,6 +176,28 @@ object SessionStore {
                     }.singleOrNull() ?: return@transaction null
             AccountRights.currentMember(row = row, status = row[MemberTable.status])
         }
+    }
+
+    /**
+     * V1.9.392 (PERF-13) -- the read-only batch check of the stream sweep: those of [hashes] whose session authenticates right now AND whose
+     * member is ACTIVE. Same predicate as [resolveReadOnlyByHash], never writes. Needs an open transaction (the sweep reads the group chat
+     * switch in the same one).
+     */
+    fun activeMemberSessionHashesReadOnly(hashes: Collection<String>): Set<String> {
+        check(TransactionManager.currentOrNull() != null) { "activeMemberSessionHashesReadOnly needs an open transaction" }
+        val now = nowLocalDateTime()
+        return hashes
+            .chunked(SESSION_HASH_CHUNK)
+            .flatMap { chunk ->
+                (SessionTable innerJoin MemberTable innerJoin AccountTable)
+                    .select(SessionTable.tokenHash)
+                    .where {
+                        (SessionTable.tokenHash inList chunk) and
+                            SessionTable.revokedAt.isNull() and
+                            (SessionTable.expiresAt greater now) and
+                            (MemberTable.status eq MemberStatus.ACTIVE)
+                    }.map { it[SessionTable.tokenHash] }
+            }.toSet()
     }
 
     /** Revokes the session identified by [rawToken]. Idempotent: an unknown or already-revoked token is a silent no-op, never an error (logout must always succeed from the caller's point of view). */

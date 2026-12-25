@@ -59,6 +59,24 @@ class MessagingEventTripwireTest :
             body shouldNotContain "lastUsedAt"
         }
 
+        test("the batch check of the stream sweep is read-only, and only the revalidator calls it") {
+            val store = File(main, "security/SessionStore.kt").readText()
+            val body = store.substringAfter("fun activeMemberSessionHashesReadOnly").substringBefore("/** Revokes the session")
+            body shouldNotContain "update("
+            body shouldNotContain "insert"
+            body shouldNotContain "lastUsedAt"
+            val callers =
+                main
+                    .walkTopDown()
+                    .filter { it.isFile && it.extension == "kt" && it.name != "SessionStore.kt" }
+                    .filter { "activeMemberSessionHashesReadOnly(" in it.readText() }
+                    .map { it.name }
+                    .toList()
+            callers shouldBe listOf("MessagingStreamRevalidator.kt")
+            val route = code("messaging/MessagingEventRoutes.kt")
+            route shouldContain "revalidator.isFresh() ||"
+        }
+
         test("every writing method of the group chat service signals through the trigger") {
             val service = code("rpc/GroupChatService.kt")
             val methods = Regex("""override suspend fun (\w+)\(""").findAll(service).map { it.groupValues[1] }.toList()

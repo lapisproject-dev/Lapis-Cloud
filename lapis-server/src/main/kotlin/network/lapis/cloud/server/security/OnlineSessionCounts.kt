@@ -26,8 +26,9 @@ internal enum class OnlineGroup { MEMBERS, FRIENDS, GUESTS, OTHER }
  *
  * **Signed in** = a person with at least one session that would authenticate right now: same triple join as [SessionStore.resolve]
  * (`session` + `member` + `account`), `revoked_at IS NULL` and `expires_at > now` (exclusive). **Active** additionally needs
- * `last_used_at >= now - [ACTIVE_WINDOW]` (inclusive). [SessionStore.resolve] writes `last_used_at` on EVERY authenticated request (no throttling),
- * so the window is exact; a session never used since login (`last_used_at IS NULL`) is signed in but not active.
+ * `last_used_at >= now - [ACTIVE_WINDOW]` (inclusive). [SessionStore.resolve] writes `last_used_at` at most once per
+ * [LAST_USED_TOUCH_INTERVAL] (60 s, V1.9.392); the 15-minute window is therefore accurate to 60 s (a session used 14 min 30 s ago may count
+ * as inactive). A session never used since login (`last_used_at IS NULL`) is signed in but not active.
  * A session lives up to [SessionStore.SESSION_TTL] (8 hours), hence "signed in" can exceed "active".
  *
  * A person with several sessions counts once (`COUNT(DISTINCT member_id)`). OIDC guests are ordinary `member` rows (status GUEST) and counted.

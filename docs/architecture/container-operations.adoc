@@ -103,6 +103,7 @@ persister, translation) use the scope and the fatal-aware catch but have no stal
 |`PulpitRecordingCoordinator` |yes |`intervalSeconds.seconds`
 |`EventConferencePoller` |yes |`intervalSeconds.seconds`
 |`MotionAttachmentPendingPoller` |yes |`intervalHours.hours`
+|`MessagingStreamRevalidator` |yes |the SSE heartbeat (25 s)
 |`MeetingInvitationMailWorker` |yes |`config.pollIntervalSeconds.seconds`
 |`MeetingSeriesPoller` |yes |`config.pollIntervalSeconds.seconds`
 |`GroupChatRetentionPoller` |yes |`intervalHours.hours`
@@ -124,6 +125,11 @@ persister, translation) use the scope and the fatal-aware catch but have no stal
 |`EventCaptureLiveBroadcaster` |yes |`intervalSeconds` (the consent pass reports a second liveness, `EventCaptureLiveBroadcaster.consent`)
 |`MailDispatcher`, `MailOutbox`, `MailingDeliveryWorker`, `TranslationService` |no |event-driven
 |===
+
+== Dimensioning
+
+The database pool size also sets how many requests run at once: `2 x LAPIS_DB_POOL_SIZE`, at least 16, at most 256 (V1.9.392, see
+`request-path.adoc`). The pools of all instances on one Postgres must together stay below its `max_connections`.
 
 == Shutdown
 

@@ -191,8 +191,13 @@ group is in-memory state, like the compose view.
 * Authentication is the cookie only. There is no Bearer/mobile variant; the mobile client keeps polling.
 * Recipients: `MessagingEventTrigger.onMembersChangedInTx` collects member ids in the transaction and notifies after the commit (a rollback drops
   them; no database work in the hook). A report signals the leadership only.
-* Limits: 5 streams per member, 2000 per server (`429`/`503`), a 25 s heartbeat that re-checks session, switch and status. Logout, "log out
-  everywhere" and switching the group chats off close the streams.
+* Limits: 5 streams per member, 2000 per server (`429`/`503`), a 25 s heartbeat. Logout, "log out everywhere" and switching the group chats
+  off close the streams at once.
+* Revalidation (V1.9.392): `MessagingStreamRevalidator` checks switch, session and member status for ALL open streams once per 25 s, in one
+  transaction (one statement per 500 session hashes), and closes the streams that no longer qualify (expired or deleted session, status other
+  than ACTIVE). Bounds: normal operation at most 25 s plus the query time; a failing sweep closes every stream at once (fail closed, clients
+  reconnect after the `retry` delay and are checked at the door); if the sweep loop stops altogether, every stream falls back to its own check
+  once the last successful sweep is older than 30 s (worst case 2 x 25 s + 5 s).
 * Single-server limit: the hub is in memory. A second server instance would not see the signals of the first; the client then falls back to its poll.
 * CSP: `connect-src 'self'` is assumed to cover the same-origin `EventSource`; not checked against a browser enforcing the production CSP.
 * Client (`MessagingEvents.kt`): one `EventSource`, 500 ms debounce, 60 s watchdog, then a 60 s poll only while the tab is visible.

@@ -31,10 +31,14 @@ internal const val MESSAGING_EVENTS_PATH = "/api/messaging/events"
  * 401/404/429 impossible); the body is then written with `respondBytesWriter`, so no extra dependency is needed. Authentication: the session
  * COOKIE only (no Bearer: the mobile app does not get this stream), plus `Sec-Fetch-Site` as defence in depth next to `SameSite=Strict`.
  * The session check never writes `last_used_at` ([SessionStore.resolveReadOnlyByHash]).
+ *
+ * V1.9.392: the check before the first byte stays per request; the check on the heartbeat is normally done for all streams at once by
+ * [revalidator], which closes streams through the hub. Only when its last successful sweep is stale does a stream check for itself.
  */
 internal fun Route.registerMessagingEventRoutes(
     hub: MessagingEventHub,
     heartbeat: Duration = MESSAGING_HEARTBEAT,
+    revalidator: MessagingStreamRevalidator,
 ) {
     get(MESSAGING_EVENTS_PATH) {
         val fetchSite = call.request.headers["Sec-Fetch-Site"]
@@ -82,12 +86,13 @@ internal fun Route.registerMessagingEventRoutes(
                                     flush()
                                 },
                                 stillAllowed = {
-                                    withContext(Dispatchers.IO) {
-                                        transaction {
-                                            GroupChatSwitch.load() &&
-                                                SessionStore.resolveReadOnlyByHash(tokenHash)?.status == MemberStatus.ACTIVE
+                                    revalidator.isFresh() ||
+                                        withContext(Dispatchers.IO) {
+                                            transaction {
+                                                GroupChatSwitch.load() &&
+                                                    SessionStore.resolveReadOnlyByHash(tokenHash)?.status == MemberStatus.ACTIVE
+                                            }
                                         }
-                                    }
                                 },
                                 heartbeat = heartbeat,
                             )

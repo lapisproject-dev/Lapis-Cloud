@@ -844,6 +844,13 @@ Details: Abschnitt "Stage 3 wave 7" in `docs/architecture/encounter-space.adoc`.
 - Genehmigungspunkt: mit ausdrücklich gewählter vorige Sitzung zuerst deren Protokoll, sonst das neueste bestätigte, noch nicht angebotene Protokoll einer älteren Sitzung (`onMeetingCreatedWithPredecessor`); `onConfirmed` bevorzugt den Kettennachfolger.
 - Neue RPC-Methoden stehen am Ende von `IGovernanceService` (`listPredecessorCandidates`, `appendOtherBusinessItem`); `ProtocolAgendaItemDto` bleibt unverändert (Hash).
 
+## Anfragepfad (V1.9.392)
+
+- **Reihenfolge `installRpcErrorSanitizer()` -> `installRequestOffload()`** (`http/RequestOffload.kt`, Tripwire `RequestOffloadTripwireTest`): Anfragen laufen auf einem begrenzten IO-Dispatcher (`2 x LAPIS_DB_POOL_SIZE`, 16..256), nicht auf der Netty-Call-Group. In Handlern braucht `transaction {}` kein `withContext(Dispatchers.IO)`; nie `runBlocking` in einer Anfrage.
+- **`session.last_used_at` schreibt nur `SessionStore.resolve`, höchstens alle 60 s** (`LAST_USED_TOUCH_INTERVAL`); jeder Leser hat diese Auflösung.
+- **Offene SSE-Streams werden nur über `MessagingStreamRevalidator` nachgeprüft** (ein Sweep je Heartbeat, ein Fehler schließt alle Streams). Die Prüfung je Stream ist nur der Rückfall, wenn der letzte erfolgreiche Sweep zu alt ist.
+- **Messung:** `RequestPathMeasurementTest` (echter Netty, ohne und mit Offload). Details: `docs/architecture/request-path.adoc`.
+
 ## Zugriff von Administratoren auf private Daten (V1.9.388)
 
 - Governance-Lesezugriffe sind Mitgliedern vorbehalten: `governanceReader(call)` bzw. `current.requireGovernanceReader()` (`GovernanceReadGate.kt`) als erste Zeile jeder lesenden Methode; neue Methoden in `GovernanceService`, `MeetingProtocolService`, `MeetingSeriesService`, `ProtocolDraftService`, `MeetingInvitationMailService`, `MeetingRewardService` zählt `GovernanceReadGateTripwireTest` mit. Keine Ausnahme für ADMIN/BOARD: der Status entscheidet.

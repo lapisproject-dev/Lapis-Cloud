@@ -34,7 +34,7 @@ class BackgroundScopeTripwireTest :
 
         test("every <name>Poller.start() in Application.kt has a matching backgroundTasks.register(<name>") {
             val started =
-                Regex("""(\w+(?:Poller|Reconciler|Worker|Coordinator|Notifier|Enforcer|Broadcaster))\.start\(\)""")
+                Regex("""(\w+(?:Poller|Reconciler|Worker|Coordinator|Notifier|Enforcer|Broadcaster|Revalidator))\.start\(\)""")
                     .findAll(application)
                     .map { it.groupValues[1] }
                     .toSet()

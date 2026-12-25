@@ -110,6 +110,12 @@ internal class MessagingEventHub(
 
     fun closeAll() = closeWhere { true }
 
+    /** V1.9.392 -- a snapshot of the session token hashes of the open streams, for [MessagingStreamRevalidator]. Never logged. */
+    fun openSessionHashes(): Set<String> =
+        streams.values
+            .flatMap { set -> set.map { it.sessionTokenHash } }
+            .toSet()
+
     internal fun openCount(memberId: Uuid): Int = streams[memberId]?.size ?: 0
 
     internal fun totalOpen(): Int = total.get()

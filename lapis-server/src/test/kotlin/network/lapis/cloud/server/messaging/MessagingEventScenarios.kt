@@ -25,7 +25,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.SessionTable
 import network.lapis.cloud.server.dsgvo.GroupChatPersonalData
@@ -52,10 +56,15 @@ import network.lapis.cloud.shared.domain.GroupChatRules
 import network.lapis.cloud.shared.domain.MemberStatus
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.statements.UpdateStatement
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.update
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 private const val EVENTS = "/api/messaging/events"
@@ -118,12 +127,22 @@ abstract class MessagingEventScenarios(
 
         fun token(member: Uuid): String = SessionStore.createSession(member).rawToken
 
-        fun scenario(body: suspend ApplicationTestBuilder.(ServiceCaller) -> Unit) {
+        // Never started: its sweeps are only the ones a test calls, and until then every stream checks for itself (the fallback).
+        fun revalidator(
+            heartbeat: Duration = SHORT,
+            verdict: (Set<String>) -> MessagingStreamRevalidator.Verdict = ::loadVerdict,
+        ) = MessagingStreamRevalidator(hub = hub, interval = heartbeat, verdict = verdict)
+
+        fun scenario(
+            heartbeat: Duration = SHORT,
+            sweeper: MessagingStreamRevalidator = revalidator(heartbeat),
+            body: suspend ApplicationTestBuilder.(ServiceCaller) -> Unit,
+        ) {
             testApplication {
                 val caller = ServiceCaller(this)
                 application {
                     routing {
-                        registerMessagingEventRoutes(hub = hub, heartbeat = SHORT)
+                        registerMessagingEventRoutes(hub = hub, heartbeat = heartbeat, revalidator = sweeper)
                         get("/test/run") {
                             try {
                                 caller.result = caller.block(call)
@@ -158,6 +177,80 @@ abstract class MessagingEventScenarios(
             }
 
         val limiter = GroupChatRateLimiter()
+
+        /** Deterministic "the stream ended": the loop releases it from the hub. */
+        suspend fun awaitNoStream(member: Uuid) {
+            withContext(Dispatchers.Default) {
+                withTimeout(30.seconds) { while (hub.openCount(member) > 0) delay(20) }
+            }
+        }
+
+        // V1.9.392: with a 60 s heartbeat no stream checks for itself during the test; only the sweep can end it.
+        fun sweepEnds(
+            what: String,
+            change: (member: Uuid, token: String) -> Unit,
+        ) {
+            test("the sweep cuts off $what without waiting for a ping") {
+                val member = fx.member()
+                val raw = token(member)
+                val sweeper = revalidator(heartbeat = 60.seconds)
+                scenario(heartbeat = 60.seconds, sweeper = sweeper) {
+                    stream(raw) { _, f ->
+                        f.next()
+                        sweeper.sweepOnce()
+                        hub.openCount(member) shouldBe 1
+                        change(member, raw)
+                        hub.openCount(member) shouldBe 1
+                        sweeper.sweepOnce()
+                        awaitNoStream(member)
+                        f.next(30_000) shouldBe null
+                    }
+                }
+            }
+        }
+
+        fun updateSession(
+            token: String,
+            body: SessionTable.(UpdateStatement) -> Unit,
+        ) {
+            transaction { SessionTable.update({ SessionTable.tokenHash eq SessionTokens.hash(token) }, body = body) }
+        }
+
+        sweepEnds("a withdrawn member") { member, _ -> fx.setStatus(member = member, status = MemberStatus.WITHDRAWN) }
+
+        sweepEnds("an expired session") { _, raw ->
+            val past = DbClock.nowLocalDateTime().toInstant(TimeZone.UTC) - 24.hours
+            updateSession(raw) { it[expiresAt] = past.toLocalDateTime(TimeZone.UTC) }
+        }
+
+        sweepEnds("a session deleted by the data protection erasure") { member, _ ->
+            transaction { SessionTable.deleteWhere { memberId eq member } }
+        }
+
+        test("three tabs of one session cost one check per sweep") {
+            val member = fx.member()
+            val raw = token(member)
+            val calls = java.util.concurrent.CopyOnWriteArrayList<Set<String>>()
+            val sweeper =
+                revalidator(heartbeat = 60.seconds) {
+                    calls += it
+                    loadVerdict(it)
+                }
+            scenario(heartbeat = 60.seconds, sweeper = sweeper) {
+                stream(raw) { _, a ->
+                    a.next()
+                    stream(raw) { _, b ->
+                        b.next()
+                        stream(raw) { _, c ->
+                            c.next()
+                            sweeper.sweepOnce()
+                            calls.toList() shouldBe listOf(setOf(SessionTokens.hash(raw)))
+                            hub.openCount(member) shouldBe 3
+                        }
+                    }
+                }
+            }
+        }
 
         test("refusals: no cookie, bearer only, switch off, other statuses, cross-site") {
             val member = fx.member()
@@ -327,6 +420,7 @@ abstract class MessagingEventScenarios(
             }
         }
 
+        // The sweeper of this scenario never ran, so the "withdrawn member" part is the fallback check of each stream.
         test("logout ends the stream; switching the feature off ends every stream; a withdrawn member is cut off at the next ping") {
             val a = fx.member()
             val b = fx.member()
@@ -344,6 +438,7 @@ abstract class MessagingEventScenarios(
                     f.next()
                     fx.setStatus(member = b, status = MemberStatus.WITHDRAWN)
                     f.nextChange(2000) shouldBe null
+                    awaitNoStream(b)
                 }
                 fx.setStatus(member = b, status = MemberStatus.ACTIVE)
                 stream(tAdmin) { _, f ->

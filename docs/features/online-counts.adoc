@@ -10,8 +10,8 @@ Only counts are shown. No name, no id. Nothing new is stored, and the server wri
 
 * *Signed in*: a person with at least one session that would authenticate right now. The query uses the same join as `SessionStore.resolve`
   (`session`, `member`, `account`) with `revoked_at IS NULL` and `expires_at > now` (exclusive).
-* *Active*: signed in, and `last_used_at >= now - 15 minutes` (inclusive). `SessionStore.resolve` writes `last_used_at` on every authenticated request;
-  there is no throttling, so the window is exact. A session never used since sign-in counts as signed in, not as active.
+* *Active*: signed in, and `last_used_at >= now - 15 minutes` (inclusive). `SessionStore.resolve` writes `last_used_at` at most once per 60 s
+  per session, so the window is accurate to 60 s (a session used 14 min 30 s ago may count as inactive). A session never used since sign-in counts as signed in, not as active.
 * A session is valid for up to 8 hours, so "signed in" can be higher than "active".
 * A person with several sessions counts once.
 * The admin who opens the tile counts too (if the session is a real one).

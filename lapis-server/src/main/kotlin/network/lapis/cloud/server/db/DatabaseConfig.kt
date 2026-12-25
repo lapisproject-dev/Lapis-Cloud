@@ -38,6 +38,15 @@ object DatabaseConfig {
 
     fun connect(): Database = database
 
+    @Volatile
+    private var configuredPoolSize: Int? = null
+
+    /** V1.9.392 -- the size of the application pool (initialises it on first use; opens no second pool). */
+    internal fun poolSize(): Int {
+        database
+        return checkNotNull(configuredPoolSize) { "application pool not initialised" }
+    }
+
     // V1.9.390: the application pool, kept so main() can close it after the server stopped (never in module(): the pool is a JVM
     // singleton re-used by thousands of testApplication runs).
     @Volatile
@@ -87,6 +96,7 @@ object DatabaseConfig {
         }
 
         applicationPool = dataSource
+        configuredPoolSize = poolSize
         return Database.connect(dataSource)
     }
 

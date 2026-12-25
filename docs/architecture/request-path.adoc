@@ -1,0 +1,82 @@
+= Request path: threads, database pool, sessions (V1.9.392)
+
+Where a request body runs, what bounds how many run at once, and the rules for new code. Closes PERF-03, PERF-05, PERF-13 and REL-04 of the
+Fable audit of 2026-12-24.
+
+== Before
+
+Kilua RPC 0.0.45 and plain Ktor routes run the handler in the route coroutine; nothing switches the dispatcher. Ktor's Netty engine runs that
+coroutine on its call group, one thread per core, and pins each connection to one of those threads. The handlers call blocking JDBC
+(`transaction {}`), so:
+
+* at most `availableProcessors` handlers ran at once, whatever `LAPIS_DB_POOL_SIZE` said;
+* one slow call stalled every other connection pinned to the same thread, including static files, `/healthz` and SSE writes (head of line).
+
+== Now
+
+`installRequestOffload()` (`http/RequestOffload.kt`) moves the rest of the call pipeline to a bounded view of `Dispatchers.IO` in the `Setup`
+phase, directly after `installRpcErrorSanitizer()`, so the sanitizer's `DbFailureContext` follows the thread switch. No `transaction {}` block
+was changed. `callGroupSize` stays at Ktor's default: the call group only reads and writes.
+
+[kuml, request-path-threads, svg]
+----
+sequenceDiagram(name = "request path since V1.9.392") {
+    val client = lifeline(name = "Client")
+    val netty = lifeline(name = "Netty call group (one executor per connection)")
+    val setup = lifeline(name = "Setup interceptor")
+    val io = lifeline(name = "Bounded IO dispatcher")
+    val pool = lifeline(name = "Hikari / database")
+
+    message(from = client, to = netty, label = "HTTP request")
+    message(from = netty, to = setup, label = "DbFailureContext, then offload")
+    message(from = setup, to = io, label = "withContext: plugins, auth, routing, RPC")
+    message(from = io, to = pool, label = "transaction blocks its IO worker")
+    message(from = pool, to = io, label = "result")
+    message(from = io, to = netty, label = "respond, written by the call group")
+    message(from = netty, to = client, label = "HTTP response")
+}
+----
+
+== Measurements
+
+`RequestPathMeasurementTest` starts the real Netty engine and runs every case without and with the offload (H2, pool 10, parallelism 20,
+a 16-core machine; a `callGroupSize` of 2 stands in for a 2-vCPU host). It uses latches, not timing assertions.
+
+[cols="3,2,2",options="header"]
+|===
+|Case |Without offload |With offload
+
+|Thread of an RPC or route body |`eventLoopGroupProxy-*` (call group) |`DefaultDispatcher-worker-*`
+|6 blocking requests, `callGroupSize` 2: in handler / in transaction |2 / 2 |6 / 6
+|48 blocking requests, default `callGroupSize` (16): in handler / in transaction |16 / 10 |20 / 10
+|`callGroupSize` 1, a fast request on a second connection while the first is blocked |still waiting after 2 s |answered after 4 ms
+|15 blocking requests with a pool of 10 |-- |15 in handler, 10 in transaction, none fails
+|Client closes the connection during a `delay` / a `Thread.sleep` |handler not cancelled, runs to the end |same
+|===
+
+The last row is a property of Ktor's Netty engine for HTTP/1.1 (observed in this test only), not of the offload: a closed connection does not
+cancel the handler.
+
+== Dimensioning
+
+* Request parallelism is `2 x LAPIS_DB_POOL_SIZE`, at least 16, at most 256. There is no separate variable.
+* Up to `LAPIS_DB_POOL_SIZE` bodies hold a connection; the rest of the slots serve requests without database access or wait in Hikari (at most
+  `LAPIS_DB_CONNECTION_TIMEOUT_MS`). Background pollers share the pool and run on the unbounded `Dispatchers.IO`.
+* When all slots are taken, further requests (`/healthz` included) wait for one.
+* The pools of all instances on one Postgres must together stay below its `max_connections`.
+* A larger pool does not help against the single global audit-log lock.
+
+== Sessions
+
+* `session.last_used_at` is written by `SessionStore.resolve` only, and only when the stored value is older than 60 s
+  (`LAST_USED_TOUCH_INTERVAL`). The "active in the last 15 minutes" tile and the data export are therefore up to 60 s behind.
+* The open live-signal streams are revalidated by `MessagingStreamRevalidator`: one sweep per 25 s heartbeat, one transaction, one statement per
+  500 distinct session hashes. At the cap of 2000 streams this replaces about 80 transactions per second with 0.04 (arithmetic, not measured).
+  Bounds: see `group-chat.adoc`.
+
+== Rules for new code
+
+* A handler may call `transaction {}` directly; no `withContext(Dispatchers.IO)` is needed.
+* Never `runBlocking` in a request.
+* An interceptor installed in `Setup` BEFORE `installRequestOffload()` still runs on the call thread and must not block.
+* Do not rely on thread affinity across a suspension (thread locals need a `ThreadContextElement`, like `DbFailureContext`).
