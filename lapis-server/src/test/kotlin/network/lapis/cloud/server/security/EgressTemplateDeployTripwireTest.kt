@@ -105,8 +105,6 @@ class EgressTemplateDeployTripwireTest :
         test("upstream files are byte-identical to livekit/egress v1.13.0 template-default (pinned SHA-256)") {
             val pinned =
                 mapOf(
-                    "package.json" to "674ca938aa618e1445c6c8d82011f88145a5f043aa67e2ddd3b5de3b96bc5009",
-                    "pnpm-lock.yaml" to "0817cc94871273c18dfbd7ae2c9de1684f4bb2bbcb12829b673fb2f38dff1f5f",
                     "LICENSE" to "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
                     "index.html" to "07f6d4f6f18a7f0835c59bef0918625d40216373525e692f97b995cd273a663a",
                     "vite.config.ts" to "755bf305dc1b3cf7d44f2082862d2bac79a7b209a85e35197ae2d4779ac814cb",
@@ -120,6 +118,23 @@ class EgressTemplateDeployTripwireTest :
                     "src/vite-env.d.ts" to "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5",
                 )
             pinned.forEach { (path, hash) -> path to sha256(File(template, path)) shouldBe (path to hash) }
+        }
+
+        // Dependabot wave 2026-12-25: package.json and pnpm-lock.yaml are no longer upstream's. Only the build and lint toolchain moved (vite,
+        // typescript-eslint, pnpm overrides as security floors); the runtime dependencies that end up in the bundle are upstream's. The hashes
+        // make every further change a deliberate one: after a dependency fix, check with osv.dev, rebuild, run the template tests, re-pin.
+        test("package.json and pnpm-lock.yaml: pinned, runtime dependencies resolve exactly as upstream v1.13.0") {
+            val pinned =
+                mapOf(
+                    "package.json" to "9d799c70772fffc810518df4dc716f5a971b4a7cade33b4324d2c8e5e1c48b4d",
+                    "pnpm-lock.yaml" to "2f5d035ab5e7298aa0c90547c5bcf403638abdd06f78a55d76b9a7beafdd3673",
+                )
+            pinned.forEach { (path, hash) -> path to sha256(File(template, path)) shouldBe (path to hash) }
+            // The importer's `dependencies` block of the lockfile (specifier and resolved version of every runtime dependency), as upstream.
+            val runtime =
+                File(template, "pnpm-lock.yaml").readText().substringAfter("    dependencies:\n").substringBefore("    devDependencies:\n")
+            val digest = MessageDigest.getInstance("SHA-256").digest(runtime.toByteArray()).joinToString("") { "%02x".format(it) }
+            digest shouldBe "f83ad4180b5e466d4b8cbc187160a8545cdf62a4e2d5bda4858fee858d9058bd"
         }
 
         test("App.tsx differs from upstream only by the one CSS import line") {

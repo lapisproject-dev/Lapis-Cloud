@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Dependency security updates (Dependabot, 2026-12-25)
+
+Build and test toolchain only; no server code, no migration, no change to the runtime dependencies of the stream template.
+
+- **Stream template (`deploy/egress-template`):** `vite` 7.2.2 to 7.3.8, `typescript-eslint` 8.42.0 to 8.77.0 (brings `minimatch` 11), and a `pnpm.overrides` block with minimum versions for transitive development packages (`@babel/core`, `@humanfs/node`, `ajv`, `brace-expansion`, `browserslist`, `cross-spawn`, `flatted`, `js-yaml`, `minimatch` 3, `picomatch`, `semver`); `postcss`, `rollup`, `nanoid`, `source-map-js` and `picomatch` 4 moved with `vite`. All of them are development dependencies: they run during `pnpm build` and `pnpm lint`, the image contains only nginx and the built files. `package.json` and `pnpm-lock.yaml` are therefore no longer byte-identical to upstream `livekit/egress` `v1.13.0`; `NOTICE.adoc` lists the change, and `EgressTemplateDeployTripwireTest` now pins the two new files and checks that the runtime dependencies still resolve as upstream.
+- **For operators:** the template image has to be rebuilt to pick this up (`docker compose build egress-template`, then `up -d`). The CSS file of the bundle is byte-identical to before; the JavaScript file differs (new bundler version, 1,092.22 kB before, 1,092.03 kB now), with the same runtime packages in the same versions.
+- **Gradle plugin classpath:** the floor for `org.apache.httpcomponents.client5:httpclient5` goes from 5.6.3 to 5.6.4 (GHSA-72q8-9rgw-5g6j). It arrives through a build plugin with 5.6.1 and never runs in the server; the server's test classpath already had 5.6.5.
+- **Client Yarn lock:** `semver` 7.8.5 to 7.8.6.
+- **Still open:** `glob` 10.5.0 and `minimatch` 9.0.9 in `lapis-client/.kotlin-js-store/yarn.lock` (three moderate advisories). They sit below `mocha` 11.7.6 and `karma-webpack` 5.0.1 of the Kotlin/JS test toolchain; fixed versions exist only in other major lines (`glob` 13/14, `minimatch` 11), and a Yarn 1 resolution cannot be limited to these two parents here (see the comment in `build.gradle.kts`). Test tooling only, the patterns come from the build itself.
+- Verified: osv.dev reports no advisory for any package of the new `pnpm-lock.yaml` (62 before); template build from the frozen lockfile, its 13 node tests in headless Chrome, `pnpm lint`, the image build and the read-only container smoke test (`200 text/html` on `/` and `/?layout=speaker`); `./gradlew clean check :lapis-client:jsBrowserProductionWebpack` on macOS with the PostgreSQL lane, apart from five tests that fail the same way without this change on that machine (four `ConferenceBackgroundImageProcessorTest` cases whose two fixture files are removed there by the system, and `PushUiDomTest.theButtonsMeetTargetSizeAndTextContrast`). Not verified: a real egress stream with the rebuilt image; the GitHub CI run.
+
 ### Docs: deployment README quick start
 
 Documentation only (`deploy/example/README.adoc` and a comment in `deploy/example/docker-compose.yml`); no code, no migration.

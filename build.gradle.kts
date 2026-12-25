@@ -23,8 +23,8 @@ buildscript {
                 because("commons-lang3: fixed from 3.18.0 (reached through commons-compress)")
             }
             classpath("org.apache.httpcomponents.client5:httpclient5") {
-                version { require("5.6.3") }
-                because("httpclient5: fixed from 5.6.3")
+                version { require("5.6.4") }
+                because("httpclient5: fixed from 5.6.4 (GHSA-72q8-9rgw-5g6j)")
             }
             classpath("org.apache.httpcomponents.core5:httpcore5") {
                 version { require("5.4.3") }
@@ -466,6 +466,10 @@ tasks.named("check") { dependsOn("verifyNoMultiClassAddCssClass") }
 // and letting Yarn re-resolve within the existing semver ranges (the Kotlin `kotlinUpgradeYarnLock` task
 // does not do that on its own). These two need a forced major bump because the range the Kotlin/JS
 // toolchain (mocha) asks for only contains vulnerable versions. Yarn 1 resolutions take plain package names.
+// Still open (2026-12-25): glob 10.5.0 and minimatch 9.0.9 below mocha 11.7.6 and karma-webpack 5.0.1 (GHSA-3g3m-2fjr-6pw4,
+// GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249, all moderate, test tooling only). The fixes exist only in glob 13/14 and minimatch 11;
+// a plain-name resolution would also hit glob 7 and minimatch 3 (karma-webpack, gettext-extractor, rimraf), and path resolutions
+// ("mocha/glob") were tried and are ignored in this workspace layout. Goes away with a Kotlin toolchain that ships a newer mocha.
 @Suppress("DEPRECATION")
 rootProject.plugins.withType<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin> {
     rootProject.extensions.getByType<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension>().apply {

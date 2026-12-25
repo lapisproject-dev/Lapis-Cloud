@@ -8,7 +8,7 @@ ARG BASE_REGISTRY=public.ecr.aws/docker/library
 
 FROM ${BASE_REGISTRY}/node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS build
 WORKDIR /app
-# pnpm version matches the upstream lockfile (lockfileVersion 9.0).
+# pnpm version matches the lockfile (lockfileVersion 9.0, as upstream).
 RUN npm install -g pnpm@9.15.9
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile --ignore-scripts

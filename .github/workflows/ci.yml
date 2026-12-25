@@ -216,7 +216,7 @@ jobs:
         run: node --test scripts/loadtest/test/*.test.mjs
 
   # V1.9.370: the stream template (deploy/egress-template, a fork of the stock livekit/egress template). Builds it with pnpm from the
-  # upstream lockfile, runs the node tests (bundle check and the geometry of a static DOM fixture in headless Chrome, which the hosted runner
+  # frozen lockfile, runs the node tests (bundle check and the geometry of a static DOM fixture in headless Chrome, which the hosted runner
   # has), then builds the image and starts it under the same restrictions as the compose service. The geometry tests must not be skipped here.
   egress-template:
     name: Egress template (build, geometry, image)
