@@ -74,24 +74,52 @@ class WebPushSenderTest :
             now = start
         }
 
-        test("the status decides the outcome") {
+        test("the status decides the outcome; only a device-specific rejection is permanent") {
             mapOf(
                 201 to PushOutcome.SUCCESS,
                 202 to PushOutcome.SUCCESS,
                 404 to PushOutcome.GONE,
                 410 to PushOutcome.GONE,
+                400 to PushOutcome.PERMANENT,
+                200 to PushOutcome.TRANSIENT,
+                204 to PushOutcome.TRANSIENT,
+                301 to PushOutcome.TRANSIENT,
+                307 to PushOutcome.TRANSIENT,
+                401 to PushOutcome.TRANSIENT,
+                403 to PushOutcome.TRANSIENT,
+                408 to PushOutcome.TRANSIENT,
+                413 to PushOutcome.TRANSIENT,
+                418 to PushOutcome.TRANSIENT,
                 429 to PushOutcome.TRANSIENT,
                 500 to PushOutcome.TRANSIENT,
                 503 to PushOutcome.TRANSIENT,
-                200 to PushOutcome.PERMANENT,
-                301 to PushOutcome.PERMANENT,
-                307 to PushOutcome.PERMANENT,
-                400 to PushOutcome.PERMANENT,
-                403 to PushOutcome.PERMANENT,
-                413 to PushOutcome.PERMANENT,
             ).forEach { (status, outcome) ->
                 http.status = status
                 withClue(status) { sender().send(testEndpoint()) shouldBe outcome }
+            }
+        }
+
+        test("401 and 403 drop the cached VAPID token") {
+            fun token(index: Int) =
+                http.requests[index]
+                    .headers
+                    .getValue("Authorization")
+                    .substringAfter("t=")
+                    .substringBefore(",")
+
+            for (refusal in listOf(401, 403)) {
+                http.requests.clear()
+                val sender = sender()
+                http.status = 201
+                sender.send(testEndpoint())
+                sender.send(testEndpoint())
+                token(1) shouldBe token(0)
+                http.status = refusal
+                sender.send(testEndpoint())
+                http.status = 201
+                sender.send(testEndpoint())
+                // ES256 signatures are randomized: a different value means a new signature
+                withClue(refusal) { token(3) shouldNotBe token(2) }
             }
         }
 
@@ -224,16 +252,39 @@ class FcmSenderTest :
                 google.sendBody = body
                 return sender.send("t")
             }
-            outcome(404) shouldBe PushOutcome.GONE
-            outcome(400, """{"error":{"details":[{"errorCode":"UNREGISTERED"}]}}""") shouldBe PushOutcome.GONE
+
+            fun error(code: String) = """{"error":{"details":[{"errorCode":"$code"}]}}"""
+
+            outcome(404, error("UNREGISTERED")) shouldBe PushOutcome.GONE
+            outcome(400, error("UNREGISTERED")) shouldBe PushOutcome.GONE
+            // a wrong project id also answers 404: must never delete devices
+            outcome(404, "") shouldBe PushOutcome.TRANSIENT
+            outcome(404, error("NOT_FOUND")) shouldBe PushOutcome.TRANSIENT
             outcome(400) shouldBe PushOutcome.PERMANENT
-            outcome(403, "not json") shouldBe PushOutcome.PERMANENT
+            outcome(400, error("INVALID_ARGUMENT")) shouldBe PushOutcome.PERMANENT
+            outcome(403, error("SENDER_ID_MISMATCH")) shouldBe PushOutcome.PERMANENT
+            outcome(403, "not json") shouldBe PushOutcome.TRANSIENT
+            outcome(403, error("PERMISSION_DENIED")) shouldBe PushOutcome.TRANSIENT
+            outcome(418) shouldBe PushOutcome.TRANSIENT
             outcome(429) shouldBe PushOutcome.TRANSIENT
+            outcome(500) shouldBe PushOutcome.TRANSIENT
             outcome(503) shouldBe PushOutcome.TRANSIENT
             google.tokenRequests shouldHaveSize 1
             outcome(401) shouldBe PushOutcome.TRANSIENT
             outcome(200) shouldBe PushOutcome.SUCCESS
             google.tokenRequests shouldHaveSize 2
+            outcome(401, error("THIRD_PARTY_AUTH_ERROR")) shouldBe PushOutcome.TRANSIENT
+        }
+
+        test("the error code is the first errorCode of the details, or null") {
+            val sender = sender(GoogleFake())
+            sender.fcmErrorCode("not json") shouldBe null
+            sender.fcmErrorCode("{}") shouldBe null
+            sender.fcmErrorCode("""{"error":{"code":404}}""") shouldBe null
+            sender.fcmErrorCode("""{"error":{"details":[{"errorCode":null}]}}""") shouldBe null
+            sender.fcmErrorCode(
+                """{"error":{"details":[{"@type":"other"},{"errorCode":"SENDER_ID_MISMATCH"},{"errorCode":"UNREGISTERED"}]}}""",
+            ) shouldBe "SENDER_ID_MISMATCH"
         }
 
         test("a failing token exchange is transient and sends nothing") {

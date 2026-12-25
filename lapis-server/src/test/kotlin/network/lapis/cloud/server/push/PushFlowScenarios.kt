@@ -14,6 +14,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDateTime
+import network.lapis.cloud.server.crypto.SecretBox
 import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.generated.PushDeviceTable
@@ -35,6 +36,7 @@ import org.jetbrains.exposed.v1.jdbc.update
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
@@ -73,19 +75,22 @@ abstract class PushFlowScenarios(
             }
         }
 
-        fun poller() =
-            PushOutboxPoller(
-                secretBox = fx.box,
-                webPush =
-                    WebPushSender(
-                        vapid = vapid.keys,
-                        subject = "mailto:admin@example.org",
-                        http = http,
-                        networkCheck = ALLOWING_NETWORK_CHECK,
-                    ),
-                fcm = null,
-                clock = clock,
-            )
+        fun poller(
+            check: PushNetworkCheck = ALLOWING_NETWORK_CHECK,
+            sendTimeout: Duration = 20.seconds,
+        ) = PushOutboxPoller(
+            secretBox = fx.box,
+            webPush =
+                WebPushSender(
+                    vapid = vapid.keys,
+                    subject = "mailto:admin@example.org",
+                    http = http,
+                    networkCheck = check,
+                ),
+            fcm = null,
+            clock = clock,
+            sendTimeout = sendTimeout,
+        )
 
         fun outbox(memberId: Uuid): List<ResultRow> =
             transaction {
@@ -106,6 +111,34 @@ abstract class PushFlowScenarios(
             transaction { insertDirectMessage(senderId = sender, recipientId = recipient, body = "hallo") }
             PushTrigger.sink = null
             via.persist(events)
+        }
+
+        fun setFailureCount(
+            id: Uuid,
+            count: Int,
+        ) = transaction { PushDeviceTable.update({ PushDeviceTable.id eq id }) { it[failureCount] = count } }
+
+        /** The device is exactly as it was: enabled, with the given failure count. */
+        fun assertUntouched(
+            id: Uuid,
+            failureCount: Int,
+        ) {
+            val row = device(id).shouldNotBeNull()
+            row[PushDeviceTable.failureCount] shouldBe failureCount
+            row[PushDeviceTable.disabledAt].shouldBeNull()
+        }
+
+        /** Runs the five attempts of the one open row of [memberId]; [attempt] ticks once with whatever cause it sets up. */
+        suspend fun driveToGiveUp(
+            memberId: Uuid,
+            attempt: suspend (index: Int) -> Unit,
+        ) {
+            PushDeviceStore.RETRY_BACKOFF.forEachIndexed { index, backoff ->
+                attempt(index)
+                outbox(memberId).single()[PushOutboxTable.attempts] shouldBe index + 1
+                offset += backoff + 1.seconds
+            }
+            attempt(PushDeviceStore.RETRY_BACKOFF.size)
         }
 
         // ---- trigger -----------------------------------------------------------------------------------------------------------------
@@ -319,11 +352,16 @@ abstract class PushFlowScenarios(
             outbox(b).shouldBeEmpty()
         }
 
-        test("transient failures back off 1, 5, 30, 30 minutes; the fifth drops the row and disables the device") {
+        test(
+            "transient failures back off 1, 5, 30, 30 minutes; the fifth drops the row and leaves the device enabled and its failure " +
+                "count untouched",
+        ) {
             val a = fx.member()
             val b = fx.member()
             val id = fx.device(memberId = b)
             val poller = poller()
+            // preset to a value other than 0, so that "untouched" cannot be confused with "reset"
+            setFailureCount(id, 2)
             send(a, b, poller)
             http.status = 503
             var waited = Duration.ZERO
@@ -337,8 +375,188 @@ abstract class PushFlowScenarios(
             }
             poller.tick().claimed shouldBe 1
             outbox(b).shouldBeEmpty()
-            device(id)!![PushDeviceTable.failureCount] shouldBe 5
+            assertUntouched(id, failureCount = 2)
+
+            send(a, b, poller)
+            outbox(b).single()[PushOutboxTable.status] shouldBe "QUEUED"
+            http.status = 201
+            poller.tick().claimed shouldBe 1
+            device(id)!![PushDeviceTable.failureCount] shouldBe 0
+            device(id)!![PushDeviceTable.lastSuccessAt].shouldNotBeNull()
+        }
+
+        test("every kind of transient result, ten times over two messages, never disables a device") {
+            val a = fx.member()
+            val b = fx.member()
+            val session = fx.sessionId(b)
+            val id = fx.device(memberId = b, sessionId = session)
+            val plain = poller()
+
+            suspend fun tickWith(
+                status: Int,
+                via: PushOutboxPoller = plain,
+            ) {
+                http.status = status
+                via.tick().claimed shouldBe 1
+            }
+            val causes: List<suspend () -> Unit> =
+                listOf(
+                    { tickWith(503) },
+                    { tickWith(429) },
+                    { tickWith(401) },
+                    { tickWith(403) },
+                    { tickWith(408) },
+                    { tickWith(302) },
+                    { tickWith(200) },
+                    {
+                        http.failure = java.io.IOException("unreachable")
+                        tickWith(201)
+                        http.failure = null
+                    },
+                    { tickWith(201, via = poller(check = { null })) },
+                    {
+                        http.onPost = { delay(1_000) }
+                        tickWith(201, via = poller(sendTimeout = 50.milliseconds))
+                        http.onPost = {}
+                    },
+                )
+            causes shouldHaveSize 2 * PushDeviceStore.MAX_ATTEMPTS
+            for (message in causes.chunked(PushDeviceStore.MAX_ATTEMPTS)) {
+                send(a, b, plain)
+                driveToGiveUp(b) { message[it]() }
+                outbox(b).shouldBeEmpty()
+                assertUntouched(id, failureCount = 0)
+            }
+            transaction { PushDeviceStore.listOwn(memberId = b, currentSessionId = session) }.single().disabled shouldBe false
+        }
+
+        test("a message arriving during the last transient attempt is queued again") {
+            val a = fx.member()
+            val b = fx.member()
+            val id = fx.device(memberId = b)
+            val poller = poller()
+            setFailureCount(id, 2)
+            send(a, b, poller)
+            http.status = 503
+            driveToGiveUp(b) { index ->
+                if (index == PushDeviceStore.MAX_ATTEMPTS - 1) {
+                    http.onPost = { poller.persist(listOf(PushEvent.Direct(senderId = a, recipientId = b))) }
+                }
+                poller.tick().claimed shouldBe 1
+            }
+            val row = outbox(b).single()
+            row[PushOutboxTable.status] shouldBe "QUEUED"
+            row[PushOutboxTable.rearm] shouldBe false
+            row[PushOutboxTable.attempts] shouldBe 0
+            (row[PushOutboxTable.nextAttemptAt] > clock().plusPush(4.minutes)) shouldBe true
+            assertUntouched(id, failureCount = 2)
+        }
+
+        test("an undecryptable token is transient, not a device failure") {
+            val a = fx.member()
+            val b = fx.member()
+            val id = fx.device(memberId = b)
+            val poller = poller()
+            setFailureCount(id, 2)
+            send(a, b, poller)
+            val foreignBox = SecretBox(ByteArray(SecretBox.KEY_SIZE_BYTES) { 9 })
+            transaction {
+                PushDeviceTable.update({ PushDeviceTable.id eq id }) {
+                    it[tokenSealed] = foreignBox.seal(plaintext = testEndpoint(), aad = PushDeviceStore.tokenAad(id))
+                }
+            }
+            poller.tick().claimed shouldBe 1
+            http.requests.shouldBeEmpty()
+            outbox(b).single()[PushOutboxTable.attempts] shouldBe 1
+            assertUntouched(id, failureCount = 2)
+        }
+
+        test("five permanent results disable the device as before") {
+            val a = fx.member()
+            val b = fx.member()
+            val id = fx.device(memberId = b)
+            val poller = poller()
+            http.status = 400
+            repeat(PushDeviceStore.MAX_FAILURES) { index ->
+                device(id)!![PushDeviceTable.disabledAt].shouldBeNull()
+                send(a, b, poller)
+                poller.tick().claimed shouldBe 1
+                device(id)!![PushDeviceTable.failureCount] shouldBe index + 1
+            }
             device(id)!![PushDeviceTable.disabledAt].shouldNotBeNull()
+            outbox(b).shouldBeEmpty()
+            send(a, b, poller)
+            outbox(b).shouldBeEmpty()
+        }
+
+        test("a success between permanent results resets the count") {
+            val a = fx.member()
+            val b = fx.member()
+            val id = fx.device(memberId = b)
+            val poller = poller()
+            http.status = 400
+            repeat(4) {
+                send(a, b, poller)
+                poller.tick().claimed shouldBe 1
+            }
+            device(id)!![PushDeviceTable.failureCount] shouldBe 4
+            http.status = 201
+            send(a, b, poller)
+            poller.tick().claimed shouldBe 1
+            device(id)!![PushDeviceTable.failureCount] shouldBe 0
+
+            http.status = 400
+            send(a, b, poller)
+            offset = 5.minutes + 1.seconds
+            poller.tick().claimed shouldBe 1
+            assertUntouched(id, failureCount = 1)
+        }
+
+        test("re-registration enables a disabled device and resets the count") {
+            val a = fx.member()
+            val b = fx.member()
+            val session = fx.sessionId(b)
+            val endpoint = testEndpoint()
+            val id = fx.device(memberId = b, sessionId = session, endpoint = endpoint)
+            val poller = poller()
+            http.status = 400
+            repeat(PushDeviceStore.MAX_FAILURES) {
+                send(a, b, poller)
+                poller.tick()
+            }
+            device(id)!![PushDeviceTable.disabledAt].shouldNotBeNull()
+
+            fx.device(memberId = b, sessionId = session, endpoint = endpoint) shouldBe id
+            assertUntouched(id, failureCount = 0)
+            http.requests.clear()
+            http.status = 201
+            send(a, b, poller)
+            outbox(b) shouldHaveSize 1
+            poller.tick().claimed shouldBe 1
+            http.requests shouldHaveSize 1
+            device(id)!![PushDeviceTable.lastSuccessAt].shouldNotBeNull()
+        }
+
+        test("a reaped row that reaches five attempts expires without touching the device") {
+            val a = fx.member()
+            val b = fx.member()
+            val id = fx.device(memberId = b)
+            val poller = poller()
+            setFailureCount(id, 2)
+            send(a, b, poller)
+            repeat(PushDeviceStore.MAX_ATTEMPTS) { index ->
+                transaction { PushDeviceStore.claimInTx(now = clock(), limit = 10) } shouldHaveSize 1
+                offset += PushDeviceStore.STALE_CLAIM + 1.seconds
+                if (index < PushDeviceStore.MAX_ATTEMPTS - 1) {
+                    transaction { PushDeviceStore.reapStaleInTx(clock()) } shouldBe 1
+                    outbox(b).single()[PushOutboxTable.attempts] shouldBe index + 1
+                }
+            }
+            // this tick reaps the fifth time and expires the row before it claims anything
+            poller.tick().claimed shouldBe 0
+            http.requests.shouldBeEmpty()
+            outbox(b).shouldBeEmpty()
+            assertUntouched(id, failureCount = 2)
         }
 
         test("rows older than a day are dropped, a gone device is deleted, a permanent error only counts") {

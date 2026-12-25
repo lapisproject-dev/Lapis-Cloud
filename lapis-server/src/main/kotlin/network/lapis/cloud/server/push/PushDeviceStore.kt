@@ -60,6 +60,9 @@ internal fun LocalDateTime.plusPush(duration: Duration): LocalDateTime =
 internal fun LocalDateTime.minusPush(duration: Duration): LocalDateTime =
     toJavaLocalDateTime().minus(duration.toJavaDuration()).truncatedTo(ChronoUnit.MICROS).toKotlinLocalDateTime()
 
+/** What [PushDeviceStore.finishTransientInTx] did with the outbox row. [FENCED_OUT]: the claim was no longer current, nothing written. */
+internal enum class TransientFinish { RETRY_SCHEDULED, GIVEN_UP, FENCED_OUT }
+
 /**
  * V1.9.379 -- the ONLY writer of `push_device` and `push_outbox` (a tripwire test enforces it). Every function runs inside the caller's
  * `transaction {}`. Lock order where both tables are written: outbox first, then device.
@@ -391,17 +394,7 @@ internal object PushDeviceStore {
     ) {
         val predicate = fence(job)
         var written = PushOutboxTable.deleteWhere { predicate and (PushOutboxTable.rearm eq false) }
-        if (written == 0) {
-            written =
-                PushOutboxTable.update({ predicate and (PushOutboxTable.rearm eq true) }) {
-                    it[status] = QUEUED
-                    it[claimedAt] = null
-                    it[createdAt] = now
-                    it[nextAttemptAt] = now.plusPush(THROTTLE)
-                    it[attempts] = 0
-                    it[rearm] = false
-                }
-        }
+        if (written == 0) written = requeueRearmedInTx(predicate = predicate, now = now)
         if (written == 0) return
         PushDeviceTable.update({ PushDeviceTable.id eq job.deviceId }) {
             it[lastNotifiedAt] = now
@@ -419,25 +412,31 @@ internal object PushDeviceStore {
         PushOutboxTable.deleteWhere { predicate }
     }
 
+    /**
+     * A transient result is never the device's fault (provider outage, DNS, OAuth, 429/5xx, timeout, undecryptable token): it never
+     * counts and never disables. The device row is not touched. The fifth attempt drops the notification, unless a message arrived during
+     * that send (rearm): then the row is queued afresh, as in [finishPermanentInTx].
+     */
     fun finishTransientInTx(
         job: PushJob,
         now: LocalDateTime,
-    ) {
+    ): TransientFinish {
         val predicate = fence(job)
         val attempt = job.attempts + 1
+        if (attempt >= MAX_ATTEMPTS) {
+            var written = requeueRearmedInTx(predicate = predicate, now = now)
+            if (written == 0) written = PushOutboxTable.deleteWhere { predicate }
+            return if (written > 0) TransientFinish.GIVEN_UP else TransientFinish.FENCED_OUT
+        }
         val written =
-            if (attempt >= MAX_ATTEMPTS) {
-                PushOutboxTable.deleteWhere { predicate }
-            } else {
-                PushOutboxTable.update({ predicate }) {
-                    it[status] = QUEUED
-                    it[claimedAt] = null
-                    it[attempts] = attempt
-                    it[nextAttemptAt] = now.plusPush(RETRY_BACKOFF[(attempt - 1).coerceIn(0, RETRY_BACKOFF.lastIndex)])
-                    it[rearm] = false
-                }
+            PushOutboxTable.update({ predicate }) {
+                it[status] = QUEUED
+                it[claimedAt] = null
+                it[attempts] = attempt
+                it[nextAttemptAt] = now.plusPush(RETRY_BACKOFF[(attempt - 1).coerceIn(0, RETRY_BACKOFF.lastIndex)])
+                it[rearm] = false
             }
-        if (written > 0) countFailureInTx(deviceId = job.deviceId, now = now)
+        return if (written > 0) TransientFinish.RETRY_SCHEDULED else TransientFinish.FENCED_OUT
     }
 
     fun finishPermanentInTx(
@@ -446,20 +445,29 @@ internal object PushDeviceStore {
     ) {
         val predicate = fence(job)
         // A message that arrived during the send (rearm) still needs its own notification: keep the row queued, as the other finishers do.
-        var written =
-            PushOutboxTable.update({ predicate and (PushOutboxTable.rearm eq true) }) {
-                it[status] = QUEUED
-                it[claimedAt] = null
-                it[createdAt] = now
-                it[nextAttemptAt] = now.plusPush(THROTTLE)
-                it[attempts] = 0
-                it[rearm] = false
-            }
+        var written = requeueRearmedInTx(predicate = predicate, now = now)
         if (written == 0) written = PushOutboxTable.deleteWhere { predicate }
         if (written > 0) countFailureInTx(deviceId = job.deviceId, now = now)
     }
 
-    /** Five failures in a row disable the device (it stays listed; registering again enables it). */
+    /** Queues the claimed row afresh if a message arrived during its send. Returns the number of rows written (0 or 1). */
+    private fun requeueRearmedInTx(
+        predicate: Op<Boolean>,
+        now: LocalDateTime,
+    ): Int =
+        PushOutboxTable.update({ predicate and (PushOutboxTable.rearm eq true) }) {
+            it[status] = QUEUED
+            it[claimedAt] = null
+            it[createdAt] = now
+            it[nextAttemptAt] = now.plusPush(THROTTLE)
+            it[attempts] = 0
+            it[rearm] = false
+        }
+
+    /**
+     * Five permanent results without a success in between disable the device (transient results never count; it stays listed; registering
+     * again enables it).
+     */
     private fun countFailureInTx(
         deviceId: Uuid,
         now: LocalDateTime,

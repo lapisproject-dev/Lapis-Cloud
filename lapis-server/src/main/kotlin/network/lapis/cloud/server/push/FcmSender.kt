@@ -53,15 +53,20 @@ internal class FcmSender(
                 contentType = "application/json",
                 body = messageJson(token).toByteArray(Charsets.UTF_8),
             )
+        if (response.status in 200..299) return PushOutcome.SUCCESS
+        val code = fcmErrorCode(response.body)
         return when {
-            response.status in 200..299 -> PushOutcome.SUCCESS
-            response.status == 404 || isUnregistered(response.body) -> PushOutcome.GONE
-            response.status == 429 || response.status in 500..599 -> PushOutcome.TRANSIENT
+            code == "UNREGISTERED" -> PushOutcome.GONE
+            // The token belongs to another sender.
+            code == "SENDER_ID_MISMATCH" -> PushOutcome.PERMANENT
+            // INVALID_ARGUMENT: the payload is constant, so it is the token.
+            response.status == 400 -> PushOutcome.PERMANENT
             response.status == 401 -> {
                 mutex.withLock { cached = null }
                 PushOutcome.TRANSIENT
             }
-            else -> PushOutcome.PERMANENT
+            // Including 404 without UNREGISTERED (wrong project id) and 403 PERMISSION_DENIED: operator errors, never the device's.
+            else -> PushOutcome.TRANSIENT
         }
     }
 
@@ -78,13 +83,14 @@ internal class FcmSender(
             }
         }.toString()
 
-    private fun isUnregistered(body: String): Boolean =
+    /** The first `error.details[*].errorCode` of an FCM v1 error answer, or null. The body is never logged. */
+    internal fun fcmErrorCode(body: String): String? =
         runCatching {
             val error = (Json.parseToJsonElement(body) as JsonObject)["error"] as JsonObject
-            (error["details"] as JsonArray).any {
-                ((it as? JsonObject)?.get("errorCode") as? JsonPrimitive)?.content == "UNREGISTERED"
+            (error["details"] as JsonArray).firstNotNullOfOrNull { detail ->
+                ((detail as? JsonObject)?.get("errorCode") as? JsonPrimitive)?.takeIf { it.isString }?.content
             }
-        }.getOrDefault(false)
+        }.getOrNull()
 
     private suspend fun accessToken(): String? =
         mutex.withLock {

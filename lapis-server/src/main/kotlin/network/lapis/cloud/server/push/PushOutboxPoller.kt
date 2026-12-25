@@ -40,7 +40,8 @@ private val logger = KotlinLogging.logger {}
 /**
  * V1.9.379 -- persists the triggers of [PushTrigger] into the outbox and delivers it. Sends happen **outside** every transaction. Safe
  * for several server instances on PostgreSQL (`SKIP LOCKED` claim, fenced results). Logs name a class, a category and a device id --
- * never a token, an endpoint, a host, a member or a sender.
+ * never a token, an endpoint, a host, a member or a sender. Only a permanent, device-specific rejection counts towards disabling a
+ * device; transient results (including an operator's key or configuration error) never do.
  */
 internal class PushOutboxPoller(
     private val secretBox: SecretBox,
@@ -50,6 +51,7 @@ internal class PushOutboxPoller(
     private val pollInterval: Duration = 15.seconds,
     private val batchSize: Int = 50,
     private val clock: () -> LocalDateTime = { DbClock.nowLocalDateTime() },
+    private val sendTimeout: Duration = SEND_TIMEOUT,
 ) : PushTriggerSink {
     private val handoff = Channel<List<PushEvent>>(capacity = HANDOFF_CAPACITY)
     private val wake = Channel<Unit>(Channel.CONFLATED)
@@ -161,17 +163,20 @@ internal class PushOutboxPoller(
     /** One poll pass. `internal` so tests can drive it deterministically. */
     internal suspend fun tick(): TickResult {
         val now = clock()
+        var expired = 0
         val enabled =
             transaction {
                 val on = PushEnabledSwitch.load()
+                expired = 0
                 if (on) {
                     PushDeviceStore.reapStaleInTx(now)
-                    PushDeviceStore.expireOutboxInTx(now)
+                    expired = PushDeviceStore.expireOutboxInTx(now)
                 } else {
                     PushDeviceStore.deleteAllOutboxInTx()
                 }
                 on
             }
+        if (expired > 0) logger.info { "Dropped $expired expired push notification(s)" }
         purgeIfDue(now)
         if (!enabled) return TickResult(claimed = 0)
         var total = 0
@@ -198,14 +203,24 @@ internal class PushOutboxPoller(
         val outcome = send(job)
         if (outcome != PushOutcome.SUCCESS) logger.info { "Push to device ${job.deviceId}: $outcome" }
         val now = clock()
+        var givenUp = false
         try {
             transaction {
+                givenUp = false
                 when (outcome) {
                     PushOutcome.SUCCESS -> PushDeviceStore.finishSuccessInTx(job = job, now = now)
                     PushOutcome.GONE -> PushDeviceStore.finishGoneInTx(job)
-                    PushOutcome.TRANSIENT -> PushDeviceStore.finishTransientInTx(job = job, now = now)
+                    PushOutcome.TRANSIENT -> {
+                        givenUp = PushDeviceStore.finishTransientInTx(job = job, now = now) == TransientFinish.GIVEN_UP
+                    }
                     PushOutcome.PERMANENT -> PushDeviceStore.finishPermanentInTx(job = job, now = now)
                     PushOutcome.SKIPPED -> PushDeviceStore.finishSkippedInTx(job)
+                }
+            }
+            // Logged after the commit: a retried transaction must not write it twice.
+            if (givenUp) {
+                logger.info {
+                    "Push to device ${job.deviceId} given up after ${PushDeviceStore.MAX_ATTEMPTS} transient failures; device stays enabled"
                 }
             }
         } catch (e: Exception) {
@@ -218,10 +233,12 @@ internal class PushOutboxPoller(
             try {
                 secretBox.open(sealed = job.tokenSealed, aad = PushDeviceStore.tokenAad(job.deviceId))
             } catch (_: SecretBoxException) {
-                return PushOutcome.PERMANENT
+                // A wrong or rotated server key is the operator's problem; it must not disable every device.
+                logger.warn { "Push token of device ${job.deviceId} could not be opened (server key?)" }
+                return PushOutcome.TRANSIENT
             }
         return try {
-            withTimeout(SEND_TIMEOUT) {
+            withTimeout(sendTimeout) {
                 when (job.channel) {
                     "WEB" -> webPush?.send(token) ?: PushOutcome.SKIPPED
                     "FCM" -> fcm?.send(token) ?: PushOutcome.SKIPPED

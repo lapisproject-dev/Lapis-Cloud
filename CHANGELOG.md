@@ -6,6 +6,22 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.391 Push robustness
+
+No migration (V198 stays the last one). Closes REL-01 of the Fable audit of 2026-12-24. Details: `docs/architecture/push-notifications.adoc`.
+
+- Transient results no longer count against a device. Before, five failed attempts of one notification (a provider outage, DNS, OAuth, rate limiting) disabled the device. Now only a permanent, device-specific rejection counts (five without a success disable the device). `failure_count` now means "permanent results since the last success or registration".
+- Web Push: only `400` (and a stored endpoint outside the allowlist) is permanent; `404`/`410` delete the device; `401`/`403` are transient and drop the cached VAPID token; every other status (`200`, `3xx`, `413`, other `4xx`, `5xx`) is transient. Before, most of these were permanent.
+- FCM: only `UNREGISTERED` deletes a device. A `404` without it (for example a wrong project id) used to delete every FCM device and is now transient. `SENDER_ID_MISMATCH` and `400` are permanent; `403` (formerly permanent) and unknown answers are transient.
+- A stored token that cannot be opened (wrong or rotated server key) is transient instead of permanent, with a warning naming the device id.
+- New log lines, device id or count only: a notification given up after five transient failures, and the number of expired notifications dropped.
+- A message arriving during the last transient attempt is queued again instead of being lost.
+- Client finding, unchanged: the web client registers only by click; there is no automatic re-registration after a new login, because on a shared browser a silent registration would move the previous member's subscription to the next one. The mobile app has no push code.
+- Open decisions, nothing changed by default: (Q1) re-register automatically after a new login; (Q2) silently heal a disabled device inside a running session; (Q3) re-enable devices that are already disabled (the cause was never stored).
+- Operator note: no action needed. Devices disabled before the update stay disabled until their session ends or the member switches notifications on again.
+- Tests: `PushFlowScenarios` (H2 + PostgreSQL), `PushSenderTest` (expectations for `200`, `3xx`, `403`, `413` and FCM `403`/`404` changed on purpose), `PushTripwireTest`.
+- Not verified: no real push service (FCM, Mozilla, Apple, WNS) and no real device or browser was contacted; the FCM classification has no end-to-end path (no FCM registration route); the provider status codes follow their public documentation, not observed responses; mobile app not tested; handbook and website not checked.
+
 ### V1.9.390 Container operations
 
 No migration (V198 stays the last one). Closes REL-05 and REL-08 of the Fable audit of 2026-12-24 and passes the pool settings of PERF-14 / REL-04 through to the compose file. Details: `docs/architecture/container-operations.adoc`.

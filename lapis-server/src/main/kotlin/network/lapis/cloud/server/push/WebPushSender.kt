@@ -14,7 +14,11 @@ import java.time.Instant
 import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
 
-/** What became of one send. [SKIPPED]: this server cannot serve the device's channel, the notification is dropped without penalty. */
+/**
+ * What became of one send. [PERMANENT]: a documented device-specific rejection, counts towards disabling the device. [TRANSIENT]: anything
+ * else (provider outage, operator key or configuration error, unknown answers), never counts. [GONE]: the subscription no longer exists.
+ * [SKIPPED]: this server cannot serve the device's channel, the notification is dropped without penalty.
+ */
 internal enum class PushOutcome { SUCCESS, GONE, TRANSIENT, PERMANENT, SKIPPED }
 
 /**
@@ -57,8 +61,14 @@ internal class WebPushSender(
         return when (response.status) {
             201, 202 -> PushOutcome.SUCCESS
             404, 410 -> PushOutcome.GONE
-            429, in 500..599 -> PushOutcome.TRANSIENT
-            else -> PushOutcome.PERMANENT
+            // Our request is constant (empty body, fixed headers), so a 400 concerns the subscription.
+            400 -> PushOutcome.PERMANENT
+            // Bad VAPID token or a key rotation (operator), or a subscription of another key: ambiguous, so never the device's fault.
+            401, 403 -> {
+                jwtCache.remove(audience)
+                PushOutcome.TRANSIENT
+            }
+            else -> PushOutcome.TRANSIENT
         }
     }
 

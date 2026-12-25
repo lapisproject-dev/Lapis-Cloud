@@ -50,6 +50,19 @@ class PushTripwireTest :
             filesMatching(Regex("""it\[(OrganizationSettingsTable\.)?pushEnabled]\s*=""")).single() shouldBe "push/PushEnabledSwitch.kt"
         }
 
+        test("transient results never count against a device") {
+            val store = sources.getValue("push/PushDeviceStore.kt")
+            val body =
+                store
+                    .substringAfter("fun finishTransientInTx(", missingDelimiterValue = "")
+                    .substringBefore("fun finishPermanentInTx(", missingDelimiterValue = "")
+                    .lines()
+                    .filterNot { line -> line.trim().let { it.startsWith("*") || it.startsWith("/") } }
+                    .joinToString("\n")
+            body.contains("PushOutboxTable") shouldBe true
+            listOf("countFailureInTx", "failureCount", "disabledAt", "PushDeviceTable").forEach { body shouldNotContain it }
+        }
+
         test("every caller of insertDirectMessageRow also calls the push trigger") {
             val callers = sources.filterValues { it.contains("insertDirectMessageRow(") }
             callers.isNotEmpty() shouldBe true

@@ -70,10 +70,58 @@ group message it resolves the recipients itself (open, unmuted organization memb
 the switches again. Then it queues one row per device.
 
 * At most one notification per device in five minutes; a message arriving during a send re-arms the row.
-* Retries after 1, 5, 30 and 30 minutes; dropped after five attempts or 24 hours. Five failures in a row disable the device.
-* `404`/`410`/`UNREGISTERED` delete the device.
+* Retries after 1, 5, 30 and 30 minutes. Only a permanent, device-specific rejection counts; five of them without a success in between
+  disable the device (it stays listed, registering again enables it). Transient results never count: after five attempts or 24 hours the
+  row is dropped and logged with the device id only (rows dropped for age are logged as a number).
+* A message arriving during the last attempt keeps the row queued with a fresh set of attempts.
+* Web Push `404`/`410` and FCM `UNREGISTERED` delete the device; an FCM `404` without `UNREGISTERED` is transient.
 * PostgreSQL claims with `FOR UPDATE SKIP LOCKED`; results are fenced by status and attempt number. A row stuck in `SENDING` for two
   minutes is queued again.
+
+== Result classification
+
+A device is only penalised for what is documented to be its own fault. An operator error (wrong or rotated key, wrong project id,
+missing permission) or a provider outage must never disable or delete all devices.
+
+Web Push:
+
+[cols="3,1", options="header"]
+|===
+| Result | Outcome
+| Stored endpoint fails the allowlist syntax check | permanent
+| Address lookup or check fails | transient
+| `201`, `202` | success
+| `404`, `410` | gone (device deleted)
+| `400` (the request is constant: empty body, fixed headers) | permanent
+| `401`, `403` (the cached VAPID token is dropped and signed again) | transient
+| `408`, `429`, `5xx` and every other status | transient
+|===
+
+`403` is ambiguous (bad VAPID token, or a subscription made with another VAPID key after a key rotation). It is classed as transient, so
+a stale subscription gets futile retries until its session ends instead of being disabled.
+
+FCM HTTP v1, by `error.details[].errorCode`; the first matching row wins:
+
+[cols="3,1", options="header"]
+|===
+| Result | Outcome
+| `2xx` | success
+| `UNREGISTERED` | gone (device deleted)
+| `SENDER_ID_MISMATCH` | permanent
+| `400` (the payload is constant, so the token is invalid) | permanent
+| `401`, including `THIRD_PARTY_AUTH_ERROR` (the cached access token is dropped) | transient
+| everything else: `403`, `404` without `UNREGISTERED`, `429`, `5xx`, unknown | transient
+| Failed OAuth exchange or address lookup | transient
+|===
+
+For both channels: a stored token that `SecretBox` cannot open (server key problem) and a send that exceeds 20 seconds are transient.
+
+== Client re-registration
+
+The web client registers a device only when the member clicks the button. After a new login there is no automatic re-registration: on a
+shared browser the subscription of the previous member can still exist after that session expired without a logout, and a silent
+registration would move it to the next member without any click. The mobile app contains no push code. A device that is already disabled
+stays disabled until the member switches notifications on again, and it disappears when its session ends (at most 8 hours after login).
 
 == Outbound requests (SSRF)
 
