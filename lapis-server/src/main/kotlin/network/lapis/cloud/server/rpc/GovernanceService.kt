@@ -2266,7 +2266,10 @@ class GovernanceService(
             if (status != null) conditions += (VoteTable.status eq status)
             val baseQuery = VoteTable.selectAll()
             val query = if (conditions.isEmpty()) baseQuery else baseQuery.where { conditions.reduce { a, b -> a and b } }
-            query.map { it.toVoteDto() }
+            // V1.9.393: a stable order. ASC on purpose: the client picks the first CLOSED vote of a motion.
+            query
+                .orderBy(VoteTable.openedAt to SortOrder.ASC, VoteTable.id to SortOrder.ASC)
+                .map { it.toVoteDto() }
         }
     }
 

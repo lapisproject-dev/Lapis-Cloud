@@ -1379,3 +1379,5 @@ dto:MeetingPreparationNoteDto.updatedAt	A	stamped by the server clock (DbClock/S
 dto:PreparationNoteSaveResultDto.currentUpdatedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.387 Vorbereitungsnotizen
 col:MeetingPreparationNoteTable.createdAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.387 Vorbereitungsnotizen
 col:MeetingPreparationNoteTable.updatedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.387 Vorbereitungsnotizen
+dto:JournalPageQuery.from	D	calendar date (LocalDate); never converted
+dto:JournalPageQuery.to	D	calendar date (LocalDate); never converted

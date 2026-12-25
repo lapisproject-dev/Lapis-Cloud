@@ -49,8 +49,10 @@ import network.lapis.cloud.shared.domain.GeneralLedgerDto
 import network.lapis.cloud.shared.domain.IncomeStatementDto
 import network.lapis.cloud.shared.domain.JournalEntryDto
 import network.lapis.cloud.shared.domain.JournalEntryInput
+import network.lapis.cloud.shared.domain.JournalEntryPageDto
 import network.lapis.cloud.shared.domain.JournalEntrySnapshot
 import network.lapis.cloud.shared.domain.JournalEntryStatus
+import network.lapis.cloud.shared.domain.JournalPageQuery
 import network.lapis.cloud.shared.domain.KassenbuchDto
 import network.lapis.cloud.shared.domain.LedgerAccountDto
 import network.lapis.cloud.shared.domain.LedgerAccountInput
@@ -87,6 +89,7 @@ import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
+import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -100,6 +103,12 @@ private val logger = KotlinLogging.logger {}
 
 private val TREASURY_ROLES = arrayOf(AccountRole.TREASURER, AccountRole.ADMIN)
 private val ACCOUNTING_READ_ROLES = arrayOf(AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN)
+
+/** V1.9.393: page size cap of [AccountingService.listJournalPage]. */
+private const val MAX_LIST_RESULTS = 200
+
+/** V1.9.393: size of the `inList` chunks of the bulk journal reads. */
+private const val JOURNAL_CHUNK_SIZE = 1_000
 
 /** Defensive backstop for [AccountingService.listExternalDonors] -- see that function's own KDoc. */
 private const val EXTERNAL_DONOR_LIST_LIMIT = 2000
@@ -843,21 +852,87 @@ class AccountingService(
         val donorId = donorMemberId?.toAccountingUuid("Member")
         return transaction {
             val scope = current.bookingScope(ACCOUNTING_READ_ROLES)
-            // V1.9.289: the donor filter would reveal who donated; a chapter treasurer never sees donors.
-            if (scope is BookingScope.Chapters && donorMemberId != null) throw ForbiddenException()
-            val conditions = mutableListOf<Op<Boolean>>()
-            scope.journalCondition(unitFilter)?.let { conditions += it }
-            if (from != null) conditions += (JournalEntryTable.entryDate greaterEq from)
-            if (to != null) conditions += (JournalEntryTable.entryDate lessEq to)
-            if (status != null) conditions += (JournalEntryTable.status eq status)
-            if (donorId != null) conditions += (JournalEntryTable.donorMemberId eq donorId)
-            val baseQuery = JournalEntryTable.selectAll()
-            val query = if (conditions.isEmpty()) baseQuery else baseQuery.where { conditions.reduce { a, b -> a and b } }
-            query
-                .orderBy(JournalEntryTable.entryDate to SortOrder.ASC, JournalEntryTable.createdAt to SortOrder.ASC)
-                .map { it[JournalEntryTable.id] }
-                .map { loadJournalEntry(it).forScope(scope) }
+            val conditions =
+                journalConditions(scope = scope, from = from, to = to, status = status, donorId = donorId, unitFilter = unitFilter)
+            // V1.9.393: id is the final tiebreaker, so two entries with the same date and creation time always come in the same order.
+            val rows =
+                journalQuery(conditions)
+                    .orderBy(
+                        JournalEntryTable.entryDate to SortOrder.ASC,
+                        JournalEntryTable.createdAt to SortOrder.ASC,
+                        JournalEntryTable.id to SortOrder.ASC,
+                    ).toList()
+            toScopedJournalEntries(rows = rows, scope = scope)
         }
+    }
+
+    override suspend fun listJournalPage(query: JournalPageQuery): JournalEntryPageDto {
+        val current = resolveCurrentMember(call)
+        val donorId = query.donorMemberId?.toAccountingUuid("Member")
+        val pageSize = query.limit.coerceIn(1, MAX_LIST_RESULTS)
+        val pageOffset = query.offset.coerceAtLeast(0)
+        return transaction {
+            val scope = current.bookingScope(ACCOUNTING_READ_ROLES)
+            val conditions =
+                journalConditions(
+                    scope = scope,
+                    from = query.from,
+                    to = query.to,
+                    status = query.status,
+                    donorId = donorId,
+                    unitFilter = query.unitFilter,
+                )
+            val totalCount = journalQuery(conditions).count()
+            val direction = if (query.oldestFirst) SortOrder.ASC else SortOrder.DESC
+            val rows =
+                journalQuery(conditions)
+                    .orderBy(
+                        JournalEntryTable.entryDate to direction,
+                        JournalEntryTable.createdAt to direction,
+                        JournalEntryTable.id to direction,
+                    ).limit(pageSize)
+                    .offset(pageOffset.toLong())
+                    .toList()
+            JournalEntryPageDto(entries = toScopedJournalEntries(rows = rows, scope = scope), totalCount = totalCount)
+        }
+    }
+
+    /**
+     * The filter of [listJournal] and [listJournalPage]. The caller resolves the [BookingScope] itself (the scan in
+     * `BookingScopeAllowlistScanTest` needs the `bookingScope` call inside the RPC method). Runs inside the caller's transaction.
+     */
+    private fun journalConditions(
+        scope: BookingScope,
+        from: LocalDate?,
+        to: LocalDate?,
+        status: JournalEntryStatus?,
+        donorId: Uuid?,
+        unitFilter: String?,
+    ): List<Op<Boolean>> {
+        // V1.9.289: the donor filter would reveal who donated; a chapter treasurer never sees donors.
+        if (scope is BookingScope.Chapters && donorId != null) throw ForbiddenException()
+        val conditions = mutableListOf<Op<Boolean>>()
+        scope.journalCondition(unitFilter)?.let { conditions += it }
+        if (from != null) conditions += (JournalEntryTable.entryDate greaterEq from)
+        if (to != null) conditions += (JournalEntryTable.entryDate lessEq to)
+        if (status != null) conditions += (JournalEntryTable.status eq status)
+        if (donorId != null) conditions += (JournalEntryTable.donorMemberId eq donorId)
+        return conditions
+    }
+
+    private fun journalQuery(conditions: List<Op<Boolean>>): Query {
+        val baseQuery = JournalEntryTable.selectAll()
+        return if (conditions.isEmpty()) baseQuery else baseQuery.where { conditions.reduce { a, b -> a and b } }
+    }
+
+    /** V1.9.393: postings and display names of all [rows] are loaded in a fixed number of (chunked) queries, never per entry. */
+    private fun toScopedJournalEntries(
+        rows: List<ResultRow>,
+        scope: BookingScope,
+    ): List<JournalEntryDto> {
+        val postings = loadPostingsFor(rows.map { it[JournalEntryTable.id] })
+        val names = loadJournalNames(rows)
+        return rows.map { it.toJournalEntryDto(postings = postings[it[JournalEntryTable.id]].orEmpty(), names = names).forScope(scope) }
     }
 
     override suspend fun getGeneralLedgerAccount(
@@ -2075,13 +2150,68 @@ class AccountingService(
 
     private fun loadJournalEntry(id: Uuid): JournalEntryDto {
         val entryRow = requireJournalEntryRow(id)
-        val postings =
-            (PostingTable innerJoin LedgerAccountTable)
-                .leftJoin(CostCenterTable)
-                .selectAll()
-                .where { PostingTable.journalEntryId eq id }
-                .map { it.toPostingDto() }
-        return entryRow.toJournalEntryDto(postings)
+        val postings = loadPostingsFor(listOf(id))[id].orEmpty()
+        return entryRow.toJournalEntryDto(postings = postings, names = loadJournalNames(listOf(entryRow)))
+    }
+
+    /**
+     * The posting lines of [entryIds], in chunks (bind-parameter limit of PostgreSQL). Deliberately no ORDER BY: posting ids are random, so
+     * sorting by them would only shuffle the lines; the order is the one the database reads them in.
+     */
+    private fun loadPostingsFor(entryIds: List<Uuid>): Map<Uuid, List<PostingDto>> =
+        entryIds
+            .chunked(JOURNAL_CHUNK_SIZE)
+            .flatMap { chunk ->
+                (PostingTable innerJoin LedgerAccountTable)
+                    .leftJoin(CostCenterTable)
+                    .selectAll()
+                    .where { PostingTable.journalEntryId inList chunk }
+                    .map { it[PostingTable.journalEntryId] to it.toPostingDto() }
+            }.groupBy({ it.first }, { it.second })
+
+    /** Display names referenced by journal entries, loaded in bulk. */
+    private class JournalNames(
+        val members: Map<Uuid, String>,
+        val externalDonors: Map<Uuid, String>,
+        val chapters: Map<Uuid, String>,
+    )
+
+    private fun loadJournalNames(rows: List<ResultRow>): JournalNames {
+        val memberIds =
+            rows
+                .flatMap { listOfNotNull(it[JournalEntryTable.createdBy], it[JournalEntryTable.donorMemberId]) }
+                .distinct()
+        val donorIds = rows.mapNotNull { it[JournalEntryTable.externalDonorId] }.distinct()
+        val chapterIds = rows.mapNotNull { it[JournalEntryTable.regionalChapterId] }.distinct()
+        return JournalNames(
+            members =
+                memberIds
+                    .chunked(JOURNAL_CHUNK_SIZE)
+                    .flatMap { chunk ->
+                        MemberTable
+                            .select(MemberTable.id, MemberTable.displayName)
+                            .where { MemberTable.id inList chunk }
+                            .map { it[MemberTable.id] to it[MemberTable.displayName] }
+                    }.toMap(),
+            externalDonors =
+                donorIds
+                    .chunked(JOURNAL_CHUNK_SIZE)
+                    .flatMap { chunk ->
+                        ExternalDonorTable
+                            .select(ExternalDonorTable.id, ExternalDonorTable.displayName)
+                            .where { ExternalDonorTable.id inList chunk }
+                            .map { it[ExternalDonorTable.id] to it[ExternalDonorTable.displayName] }
+                    }.toMap(),
+            chapters =
+                chapterIds
+                    .chunked(JOURNAL_CHUNK_SIZE)
+                    .flatMap { chunk ->
+                        RegionalChapterTable
+                            .select(RegionalChapterTable.id, RegionalChapterTable.name)
+                            .where { RegionalChapterTable.id inList chunk }
+                            .map { it[RegionalChapterTable.id] to it[RegionalChapterTable.name] }
+                    }.toMap(),
+        )
     }
 
     /**
@@ -2124,13 +2254,6 @@ class AccountingService(
         } else {
             this
         }
-
-    private fun chapterName(chapterId: Uuid): String? =
-        RegionalChapterTable
-            .selectAll()
-            .where { RegionalChapterTable.id eq chapterId }
-            .singleOrNull()
-            ?.get(RegionalChapterTable.name)
 
     private fun memberDisplayName(memberId: Uuid): String =
         MemberTable
@@ -2208,7 +2331,10 @@ class AccountingService(
             vatAmount = this[PostingTable.vatAmount],
         )
 
-    private fun ResultRow.toJournalEntryDto(postings: List<PostingDto>): JournalEntryDto {
+    private fun ResultRow.toJournalEntryDto(
+        postings: List<PostingDto>,
+        names: JournalNames,
+    ): JournalEntryDto {
         val createdBy = this[JournalEntryTable.createdBy]
         val donorMemberId = this[JournalEntryTable.donorMemberId]
         val externalDonorId = this[JournalEntryTable.externalDonorId]
@@ -2219,18 +2345,18 @@ class AccountingService(
             description = this[JournalEntryTable.description],
             voucherReference = this[JournalEntryTable.voucherReference],
             createdBy = createdBy.toString(),
-            createdByDisplayName = memberDisplayName(createdBy),
+            createdByDisplayName = names.members[createdBy].orEmpty(),
             status = this[JournalEntryTable.status],
             postedAt = this[JournalEntryTable.postedAt],
             createdAt = this[JournalEntryTable.createdAt],
             postings = postings,
             donorMemberId = donorMemberId?.toString(),
-            donorMemberDisplayName = donorMemberId?.let { memberDisplayName(it) },
+            donorMemberDisplayName = donorMemberId?.let { names.members[it].orEmpty() },
             externalDonorId = externalDonorId?.toString(),
-            externalDonorDisplayName = externalDonorId?.let { externalDonorDisplayName(it) },
+            externalDonorDisplayName = externalDonorId?.let { names.externalDonors[it].orEmpty() },
             donorCategory = this[JournalEntryTable.donorCategory],
             regionalChapterId = chapterId?.toString(),
-            regionalChapterName = chapterId?.let { chapterName(it) },
+            regionalChapterName = chapterId?.let { names.chapters[it] },
         )
     }
 

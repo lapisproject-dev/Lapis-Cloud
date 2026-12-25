@@ -50,6 +50,7 @@ class BookingScopeAllowlistScanTest :
                     // reading the books of the granted chapters
                     "getJournalEntry",
                     "listJournal",
+                    "listJournalPage",
                     "getGeneralLedgerAccount",
                     "getKassenbuch",
                 )

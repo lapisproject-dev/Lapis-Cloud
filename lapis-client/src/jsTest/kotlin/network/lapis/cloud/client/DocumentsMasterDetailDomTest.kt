@@ -38,6 +38,7 @@ class DocumentsMasterDetailDomTest {
             val foldersRoute = routeOf { rpcService<IDocumentService>().listFolders() }
             val documentsRoute = routeOf { rpcService<IDocumentService>().listDocuments("folder-1") }
             val versionsRoute = routeOf { rpcService<IDocumentService>().listVersions("doc-1") }
+            val getRoute = routeOf { rpcService<IDocumentService>().getDocument("doc-1") }
             withFetchStub(
                 respond = { req ->
                     when {
@@ -46,6 +47,12 @@ class DocumentsMasterDetailDomTest {
                             req.answerWith(jsonOf(ListSerializer(DocumentFolderDto.serializer()), listOf(folder)))
                         req.rpcRoute == documentsRoute ->
                             req.answerWith(jsonOf(ListSerializer(DocumentDto.serializer()), listOf(document)))
+                        req.rpcRoute == getRoute ->
+                            if (req.rpcParam(0) as String == "doc-1") {
+                                req.answerWith(jsonOf(DocumentDto.serializer(), document))
+                            } else {
+                                serviceExceptionResult(req.json.id as Int, "network.lapis.cloud.shared.rpc.NotFoundException")
+                            }
                         req.rpcRoute == versionsRoute ->
                             req.answerWith(jsonOf(ListSerializer(DocumentVersionDto.serializer()), emptyList()))
                         else -> req.answerWith("null")

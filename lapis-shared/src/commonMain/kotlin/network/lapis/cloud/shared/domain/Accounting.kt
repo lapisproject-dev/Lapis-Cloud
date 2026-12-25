@@ -366,3 +366,26 @@ data class KassenbuchDto(
     val closingBalance: Decimal,
     val lines: List<KassenbuchLineDto>,
 )
+
+/**
+ * V1.9.393: the argument of [network.lapis.cloud.shared.rpc.IAccountingService.listJournalPage]. One object, because Kilua RPC binds at most six
+ * parameters. [donorMemberId] and [unitFilter] have the meaning they have in `listJournal`.
+ */
+@Serializable
+data class JournalPageQuery(
+    val from: LocalDate? = null,
+    val to: LocalDate? = null,
+    val status: JournalEntryStatus? = null,
+    val donorMemberId: String? = null,
+    val unitFilter: String? = null,
+    val oldestFirst: Boolean = false,
+    val limit: Int = 100,
+    val offset: Int = 0,
+)
+
+/** V1.9.393: one page of the journal. [totalCount] is the number of entries that match the filter and the caller's scope. */
+@Serializable
+data class JournalEntryPageDto(
+    val entries: List<JournalEntryDto>,
+    val totalCount: Long,
+)

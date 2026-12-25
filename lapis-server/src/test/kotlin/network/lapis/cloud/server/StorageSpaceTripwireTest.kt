@@ -47,10 +47,10 @@ class StorageSpaceTripwireTest :
                 .contains("DocumentService(call = call, storageSpaceReader = documentStorageSpaceReader)") shouldBe true
         }
 
-        test("storageSpace is the last method of IDocumentService") {
+        test("IDocumentService only GREW at the end: getDocument (V1.9.393) follows storageSpace") {
             val text = SourceScan.blank(shared("network/lapis/cloud/shared/rpc/IDocumentService.kt"))
-            val lastFun = Regex("""suspend fun (\w+)""").findAll(text).last().groupValues[1]
-            lastFun shouldBe "storageSpace"
+            val methods = Regex("""suspend fun (\w+)""").findAll(text).map { it.groupValues[1] }.toList()
+            methods.takeLast(2) shouldBe listOf("storageSpace", "getDocument")
         }
 
         test("DocumentService.storageSpace checks ADMIN before it touches the reader") {

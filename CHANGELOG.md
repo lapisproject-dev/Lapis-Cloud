@@ -6,6 +6,20 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.393 Bounded lists
+
+Migration V199 (indexes only). Closes PERF-04, PERF-07, PERF-08, PERF-09, PERF-10 and PERF-11 of the Fable audit of 2026-12-24. Details: `docs/architecture/bounded-lists.adoc`.
+
+- New paged methods, appended at the end of their interfaces (existing routes are unchanged): `listJournalPage(JournalPageQuery)` (offset plus `totalCount`, newest first or `oldestFirst`; one query object because Kilua RPC binds at most six parameters), `listContributionsPage` (offset plus `totalCount`), `listAuditLogPage` and `listPostalDeliveryLogPage` (keyset on time and id), and `getDocument`. Page sizes are clamped to 1..200.
+- The old list methods stay complete and are now stably ordered: `listJournal` date and creation time ascending, then id; `listContributions` period start, then id; `listAuditLog` and `listPostalDeliveryLog` newest first, then id; `listDocuments` newest first, then id; `listVotes` `openedAt` ascending, then id.
+- The journal, contributions, DSGVO log and postal log screens load page by page ("Mehr laden"); the document page reads one document by id instead of the whole list.
+- `GET /api/v1/members` (and `listMembers`) is now ordered by display name, then id; the format is unchanged.
+- N+1 removed: the journal (postings and display names in bulk), `listMailingLists` (subscriber counts and own subscriptions of the static lists in one query each) and `listMyBids` (auctions and bids in one query each).
+- Indexes: `vote (meeting_id, status, closed_at)`, `motion (agenda_item_id)`, `resolution (agenda_item_id)`, `journal_entry (donor_member_id)`, `dsgvo_audit_log (occurred_at, id)`, `postal_delivery_log (dispatched_at, id)`. Left out: `posting (cost_center_id)` (no query filters or joins on it, cost centres are never deleted).
+- Known limits: pages by offset can skip a row when a row disappears on the server between two pages; sorting the journal by description and searching act on the loaded rows only.
+- Tests: `BoundedListsScenarios` (H2 + PostgreSQL), `JournalExportGoldenScenarios` (DATEV file and journal CSV byte-identical to before the change, H2 + PostgreSQL), `PagedListsDomTest`, extended `PublicApiRoutesTest` and `BookingScopeAllowlistScanTest`.
+- Not verified: real instance table sizes and response times; browser check of the paged screens; PostgreSQL lane only in a local container; handbook and website not checked.
+
 ### Dependency security updates (Dependabot, 2026-12-25)
 
 Build and test toolchain only; no server code, no migration, no change to the runtime dependencies of the stream template.

@@ -9,6 +9,7 @@ import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.CateringOrderDto
 import network.lapis.cloud.shared.domain.CateringOrderStatus
 import network.lapis.cloud.shared.domain.ContributionDto
+import network.lapis.cloud.shared.domain.ContributionPageDto
 import network.lapis.cloud.shared.domain.ContributionStatus
 import network.lapis.cloud.shared.domain.EventDto
 import network.lapis.cloud.shared.domain.EventPageDto
@@ -317,7 +318,7 @@ class AuditFixesM1M2M3DomTest {
         test {
             AppState.setSession(session())
             val settingsRoute = routeOf { rpcService<IOrganizationSettingsService>().getOrganizationSettings() }
-            val listRoute = routeOf { rpcService<IContributionService>().listContributions(status = ContributionStatus.OPEN) }
+            val listRoute = routeOf { rpcService<IContributionService>().listContributionsPage(status = ContributionStatus.OPEN) }
             val contribution =
                 ContributionDto(
                     id = "c1",
@@ -339,7 +340,7 @@ class AuditFixesM1M2M3DomTest {
             withFetchStub(
                 answering(
                     settingsRoute to { settingsState },
-                    listRoute to { jsonOf(ListSerializer(ContributionDto.serializer()), listOf(contribution)) },
+                    listRoute to { jsonOf(ContributionPageDto.serializer(), ContributionPageDto(listOf(contribution), 1L)) },
                 ),
             ) { calls ->
                 mountedForm("m2-contributions") { root, element ->

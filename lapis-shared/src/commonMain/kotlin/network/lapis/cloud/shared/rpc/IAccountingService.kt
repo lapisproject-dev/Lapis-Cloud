@@ -17,7 +17,9 @@ import network.lapis.cloud.shared.domain.GeneralLedgerDto
 import network.lapis.cloud.shared.domain.IncomeStatementDto
 import network.lapis.cloud.shared.domain.JournalEntryDto
 import network.lapis.cloud.shared.domain.JournalEntryInput
+import network.lapis.cloud.shared.domain.JournalEntryPageDto
 import network.lapis.cloud.shared.domain.JournalEntryStatus
+import network.lapis.cloud.shared.domain.JournalPageQuery
 import network.lapis.cloud.shared.domain.KassenbuchDto
 import network.lapis.cloud.shared.domain.LedgerAccountDto
 import network.lapis.cloud.shared.domain.LedgerAccountInput
@@ -91,6 +93,8 @@ interface IAccountingService {
      * donor -- see [network.lapis.cloud.shared.domain.JournalEntryDto.donorMemberId] KDoc. A
      * natural, low-cost extension of the existing filter set for treasury auditing; not required
      * by the Spendenbescheinigung PDF route itself, which loads one entry directly by id.
+     *
+     * Deprecated for UI use (V1.9.393): returns the complete list; use [listJournalPage].
      */
     suspend fun listJournal(
         from: LocalDate? = null,
@@ -317,4 +321,11 @@ interface IAccountingService {
      * made into or filtered by (the federal level, "Bund", is not listed: it is `null`). Empty while no chapter exists.
      */
     suspend fun listBookingUnits(): List<RegionalChapterRefDto>
+
+    /**
+     * V1.9.393. One page of the journal; scope and role rules are exactly those of [listJournal] (TREASURER/BOARD/ADMIN, a chapter treasurer only
+     * their chapters and never the donor filter). Newest first (entry date, creation time, id), or oldest first with [JournalPageQuery.oldestFirst].
+     * [JournalPageQuery.limit] is clamped to 1..200, a negative [JournalPageQuery.offset] counts as 0. [JournalEntryPageDto.totalCount] is the size of the whole filtered list.
+     */
+    suspend fun listJournalPage(query: JournalPageQuery = JournalPageQuery()): JournalEntryPageDto
 }

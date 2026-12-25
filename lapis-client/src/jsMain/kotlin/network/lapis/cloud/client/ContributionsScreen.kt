@@ -15,10 +15,12 @@ import io.kvision.i18n.tr
 import io.kvision.modal.Modal
 import io.kvision.panel.SimplePanel
 import io.kvision.panel.hPanel
+import io.kvision.panel.simplePanel
 import io.kvision.panel.vPanel
 import kotlinx.coroutines.launch
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.ContributionDto
+import network.lapis.cloud.shared.domain.ContributionPageDto
 import network.lapis.cloud.shared.domain.ContributionReliefKind
 import network.lapis.cloud.shared.domain.ContributionReliefReason
 import network.lapis.cloud.shared.domain.ContributionReliefRequestDto
@@ -528,8 +530,9 @@ private fun renderOrgWideContributions(root: SimplePanel) {
     val canWaive = AppState.hasRole(AccountRole.BOARD, AccountRole.ADMIN)
 
     // Welle V1.4.25: `dataSection` + `dataTable` (loading/error/empty states, card list below 768 px).
-    // `isPostalMailEnabled()` and `listContributions` are bundled into one load: the postal button of
-    // every row depends on the former, so the rows must not render before both are known.
+    // `isPostalMailEnabled()` and the first page of contributions are bundled into one load: the postal button of
+    // every row depends on the former, so the rows must not render before both are known. V1.9.393: the list is paged,
+    // "Mehr laden" appends to the rows of this render; a reload (after a write) starts again at page 1.
     lateinit var section: DataSection
     section =
         root.dataSection<OrgContributionsData>(
@@ -542,18 +545,20 @@ private fun renderOrgWideContributions(root: SimplePanel) {
                 if (postalMailEnabled == null) {
                     null
                 } else {
-                    guarded { rpcService<IContributionService>().listContributions(status = ContributionStatus.OPEN) }
-                        ?.let { OrgContributionsData(postalMailEnabled = postalMailEnabled, contributions = it) }
+                    loadOpenContributions(offset = 0)
+                        ?.let {
+                            OrgContributionsData(
+                                postalMailEnabled = postalMailEnabled,
+                                contributions = it.items,
+                                totalCount = it.totalCount,
+                            )
+                        }
                 }
             },
             render = { content, data ->
-                content.dataTable(
-                    columns = orgContributionColumns(),
-                    rows = data.contributions,
-                    actions = { actions, contribution ->
-                        renderContributionActions(actions, contribution, canMarkPaid, canWaive, data.postalMailEnabled) { section.reload() }
-                    },
-                )
+                renderOpenContributions(content, data) { actions, contribution ->
+                    renderContributionActions(actions, contribution, canMarkPaid, canWaive, data.postalMailEnabled) { section.reload() }
+                }
             },
         )
     section.reload()
@@ -562,7 +567,62 @@ private fun renderOrgWideContributions(root: SimplePanel) {
 private class OrgContributionsData(
     val postalMailEnabled: Boolean,
     val contributions: List<ContributionDto>,
+    val totalCount: Long,
 )
+
+/** V1.9.393: entries per page of the open contributions. */
+private const val OPEN_CONTRIBUTIONS_PAGE_SIZE = 200
+
+private suspend fun loadOpenContributions(offset: Int): ContributionPageDto? =
+    guarded {
+        rpcService<IContributionService>().listContributionsPage(
+            status = ContributionStatus.OPEN,
+            limit = OPEN_CONTRIBUTIONS_PAGE_SIZE,
+            offset = offset,
+        )
+    }
+
+/** The table of the loaded rows, the counter and "Mehr laden" (only the table is rebuilt, so the button keeps the focus). */
+private fun renderOpenContributions(
+    content: SimplePanel,
+    data: OrgContributionsData,
+    rowActions: (Container, ContributionDto) -> Unit,
+) {
+    var rows = data.contributions
+    var totalCount = data.totalCount
+    var hasMore = rows.size < totalCount
+    var loading = false
+    val tablePanel = content.simplePanel()
+    val countsRegion = content.dataStatusRegion()
+    val moreButton =
+        content.button(tr("Mehr laden"), style = ButtonStyle.OUTLINESECONDARY) {
+            addCssClass("align-self-start")
+        }
+
+    fun draw() {
+        tablePanel.removeAll()
+        tablePanel.dataTable(columns = orgContributionColumns(), rows = rows, actions = rowActions)
+        countsRegion.content = dataCountText(shown = rows.size, loaded = rows.size, total = totalCount.toInt())
+        if (hasMore) moreButton.show() else moreButton.hide()
+    }
+    draw()
+
+    moreButton.onClick {
+        if (loading) return@onClick
+        loading = true
+        moreButton.markLoading(true)
+        AppScope.launch {
+            val page = loadOpenContributions(offset = rows.size)
+            loading = false
+            moreButton.markLoading(false)
+            if (page == null) return@launch
+            rows = (rows + page.items).distinctBy { it.id }
+            totalCount = page.totalCount
+            hasMore = page.items.isNotEmpty() && rows.size < totalCount
+            draw()
+        }
+    }
+}
 
 private fun orgContributionColumns(): List<DataColumn<ContributionDto>> =
     listOf(

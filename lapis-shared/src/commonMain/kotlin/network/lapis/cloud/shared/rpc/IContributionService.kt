@@ -5,6 +5,7 @@ import dev.kilua.rpc.types.Decimal
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.shared.domain.ContributionDto
+import network.lapis.cloud.shared.domain.ContributionPageDto
 import network.lapis.cloud.shared.domain.ContributionStatus
 import network.lapis.cloud.shared.domain.MemberContributionSummaryDto
 import network.lapis.cloud.shared.domain.MembershipTierDto
@@ -91,4 +92,17 @@ interface IContributionService {
 
     /** Members may only request their own summary unless Schatzmeister/Admin/Board. */
     suspend fun getMemberContributionSummary(memberId: String): MemberContributionSummaryDto
+
+    /**
+     * V1.9.393. One page of [listContributions] (same role rule: everyone but the privileged roles and the treasurer only sees their own rows),
+     * ordered by period start, then id. [limit] is clamped to 1..200, a negative [offset] counts as 0.
+     */
+    suspend fun listContributionsPage(
+        memberId: String? = null,
+        status: ContributionStatus? = null,
+        periodFrom: LocalDate? = null,
+        periodTo: LocalDate? = null,
+        limit: Int = 200,
+        offset: Int = 0,
+    ): ContributionPageDto
 }

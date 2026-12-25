@@ -32,7 +32,10 @@ import network.lapis.cloud.shared.rpc.IPostalMailService
 import network.lapis.cloud.shared.rpc.NotFoundException
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -41,6 +44,9 @@ import kotlin.uuid.Uuid
 
 private val FINANCIAL_DISPATCH_ROLES = arrayOf(AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN)
 private val GOVERNANCE_DISPATCH_ROLES = arrayOf(AccountRole.BOARD, AccountRole.ADMIN)
+
+/** V1.9.393: page size cap of [PostalMailService.listPostalDeliveryLogPage]. */
+private const val MAX_LIST_RESULTS = 200
 
 /*
  * Hard cap on the recipients of one [dispatchEinladungByPost] call -- the shared
@@ -213,7 +219,37 @@ class PostalMailService(
         return transaction {
             (PostalDeliveryLogTable innerJoin MemberTable)
                 .selectAll()
-                .orderBy(PostalDeliveryLogTable.dispatchedAt, SortOrder.DESC)
+                .orderBy(PostalDeliveryLogTable.dispatchedAt to SortOrder.DESC, PostalDeliveryLogTable.id to SortOrder.DESC)
+                .map { it.toPostalDeliveryLogDto() }
+        }
+    }
+
+    override suspend fun listPostalDeliveryLogPage(
+        beforeDispatchedAt: LocalDateTime?,
+        beforeId: String?,
+        limit: Int,
+    ): List<PostalDeliveryLogDto> {
+        val current = resolveCurrentMember(call)
+        current.requireRole(*FINANCIAL_DISPATCH_ROLES)
+        if ((beforeDispatchedAt == null) != (beforeId == null)) {
+            throw BadRequestException("beforeDispatchedAt and beforeId belong together: give both or neither")
+        }
+        val pageSize = limit.coerceIn(1, MAX_LIST_RESULTS)
+        val cursorId = beforeId?.toPostalUuid("PostalDeliveryLog")
+        return transaction {
+            val query = (PostalDeliveryLogTable innerJoin MemberTable).selectAll()
+            val paged =
+                if (beforeDispatchedAt != null && cursorId != null) {
+                    query.where {
+                        (PostalDeliveryLogTable.dispatchedAt less beforeDispatchedAt) or
+                            ((PostalDeliveryLogTable.dispatchedAt eq beforeDispatchedAt) and (PostalDeliveryLogTable.id less cursorId))
+                    }
+                } else {
+                    query
+                }
+            paged
+                .orderBy(PostalDeliveryLogTable.dispatchedAt to SortOrder.DESC, PostalDeliveryLogTable.id to SortOrder.DESC)
+                .limit(pageSize)
                 .map { it.toPostalDeliveryLogDto() }
         }
     }

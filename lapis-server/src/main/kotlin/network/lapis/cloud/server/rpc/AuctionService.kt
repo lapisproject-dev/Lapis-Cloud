@@ -553,18 +553,29 @@ class AuctionService internal constructor(
                 AuctionBidTable
                     .selectAll()
                     .where { AuctionBidTable.bidderMemberId eq current.memberId }
-                    .orderBy(AuctionBidTable.createdAt, SortOrder.DESC)
+                    .orderBy(AuctionBidTable.createdAt to SortOrder.DESC, AuctionBidTable.id to SortOrder.DESC)
                     .limit(MAX_LIST_RESULTS)
                     .toList()
+            // V1.9.393: the auctions and all their bids are loaded in one query each; the outcome is computed once per auction
+            // (a caller has at most one bid per auction, see uq_auction_bid_auction_bidder).
+            val auctionIds = bidRows.map { it[AuctionBidTable.auctionId] }.distinct()
+            val auctions: Map<Uuid, ResultRow> =
+                AuctionTable.selectAll().where { AuctionTable.id inList auctionIds }.associateBy { it[AuctionTable.id] }
+            val bidsByAuction: Map<Uuid, List<ResultRow>> =
+                AuctionBidTable
+                    .selectAll()
+                    .where { AuctionBidTable.auctionId inList auctionIds }
+                    .groupBy { it[AuctionBidTable.auctionId] }
             bidRows.map { bidRow ->
                 val theAuctionId = bidRow[AuctionBidTable.auctionId]
-                val auctionRow = AuctionTable.selectAll().where { AuctionTable.id eq theAuctionId }.single()
+                val auctionRow = auctions[theAuctionId] ?: error("auction $theAuctionId of a bid is missing")
+                val auctionBids = bidsByAuction[theAuctionId].orEmpty()
                 if (auctionRow.isFiat()) {
                     val fiatOutcome =
                         computeFiatAuctionOutcome(
                             startingMinor = auctionRow[AuctionTable.startingPriceMinor]!!,
                             minIncrementMinor = AuctionCurrencies.MIN_INCREMENT_MINOR,
-                            bids = currentFiatBidViews(theAuctionId),
+                            bids = AuctionFiatPricing.bidViewsFrom(auctionBids),
                         )
                     return@map AuctionBidDto(
                         id = bidRow[AuctionBidTable.id].toString(),
@@ -587,7 +598,7 @@ class AuctionService internal constructor(
                     computeAuctionOutcome(
                         startingBidLtr = auctionRow[AuctionTable.startingBidLtr]!!,
                         minIncrementLtr = MIN_INCREMENT_LTR,
-                        bids = currentBidViews(theAuctionId),
+                        bids = bidViewsFrom(auctionBids),
                     )
                 AuctionBidDto(
                     id = bidRow[AuctionBidTable.id].toString(),
@@ -2383,18 +2394,24 @@ class AuctionService internal constructor(
     }
 
     private fun currentBidViews(auctionId: Uuid): List<AuctionBidView> =
-        AuctionBidTable
-            .selectAll()
-            .where { AuctionBidTable.auctionId eq auctionId }
-            .mapNotNull { row ->
-                val maxBid = row[AuctionBidTable.maxBidLtr] ?: return@mapNotNull null
-                AuctionBidView(
-                    bidId = row[AuctionBidTable.id],
-                    bidderMemberId = row[AuctionBidTable.bidderMemberId],
-                    maxBidLtr = maxBid,
-                    createdAt = row[AuctionBidTable.createdAt],
-                )
-            }
+        bidViewsFrom(
+            AuctionBidTable
+                .selectAll()
+                .where { AuctionBidTable.auctionId eq auctionId }
+                .toList(),
+        )
+
+    /** The LTR bids among already loaded `auction_bid` [rows]. */
+    private fun bidViewsFrom(rows: List<ResultRow>): List<AuctionBidView> =
+        rows.mapNotNull { row ->
+            val maxBid = row[AuctionBidTable.maxBidLtr] ?: return@mapNotNull null
+            AuctionBidView(
+                bidId = row[AuctionBidTable.id],
+                bidderMemberId = row[AuctionBidTable.bidderMemberId],
+                maxBidLtr = maxBid,
+                createdAt = row[AuctionBidTable.createdAt],
+            )
+        }
 
     private fun currentFiatBidViews(auctionId: Uuid): List<FiatBidView> = AuctionFiatPricing.bidViews(auctionId)
 

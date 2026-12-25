@@ -22,18 +22,24 @@ internal class FiatPrice(
  */
 internal object AuctionFiatPricing {
     fun bidViews(auctionId: Uuid): List<FiatBidView> =
-        AuctionBidTable
-            .selectAll()
-            .where { AuctionBidTable.auctionId eq auctionId }
-            .mapNotNull { row ->
-                val maxBid = row[AuctionBidTable.maxBidMinor] ?: return@mapNotNull null
-                FiatBidView(
-                    bidId = row[AuctionBidTable.id],
-                    bidderMemberId = row[AuctionBidTable.bidderMemberId],
-                    maxBidMinor = maxBid,
-                    createdAt = row[AuctionBidTable.createdAt],
-                )
-            }
+        bidViewsFrom(
+            AuctionBidTable
+                .selectAll()
+                .where { AuctionBidTable.auctionId eq auctionId }
+                .toList(),
+        )
+
+    /** The fiat bids among already loaded `auction_bid` [rows] (V1.9.393: batched readers). */
+    internal fun bidViewsFrom(rows: List<ResultRow>): List<FiatBidView> =
+        rows.mapNotNull { row ->
+            val maxBid = row[AuctionBidTable.maxBidMinor] ?: return@mapNotNull null
+            FiatBidView(
+                bidId = row[AuctionBidTable.id],
+                bidderMemberId = row[AuctionBidTable.bidderMemberId],
+                maxBidMinor = maxBid,
+                createdAt = row[AuctionBidTable.createdAt],
+            )
+        }
 
     fun visiblePrice(auction: ResultRow): FiatPrice {
         val outcome =

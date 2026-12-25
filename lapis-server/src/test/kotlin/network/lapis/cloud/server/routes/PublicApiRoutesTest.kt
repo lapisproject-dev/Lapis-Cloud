@@ -228,6 +228,30 @@ class PublicApiRoutesTest :
             }
         }
 
+        test("GET /api/v1/members pages are stable: by name, the union of the pages is the whole list without duplicates") {
+            testApp {
+                // ASCII names only: H2 and PostgreSQL collate other characters differently
+                val ids = listOf("Paged Echo", "Paged Alpha", "Paged Delta", "Paged Bravo", "Paged Charlie").map { insertActiveMember(it) }
+                val key = issueKey()
+
+                suspend fun page(offset: Int) =
+                    Json.decodeFromString(
+                        PublicApiMembersPageDto.serializer(),
+                        client
+                            .get("/api/v1/members?limit=2&offset=$offset") { header("Authorization", "Bearer $key") }
+                            .bodyAsText(),
+                    )
+
+                suspend fun walk() = (0 until page(0).totalCount.toInt() step 2).flatMap { page(it).items }
+                val first = walk()
+                first.map { it.id }.toSet().size shouldBe first.size
+                first.size shouldBe page(0).totalCount.toInt()
+                walk().map { it.id } shouldBe first.map { it.id }
+                first.filter { member -> ids.any { it.toString() == member.id } }.map { it.displayName } shouldBe
+                    listOf("Paged Alpha", "Paged Bravo", "Paged Charlie", "Paged Delta", "Paged Echo")
+            }
+        }
+
         test("GET /api/v1/members pagination edge cases -- limit=0/huge/non-numeric/negative offset never bad_request, always clamped") {
             testApp {
                 val key = issueKey()

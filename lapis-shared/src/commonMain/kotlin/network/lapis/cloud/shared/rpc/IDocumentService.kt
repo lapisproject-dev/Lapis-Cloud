@@ -92,4 +92,10 @@ interface IDocumentService {
      * document store plus the server-derived level; never a path, mount point or host name.
      */
     suspend fun storageSpace(): StorageSpaceDto
+
+    /**
+     * V1.9.393. One document by id, with exactly the visibility rules of [listDocuments] without a folder. A deleted, hidden, unknown or
+     * malformed id is a NotFoundException (never Forbidden, so existence does not leak).
+     */
+    suspend fun getDocument(documentId: String): DocumentDto
 }

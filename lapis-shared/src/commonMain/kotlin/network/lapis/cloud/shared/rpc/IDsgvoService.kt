@@ -1,6 +1,7 @@
 package network.lapis.cloud.shared.rpc
 
 import dev.kilua.rpc.annotations.RpcService
+import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.shared.domain.DsgvoAuditLogEntryDto
 import network.lapis.cloud.shared.domain.DsgvoSubjectKind
 import network.lapis.cloud.shared.domain.ErasureMode
@@ -117,4 +118,17 @@ interface IDsgvoService {
      * named. No `memberId` parameter: nobody reads this for somebody else.
      */
     suspend fun listExportsAboutMe(): List<network.lapis.cloud.shared.domain.DsgvoExportNoticeDto>
+
+    /**
+     * V1.9.393. Role: ADMIN. Keyset page of the DSGVO log, newest first (occurredAt, id). Pass the values of the last row of the previous page as
+     * [beforeOccurredAt] and [beforeId] -- both or neither, a single one is a BadRequestException. [limit] is clamped to 1..200. A page shorter
+     * than [limit] means the end is reached; a full page means there may be more (an empty next page ends the list).
+     */
+    suspend fun listAuditLogPage(
+        subjectMemberId: String? = null,
+        subjectKind: DsgvoSubjectKind? = null,
+        beforeOccurredAt: LocalDateTime? = null,
+        beforeId: String? = null,
+        limit: Int = 100,
+    ): List<DsgvoAuditLogEntryDto>
 }

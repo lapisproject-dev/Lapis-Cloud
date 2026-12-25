@@ -166,6 +166,8 @@ in this page.
 e-mail address, postal address, membership status, role, or any other field is ever exposed here.
 
 Only members whose status is `ACTIVE` are included.
+The list is sorted by display name, then by id, so `limit`/`offset` pages are stable (see
+xref:../architecture/bounded-lists.adoc[Bounded lists]).
 
 [source,json]
 ----

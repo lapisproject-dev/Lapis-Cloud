@@ -2,6 +2,7 @@ package network.lapis.cloud.client
 
 import io.kvision.html.Button
 import io.kvision.html.ButtonStyle
+import io.kvision.html.button
 import io.kvision.html.div
 import io.kvision.html.h2
 import io.kvision.html.link
@@ -79,12 +80,61 @@ fun renderPostalMailScreen(container: SimplePanel) {
         .dataSection<List<PostalDeliveryLogDto>>(
             emptyText = tr("Noch keine postalischen Versandvorgänge protokolliert."),
             isEmpty = { it.isEmpty() },
-            load = { guarded { rpcService<IPostalMailService>().listPostalDeliveryLog() } },
-            render = { panel, log ->
-                val logPanel = panel.vPanel(spacing = 6)
-                log.forEach { entry -> renderPostalDeliveryLogRow(logPanel, entry) }
-            },
+            load = { loadPostalLogPage(after = null) },
+            render = { panel, firstPage -> renderPostalDeliveryLog(panel, firstPage) },
         ).reload()
+}
+
+/** V1.9.393: entries per page of the dispatch history. */
+private const val POSTAL_LOG_PAGE_SIZE = 100
+
+private suspend fun loadPostalLogPage(after: PostalDeliveryLogDto?): List<PostalDeliveryLogDto>? =
+    guarded {
+        rpcService<IPostalMailService>().listPostalDeliveryLogPage(
+            beforeDispatchedAt = after?.dispatchedAt,
+            beforeId = after?.id,
+            limit = POSTAL_LOG_PAGE_SIZE,
+        )
+    }
+
+/** The first page plus "Mehr laden": further pages are appended (keyset, newest first). */
+private fun renderPostalDeliveryLog(
+    panel: SimplePanel,
+    firstPage: List<PostalDeliveryLogDto>,
+) {
+    var last = firstPage.lastOrNull()
+    var loadedCount = 0
+    var hasMore = firstPage.size == POSTAL_LOG_PAGE_SIZE
+    var loading = false
+    val logPanel = panel.vPanel(spacing = 6)
+    val countsRegion = panel.dataStatusRegion()
+    val moreButton =
+        panel.button(tr("Mehr laden"), style = ButtonStyle.OUTLINESECONDARY) {
+            addCssClass("align-self-start")
+        }
+
+    fun append(entries: List<PostalDeliveryLogDto>) {
+        entries.forEach { entry -> renderPostalDeliveryLogRow(logPanel, entry) }
+        loadedCount += entries.size
+        countsRegion.content = dataCountText(shown = loadedCount, loaded = loadedCount, hasMore = hasMore)
+        if (hasMore) moreButton.show() else moreButton.hide()
+    }
+    append(firstPage)
+
+    moreButton.onClick {
+        if (loading) return@onClick
+        loading = true
+        moreButton.markLoading(true)
+        AppScope.launch {
+            val entries = loadPostalLogPage(after = last)
+            loading = false
+            moreButton.markLoading(false)
+            if (entries == null) return@launch
+            last = entries.lastOrNull() ?: last
+            hasMore = entries.size == POSTAL_LOG_PAGE_SIZE
+            append(entries)
+        }
+    }
 }
 
 /**

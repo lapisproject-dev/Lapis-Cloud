@@ -1,0 +1,13 @@
+﻿Datum;Belegnummer;Buchungstext;Konto;Kontoname;Gegenkonto;Soll;Haben;Gliederung
+01.03.2002;;"Golden Buchung 0; Müller ""Spende"" =1+1";99871;Golden-Konto 99871;99872;1000,00;;Golden Gliederung
+01.03.2002;;"Golden Buchung 0; Müller ""Spende"" =1+1";99872;Golden-Konto 99872;99871;;1000,00;Golden Gliederung
+01.03.2002;GB-8;"Golden Buchung 1; Müller ""Spende"" =1+1";99871;Golden-Konto 99871;99872;1001,01;;Golden Gliederung
+01.03.2002;GB-8;"Golden Buchung 1; Müller ""Spende"" =1+1";99872;Golden-Konto 99872;99871;;1001,01;Golden Gliederung
+02.03.2002;;"Golden Buchung 3; Müller ""Spende"" =1+1";99871;Golden-Konto 99871;99872;1003,03;;Golden Gliederung
+02.03.2002;;"Golden Buchung 3; Müller ""Spende"" =1+1";99872;Golden-Konto 99872;99871;;1003,03;Golden Gliederung
+02.03.2002;GB-7;"Golden Buchung 2; Müller ""Spende"" =1+1";99871;Golden-Konto 99871;99872;1002,02;;Golden Gliederung
+02.03.2002;GB-7;"Golden Buchung 2; Müller ""Spende"" =1+1";99872;Golden-Konto 99872;99871;;1002,02;Golden Gliederung
+03.03.2002;GB-4;"Golden Buchung 5; Müller ""Spende"" =1+1";99871;Golden-Konto 99871;99872;1005,05;;Golden Gliederung
+03.03.2002;GB-4;"Golden Buchung 5; Müller ""Spende"" =1+1";99872;Golden-Konto 99872;99871;;1005,05;Golden Gliederung
+03.03.2002;GB-5;"Golden Buchung 4; Müller ""Spende"" =1+1";99871;Golden-Konto 99871;99872;1004,04;;Golden Gliederung
+03.03.2002;GB-5;"Golden Buchung 4; Müller ""Spende"" =1+1";99872;Golden-Konto 99872;99871;;1004,04;Golden Gliederung

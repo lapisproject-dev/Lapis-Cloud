@@ -297,8 +297,9 @@ private class DocumentDetailContext(
 )
 
 /**
- * `/documents/:id` (V1.9.355): versions, upload and knowledge-base release of one document. The document is looked up in the list the server
- * already filters by access level -- an id the caller may not see is "not found" and no further call is made with it.
+ * `/documents/:id` (V1.9.355): versions, upload and knowledge-base release of one document. The document is read by id (V1.9.393) with the
+ * same access rules as the list -- an id the caller may not see is "not found" (the server answers `NotFoundException`, which [detailPage]
+ * shows) and no further call is made with it.
  */
 internal fun renderDocumentDetailScreen(
     container: SimplePanel,
@@ -317,19 +318,15 @@ internal fun renderDocumentDetailScreen(
             isDirty = { uploadIsDirty() },
             load = {
                 val service = rpcService<IDocumentService>()
-                val document = service.listDocuments(null).firstOrNull { it.id == documentId }
-                if (document == null) {
-                    null
-                } else {
-                    val versions = service.listVersions(document.id)
-                    val entries =
-                        if (showsKnowledge) {
-                            guarded { rpcService<IAiAssistantService>().listKnowledgeEntries() }?.associateBy { it.documentId }.orEmpty()
-                        } else {
-                            emptyMap()
-                        }
-                    DocumentDetailContext(document, versions, entries.toMutableMap())
-                }
+                val document = service.getDocument(documentId)
+                val versions = service.listVersions(document.id)
+                val entries =
+                    if (showsKnowledge) {
+                        guarded { rpcService<IAiAssistantService>().listKnowledgeEntries() }?.associateBy { it.documentId }.orEmpty()
+                    } else {
+                        emptyMap()
+                    }
+                DocumentDetailContext(document, versions, entries.toMutableMap())
             },
         ) { body, context ->
             val document = context.document

@@ -1,0 +1,70 @@
+= Bounded lists (V1.9.393)
+
+Lists that grow without limit (journal, contributions, the two append-only logs) are read page by page by the screens. Lists whose size
+is bounded by the organisation stay complete. Every list has a stable order, so two reads of the same data give the same sequence.
+
+== Three patterns
+
+Cap plus "there may be more"::
+The query takes at most a fixed number of rows (`MAX_LIST_RESULTS = 200`, a private constant per service). Used before this wave, for
+example by `listMyBids` and the auction lists.
+Offset plus `totalCount`::
+`listJournalPage` and `listContributionsPage`. `limit` is clamped to 1..200, a negative `offset` counts as 0. The answer names the number
+of rows that match the filter and the scope of the caller, so the screen can show "x of y".
+Keyset::
+`listAuditLogPage` and `listPostalDeliveryLogPage`. The cursor is the time and the id of the last row, both or neither. A page shorter
+than `limit` means that the end is reached; after a full page the next one may be empty.
+
+== Methods
+
+[cols="2,1,2,2", options="header"]
+|===
+| Method | Paging | Order | Roles
+| `listJournalPage` | offset | entry date, creation time, id; descending (ascending with `oldestFirst`) | as `listJournal`; a chapter treasurer only their chapters, no donor filter
+| `listContributionsPage` | offset | period start, id (ascending) | privileged and treasurer: everybody; others: own rows
+| `listAuditLogPage` | keyset | occurred at, id (descending) | ADMIN
+| `listPostalDeliveryLogPage` | keyset | dispatched at, id (descending) | treasurer, board, admin
+| `getDocument` | single row | -- | the predicates of `listDocuments` without a folder; otherwise "not found"
+|===
+
+`listJournalPage` takes one object (`JournalPageQuery`) because Kilua RPC binds at most six parameters.
+
+== Methods that stay complete
+
+`listJournal`, `listContributions`, `listAuditLog`, `listPostalDeliveryLog` stay complete for callers that need the whole set; the screens
+do not use them any more. `listDocuments` (per folder), `listVotes`, `listMailingLists` and `listMembers` are complete because the screens
+look entries up in them. The accounting exports (DATEV, journal CSV) read their own queries and are unchanged; golden files pin their bytes.
+
+Sort orders of the complete methods: `listJournal` date, creation time, id (ascending); `listContributions` period start, id;
+`listAuditLog`, `listPostalDeliveryLog`, `listDocuments` newest first, id; `listVotes` `openedAt`, id (ascending, because the motion page
+shows the first closed vote it finds); `listMembers` and `GET /api/v1/members` display name, id.
+
+The posting lines inside one journal entry have no order of their own (their ids are random); they come as the database reads them.
+
+== Statement counts
+
+The journal (postings in chunks of 1000, names of members, donors and chapters in bulk), `listMailingLists` (static lists) and
+`listMyBids` use a number of statements that does not depend on the number of rows.
+
+== Indexes (V199)
+
+[cols="2,3", options="header"]
+|===
+| Index | Query path
+| `vote (meeting_id, status, closed_at)` | room poll, committee eligibility, motions of a sitting
+| `motion (agenda_item_id)` | motion decision lock, sitting operations, deleting an agenda item
+| `resolution (agenda_item_id)` | protocol approval, deleting an agenda item
+| `journal_entry (donor_member_id)` | donor filter, financial history, personal data export, transparency page
+| `dsgvo_audit_log (occurred_at, id)` | keyset pages
+| `postal_delivery_log (dispatched_at, id)` | keyset pages
+|===
+
+== Limits and open questions
+
+* A page by offset can skip a row if a row disappears between two pages (a draft deleted, a contribution paid elsewhere). Every write on
+  the screen itself starts again at page 1.
+* A large offset still costs the database a scan.
+* Sorting by description and the search of the journal act on the loaded rows. The hint about loaded rows only appears while searching.
+* Should the complete lists (`listVotes`, `listDocuments`) get a limit or a role check later? Should the member pickers use the server
+  search instead of `listMembers`? Should `listMyBids` say that it cuts off at 200 rows? Should `getDocument` also check the effective level
+  of the folder?

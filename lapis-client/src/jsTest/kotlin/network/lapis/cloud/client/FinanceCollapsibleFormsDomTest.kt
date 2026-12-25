@@ -19,7 +19,9 @@ import network.lapis.cloud.shared.domain.FinanceSetupStepStatus
 import network.lapis.cloud.shared.domain.GemeinnuetzigkeitSphere
 import network.lapis.cloud.shared.domain.JournalEntryDto
 import network.lapis.cloud.shared.domain.JournalEntryInput
+import network.lapis.cloud.shared.domain.JournalEntryPageDto
 import network.lapis.cloud.shared.domain.JournalEntryStatus
+import network.lapis.cloud.shared.domain.JournalPageQuery
 import network.lapis.cloud.shared.domain.LedgerAccountDto
 import network.lapis.cloud.shared.domain.LedgerAccountType
 import network.lapis.cloud.shared.domain.MemberStatus
@@ -442,7 +444,7 @@ class FinanceCollapsibleFormsDomTest {
         AppState.setSession(session(AccountRole.TREASURER))
         val accounts = listOf(account("a1", "1000", LedgerAccountType.ASSET), account("a2", "4000", LedgerAccountType.INCOME))
         val listAccounts = routeOf { rpcService<IAccountingService>().listLedgerAccounts(true) }
-        val listJournal = routeOf { rpcService<IAccountingService>().listJournal(null, null, null, null) }
+        val listJournal = routeOf { rpcService<IAccountingService>().listJournalPage(JournalPageQuery()) }
         val getEntry = routeOf { rpcService<IAccountingService>().getJournalEntry("j1") }
         val saveDraft = routeOf { rpcService<IAccountingService>().saveDraftEntry(JournalEntryInput(LocalDate(2026, 1, 1), "x")) }
         val setupStatus = routeOf { rpcService<IAccountingService>().getFinanceSetupStatus() }
@@ -454,7 +456,7 @@ class FinanceCollapsibleFormsDomTest {
                     request.rpcRoute == listAccounts ->
                         request.answerWith(jsonOf(ListSerializer(LedgerAccountDto.serializer()), accounts))
                     request.rpcRoute == listJournal ->
-                        request.answerWith(jsonOf(ListSerializer(JournalEntryDto.serializer()), listOf(draft)))
+                        request.answerWith(jsonOf(JournalEntryPageDto.serializer(), JournalEntryPageDto(listOf(draft), 1L)))
                     request.rpcRoute == setupStatus -> request.answerWith(jsonOf(FinanceSetupStatusDto.serializer(), completeSetupStatus()))
                     request.rpcRoute == getEntry -> request.answerWith(jsonOf(JournalEntryDto.serializer(), draft))
                     request.rpcRoute == saveDraft -> request.answerWith(jsonOf(JournalEntryDto.serializer(), draft))

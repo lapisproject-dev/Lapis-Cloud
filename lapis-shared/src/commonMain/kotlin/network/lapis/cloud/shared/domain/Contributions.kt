@@ -196,3 +196,10 @@ data class MemberContributionSummaryDto(
     val totalOpen: Decimal,
     val contributions: List<ContributionDto>,
 )
+
+/** V1.9.393: one page of contributions. [totalCount] is the number of rows that match the filter and the caller's scope. */
+@Serializable
+data class ContributionPageDto(
+    val items: List<ContributionDto>,
+    val totalCount: Long,
+)

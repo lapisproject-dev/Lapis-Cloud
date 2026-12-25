@@ -71,7 +71,7 @@ class AuditFixesMinorDomTest {
     @Test
     fun postalMailLog_showsTheEntriesOfARealAnswer(): Promise<Unit> =
         formTest {
-            val logRoute = routeOf { rpcService<IPostalMailService>().listPostalDeliveryLog() }
+            val logRoute = routeOf { rpcService<IPostalMailService>().listPostalDeliveryLogPage() }
             val settingsRoute = routeOf { rpcService<IOrganizationSettingsService>().getOrganizationSettings() }
             val entry =
                 PostalDeliveryLogDto(

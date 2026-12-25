@@ -6,7 +6,9 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.builtins.ListSerializer
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.JournalEntryDto
+import network.lapis.cloud.shared.domain.JournalEntryPageDto
 import network.lapis.cloud.shared.domain.JournalEntryStatus
+import network.lapis.cloud.shared.domain.JournalPageQuery
 import network.lapis.cloud.shared.domain.LedgerAccountDto
 import network.lapis.cloud.shared.domain.LedgerAccountType
 import network.lapis.cloud.shared.rpc.IAccountingService
@@ -39,7 +41,8 @@ class LedgerMasterDetailDomTest {
                 !req.isRpc -> StubResponse()
                 req.rpcRoute == accounts ->
                     req.answerWith(jsonOf(ListSerializer(LedgerAccountDto.serializer()), listOf(account)))
-                req.rpcRoute == journal -> req.answerWith(jsonOf(ListSerializer(JournalEntryDto.serializer()), listOf(entry)))
+                req.rpcRoute == journal ->
+                    req.answerWith(jsonOf(JournalEntryPageDto.serializer(), JournalEntryPageDto(listOf(entry), 1L)))
                 else -> req.answerWith("[]")
             }
         }
@@ -53,7 +56,7 @@ class LedgerMasterDetailDomTest {
         formTest {
             signIn(AccountRole.BOARD)
             val accounts = routeOf { rpcService<IAccountingService>().listLedgerAccounts(true) }
-            val journal = routeOf { rpcService<IAccountingService>().listJournal(null, null, null, null, null) }
+            val journal = routeOf { rpcService<IAccountingService>().listJournalPage(JournalPageQuery()) }
             withFetchStub(respond = respondWith(accounts, journal)) { _ ->
                 mountedForm("ledger-md") { root, element ->
                     render(root)

@@ -13,6 +13,7 @@ import network.lapis.cloud.server.db.generated.ContributionTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.generated.MembershipTierTable
 import network.lapis.cloud.server.payment.bankstatement.PaymentReferenceAllocator
+import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.isPrivileged
 import network.lapis.cloud.server.security.requireRole
 import network.lapis.cloud.server.security.resolveCurrentMember
@@ -20,6 +21,7 @@ import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.AuditAction
 import network.lapis.cloud.shared.domain.AuditEntityType
 import network.lapis.cloud.shared.domain.ContributionDto
+import network.lapis.cloud.shared.domain.ContributionPageDto
 import network.lapis.cloud.shared.domain.ContributionPaymentMethod
 import network.lapis.cloud.shared.domain.ContributionStatus
 import network.lapis.cloud.shared.domain.ContributionStatusSets
@@ -40,6 +42,7 @@ import network.lapis.cloud.shared.rpc.NotFoundException
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
@@ -53,6 +56,7 @@ import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
+import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.select
@@ -65,6 +69,9 @@ import kotlin.uuid.Uuid
 private val logger = KotlinLogging.logger {}
 
 private val TREASURY_ROLES = arrayOf(AccountRole.TREASURER, AccountRole.ADMIN)
+
+/** V1.9.393: page size cap of [ContributionService.listContributionsPage]. */
+private const val MAX_LIST_RESULTS = 200
 private val BOARD_ROLES = arrayOf(AccountRole.BOARD, AccountRole.ADMIN)
 
 class ContributionService(
@@ -295,23 +302,70 @@ class ContributionService(
         periodTo: LocalDate?,
     ): List<ContributionDto> {
         val current = resolveCurrentMember(call)
-        val effectiveMemberId =
-            if (current.isPrivileged || current.role == AccountRole.TREASURER) {
-                memberId?.toMemberUuid()
-            } else {
-                current.memberId
-            }
+        val effectiveMemberId = effectiveContributionMemberId(current = current, memberId = memberId)
         return transaction {
-            val conditions = mutableListOf<Op<Boolean>>()
-            if (effectiveMemberId != null) conditions += (ContributionTable.memberId eq effectiveMemberId)
-            if (status != null) conditions += (ContributionTable.status eq status)
-            if (periodFrom != null) conditions += (ContributionTable.periodStart greaterEq periodFrom)
-            if (periodTo != null) conditions += (ContributionTable.periodEnd lessEq periodTo)
-
-            val baseQuery = contributionJoin().selectAll()
-            val query = if (conditions.isEmpty()) baseQuery else baseQuery.where { conditions.reduce { a, b -> a and b } }
-            query.map { it.toContributionDto() }
+            val conditions =
+                contributionConditions(memberId = effectiveMemberId, status = status, periodFrom = periodFrom, periodTo = periodTo)
+            contributionQuery(conditions)
+                .orderBy(ContributionTable.periodStart to SortOrder.ASC, ContributionTable.id to SortOrder.ASC)
+                .map { it.toContributionDto() }
         }
+    }
+
+    override suspend fun listContributionsPage(
+        memberId: String?,
+        status: ContributionStatus?,
+        periodFrom: LocalDate?,
+        periodTo: LocalDate?,
+        limit: Int,
+        offset: Int,
+    ): ContributionPageDto {
+        val current = resolveCurrentMember(call)
+        val effectiveMemberId = effectiveContributionMemberId(current = current, memberId = memberId)
+        val pageSize = limit.coerceIn(1, MAX_LIST_RESULTS)
+        val pageOffset = offset.coerceAtLeast(0)
+        return transaction {
+            val conditions =
+                contributionConditions(memberId = effectiveMemberId, status = status, periodFrom = periodFrom, periodTo = periodTo)
+            val totalCount = contributionQuery(conditions).count()
+            val items =
+                contributionQuery(conditions)
+                    .orderBy(ContributionTable.periodStart to SortOrder.ASC, ContributionTable.id to SortOrder.ASC)
+                    .limit(pageSize)
+                    .offset(pageOffset.toLong())
+                    .map { it.toContributionDto() }
+            ContributionPageDto(items = items, totalCount = totalCount)
+        }
+    }
+
+    /** Privileged callers and the treasurer read whom they ask for (nobody = everybody); everyone else reads only their own rows. */
+    private fun effectiveContributionMemberId(
+        current: CurrentMember,
+        memberId: String?,
+    ): Uuid? =
+        if (current.isPrivileged || current.role == AccountRole.TREASURER) {
+            memberId?.toMemberUuid()
+        } else {
+            current.memberId
+        }
+
+    private fun contributionConditions(
+        memberId: Uuid?,
+        status: ContributionStatus?,
+        periodFrom: LocalDate?,
+        periodTo: LocalDate?,
+    ): List<Op<Boolean>> {
+        val conditions = mutableListOf<Op<Boolean>>()
+        if (memberId != null) conditions += (ContributionTable.memberId eq memberId)
+        if (status != null) conditions += (ContributionTable.status eq status)
+        if (periodFrom != null) conditions += (ContributionTable.periodStart greaterEq periodFrom)
+        if (periodTo != null) conditions += (ContributionTable.periodEnd lessEq periodTo)
+        return conditions
+    }
+
+    private fun contributionQuery(conditions: List<Op<Boolean>>): Query {
+        val baseQuery = contributionJoin().selectAll()
+        return if (conditions.isEmpty()) baseQuery else baseQuery.where { conditions.reduce { a, b -> a and b } }
     }
 
     /**

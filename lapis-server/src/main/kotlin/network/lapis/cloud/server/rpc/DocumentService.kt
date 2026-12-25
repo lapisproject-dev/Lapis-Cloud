@@ -35,6 +35,7 @@ import network.lapis.cloud.shared.rpc.IDocumentService
 import network.lapis.cloud.shared.rpc.NotFoundException
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
@@ -266,7 +267,23 @@ class DocumentService(
             (DocumentTable innerJoin MemberTable)
                 .selectAll()
                 .where { conditions.reduce { a, b -> a and b } }
+                .orderBy(DocumentTable.createdAt to SortOrder.DESC, DocumentTable.id to SortOrder.DESC)
                 .map { it.toDocumentDto() }
+        }
+    }
+
+    override suspend fun getDocument(documentId: String): DocumentDto {
+        val current = resolveCurrentMember(call)
+        val id = runCatching { Uuid.parse(documentId) }.getOrNull() ?: throw NotFoundException("Document not found")
+        return transaction {
+            // exactly the predicates of listDocuments(null); anything invisible is "not found", never "forbidden"
+            val allowedLevels = DocumentAccessLevel.entries.filter { current.canAccessDocumentAtLevel(it) }
+            (DocumentTable innerJoin MemberTable)
+                .selectAll()
+                .where {
+                    (DocumentTable.id eq id) and (DocumentTable.isDeleted eq false) and (DocumentTable.accessLevel inList allowedLevels)
+                }.singleOrNull()
+                ?.toDocumentDto() ?: throw NotFoundException("Document not found")
         }
     }
 

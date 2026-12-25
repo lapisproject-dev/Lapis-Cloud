@@ -1,6 +1,7 @@
 package network.lapis.cloud.server.rpc
 
 import io.ktor.server.application.ApplicationCall
+import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -46,12 +47,16 @@ import network.lapis.cloud.shared.rpc.ForbiddenException
 import network.lapis.cloud.shared.rpc.IDsgvoService
 import network.lapis.cloud.shared.rpc.NotFoundException
 import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -60,6 +65,9 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.Uuid
 
 private val outcomeListSerializer = ListSerializer(TableErasureOutcomeDto.serializer())
+
+/** V1.9.393: page size cap of [DsgvoService.listAuditLogPage]. */
+private const val MAX_LIST_RESULTS = 200
 
 /**
  * See [IDsgvoService] KDoc for the overall design (registry-driven export/erasure, HTTP route
@@ -294,21 +302,54 @@ class DsgvoService(
         val current = resolveCurrentMember(call)
         current.requireRole(AccountRole.ADMIN)
         return transaction {
-            // Condition built up-front, not a `.where {}.andWhere {}` chain -- same idiom
-            // FederationService.listFederationRelationships establishes, this codebase does not use
-            // Exposed's separate `andWhere` extension anywhere.
-            val subjectIdCondition = subjectMemberId?.let { DsgvoAuditLogTable.subjectMemberId eq it.toDsgvoUuid() }
-            val subjectKindCondition = subjectKind?.let { DsgvoAuditLogTable.subjectKind eq it }
-            val condition =
-                when {
-                    subjectIdCondition != null && subjectKindCondition != null -> subjectIdCondition and subjectKindCondition
-                    subjectIdCondition != null -> subjectIdCondition
-                    subjectKindCondition != null -> subjectKindCondition
-                    else -> null
-                }
-            val query = if (condition != null) DsgvoAuditLogTable.selectAll().where { condition } else DsgvoAuditLogTable.selectAll()
-            query.map { it.toAuditLogEntryDto() }
+            auditLogQuery(auditLogConditions(subjectMemberId = subjectMemberId, subjectKind = subjectKind))
+                .orderBy(DsgvoAuditLogTable.occurredAt to SortOrder.DESC, DsgvoAuditLogTable.id to SortOrder.DESC)
+                .map { it.toAuditLogEntryDto() }
         }
+    }
+
+    override suspend fun listAuditLogPage(
+        subjectMemberId: String?,
+        subjectKind: DsgvoSubjectKind?,
+        beforeOccurredAt: LocalDateTime?,
+        beforeId: String?,
+        limit: Int,
+    ): List<DsgvoAuditLogEntryDto> {
+        val current = resolveCurrentMember(call)
+        current.requireRole(AccountRole.ADMIN)
+        if ((beforeOccurredAt == null) != (beforeId == null)) {
+            throw BadRequestException("beforeOccurredAt and beforeId belong together: give both or neither")
+        }
+        val pageSize = limit.coerceIn(1, MAX_LIST_RESULTS)
+        val cursorId = beforeId?.toDsgvoUuid()
+        return transaction {
+            // Condition built up-front, not a `.where {}.andWhere {}` chain (house idiom, see auditLogConditions).
+            val conditions = auditLogConditions(subjectMemberId = subjectMemberId, subjectKind = subjectKind).toMutableList()
+            if (beforeOccurredAt != null && cursorId != null) {
+                conditions +=
+                    (DsgvoAuditLogTable.occurredAt less beforeOccurredAt) or
+                    ((DsgvoAuditLogTable.occurredAt eq beforeOccurredAt) and (DsgvoAuditLogTable.id less cursorId))
+            }
+            auditLogQuery(conditions)
+                .orderBy(DsgvoAuditLogTable.occurredAt to SortOrder.DESC, DsgvoAuditLogTable.id to SortOrder.DESC)
+                .limit(pageSize)
+                .map { it.toAuditLogEntryDto() }
+        }
+    }
+
+    private fun auditLogConditions(
+        subjectMemberId: String?,
+        subjectKind: DsgvoSubjectKind?,
+    ): List<Op<Boolean>> {
+        val conditions = mutableListOf<Op<Boolean>>()
+        subjectMemberId?.let { conditions += (DsgvoAuditLogTable.subjectMemberId eq it.toDsgvoUuid()) }
+        subjectKind?.let { conditions += (DsgvoAuditLogTable.subjectKind eq it) }
+        return conditions
+    }
+
+    private fun auditLogQuery(conditions: List<Op<Boolean>>): Query {
+        val baseQuery = DsgvoAuditLogTable.selectAll()
+        return if (conditions.isEmpty()) baseQuery else baseQuery.where { conditions.reduce { a, b -> a and b } }
     }
 
     // ============================================================================================

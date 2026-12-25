@@ -74,7 +74,7 @@ class DataStatesDomTest {
     @Test
     fun postalMailLog_loadingThenErrorThenRetryThenEmpty(): Promise<Unit> =
         test {
-            val route = routeOf { rpcService<IPostalMailService>().listPostalDeliveryLog() }
+            val route = routeOf { rpcService<IPostalMailService>().listPostalDeliveryLogPage() }
             val settingsRoute = routeOf { rpcService<IOrganizationSettingsService>().getOrganizationSettings() }
             val settingsJson =
                 jsonOf(

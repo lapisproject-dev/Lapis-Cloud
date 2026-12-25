@@ -196,6 +196,34 @@ class MailingService(
                         })
                         .mapValues { it.value.toMap() }
                 }
+            // V1.9.393: subscriber counts and own subscriptions of ALL static lists in one query each, never per list.
+            val staticIds =
+                rows.filter { it[MailingListTable.kind] != MailingListKind.DYNAMIC }.map { it[MailingListTable.id] }
+            val subscriberIdCount = MailingListSubscriptionTable.id.count()
+            val subscriberCounts: Map<Uuid, Long> =
+                if (staticIds.isEmpty()) {
+                    emptyMap()
+                } else {
+                    MailingListSubscriptionTable
+                        .select(MailingListSubscriptionTable.mailingListId, subscriberIdCount)
+                        .where {
+                            (MailingListSubscriptionTable.mailingListId inList staticIds) and
+                                MailingListSubscriptionTable.unsubscribedAt.isNull()
+                        }.groupBy(MailingListSubscriptionTable.mailingListId)
+                        .associate { it[MailingListSubscriptionTable.mailingListId] to it[subscriberIdCount] }
+                }
+            val ownSubscriptions: Map<Uuid, ResultRow> =
+                if (staticIds.isEmpty()) {
+                    emptyMap()
+                } else {
+                    MailingListSubscriptionTable
+                        .selectAll()
+                        .where {
+                            (MailingListSubscriptionTable.memberId eq current.memberId) and
+                                MailingListSubscriptionTable.unsubscribedAt.isNull() and
+                                (MailingListSubscriptionTable.mailingListId inList staticIds)
+                        }.associateBy { it[MailingListSubscriptionTable.mailingListId] }
+                }
             rows.mapNotNull { row ->
                 val listId = row[MailingListTable.id]
                 if (row[MailingListTable.kind] == MailingListKind.DYNAMIC) {
@@ -210,23 +238,9 @@ class MailingService(
                         today = today,
                     )
                 } else {
-                    val subscriberCount =
-                        MailingListSubscriptionTable
-                            .selectAll()
-                            .where {
-                                (MailingListSubscriptionTable.mailingListId eq listId) and
-                                    (MailingListSubscriptionTable.unsubscribedAt.isNull())
-                            }.count()
-                    val ownSubscription =
-                        MailingListSubscriptionTable
-                            .selectAll()
-                            .where {
-                                (MailingListSubscriptionTable.mailingListId eq listId) and
-                                    (MailingListSubscriptionTable.memberId eq current.memberId) and
-                                    (MailingListSubscriptionTable.unsubscribedAt.isNull())
-                            }.singleOrNull()
+                    val ownSubscription = ownSubscriptions[listId]
                     row.toMailingListDto(
-                        subscriberCount = subscriberCount.toInt(),
+                        subscriberCount = (subscriberCounts[listId] ?: 0L).toInt(),
                         isSubscribed = ownSubscription != null,
                         openTrackingConsentedAt = ownSubscription?.get(MailingListSubscriptionTable.openTrackingConsentedAt),
                         clickTrackingConsentedAt = ownSubscription?.get(MailingListSubscriptionTable.clickTrackingConsentedAt),

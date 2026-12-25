@@ -1,6 +1,7 @@
 package network.lapis.cloud.shared.rpc
 
 import dev.kilua.rpc.annotations.RpcService
+import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.shared.domain.PostalDeliveryLogDto
 import network.lapis.cloud.shared.domain.PostalInvitationDispatchInput
 
@@ -47,4 +48,15 @@ interface IPostalMailService {
 
     /** Role: TREASURER/BOARD/ADMIN. Full dispatch history, newest first. */
     suspend fun listPostalDeliveryLog(): List<PostalDeliveryLogDto>
+
+    /**
+     * V1.9.393. Role: TREASURER/BOARD/ADMIN. Keyset page of the dispatch history, newest first (dispatchedAt, id). Both cursor values of the last
+     * row of the previous page or neither (a single one is a BadRequestException). [limit] is clamped to 1..200. A page shorter than [limit]
+     * means the end is reached; a full page means there may be more.
+     */
+    suspend fun listPostalDeliveryLogPage(
+        beforeDispatchedAt: LocalDateTime? = null,
+        beforeId: String? = null,
+        limit: Int = 100,
+    ): List<PostalDeliveryLogDto>
 }

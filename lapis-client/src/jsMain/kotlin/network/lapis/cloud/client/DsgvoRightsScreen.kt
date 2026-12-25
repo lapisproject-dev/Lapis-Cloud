@@ -5,6 +5,7 @@ import io.kvision.form.select.select
 import io.kvision.form.text.text
 import io.kvision.form.text.textArea
 import io.kvision.html.ButtonStyle
+import io.kvision.html.button
 import io.kvision.html.div
 import io.kvision.html.h2
 import io.kvision.html.link
@@ -558,23 +559,75 @@ private fun renderDsgvoAuditLogSection(root: SimplePanel) {
     val filterRow = root.lapisToolbar()
     val subjectInput = filterRow.text(label = tr("Betroffenes Mitglied (ID, optional)"))
     val filterButton = filterRow.actionButton(ActionIcon.FILTER, tr("Filtern"), style = ButtonStyle.OUTLINESECONDARY)
+    val statusRegion = root.dataStatusRegion()
     val listPanel = root.vPanel(spacing = 6)
+    // V1.9.393: keyset pages, newest first. The counter and the button are created once, outside the rebuilt list.
+    val countsLabel = root.div().apply { addCssClasses("text-muted small") }
+    val loadMoreButton =
+        root.button(tr("Mehr laden"), style = ButtonStyle.OUTLINESECONDARY) {
+            addCssClass("align-self-start")
+        }
+    loadMoreButton.hide()
 
-    fun refreshList() {
-        listPanel.removeAll()
-        val subjectId = subjectInput.value?.trim()?.takeIf { it.isNotBlank() }
+    var generation = 0
+    var loading = false
+    var loadedCount = 0
+    var cursor: DsgvoAuditLogEntryDto? = null
+    var subjectId: String? = null
+
+    fun loadPage(reset: Boolean) {
+        if (!reset && loading) return
+        if (reset) {
+            generation++
+            loadedCount = 0
+            cursor = null
+            subjectId = subjectInput.value?.trim()?.takeIf { it.isNotBlank() }
+            listPanel.removeAll()
+            countsLabel.content = ""
+            loadMoreButton.hide()
+            statusRegion.showLoading()
+        }
+        val mine = generation
+        val last = cursor
+        loading = true
+        loadMoreButton.markLoading(true)
         AppScope.launch {
-            val entries = guarded { rpcService<IDsgvoService>().listAuditLog(subjectId) } ?: return@launch
-            if (entries.isEmpty()) {
+            val entries =
+                guarded {
+                    rpcService<IDsgvoService>().listAuditLogPage(
+                        subjectMemberId = subjectId,
+                        beforeOccurredAt = last?.occurredAt,
+                        beforeId = last?.id,
+                        limit = DSGVO_AUDIT_PAGE_SIZE,
+                    )
+                }
+            if (mine != generation) return@launch
+            loading = false
+            loadMoreButton.markLoading(false)
+            statusRegion.clearStatus()
+            if (entries == null) {
+                if (reset) listPanel.dataErrorState(onRetry = { loadPage(true) })
+                return@launch
+            }
+            if (reset && entries.isEmpty()) {
                 listPanel.p(tr("Keine Einträge gefunden."))
                 return@launch
             }
             entries.forEach { entry -> renderDsgvoAuditLogRow(listPanel, entry) }
+            loadedCount += entries.size
+            cursor = entries.lastOrNull() ?: cursor
+            val hasMore = entries.size == DSGVO_AUDIT_PAGE_SIZE
+            countsLabel.content = dataCountText(shown = loadedCount, loaded = loadedCount, hasMore = hasMore)
+            if (hasMore) loadMoreButton.show() else loadMoreButton.hide()
         }
     }
-    filterButton.onClick { refreshList() }
-    refreshList()
+    filterButton.onClick { loadPage(true) }
+    loadMoreButton.onClick { loadPage(false) }
+    loadPage(true)
 }
+
+/** V1.9.393: entries per page of the DSGVO log. */
+private const val DSGVO_AUDIT_PAGE_SIZE = 100
 
 private fun renderDsgvoAuditLogRow(
     panel: SimplePanel,

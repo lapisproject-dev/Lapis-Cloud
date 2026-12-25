@@ -3,6 +3,7 @@ package network.lapis.cloud.server.rpc
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.shared.domain.MemberStatus
 import network.lapis.cloud.shared.domain.MemberSummaryDto
+import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.select
@@ -29,6 +30,8 @@ internal object MemberReads {
             MemberTable
                 .select(MemberTable.id, MemberTable.displayName)
                 .where { MemberTable.status eq MemberStatus.ACTIVE }
+                // V1.9.393: a stable order (name, then id), otherwise limit/offset pages may overlap or skip rows.
+                .orderBy(MemberTable.displayName to SortOrder.ASC, MemberTable.id to SortOrder.ASC)
         val paged = if (limit != null) query.limit(limit).offset(offset.toLong()) else query
         return paged.map {
             MemberSummaryDto(

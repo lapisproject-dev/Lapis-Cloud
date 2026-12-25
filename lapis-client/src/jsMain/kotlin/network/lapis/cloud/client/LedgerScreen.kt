@@ -40,6 +40,7 @@ import network.lapis.cloud.shared.domain.GeneralLedgerDto
 import network.lapis.cloud.shared.domain.JournalEntryDto
 import network.lapis.cloud.shared.domain.JournalEntryInput
 import network.lapis.cloud.shared.domain.JournalEntryStatus
+import network.lapis.cloud.shared.domain.JournalPageQuery
 import network.lapis.cloud.shared.domain.KassenbuchDto
 import network.lapis.cloud.shared.domain.LedgerAccountDto
 import network.lapis.cloud.shared.domain.LedgerAccountInput
@@ -473,6 +474,12 @@ internal fun renderLedgerJournalTab(
     val journalCountsLabel = root.div().apply { addCssClasses("text-muted small") }
     val journalStatusRegion = root.dataStatusRegion()
     val journalListPanel = root.vPanel(spacing = 6)
+    // V1.9.393: the journal is paged. The button is created ONCE and only shown/hidden, so it keeps the keyboard focus while a page loads.
+    val loadMoreJournalButton =
+        root.button(tr("Mehr laden"), style = ButtonStyle.OUTLINESECONDARY) {
+            addCssClass("align-self-start")
+        }
+    loadMoreJournalButton.hide()
 
     var newEntryPrefill: ((JournalEntryDto) -> Unit)? = null
     var refreshJournalFn: (() -> Unit)? = null
@@ -482,6 +489,14 @@ internal fun renderLedgerJournalTab(
     // Welle V1.4.26 (W2): die geladene Journal-Seite wird gehalten, damit Suche und Sortierung
     // clientseitig darauf wirken können, ohne pro Tastendruck erneut `listJournal` zu rufen.
     var loadedJournal: List<JournalEntryDto> = emptyList()
+    var journalTotal = 0L
+    var journalPages = 0
+    var journalHasMore = false
+    var journalLoadingMore = false
+    // V1.9.393: the date direction of the sort is the server's (page 1 is the newest or the oldest end of the whole journal).
+    var journalLoadedOldestFirst = false
+    // The query of page 1. Later pages change only its offset: the date fields may already hold a range that was not applied yet.
+    var journalLoadedQuery = JournalPageQuery()
     var journalStatusFilter: JournalEntryStatus? = initialStatus
     var journalUnitFilter: String? = ledgerUnitFilterArgument(initialUnit)
     var journalUnits: List<RegionalChapterRefDto> = emptyList()
@@ -493,6 +508,8 @@ internal fun renderLedgerJournalTab(
     // Fehlerzustand des Abrufs: siehe `accountsFailed`.
     var journalFailed = false
 
+    fun journalOldestFirst(): Boolean = journalWantsOldestFirst(journalSort)
+
     fun renderJournalList() {
         // Genau EIN ablesbarer Zustand (Richtlinie P7): während eines laufenden Abrufs sagt allein die
         // Live-Region „Wird geladen …". Ohne diesen Riegel malte ein Tastendruck im Suchfeld die zuletzt
@@ -503,6 +520,7 @@ internal fun renderLedgerJournalTab(
         journalListPanel.removeAll()
         val sortFocusKey = pendingJournalSortFocus
         pendingJournalSortFocus = null
+        if (journalHasMore) loadMoreJournalButton.show() else loadMoreJournalButton.hide()
         if (loadedJournal.isEmpty()) {
             journalCountsLabel.content = ""
             journalListPanel.p(journalEmptyText(journalStatusFilter, journalDateFilter.hasRange())) {
@@ -512,26 +530,42 @@ internal fun renderLedgerJournalTab(
         }
         val filtered = filterJournalEntries(loadedJournal, journalSearchTerm)
         journalCountsLabel.content =
-            dataCountText(shown = filtered.size, loaded = loadedJournal.size, filtered = journalSearchTerm.isNotBlank())
+            dataCountText(
+                shown = filtered.size,
+                loaded = loadedJournal.size,
+                total = journalTotal.toInt(),
+                hasMore = journalHasMore,
+                filtered = journalSearchTerm.isNotBlank(),
+            )
         if (filtered.isEmpty()) {
-            journalListPanel.p(gettext("Keine Buchung passt zu \"%1\".", journalSearchTerm.trim())) {
+            val noMatch =
+                if (journalHasMore) {
+                    loadedSubsetNoMatchText(term = journalSearchTerm.trim(), hasMore = true)
+                } else {
+                    gettext("Keine Buchung passt zu \"%1\".", journalSearchTerm.trim())
+                }
+            journalListPanel.p(noMatch) {
                 addCssClasses("text-muted")
             }
             return
         }
         // UI theme redesign wave (2026-08-20): real Bootstrap table, Welle V1.4.26 (W2): `dataTable`
         // mit kompakter Dichte, Kartenliste unter 768 px und clientseitig sortierbaren Spaltenköpfen
-        // (Datum, Beschreibung) -- `listJournal` liefert die gefilterte Menge vollständig und kennt
-        // keinen Sortierparameter.
+        // (Datum, Beschreibung). V1.9.393: die Liste ist seitenweise geladen; die Datumsrichtung geht an den
+        // Server (`oldestFirst`), die Sortierung nach Beschreibung wirkt nur auf die geladenen Zeilen.
         journalListPanel.dataTable(
-            columns = journalEntryColumns(showUnit = journalUnits.isNotEmpty()),
+            columns = journalEntryColumns(showUnit = journalUnits.isNotEmpty(), depth = { journalPages }),
             rows = sortJournalEntries(filtered, journalSort),
             sort = journalSort,
             onSort = { clicked ->
                 val next = clicked ?: journalSort
                 journalSort = next
                 pendingJournalSortFocus = next.key
-                renderJournalList()
+                if (journalSortNeedsReload(next, journalLoadedOldestFirst)) {
+                    refreshJournalFn?.invoke()
+                } else {
+                    renderJournalList()
+                }
             },
             // Erster Klick auf „Datum" zeigt die neuesten Buchungen zuerst -- die Reihenfolge, in der
             // ein Schatzmeister ein Journal liest (gleiche Entscheidung wie „Beitritt" im Roster).
@@ -553,41 +587,84 @@ internal fun renderLedgerJournalTab(
         )
     }
 
+    /** Loads one page (page 1 for [reset]); false = failed or superseded. */
+    suspend fun fetchJournal(reset: Boolean): Boolean {
+        val mine = journalGeneration
+        val query =
+            if (reset) {
+                JournalPageQuery(
+                    from = journalDateFilter.parseFrom(),
+                    to = journalDateFilter.parseTo(),
+                    status = journalStatusFilter,
+                    unitFilter = journalUnitFilter,
+                    oldestFirst = journalOldestFirst(),
+                    limit = JOURNAL_PAGE_SIZE,
+                    offset = 0,
+                )
+            } else {
+                journalLoadedQuery.copy(offset = loadedJournal.size)
+            }
+        val page = guarded { rpcService<IAccountingService>().listJournalPage(query) }
+        if (mine != journalGeneration) return false // ein neuerer Ladevorgang hat übernommen
+        if (reset) {
+            journalStatusRegion.clearStatus()
+            journalLoading = false
+        }
+        if (page == null) {
+            if (reset) {
+                // Vorher blieb hier ein stumm leeres Panel zurück (`?: return@launch`).
+                journalFailed = true
+                loadedJournal = emptyList()
+                journalListPanel.dataErrorState(onRetry = { refreshJournalFn?.invoke() })
+            }
+            return false
+        }
+        loadedJournal = if (reset) page.entries else (loadedJournal + page.entries).distinctBy { it.id }
+        journalLoadedOldestFirst = query.oldestFirst
+        journalLoadedQuery = query
+        journalTotal = page.totalCount
+        journalPages = if (reset) 1 else journalPages + 1
+        journalHasMore = page.entries.isNotEmpty() && loadedJournal.size < page.totalCount
+        renderJournalList()
+        return true
+    }
+
+    /** "Mehr laden": appends the next page. The button only gets `aria-disabled` meanwhile, a disabled button would lose the focus. */
+    suspend fun loadMoreJournal(): Boolean {
+        if (journalLoading || journalLoadingMore || !journalHasMore) return false
+        journalLoadingMore = true
+        loadMoreJournalButton.markLoading(true)
+        val generation = journalGeneration
+        val loaded = fetchJournal(reset = false)
+        if (generation == journalGeneration) {
+            journalLoadingMore = false
+            loadMoreJournalButton.markLoading(false)
+        }
+        return loaded
+    }
+
     fun refreshJournal() {
         journalGeneration++
-        val mine = journalGeneration
         journalListPanel.removeAll()
         journalCountsLabel.content = ""
         journalStatusRegion.showLoading()
         journalLoading = true
         journalFailed = false
-        val status = journalStatusFilter
+        journalHasMore = false
+        journalLoadingMore = false
+        loadMoreJournalButton.markLoading(false)
+        loadMoreJournalButton.hide()
         AppScope.launch {
-            val entries =
-                guarded {
-                    rpcService<IAccountingService>().listJournal(
-                        journalDateFilter.parseFrom(),
-                        journalDateFilter.parseTo(),
-                        status,
-                        null,
-                        journalUnitFilter,
-                    )
-                }
-            if (mine != journalGeneration) return@launch // ein neuerer Ladevorgang hat übernommen
-            journalStatusRegion.clearStatus()
-            journalLoading = false
-            if (entries == null) {
-                // Vorher blieb hier ein stumm leeres Panel zurück (`?: return@launch`).
-                journalFailed = true
-                loadedJournal = emptyList()
-                journalListPanel.dataErrorState(onRetry = { refreshJournalFn?.invoke() })
-                return@launch
-            }
-            loadedJournal = entries
-            renderJournalList()
-            MasterDetailFocus.finishRestore(LEDGER_JOURNAL_BASE) { journalHeading.getElement() }
+            if (!fetchJournal(reset = true)) return@launch
+            restoreListDepth(
+                base = LEDGER_JOURNAL_BASE,
+                screenCap = MASTER_DETAIL_MAX_RESTORE_PAGES,
+                loadNextPage = { loadMoreJournal() },
+                fallback = { journalHeading.getElement() },
+            )
         }
     }
+    loadMoreJournalButton.onClick { AppScope.launch { loadMoreJournal() } }
     refreshJournalFn = ::refreshJournal
 
     // Der Status-`select` mit „Alle Status" + drei Lebenszyklus-Werten ist ein `segmentedControl`
@@ -1195,6 +1272,9 @@ internal fun renderKassenbuchLines(
 
 /** Sortierschlüssel der Journal-Liste (Welle V1.4.26 / W2). */
 internal const val JOURNAL_SORT_DATE = "entryDate"
+
+/** V1.9.393: entries per page of the journal. */
+internal const val JOURNAL_PAGE_SIZE = 100
 internal const val JOURNAL_SORT_DESCRIPTION = "description"
 
 /** Erster Klick auf „Datum" zeigt die neuesten Buchungen zuerst; jede andere Spalte beginnt aufsteigend. */
@@ -1213,6 +1293,18 @@ internal fun filterJournalEntries(
     if (term.isEmpty()) return entries
     return entries.filter { it.description.contains(term, ignoreCase = true) }
 }
+
+/** V1.9.393: the server order a sort asks for -- oldest first only for the ascending date sort. */
+internal fun journalWantsOldestFirst(sort: SortState): Boolean = sort.key == JOURNAL_SORT_DATE && sort.direction == SortDirection.ASC
+
+/**
+ * V1.9.393: `true` when the pages on screen are from the wrong end of the journal for [next]. Only a change of the DATE direction reloads;
+ * sorting by description keeps the loaded rows and sorts them on the client.
+ */
+internal fun journalSortNeedsReload(
+    next: SortState,
+    loadedOldestFirst: Boolean,
+): Boolean = next.key == JOURNAL_SORT_DATE && journalWantsOldestFirst(next) != loadedOldestFirst
 
 /**
  * Clientseitige Sortierung der geladenen Journal-Seite -- pur und testbar (siehe `LedgerScreenTest`).
@@ -1273,7 +1365,10 @@ internal fun journalEntryMetaText(entry: JournalEntryDto): String {
  * damit weder sortierbar noch als Datum erkennbar. Die Aktion ist ein Icon-Knopf statt des vorherigen
  * Volltext-Knopfes „Details anzeigen" in der Tabellenzeile (R38).
  */
-private fun journalEntryColumns(showUnit: Boolean = false): List<DataColumn<JournalEntryDto>> =
+private fun journalEntryColumns(
+    showUnit: Boolean = false,
+    depth: (() -> Int)? = null,
+): List<DataColumn<JournalEntryDto>> =
     listOfNotNull(
         DataColumn(
             title = tr("Buchung"),
@@ -1282,7 +1377,7 @@ private fun journalEntryColumns(showUnit: Boolean = false): List<DataColumn<Jour
             cell = { container, entry ->
                 // The list shows UUIDs shortened; the full text stays in the title and in the detail page.
                 val full = sanitizeUntrustedI18nText(entry.description)
-                container.recordLink(abbreviateUuids(full), LEDGER_JOURNAL_BASE, entry.id).title = full
+                container.recordLink(abbreviateUuids(full), LEDGER_JOURNAL_BASE, entry.id, depth = depth).title = full
             },
         ),
         dateColumn(title = tr("Datum"), numeric = true, sortKey = JOURNAL_SORT_DATE) { entry: JournalEntryDto -> entry.entryDate },

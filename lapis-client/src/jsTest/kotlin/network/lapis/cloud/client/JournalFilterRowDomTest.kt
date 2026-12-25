@@ -1,7 +1,8 @@
 package network.lapis.cloud.client
 
 import kotlinx.serialization.builtins.ListSerializer
-import network.lapis.cloud.shared.domain.JournalEntryDto
+import network.lapis.cloud.shared.domain.JournalEntryPageDto
+import network.lapis.cloud.shared.domain.JournalPageQuery
 import network.lapis.cloud.shared.domain.LedgerAccountDto
 import network.lapis.cloud.shared.rpc.IAccountingService
 import org.w3c.dom.HTMLElement
@@ -35,14 +36,14 @@ class JournalFilterRowDomTest {
     fun filterControlsAreDirectChildrenOfOneRow_withoutANestedToolbar_onOneCentreLine(): Promise<Unit> =
         formTest {
             assertTrue(stylesLoaded)
-            val listJournal = routeOf { rpcService<IAccountingService>().listJournal(null, null, null, null) }
+            val listJournal = routeOf { rpcService<IAccountingService>().listJournalPage(JournalPageQuery()) }
             withFetchStub(
                 respond = { request ->
                     when {
                         !request.isRpc -> StubResponse()
                         request.rpcRoute == listJournal ->
                             request.answerWith(
-                                jsonOf(ListSerializer(JournalEntryDto.serializer()), emptyList()),
+                                jsonOf(JournalEntryPageDto.serializer(), JournalEntryPageDto(emptyList(), 0L)),
                             )
                         else -> request.answerWith(jsonOf(ListSerializer(LedgerAccountDto.serializer()), emptyList()))
                     }

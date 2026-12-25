@@ -196,11 +196,13 @@ class DocumentsScreenFormDomTest {
             val listFoldersRoute = routeOf { rpcService<IDocumentService>().listFolders() }
             val listDocumentsRoute = routeOf { rpcService<IDocumentService>().listDocuments("folder-1") }
             val listVersionsRoute = routeOf { rpcService<IDocumentService>().listVersions("doc-1") }
+            val getDocumentRoute = routeOf { rpcService<IDocumentService>().getDocument("doc-1") }
             withFetchStub(
                 respond =
                     answering(
                         listFoldersRoute to jsonOf(ListSerializer(DocumentFolderDto.serializer()), listOf(folder)),
                         listDocumentsRoute to jsonOf(ListSerializer(DocumentDto.serializer()), listOf(document("doc-1"))),
+                        getDocumentRoute to jsonOf(DocumentDto.serializer(), document("doc-1")),
                         listVersionsRoute to jsonOf(ListSerializer(DocumentVersionDto.serializer()), emptyList()),
                     ),
             ) { calls ->
