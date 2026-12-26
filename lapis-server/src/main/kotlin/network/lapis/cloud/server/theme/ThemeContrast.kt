@@ -36,6 +36,13 @@ object ThemeContrast {
         return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
     }
 
+    /** Tokens a theme cannot set but a theme's grounds must still contrast with: the focus ring colour, per mode (see theme.css). */
+    private val FIXED_COLORS: Map<String, Map<String, HexColor>> =
+        mapOf(
+            "light" to mapOf("fleck-ink" to HexColor.rgb(r = 0x8A, g = 0x6B, b = 0x10)),
+            "dark" to mapOf("fleck-ink" to HexColor.rgb(r = 0xD8, g = 0xB8, b = 0x4A)),
+        )
+
     private val WHITE = HexColor.rgb(r = 255, g = 255, b = 255)
     private val BLACK = HexColor.rgb(r = 0, g = 0, b = 0)
 
@@ -87,7 +94,7 @@ object ThemeContrast {
         val findings = mutableListOf<ThemeFinding>()
         for (pair in ThemeTokens.CONTRAST_PAIRS) {
             val bg = resolved(pair.bg) ?: continue
-            val fgRaw = colors[pair.fg] ?: continue
+            val fgRaw = colors[pair.fg] ?: FIXED_COLORS[mode]?.get(pair.fg) ?: continue
             val fg = composite(fg = fgRaw, bg = bg)
             val ratio = ratio(a = fg, b = bg)
             if (ratio + 1e-9 < pair.min) {

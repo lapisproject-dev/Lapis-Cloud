@@ -5317,6 +5317,8 @@ private fun enterCall(
         isLocal: Boolean,
     ): ConferenceTileEntry {
         val tile = document.createElement("div") as HTMLElement
+        // V1.9.398: a dark surface in every theme (focus ring and warning text, see theme.css).
+        tile.classList.add("lapis-conference-tile")
         // ELB-Test-Fix 2026-09-27 (Befund 6, "Kacheln brechen ein, sobald ein Mobil-Teilnehmer beitritt"): the tile's size is
         // FIXED, never given by the intrinsic size of the <video> inside it (a portrait 9:16 phone stream would make its tile twice as
         // tall and `object-fit: cover` would then crop every landscape stream to a face-only band). Since V1.9.92 the fixed size is

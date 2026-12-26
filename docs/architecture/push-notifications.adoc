@@ -176,5 +176,5 @@ configuration stops the start; the message names the variable only. Keep the key
   should add it before switching push on.
 * A crash between the commit of a message and the queueing loses the notification, not the message.
 * After a reaped `SENDING` row a notification can arrive twice.
-* Known accessibility defects of the existing UI that this wave does not fix: `text-warning` has a contrast of 1.63:1 (43 places), the
-  switch `.lapis-noise-switch` is 40 x 22.4 px.
+* The two accessibility defects of the existing UI noted with this wave (`text-warning` at 1.63:1, a `.lapis-noise-switch` of
+  40 x 22.4 px) are fixed in V1.9.398: warning text reaches 4.5:1 in both themes and the switch is 44 x 24 px (measured by browser tests).

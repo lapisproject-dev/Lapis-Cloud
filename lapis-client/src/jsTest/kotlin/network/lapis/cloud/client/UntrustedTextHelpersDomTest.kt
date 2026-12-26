@@ -162,6 +162,23 @@ class UntrustedTextHelpersDomTest {
     }
 
     @Test
+    fun untrustedButton_rendersMarkupLikeTextLiterally_andStripsAForgedMarker() {
+        val markup = "<img src=x onerror=alert(1)>"
+        withMountedRoot("untrusted-button-markup-test") { root, element ->
+            root.untrustedButton(markup)
+            val button = assertNotNull(element().querySelector("button"), "must render a <button>")
+            assertEquals(markup, button.textContent?.trim())
+            assertEquals(null, element().querySelector("img"))
+        }
+        withMountedRoot("untrusted-button-forged-test") { root, element ->
+            root.untrustedButton(forgedPayload)
+            val text = element().textContent.orEmpty()
+            assertFalse(text.contains(KV_I18N_MARKER), "marker must not survive: $text")
+            assertFalse(text.contains(I18N_VALUE_SENTINEL), "sentinel must not survive: $text")
+        }
+    }
+
+    @Test
     fun untrustedContent_stripsAForgedMarkerPayload_andLeavesOrdinaryTextIntact() {
         withMountedRoot("untrusted-content-test") { root, element ->
             val widget = root.div("placeholder")

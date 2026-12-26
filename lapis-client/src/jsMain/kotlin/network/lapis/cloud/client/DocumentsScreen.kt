@@ -5,11 +5,11 @@ import io.kvision.form.check.checkBox
 import io.kvision.form.text.Text
 import io.kvision.form.text.text
 import io.kvision.form.upload.upload
+import io.kvision.html.Button
 import io.kvision.html.ButtonStyle
 import io.kvision.html.button
 import io.kvision.html.div
 import io.kvision.html.icon
-import io.kvision.html.link
 import io.kvision.html.p
 import io.kvision.html.span
 import io.kvision.i18n.gettext
@@ -151,7 +151,9 @@ internal fun renderDocumentsScreen(
                     listPanel.p(tr("Keine Dokumente in diesem Ordner."))
                 } else if (filtered.isEmpty()) {
                     listPanel.p(gettext("Kein Dokument mit \"%1\" in diesem Ordner.", query.trim()))
-                    val resetLink = listPanel.link(tr("Filter zurücksetzen"), url = "javascript:void(0)", dataNavigo = false)
+                    val resetLink = Button(tr("Filter zurücksetzen"), style = ButtonStyle.LINK, className = "p-0 lapis-print-hide")
+                    resetLink.addCssClass("align-self-start")
+                    listPanel.add(resetLink)
                     resetLink.onClick {
                         // Reihenfolge bewusst so: `renderList("")` zuerst setzt `lastRenderedQuery = ""`,
                         // sodass der `subscribe`-Callback (falls er durch das nachfolgende `value = null`
@@ -491,7 +493,7 @@ private fun folderColumns(onOpen: (DocumentFolderDto) -> Unit): List<DataColumn<
             primary = true,
             cell = { container, folder ->
                 container.icon("fas fa-folder")
-                container.untrustedLink(folder.name, url = "javascript:void(0)", dataNavigo = false).onClick { onOpen(folder) }
+                container.untrustedButton(folder.name).onClick { onOpen(folder) }
             },
         ),
         DataColumn(

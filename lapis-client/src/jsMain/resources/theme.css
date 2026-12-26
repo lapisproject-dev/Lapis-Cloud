@@ -94,6 +94,13 @@
   /* Gold -- nur auf Schwarz (aktiv/Fokus/Wortmarke) */
   --lapis-fleck:           #C9A227;
   --lapis-fleck-ink:       #8A6B10;  /* dieselbe Familie, aber auf Weiß lesbar */
+  /* V1.9.398: focus ring (WCAG 2.4.13 / 1.4.11), readable warning text, link triplets, success fill. */
+  --lapis-focus-ring:      var(--lapis-fleck-ink);
+  --lapis-focus-offset:    2px;
+  --lapis-warning-text-rgb: 102, 77, 3;
+  --lapis-accent-rgb:      30, 86, 200;
+  --lapis-accent-strong-rgb: 23, 66, 155;
+  --lapis-success:         #146C43;
 
   /* Semantische Rollenfarben (PZB-Erbe) -- alle ≥5:1 Kontrast auf Weiß */
   --lapis-role-admin:      #C62828;
@@ -190,6 +197,13 @@
 
     --lapis-fleck:           #D8B84A;
     --lapis-fleck-ink:       #D8B84A;
+    /* V1.9.398: focus ring (WCAG 2.4.13 / 1.4.11), readable warning text, link triplets, success fill. */
+    --lapis-focus-ring:      var(--lapis-fleck-ink);
+    --lapis-focus-offset:    2px;
+    --lapis-warning-text-rgb: 255, 218, 106;
+    --lapis-accent-rgb:      91, 143, 240;
+    --lapis-accent-strong-rgb: 124, 166, 243;
+    --lapis-success:         #75B798;
 
     --lapis-role-admin:      #E57373;
     --lapis-role-party:      #D4AF37;
@@ -266,6 +280,13 @@
 
   --lapis-fleck:           #D8B84A;
   --lapis-fleck-ink:       #D8B84A;
+  /* V1.9.398: focus ring (WCAG 2.4.13 / 1.4.11), readable warning text, link triplets, success fill. */
+  --lapis-focus-ring:      var(--lapis-fleck-ink);
+  --lapis-focus-offset:    2px;
+  --lapis-warning-text-rgb: 255, 218, 106;
+  --lapis-accent-rgb:      91, 143, 240;
+  --lapis-accent-strong-rgb: 124, 166, 243;
+  --lapis-success:         #75B798;
 
   --lapis-role-admin:      #E57373;
   --lapis-role-party:      #D4AF37;
@@ -933,9 +954,12 @@ html body .lapis-navbar .lapis-brand-logo .lapis-brand-mark--dark { display: var
   color: var(--lapis-fleck-ink);
 }
 
+.lapis-sidebar-group-header {
+  --lapis-focus-ring: var(--lapis-fleck-ink);
+  --lapis-focus-offset: -2px;
+}
+
 .lapis-sidebar-group-header:focus-visible {
-  outline: 2px solid var(--lapis-fleck-ink);
-  outline-offset: -2px;
   border-radius: 0.25rem;
   box-shadow: none;
 }
@@ -944,26 +968,81 @@ html body .lapis-navbar .lapis-brand-logo .lapis-brand-mark--dark { display: var
   padding-left: 1.75rem;
 }
 
-/* Global focus ring: gold works on both black nav and white content -- the one place gold serves
-   two grounds, because a focus ring's only job is "be visible everywhere". */
+/* V1.9.398: one focus ring for the whole app. Colour and offset are the two tokens --lapis-focus-ring / --lapis-focus-offset; a scope
+   that needs another ring (navbar, media surfaces, conference bars) sets ONLY those tokens, never outline itself (tripwire). */
 :focus-visible {
-  outline: 2px solid var(--lapis-fleck);
-  outline-offset: 2px;
+  outline: 2px solid var(--lapis-focus-ring);
+  outline-offset: var(--lapis-focus-offset);
 }
 
-/* On the themable navbar the fixed gold ring is not contrast-checked against a custom nav colour;
-   use the themable nav-text token instead (it is validated against nav and nav-hover-bg). */
-.lapis-navbar .navbar-brand:focus-visible,
-.lapis-navbar .nav-link:focus-visible,
-.lapis-navbar .dropdown-toggle:focus-visible,
-.lapis-sidebar-toggle:focus-visible {
-  outline-color: var(--lapis-nav-text);
+/* Bootstrap replaces the outline with a blurred box-shadow halo on its own components; it loads after this file, so these rules need
+   `:root` for the higher specificity. */
+:root .btn:focus-visible,
+:root .btn-check:focus-visible + .btn,
+:root .nav-link:focus-visible,
+:root .btn-close:focus-visible,
+:root .page-link:focus-visible,
+:root .accordion-button:focus-visible,
+:root .form-check-input:focus-visible {
+  outline: 2px solid var(--lapis-focus-ring);
+  outline-offset: var(--lapis-focus-offset);
+  box-shadow: none;
 }
 
-/* Dropdown menus sit on the light content surface, not on the nav colour: the nav-text ring would be
-   near-invisible there, so menu items keep the contrast-checked accent. */
-.lapis-navbar .dropdown-menu :focus-visible {
-  outline-color: var(--lapis-accent);
+:root .btn:focus,
+:root .btn:first-child:active:focus-visible,
+:root .btn-check:checked + .btn:focus-visible,
+:root .nav-link:focus,
+:root .btn-close:focus,
+:root .page-link:focus,
+:root .accordion-button:focus,
+:root .form-check-input:focus {
+  box-shadow: none;
+}
+
+:root .form-control:focus,
+:root .form-select:focus {
+  outline: 2px solid var(--lapis-focus-ring);
+  outline-offset: var(--lapis-field-focus-offset, 0);
+  box-shadow: none;
+}
+
+html:root {
+  --bs-focus-ring-color: var(--lapis-focus-ring);
+  /* Links follow the (themable) accent; Bootstrap defines these on `:root`, which this selector beats. */
+  --bs-link-color: var(--lapis-accent);
+  --bs-link-color-rgb: var(--lapis-accent-rgb);
+  --bs-link-hover-color: var(--lapis-accent-strong);
+  --bs-link-hover-color-rgb: var(--lapis-accent-strong-rgb);
+}
+
+/* The themable navbar paints its own ground: the ring takes the nav-text token (validated against nav and nav-hover-bg). */
+.lapis-navbar,
+.lapis-sidebar-toggle {
+  --lapis-focus-ring: var(--lapis-nav-text);
+}
+
+/* Dropdown menus sit on the light content surface, not on the nav colour: there the contrast-checked accent. */
+.lapis-navbar .dropdown-menu {
+  --lapis-focus-ring: var(--lapis-accent);
+}
+
+/* The themable navbar's real <button> (theme toggle) must look like the other nav entries. */
+.lapis-navbar button.nav-link {
+  border: 0;
+  background: none;
+  text-decoration: none;
+}
+
+/* Surfaces that stay dark in every theme (video, tiles, pills): a bright gold ring and light ochre warning text. */
+.lapis-conference-tile,
+.lapis-encounter-tile,
+.lapis-float-strip-cell,
+.lapis-float-inset,
+.lapis-event-capture-ask-scrim {
+  --lapis-focus-ring: var(--lapis-fleck);
+  --bs-warning-text-emphasis: #FFDA6A;
+  --lapis-warning-text-rgb: 255, 218, 106;
 }
 
 .btn-primary {
@@ -984,13 +1063,76 @@ html body .lapis-navbar .lapis-brand-logo .lapis-brand-mark--dark { display: var
   flex: 0 0 auto;
 }
 
-/* V1.9.385: Bootstrap's outline-warning text is yellow on white (about 1.6:1). The warning TEXT emphasis token is the readable
-   shade of the same hue in both themes (dark brown on light, light gold on dark); the border keeps the plain warning hue. Only the
-   resting colours are set here -- hover, active and disabled stay Bootstrap's. The `:root` prefix lifts the specificity above
-   Bootstrap's own rule whatever the load order. */
+/* V1.9.398: Bootstrap's outline buttons use its own palette (yellow text on white: about 1.6:1). All of them take Lapis tokens, resting,
+   hover, active and disabled; `:root` lifts the specificity above Bootstrap's own rules whatever the load order. */
+:root .btn-outline-primary {
+  --bs-btn-color: var(--lapis-accent);
+  --bs-btn-border-color: var(--lapis-accent);
+  --bs-btn-hover-color: var(--lapis-accent-contrast);
+  --bs-btn-hover-bg: var(--lapis-accent);
+  --bs-btn-hover-border-color: var(--lapis-accent);
+  --bs-btn-active-color: var(--lapis-accent-contrast);
+  --bs-btn-active-bg: var(--lapis-accent-strong);
+  --bs-btn-active-border-color: var(--lapis-accent-strong);
+  --bs-btn-disabled-color: var(--lapis-accent);
+  --bs-btn-disabled-border-color: var(--lapis-accent);
+}
+
+:root .btn-outline-secondary {
+  --bs-btn-color: var(--lapis-muted);
+  --bs-btn-border-color: var(--lapis-muted);
+  --bs-btn-hover-color: var(--lapis-surface);
+  --bs-btn-hover-bg: var(--lapis-muted);
+  --bs-btn-hover-border-color: var(--lapis-muted);
+  --bs-btn-active-color: var(--lapis-surface);
+  --bs-btn-active-bg: var(--lapis-muted);
+  --bs-btn-active-border-color: var(--lapis-muted);
+  --bs-btn-disabled-color: var(--lapis-muted);
+  --bs-btn-disabled-border-color: var(--lapis-muted);
+}
+
+:root .btn-outline-danger {
+  --bs-btn-color: var(--lapis-invalid);
+  --bs-btn-border-color: var(--lapis-invalid);
+  --bs-btn-hover-color: var(--lapis-surface);
+  --bs-btn-hover-bg: var(--lapis-invalid);
+  --bs-btn-hover-border-color: var(--lapis-invalid);
+  --bs-btn-active-color: var(--lapis-surface);
+  --bs-btn-active-bg: var(--lapis-invalid);
+  --bs-btn-active-border-color: var(--lapis-invalid);
+  --bs-btn-disabled-color: var(--lapis-invalid);
+  --bs-btn-disabled-border-color: var(--lapis-invalid);
+}
+
+:root .btn-outline-success {
+  --bs-btn-color: var(--lapis-success);
+  --bs-btn-border-color: var(--lapis-success);
+  --bs-btn-hover-color: var(--lapis-surface);
+  --bs-btn-hover-bg: var(--lapis-success);
+  --bs-btn-hover-border-color: var(--lapis-success);
+  --bs-btn-active-color: var(--lapis-surface);
+  --bs-btn-active-bg: var(--lapis-success);
+  --bs-btn-active-border-color: var(--lapis-success);
+  --bs-btn-disabled-color: var(--lapis-success);
+  --bs-btn-disabled-border-color: var(--lapis-success);
+}
+
 :root .btn-outline-warning {
   --bs-btn-color: var(--bs-warning-text-emphasis);
   --bs-btn-border-color: var(--bs-warning);
+  --bs-btn-hover-color: #000000;
+  --bs-btn-hover-bg: var(--bs-warning);
+  --bs-btn-hover-border-color: var(--bs-warning);
+  --bs-btn-active-color: #000000;
+  --bs-btn-active-bg: var(--bs-warning);
+  --bs-btn-active-border-color: var(--bs-warning);
+  --bs-btn-disabled-color: var(--bs-warning-text-emphasis);
+  --bs-btn-disabled-border-color: var(--bs-warning);
+}
+
+/* Bootstrap's `.text-warning` is yellow text; the badge utility `.text-bg-warning` stays untouched (--bs-warning-rgb is NOT redefined). */
+:root .text-warning {
+  color: rgba(var(--lapis-warning-text-rgb), var(--bs-text-opacity, 1)) !important;
 }
 
 .card,
@@ -1604,40 +1746,54 @@ html.lapis-conference-call-visible .lapis-conference-call-panel {
   min-height: 38px;
 }
 
-.lapis-noise-switch {
+:root .lapis-noise-switch {
+  --lapis-focus-offset: 2px;
   position: relative;
   flex: 0 0 auto;
-  width: 2.5rem;
-  height: 1.4rem;
+  width: 44px;
+  min-width: 44px;
+  height: 24px;
   padding: 0;
-  border: 1px solid var(--lapis-border-strong);
+  border: 1px solid var(--lapis-control-border);
   border-radius: 999px;
   background: var(--lapis-surface-sunken);
   cursor: pointer;
 }
 
-.lapis-noise-switch::after {
+:root .lapis-noise-switch::after {
   content: "";
   position: absolute;
   top: 2px;
   left: 2px;
-  width: calc(1.4rem - 8px);
-  height: calc(1.4rem - 8px);
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--lapis-muted);
 }
 
-.lapis-noise-switch[aria-checked="true"] {
+:root .lapis-noise-switch:not([aria-checked="true"]):is(:hover, :focus, :active) {
+  background: var(--lapis-surface-sunken);
+  border-color: var(--lapis-text);
+  color: inherit;
+}
+
+:root .lapis-noise-switch[aria-checked="true"] {
   background: var(--lapis-accent);
   border-color: var(--lapis-accent);
 }
 
-.lapis-noise-switch[aria-checked="true"]::after {
-  background: var(--lapis-surface);
-  transform: translateX(1.1rem);
+:root .lapis-noise-switch[aria-checked="true"]:is(:hover, :focus, :active) {
+  background: var(--lapis-accent);
+  border-color: var(--lapis-accent-strong);
+  color: inherit;
 }
 
-.lapis-noise-switch[aria-disabled="true"] {
+:root .lapis-noise-switch[aria-checked="true"]::after {
+  background: var(--lapis-surface);
+  transform: translateX(calc(44px - 24px));
+}
+
+:root .lapis-noise-switch[aria-disabled="true"] {
   opacity: 0.55;
   cursor: not-allowed;
 }
@@ -2109,16 +2265,22 @@ html.lapis-conference-call-visible .lapis-conference-call-panel {
   content: "";
 }
 
+.lapis-conference-video-overlay-group {
+  --lapis-focus-ring: var(--lapis-accent);
+}
+
 .lapis-conference-video-overlay-group :focus-visible {
-  outline: 2px solid var(--lapis-accent);
-  outline-offset: 2px;
   position: relative;
   z-index: 2;
 }
 
+.lapis-conference-overlay-segment[aria-checked="true"],
+.lapis-conference-overlay-switch[aria-checked="true"] {
+  --lapis-focus-ring: var(--lapis-text);
+}
+
 .lapis-conference-overlay-segment[aria-checked="true"]:focus-visible,
 .lapis-conference-overlay-switch[aria-checked="true"]:focus-visible {
-  outline-color: var(--lapis-text);
   box-shadow: 0 0 0 2px var(--lapis-surface);
 }
 
@@ -2432,10 +2594,10 @@ html.lapis-conference-call-visible .lapis-conference-call-panel {
   display: none;
 }
 
-.lapis-conference-controls-row .btn:focus-visible,
-.lapis-chat-composer-send:focus-visible {
-  outline: 2px solid var(--lapis-accent);
-  outline-offset: 2px;
+.lapis-conference-controls-row .btn,
+.lapis-chat-composer-send {
+  --lapis-focus-ring: var(--lapis-accent);
+  --lapis-focus-offset: 2px;
 }
 
 /* Polite status line above the bar ("Aufzeichnung wird beendet …"); never takes a click. */
@@ -3709,6 +3871,46 @@ html .form-select.is-invalid:focus {
 /* Der Druck-Zwilling der Quittung: auf dem Bildschirm unsichtbar, beim Drucken das Einzige, was zu sehen ist. */
 .lapis-receipt-print {
   display: none;
+}
+
+/* V1.9.398: printing the protocol only (the "Drucken" button of the protocol tab sets the body class); any other print keeps the page. */
+@media print {
+  body.lapis-printing-protocol * {
+    visibility: hidden;
+  }
+
+  body.lapis-printing-protocol .protocol-print-area,
+  body.lapis-printing-protocol .protocol-print-area * {
+    visibility: visible;
+  }
+
+  body.lapis-printing-protocol .protocol-print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+}
+
+/* V1.9.398: a plain print (Ctrl+P) keeps the content and drops the chrome. Not active while a print twin (protocol, receipt) is printed.
+   `.btn-link` stays visible: it is how file and folder names are written. */
+@media print {
+  :root {
+    color-scheme: light;
+  }
+
+  body:not(.lapis-printing-protocol):not(.lapis-printing-receipt)
+    :is(.btn:not(.btn-link), .lapis-table-actions-cell, .lapis-print-hide, .lapis-navbar, .lapis-sidebar, .lapis-sidebar-toggle,
+      .lapis-skip-link, .pagination, .dropdown-menu, .toast, .toast-container, .toastify, .modal-backdrop, .lapis-conference-dock-bar,
+      .lapis-conference-float, .lapis-conference-action-status) {
+    display: none !important;
+  }
+
+  body .btn-link {
+    padding: 0;
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
 @media print {
@@ -5643,9 +5845,9 @@ html.lapis-has-dock .lapis-encounter-room:fullscreen .lapis-encounter-dock {
   justify-content: center;
 }
 
-.lapis-conference-dock-bar .btn:focus-visible {
-  outline: 2px solid var(--lapis-accent);
-  outline-offset: 2px;
+.lapis-conference-dock-bar {
+  --lapis-focus-ring: var(--lapis-accent);
+  --lapis-focus-offset: 2px;
 }
 
 /* the space of the bar is reserved on every page, and the focus must never end up behind it (WCAG 2.4.11) */
@@ -5724,10 +5926,9 @@ html.lapis-has-dock {
   transition: left 160ms ease-out, right 160ms ease-out, top 160ms ease-out, bottom 160ms ease-out, width 160ms ease-out;
 }
 
-.lapis-conference-float:focus-visible,
-.lapis-conference-float .btn:focus-visible {
-  outline: 2px solid var(--lapis-accent);
-  outline-offset: 2px;
+.lapis-conference-float {
+  --lapis-focus-ring: var(--lapis-accent);
+  --lapis-focus-offset: 2px;
 }
 
 /* the window covers the element that has the focus: a visible ring on the window (it never moves away by itself) */
@@ -6073,9 +6274,13 @@ button.lapis-conference-timer {
   cursor: pointer;
 }
 
-button.lapis-conference-timer:focus-visible {
-  outline: 3px solid var(--lapis-accent);
-  outline-offset: 2px;
+button.lapis-conference-timer {
+  --lapis-focus-ring: var(--lapis-accent);
+  --lapis-focus-offset: 2px;
+}
+
+:root button.lapis-conference-timer:focus-visible {
+  outline-width: 3px;
 }
 
 .lapis-conference-timer-digits {

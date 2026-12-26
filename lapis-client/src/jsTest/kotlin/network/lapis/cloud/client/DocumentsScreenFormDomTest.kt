@@ -71,7 +71,7 @@ class DocumentsScreenFormDomTest {
 
     /** The `<a>` link whose text equals [text] exactly (the document-title link that opens the versions panel). */
     private fun HTMLElement.linkNamed(text: String): HTMLElement =
-        assertNotNull(allOf("a").firstOrNull { it.textContent?.trim() == text }, "no link '$text'")
+        assertNotNull(allOf("a, button").firstOrNull { it.textContent?.trim() == text }, "no link '$text'")
 
     @Test
     fun folderCreation_sendsTheTypedName_trimmed(): Promise<Unit> =
@@ -140,7 +140,7 @@ class DocumentsScreenFormDomTest {
                 mountedForm("documents-document-create-happy") { root, element ->
                     renderDocumentsScreen(root)
                     awaitUntil("folder link rendered", timeoutMs = 800) {
-                        element().allOf("a").any { it.textContent?.trim() == "Satzungen" }
+                        element().allOf("a, button").any { it.textContent?.trim() == "Satzungen" }
                     }
                     element().linkNamed("Satzungen").click()
                     awaitUntil("documents loaded", timeoutMs = 800) { calls.toRoute(listDocumentsRoute).size == 1 }
@@ -175,7 +175,7 @@ class DocumentsScreenFormDomTest {
                 mountedForm("documents-document-create-invalid") { root, element ->
                     renderDocumentsScreen(root)
                     awaitUntil("folder link rendered", timeoutMs = 800) {
-                        element().allOf("a").any { it.textContent?.trim() == "Satzungen" }
+                        element().allOf("a, button").any { it.textContent?.trim() == "Satzungen" }
                     }
                     element().linkNamed("Satzungen").click()
                     awaitUntil("documents loaded", timeoutMs = 800) { calls.toRoute(listDocumentsRoute).size == 1 }
@@ -277,7 +277,7 @@ class DocumentsScreenFormDomTest {
                 mountedForm("documents-folder-visibility-column") { root, element ->
                     renderDocumentsScreen(root)
                     awaitUntil("folder rows rendered", timeoutMs = 800) {
-                        element().allOf("a").any { it.textContent?.trim() == "Vorstandsprotokolle" }
+                        element().allOf("a, button").any { it.textContent?.trim() == "Vorstandsprotokolle" }
                     }
                     val texts = element().allOf("span").mapNotNull { it.textContent?.trim() }
                     assertTrue("Alle Mitglieder" in texts, "the PUBLIC_MEMBERS folder shows its translated badge; saw $texts")
@@ -466,7 +466,7 @@ class DocumentsScreenFormDomTest {
                 mountedForm("documents-folder-visibility-modal") { root, element ->
                     renderDocumentsScreen(root)
                     awaitUntil("folder row rendered", timeoutMs = 800) {
-                        element().allOf("a").any { it.textContent?.trim() == "Satzungen" }
+                        element().allOf("a, button").any { it.textContent?.trim() == "Satzungen" }
                     }
                     element().actionButtonNamed("Sichtbarkeit ändern").click()
                     awaitUntil("modal opened", timeoutMs = 800) {
@@ -513,7 +513,7 @@ class DocumentsScreenFormDomTest {
                 mountedForm("documents-document-visibility-modal") { root, element ->
                     renderDocumentsScreen(root)
                     awaitUntil("folder link rendered", timeoutMs = 800) {
-                        element().allOf("a").any { it.textContent?.trim() == "Satzungen" }
+                        element().allOf("a, button").any { it.textContent?.trim() == "Satzungen" }
                     }
                     element().linkNamed("Satzungen").click()
                     awaitUntil("documents loaded", timeoutMs = 800) { calls.toRoute(listDocumentsRoute).size == 1 }

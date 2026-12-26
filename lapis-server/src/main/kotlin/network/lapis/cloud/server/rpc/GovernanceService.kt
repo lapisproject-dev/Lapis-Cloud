@@ -2621,11 +2621,19 @@ class GovernanceService(
                     .map { it[MemberTable.id] }
                     .toSet()
             }
-        val refused =
-            parsed.any { (input, memberId) ->
+        // The index is the position in the submitted batch: the client marks exactly that row. No id in the message.
+        val index =
+            parsed.indexOfFirst { (input, memberId) ->
                 if (input.status == AttendanceStatus.GUEST) memberId !in activeGuests else memberId !in eligible
             }
-        if (refused) throw BadRequestException("A member is not eligible for this meeting.")
+        if (index >= 0) {
+            val guest = parsed[index].first.status == AttendanceStatus.GUEST
+            formRefusal(
+                code = if (guest) FormRefusalCode.ATTENDANCE_GUEST_NOT_ACTIVE else FormRefusalCode.ATTENDANCE_NOT_ELIGIBLE,
+                row = index,
+                diagnostic = "A member is not eligible for this meeting.",
+            )
+        }
     }
 
     override suspend fun openingNoticeStatus(

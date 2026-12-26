@@ -156,7 +156,7 @@ class RestGroupActionIconsDomTest {
                     fun accessButtons() = element().allOf("button").filter { it.getAttribute("aria-label") == "Sichtbarkeit ändern" }
                     assertEquals(1, accessButtons().size)
                     assertNotNull(accessButtons().single().querySelector("i.fa-user-lock"), "the folder row uses the access icon")
-                    element().allOf("a").first { it.textContent?.trim() == "Satzungen" }.click()
+                    element().allOf("button").first { it.textContent?.trim() == "Satzungen" }.click()
                     awaitUntil("the document row") { accessButtons().size == 2 }
                     assertTrue(accessButtons().all { it.querySelector("i.fa-user-lock") != null }, "both rows use the access icon")
                     element().assertIcon("Neuer Ordner", "fa-plus")

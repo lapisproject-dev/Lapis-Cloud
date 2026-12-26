@@ -64,7 +64,7 @@ class RestGroupFormsDocumentsDomTest {
     private fun HTMLElement.shows(text: String): Boolean = textContent.orEmpty().contains(text)
 
     private fun HTMLElement.linkNamed(text: String): HTMLElement =
-        assertNotNull(allOf("a").firstOrNull { it.textContent?.trim() == text }, "no link '$text'")
+        assertNotNull(allOf("a, button").firstOrNull { it.textContent?.trim() == text }, "no link '$text'")
 
     @Test
     fun aMember_seesNoCreateButtonAtAll(): Promise<Unit> =

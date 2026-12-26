@@ -15783,10 +15783,6 @@ msgstr "Gestión de salas"
 msgid "Ehrenamtspauschalen-Freigaben"
 msgstr "Aprobaciones de compensaciones de voluntariado"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ThemeToggle.kt:1
-msgid "Dunklen/hellen Modus umschalten"
-msgstr "Cambiar entre modo oscuro y claro"
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/VolunteerAllowanceApprovalsScreen.kt:1
 msgid "Keine Zahlungen für diese Filter gefunden."
 msgstr "No se encontraron pagos para estos filtros."
@@ -36623,3 +36619,19 @@ msgstr "Después de iniciar sesión irá a las mociones."
 
 msgid "Nach der Anmeldung geht es zu den Ausschreibungen."
 msgstr "Después de iniciar sesión irá a las licitaciones."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ThemeToggle.kt:1
+msgid "Dunklen Modus einschalten"
+msgstr "Activar el modo oscuro"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ThemeToggle.kt:1
+msgid "Hellen Modus einschalten"
+msgstr "Activar el modo claro"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/FormRefusalTexts.kt:1
+msgid "Dieses Mitglied ist für diese Sitzung nicht teilnahmeberechtigt."
+msgstr "Este miembro no tiene derecho a participar en esta reunión."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/FormRefusalTexts.kt:1
+msgid "Als Gast können nur aktive Mitglieder erfasst werden."
+msgstr "Solo los miembros activos pueden registrarse como invitados."

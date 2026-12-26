@@ -64,6 +64,19 @@ class ThemeContrastTest :
             findings.none { it.code == ThemeErrorCode.THEME_CONTRAST && it.path.endsWith("nav-text") } shouldBe true
         }
 
+        test("a dark page ground in a light theme raises the advisory for the fixed focus ring, never an error for it") {
+            val findings = ThemeContrast.check(mode = "light", colors = colors(ThemeDefaults.LIGHT, "bg" to "#333333"))
+            val ring = findings.filter { it.path == "$.colors.light.fleck-ink" }
+            ring.isNotEmpty() shouldBe true
+            ring.all { it.severity == Severity.WARNING && it.code == ThemeErrorCode.THEME_CONTRAST_ADVISORY } shouldBe true
+        }
+
+        test("the fill and link pairs of V1.9.398 are advisory only") {
+            val findings = ThemeContrast.check(mode = "light", colors = colors(ThemeDefaults.LIGHT, "muted" to "#C0C0C0"))
+            val advisory = findings.single { it.path == "$.colors.light.surface" }
+            advisory.severity shouldBe Severity.WARNING
+        }
+
         test("navIsDark follows the WCAG equal-contrast point") {
             listOf("#000000", "#757575", "#14181E", "#0B0E12").forEach { ThemeContrast.navIsDark(hex(it)) shouldBe true }
             listOf("#FFFFFF", "#767676", "#EDEAE3").forEach { ThemeContrast.navIsDark(hex(it)) shouldBe false }

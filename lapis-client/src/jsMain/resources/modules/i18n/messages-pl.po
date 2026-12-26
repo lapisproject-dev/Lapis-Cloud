@@ -16144,10 +16144,6 @@ msgstr "Zarządzanie salami"
 msgid "Ehrenamtspauschalen-Freigaben"
 msgstr "Zatwierdzenia ryczałtów wolontariackich"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ThemeToggle.kt:1
-msgid "Dunklen/hellen Modus umschalten"
-msgstr "Przełącz tryb ciemny/jasny"
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/VolunteerAllowanceApprovalsScreen.kt:1
 msgid "Keine Zahlungen für diese Filter gefunden."
 msgstr "Nie znaleziono płatności dla tych filtrów."
@@ -37012,3 +37008,19 @@ msgstr "Po zalogowaniu nastąpi przejście do wniosków."
 
 msgid "Nach der Anmeldung geht es zu den Ausschreibungen."
 msgstr "Po zalogowaniu nastąpi przejście do przetargów."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ThemeToggle.kt:1
+msgid "Dunklen Modus einschalten"
+msgstr "Włącz tryb ciemny"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ThemeToggle.kt:1
+msgid "Hellen Modus einschalten"
+msgstr "Włącz tryb jasny"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/FormRefusalTexts.kt:1
+msgid "Dieses Mitglied ist für diese Sitzung nicht teilnahmeberechtigt."
+msgstr "Ten członek nie jest uprawniony do udziału w tym posiedzeniu."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/FormRefusalTexts.kt:1
+msgid "Als Gast können nur aktive Mitglieder erfasst werden."
+msgstr "Jako gości można rejestrować tylko aktywnych członków."

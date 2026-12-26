@@ -42,7 +42,39 @@ class LoginScreenKeycloakModeDomTest {
 
     private fun HTMLElement.first(selector: String): HTMLElement = assertNotNull(querySelector(selector) as? HTMLElement, selector)
 
-    private fun HTMLElement.linkNamed(text: String): HTMLElement? = allOf("a").firstOrNull { it.textContent?.trim() == text }
+    private fun HTMLElement.linkNamed(text: String): HTMLElement? = allOf("a, button").firstOrNull { it.textContent?.trim() == text }
+
+    /** V1.9.398 -- the SSO redirect does not carry a remembered page: no promise in the main view, the SSO click drops the target. */
+    @Test
+    fun keycloakMode_showsThePendingHintOnlyInTheEmergencyPanel_andSsoDropsTheTarget() {
+        setKeycloakBrandElement(keycloakMode = true)
+        PendingRoute.remember(PendingRoute.Kind.MOTIONS, "")
+        try {
+            withMountedRoot("login-keycloak-pending") { root, element ->
+                renderLoginScreen(root)
+                assertNull(element().querySelector(".lapis-pending-route"), "no hint in the main view")
+                assertNotNull(element().linkNamed("Interner Notfall-Zugang für Administratoren")).click()
+                val hint = element().first(".lapis-pending-route")
+                assertEquals(PendingRoute.Kind.MOTIONS, PendingRoute.peekKind(), "opening the emergency panel keeps the target")
+                assertTrue(
+                    element()
+                        .first("input[type=email]")
+                        .getAttribute("aria-describedby")
+                        .orEmpty()
+                        .split(" ")
+                        .contains(hint.id),
+                    "the hint describes the first field",
+                )
+                val sso = assertNotNull(element().linkNamed("Mit ELB anmelden"))
+                // keep the test page where it is
+                sso.addEventListener("click", { it.preventDefault() })
+                sso.click()
+                assertNull(PendingRoute.peekKind(), "the SSO redirect drops the target")
+            }
+        } finally {
+            PendingRoute.clear()
+        }
+    }
 
     @Test
     fun keycloakMode_showsTheSsoButton_asAFullPageLinkToTheStartRoute() {

@@ -1,8 +1,9 @@
 package network.lapis.cloud.client
 
+import io.kvision.html.Button
+import io.kvision.html.ButtonStyle
 import io.kvision.i18n.gettext
 import io.kvision.navbar.Nav
-import io.kvision.navbar.navLink
 import kotlinx.browser.document
 import kotlinx.browser.localStorage
 import kotlinx.browser.window
@@ -52,27 +53,30 @@ fun applyStoredTheme() {
 }
 
 /**
- * Kompakter `fas fa-moon`/`fas fa-sun`-Umschalter, gleiche Formsprache wie der Sprachumschalter
- * daneben (`addLanguageSwitcher`) -- ein einzelner Link statt eines Dropdowns, weil es hier nur
- * zwei Zustände gibt, kein Auswahlmenü nötig ist. `navLink` statt `button`, weil `Nav` (anders als
- * `Navbar` selbst) keine `button()`-Extension hat -- `dataNavigo = false` + `url = "javascript:void(0)"`
- * ist dasselbe Muster wie beim "Abmelden"-Link/Sprachumschalter-Einträgen oben (rein lokaler
- * Klick-Handler, keine Route). Symbol zeigt den ZUSTAND, IN DEN ein Klick wechselt (Mond =
- * "wechsle zu dunkel", Sonne = "wechsle zu hell") -- gängige Konvention, keine Überraschung.
+ * Kompakter `fas fa-moon`/`fas fa-sun`-Umschalter, gleiche Formsprache wie der Sprachumschalter daneben (`addLanguageSwitcher`). Ein echtes
+ * `<button>` (V1.9.398, UI-11): `Nav` hat keine `button()`-Extension, deshalb `add(Button(...))` -- navigo faengt einen Button nicht ab.
+ * Symbol und Name zeigen den ZUSTAND, IN DEN ein Klick wechselt (Mond = "wechsle zu dunkel", Sonne = "wechsle zu hell").
  */
 fun addThemeToggle(rightNav: Nav) {
-    val link =
-        rightNav.navLink(
-            "",
-            url = "javascript:void(0)",
-            icon = if (currentTheme() == THEME_DARK) "fas fa-sun" else "fas fa-moon",
-            dataNavigo = false,
-        )
-    link.setAttribute("aria-label", gettext("Dunklen/hellen Modus umschalten"))
-    link.onClick {
+    val initial = currentTheme()
+    val button =
+        Button("", icon = themeIcon(initial), style = ButtonStyle.LINK, className = "nav-link") {
+            title = themeActionLabel(initial)
+            setAttribute("aria-label", themeActionLabel(initial))
+        }
+    button.onClick {
         val next = if (currentTheme() == THEME_DARK) THEME_LIGHT else THEME_DARK
         localStorage[THEME_STORAGE_KEY] = next
         applyTheme(next)
-        link.icon = if (next == THEME_DARK) "fas fa-sun" else "fas fa-moon"
+        button.icon = themeIcon(next)
+        button.title = themeActionLabel(next)
+        button.setAttribute("aria-label", themeActionLabel(next))
     }
+    rightNav.add(button)
 }
+
+private fun themeIcon(theme: String): String = if (theme == THEME_DARK) "fas fa-sun" else "fas fa-moon"
+
+/** The action the button performs from [theme], as accessible name and tooltip. */
+private fun themeActionLabel(theme: String): String =
+    if (theme == THEME_DARK) gettext("Hellen Modus einschalten") else gettext("Dunklen Modus einschalten")

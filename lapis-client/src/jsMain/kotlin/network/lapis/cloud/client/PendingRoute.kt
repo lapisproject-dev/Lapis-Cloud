@@ -76,10 +76,24 @@ internal object PendingRoute {
         runCatching { window.sessionStorage.setItem(KEY, "${kind.name}|$id|${memberId.orEmpty()}|${Date.now()}") }
     }
 
-    /** Remembers the current page when it is one of the allowed ones; any other page leaves the stored target alone. */
+    /**
+     * Remembers the current page when it is one of the allowed ones; any other page leaves the stored target alone. Without a [memberId]
+     * the owner of a still valid stored entry is inherited: after a session expired, the redirect of the next protected page must not turn
+     * the target of account A into one that anybody may follow.
+     */
     fun rememberCurrentRoute(memberId: String? = null) {
         val (kind, id) = parse(window.location.hash) ?: return
-        remember(kind, id, memberId)
+        remember(kind, id, memberId ?: validOwner())
+    }
+
+    /** The owner of the stored entry when that entry is well formed, known, not expired and has an owner; else `null`. */
+    private fun validOwner(): String? {
+        val parts = runCatching { window.sessionStorage.getItem(KEY) }.getOrNull()?.split("|") ?: return null
+        if (parts.size != 4 || Kind.entries.none { it.name == parts[0] }) return null
+        val storedAt = parts[3].toDoubleOrNull() ?: return null
+        val age = Date.now() - storedAt
+        if (age < 0 || age > MAX_AGE_MS) return null
+        return parts[2].takeIf { it.isNotEmpty() }
     }
 
     /** The stored target for [currentMemberId], read once: whatever is stored is removed, valid or not. */

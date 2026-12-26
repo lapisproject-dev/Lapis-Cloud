@@ -109,7 +109,7 @@ class FormSubmitBodyDomTest {
             withFetchStub(respond = { StubResponse(status = 400, text = "Nein.") }) { calls ->
                 withMountedRoot("body-forgot") { root, element ->
                     renderLoginScreen(root)
-                    element().all("a").first { it.textContent?.trim() == "Passwort vergessen?" }.click()
+                    element().all("button").first { it.textContent?.trim() == "Passwort vergessen?" }.click()
                     fill(element().inputs("input[type=email]")[1], "  hans@intranet ")
                     element().button("Zurücksetzen anfordern").click()
                     awaitUntil("request request") { calls.any { it.url.endsWith("/api/auth/password-reset/request") } }

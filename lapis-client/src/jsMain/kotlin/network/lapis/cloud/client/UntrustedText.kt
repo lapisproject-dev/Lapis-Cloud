@@ -1,6 +1,8 @@
 package network.lapis.cloud.client
 
 import io.kvision.core.Container
+import io.kvision.html.Button
+import io.kvision.html.ButtonStyle
 import io.kvision.html.Div
 import io.kvision.html.Link
 import io.kvision.html.P
@@ -99,6 +101,20 @@ internal fun Container.untrustedLink(
         className = className,
         init = init,
     )
+
+/**
+ * The `button` counterpart (V1.9.398): a real `<button>` styled as a link, for a local click action whose label is member-controlled (a folder
+ * name). Only the label is sanitized; it is never treated as a translatable widget string.
+ */
+internal fun Container.untrustedButton(
+    text: String,
+    className: String = "p-0",
+    init: (Button.() -> Unit)? = null,
+): Button {
+    val button = Button(sanitizeUntrustedI18nText(text), style = ButtonStyle.LINK, className = className, init = init)
+    add(button)
+    return button
+}
 
 /**
  * `level` selects `h2`..`h6`; `h1` is deliberately NOT selectable here -- `ClientPageHeaderTripwireTest` (R6)

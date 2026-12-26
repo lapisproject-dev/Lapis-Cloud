@@ -124,7 +124,7 @@ private val ALREADY_SAFE =
     Regex(
         """sanitizeUntrustedI18nText\(|\btr\(|\bgettext\(|\btrFormat\(|""" +
             """\buntrustedDiv\(|\buntrustedSpan\(|\buntrustedP\(|\buntrustedHeading\(|\buntrustedCardTitle\(|""" +
-            """\buntrustedContent\(|\buntrustedLink\(|\buntrustedOptions\(""",
+            """\buntrustedContent\(|\buntrustedLink\(|\buntrustedOptions\(|\buntrustedButton\(""",
     )
 
 private fun rawUnsanitizedWidgetTextCalls(file: File): List<String> =

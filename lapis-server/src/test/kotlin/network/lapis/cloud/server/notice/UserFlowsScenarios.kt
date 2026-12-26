@@ -392,8 +392,19 @@ abstract class UserFlowsScenarios(
             fun rows() = transaction { AttendanceTable.selectAll().where { AttendanceTable.meetingId eq s.meeting }.count() }
             val good = s.people.map { AttendanceInput(memberId = it.toString(), status = AttendanceStatus.PRESENT) }
 
+            fun refusal(
+                code: String,
+                row: Int,
+            ) = "ERR:FormRefusalException|$code|null|$row|A member is not eligible for this meeting."
+
             batch(good + AttendanceInput(memberId = outsider.toString(), status = AttendanceStatus.PRESENT)) shouldBe
-                "ERR:BadRequestException"
+                refusal(code = "ATTENDANCE_NOT_ELIGIBLE", row = good.size)
+            // a guest must be an ACTIVE member; in a mixed batch the FIRST refused row is named
+            val inactive = fx.member(status = MemberStatus.FRIEND)
+            val guestRow = AttendanceInput(memberId = inactive.toString(), status = AttendanceStatus.GUEST)
+            val stranger = AttendanceInput(memberId = outsider.toString(), status = AttendanceStatus.PRESENT)
+            batch(listOf(good[0], good[1], guestRow, stranger)) shouldBe
+                refusal(code = "ATTENDANCE_GUEST_NOT_ACTIVE", row = 2)
             batch(emptyList()) shouldBe "ERR:BadRequestException"
             batch(good + good.first()) shouldBe "ERR:BadRequestException"
             batch((1..201).map { AttendanceInput(memberId = Uuid.random().toString(), status = AttendanceStatus.PRESENT) }) shouldBe

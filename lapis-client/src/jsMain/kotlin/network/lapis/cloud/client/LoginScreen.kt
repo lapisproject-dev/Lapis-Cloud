@@ -10,9 +10,11 @@ import io.kvision.html.p
 import io.kvision.i18n.gettext
 import io.kvision.i18n.tr
 import io.kvision.panel.SimplePanel
+import io.kvision.panel.VPanel
 import io.kvision.panel.vPanel
 import io.kvision.utils.perc
 import io.kvision.utils.px
+import kotlinx.browser.window
 import network.lapis.cloud.shared.domain.SessionInfoDto
 import network.lapis.cloud.shared.rpc.IAuthService
 
@@ -42,8 +44,9 @@ fun renderLoginScreen(container: SimplePanel) {
         // V1.9.89: only when a valid returnTo is present; static text, never the URL or a client name.
         if (currentReturnTo() != null) {
             p(tr("Nach der Anmeldung geht es mit der Verbindung Ihres Assistenten weiter."))
-        } else {
-            // V1.9.397: the page the person wanted before the login (kind only, never an id or a title).
+        } else if (!Branding.keycloakMode) {
+            // V1.9.397: the page the person wanted before the login (kind only, never an id or a title). V1.9.398: not in the main view of
+            // Keycloak mode -- the target is not carried through the SSO redirect; the emergency panel shows it instead.
             PendingRoute.peekKind()?.let { kind -> p(pendingRouteHint(kind), className = "text-muted lapis-pending-route") }
         }
 
@@ -108,7 +111,7 @@ fun renderLoginScreen(container: SimplePanel) {
  * is byte-for-byte what [renderLoginScreen] always did: `POST /api/auth/login`, then
  * `getSessionInfo()` on success (see this file's class KDoc).
  */
-private fun renderEmailPasswordLoginForm(parent: SimplePanel) {
+private fun renderEmailPasswordLoginForm(parent: SimplePanel): LapisField {
     val form = parent.lapisForm()
     // Zwei Felder, beide Pflicht: weder Stern noch Legende -- `aria-required` steht trotzdem an beiden.
     val emailField =
@@ -149,6 +152,7 @@ private fun renderEmailPasswordLoginForm(parent: SimplePanel) {
             }
         }
     }
+    return emailField
 }
 
 /**
@@ -203,6 +207,8 @@ private fun renderKeycloakLoginPanel(parent: SimplePanel) {
         dataNavigo = false,
     ) {
         addCssClasses("btn btn-primary")
+        // V1.9.398: the SSO redirect does not carry the remembered page, so it is dropped here (the emergency form keeps it).
+        onClick { PendingRoute.clear() }
     }
     // Review fix (MINOR 3): rendering this unconditionally made the form a dead end whenever this
     // deployment has `KeycloakConfig.emergencyAdminLoginEnabled == false` -- every local login is
@@ -216,7 +222,7 @@ private fun renderKeycloakLoginPanel(parent: SimplePanel) {
 /**
  * The emergency ADMIN path of Keycloak mode (vault spec decision 3): a discreet, collapsed-by-default
  * disclosure that reveals the classic email/password form on click -- same toggle mechanics as
- * [renderForgotPasswordToggle] (`dataNavigo = false` local panel toggle, not a routed link). Deliberately
+ * [renderForgotPasswordToggle] (a `<button>` with `aria-expanded`, not a link). Deliberately
  * NOT offered to ordinary members as a prominent choice: only an ADMIN account can actually use it (a
  * non-ADMIN local password login is rejected server-side in Keycloak mode, see `AuthService
  * .changePassword` KDoc "keycloakConfig" for the mirrored server-side gate on the self-service path --
@@ -224,29 +230,67 @@ private fun renderKeycloakLoginPanel(parent: SimplePanel) {
  * discretion, not an enforcement boundary).
  */
 private fun renderEmergencyAdminLoginToggle(parent: SimplePanel) {
-    val toggleLink = parent.link(tr("Interner Notfall-Zugang für Administratoren"), url = "javascript:void(0)", dataNavigo = false)
-    val panel = parent.vPanel(spacing = 10) { hide() }
-    toggleLink.onClick { if (panel.visible) panel.hide() else panel.show() }
-    renderEmailPasswordLoginForm(panel)
+    val panel = VPanel(spacing = 10) { hide() }
+    panel.id = EMERGENCY_PANEL_ID
+    val toggle = disclosureButton(tr("Interner Notfall-Zugang für Administratoren"), EMERGENCY_PANEL_ID)
+    parent.add(toggle)
+    parent.add(panel)
+    // V1.9.397/398: the remembered page is kept by this path, so it is named inside the panel.
+    val hintId = "$EMERGENCY_PANEL_ID-hint"
+    val pendingKind = PendingRoute.peekKind()
+    if (pendingKind != null && currentReturnTo() == null) {
+        panel.p(pendingRouteHint(pendingKind), className = "text-muted lapis-pending-route") { id = hintId }
+    }
+    val emailField = renderEmailPasswordLoginForm(panel)
+    if (pendingKind != null && currentReturnTo() == null) emailField.addDescription(hintId)
+    toggle.onClick { toggleDisclosure(toggle, panel, emailField) }
+}
+
+private const val EMERGENCY_PANEL_ID = "lapis-login-emergency-panel"
+private const val RESET_PANEL_ID = "lapis-login-reset-panel"
+
+/** V1.9.398 (UI-11): the toggle of a collapsed panel is a real button with `aria-expanded` and `aria-controls`. */
+private fun disclosureButton(
+    label: String,
+    panelId: String,
+): Button {
+    val button = Button(label, style = ButtonStyle.LINK, className = "p-0 lapis-print-hide")
+    button.addCssClasses("align-self-start text-start")
+    button.setAttribute("aria-expanded", "false")
+    button.setAttribute("aria-controls", panelId)
+    return button
+}
+
+/** Opens or closes [panel]; on opening the first field gets the focus, on closing it stays on the [toggle]. */
+private fun toggleDisclosure(
+    toggle: Button,
+    panel: VPanel,
+    firstField: LapisField,
+) {
+    val opening = !panel.visible
+    if (opening) panel.show() else panel.hide()
+    toggle.setAttribute("aria-expanded", opening.toString())
+    if (opening) window.setTimeout({ firstField.focus() }, 0)
 }
 
 /** Minimal request+confirm "forgot password" flow -- see V0.7.3 plan Open Question 3. Collapsed
  * behind a toggle link so it doesn't crowd the primary login form. */
 private fun renderForgotPasswordToggle(parent: SimplePanel) {
-    // dataNavigo = false: kein echter Routen-Link, nur ein lokaler Panel-Toggle -- ohne dieses
-    // Opt-out feuert navigo (globales Link.useDataNavigoForLinks = true, siehe App.kt main()) auf
-    // demselben Klick zusaetzlich seinen eigenen notFound-Handler und navigiert die ganze Seite neu,
-    // was das gerade geoeffnete Panel im selben Tick wieder verwirft.
-    val toggleLink = parent.link(tr("Passwort vergessen?"), url = "javascript:void(0)", dataNavigo = false)
-    val panel = parent.vPanel(spacing = 6) { hide() }
-    toggleLink.onClick { if (panel.visible) panel.hide() else panel.show() }
+    val panel = VPanel(spacing = 6) { hide() }
+    panel.id = RESET_PANEL_ID
+    val toggle = disclosureButton(tr("Passwort vergessen?"), RESET_PANEL_ID)
+    parent.add(toggle)
+    parent.add(panel)
+    val explanationId = "$RESET_PANEL_ID-explanation"
 
     panel.p(
         tr(
             "Geben Sie Ihre E-Mail-Adresse ein, um einen Link zum Zurücksetzen anzufordern. " +
                 "Erhalten Sie eine Bestätigung, tragen Sie anschließend den Token und Ihr neues Passwort ein.",
         ),
-    )
+    ) {
+        id = explanationId
+    }
     val requestForm = panel.lapisForm()
     val resetEmail =
         requestForm.textField(
@@ -255,6 +299,8 @@ private fun renderForgotPasswordToggle(parent: SimplePanel) {
             required = true,
             autocomplete = Autocomplete.USERNAME,
         )
+    resetEmail.addDescription(explanationId)
+    toggle.onClick { toggleDisclosure(toggle, panel, resetEmail) }
     val requestButton = Button(tr("Zurücksetzen anfordern"), style = ButtonStyle.OUTLINEPRIMARY)
     requestForm.buttons(primary = requestButton)
     // V1.9.81: the mail can wait in the send queue (hourly budget, a busy relay). ALWAYS the same sentence -- it must never depend on

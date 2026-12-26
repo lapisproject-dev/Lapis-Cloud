@@ -15458,10 +15458,6 @@ msgstr ""
 msgid "Ehrenamtspauschalen-Freigaben"
 msgstr ""
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ThemeToggle.kt:1
-msgid "Dunklen/hellen Modus umschalten"
-msgstr ""
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/VolunteerAllowanceApprovalsScreen.kt:1
 msgid "Keine Zahlungen für diese Filter gefunden."
 msgstr ""
@@ -36538,4 +36534,20 @@ msgid "Nach der Anmeldung geht es zu den Anträgen."
 msgstr ""
 
 msgid "Nach der Anmeldung geht es zu den Ausschreibungen."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ThemeToggle.kt:1
+msgid "Dunklen Modus einschalten"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ThemeToggle.kt:1
+msgid "Hellen Modus einschalten"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/FormRefusalTexts.kt:1
+msgid "Dieses Mitglied ist für diese Sitzung nicht teilnahmeberechtigt."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/FormRefusalTexts.kt:1
+msgid "Als Gast können nur aktive Mitglieder erfasst werden."
 msgstr ""

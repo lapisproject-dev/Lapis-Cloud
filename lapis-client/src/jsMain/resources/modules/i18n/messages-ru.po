@@ -16136,10 +16136,6 @@ msgstr "Управление помещениями"
 msgid "Ehrenamtspauschalen-Freigaben"
 msgstr "Утверждения выплат волонтёрам"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ThemeToggle.kt:1
-msgid "Dunklen/hellen Modus umschalten"
-msgstr "Переключить тёмный/светлый режим"
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/VolunteerAllowanceApprovalsScreen.kt:1
 msgid "Keine Zahlungen für diese Filter gefunden."
 msgstr "По этим фильтрам платежей не найдено."
@@ -37004,3 +37000,19 @@ msgstr "После входа вы перейдёте к заявкам."
 
 msgid "Nach der Anmeldung geht es zu den Ausschreibungen."
 msgstr "После входа вы перейдёте к тендерам."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ThemeToggle.kt:1
+msgid "Dunklen Modus einschalten"
+msgstr "Включить тёмный режим"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ThemeToggle.kt:1
+msgid "Hellen Modus einschalten"
+msgstr "Включить светлый режим"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/FormRefusalTexts.kt:1
+msgid "Dieses Mitglied ist für diese Sitzung nicht teilnahmeberechtigt."
+msgstr "Этот участник не имеет права участвовать в этом заседании."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/FormRefusalTexts.kt:1
+msgid "Als Gast können nur aktive Mitglieder erfasst werden."
+msgstr "Гостями можно отмечать только активных членов."

@@ -75,6 +75,14 @@ object ThemeTokens {
             ContrastPair(fg = "accent", bg = "surface-sunken", min = 4.5, blocking = false),
             ContrastPair(fg = "accent-strong", bg = "accent-soft", min = 4.5, blocking = false),
             ContrastPair(fg = "bg", bg = "invalid", min = 4.5, blocking = false),
+            // V1.9.398: text on the muted, invalid and accent-soft fills of the outline buttons, and links on accent-soft rows
+            ContrastPair(fg = "surface", bg = "muted", min = 4.5, blocking = false),
+            ContrastPair(fg = "surface", bg = "invalid", min = 4.5, blocking = false),
+            ContrastPair(fg = "accent", bg = "accent-soft", min = 4.5, blocking = false),
+            // V1.9.398: the focus ring (fixed per mode, see ThemeContrast.FIXED_COLORS) against the themable grounds (WCAG 1.4.11)
+            ContrastPair(fg = "fleck-ink", bg = "bg", min = 3.0, blocking = false),
+            ContrastPair(fg = "fleck-ink", bg = "surface", min = 3.0, blocking = false),
+            ContrastPair(fg = "fleck-ink", bg = "surface-sunken", min = 3.0, blocking = false),
         )
 }
 

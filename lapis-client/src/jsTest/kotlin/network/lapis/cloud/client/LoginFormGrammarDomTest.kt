@@ -139,8 +139,8 @@ class LoginFormGrammarDomTest {
                     renderLoginScreen(root)
                     // The reset form sits behind the "Passwort vergessen?" toggle and is only rendered once it is opened.
                     val toggle =
-                        (0 until element().querySelectorAll("a").length)
-                            .map { element().querySelectorAll("a").item(it).unsafeCast<HTMLElement>() }
+                        (0 until element().querySelectorAll("button").length)
+                            .map { element().querySelectorAll("button").item(it).unsafeCast<HTMLElement>() }
                             .first { it.textContent?.trim() == "Passwort vergessen?" }
                     toggle.click()
                     val emails = element().querySelectorAll("input[type=email]")

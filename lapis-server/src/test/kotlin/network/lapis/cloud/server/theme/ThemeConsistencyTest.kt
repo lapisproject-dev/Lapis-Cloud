@@ -75,22 +75,39 @@ class ThemeConsistencyTest :
         }
 
         test("the navbar focus ring uses the themable nav-text token") {
-            Regex("""\.lapis-navbar[^{}]*:focus-visible[^{}]*\{[^{}]*outline-color:\s*var\(--lapis-nav-text\)""")
+            Regex("""\.lapis-navbar,\s*\.lapis-sidebar-toggle\s*\{[^{}]*--lapis-focus-ring:\s*var\(--lapis-nav-text\)""")
                 .containsMatchIn(themeCss) shouldBe true
         }
 
-        test("the nav-text focus ring never applies to navbar dropdown menu contents") {
-            val rules = Regex("""([^{}]+)\{([^{}]*)\}""").findAll(themeCss)
+        test("the nav-text focus ring never applies to navbar dropdown menu contents, and no navbar rule sets outline-color itself") {
+            val rules = Regex("""([^{}]+)\{([^{}]*)\}""").findAll(themeCss).toList()
             val offenders =
                 rules
-                    .filter { it.groupValues[2].contains("outline-color: var(--lapis-nav-text)") }
-                    .flatMap { it.groupValues[1].split(',').asSequence() }
+                    .filter { it.groupValues[2].contains("--lapis-focus-ring: var(--lapis-nav-text)") }
+                    .flatMap { it.groupValues[1].substringAfterLast("*/").split(',') }
                     .map { it.trim() }
-                    .filter { it.contains("dropdown-menu") || it.endsWith(".lapis-navbar :focus-visible") }
-                    .toList()
+                    .filter { it.contains("dropdown-menu") }
             offenders shouldBe emptyList()
-            Regex("""\.lapis-navbar \.dropdown-menu :focus-visible\s*\{[^{}]*outline-color:\s*var\(--lapis-accent\)""")
+            Regex("""\.lapis-navbar \.dropdown-menu\s*\{[^{}]*--lapis-focus-ring:\s*var\(--lapis-accent\)""")
                 .containsMatchIn(themeCss) shouldBe true
+            rules.filter { it.groupValues[1].contains(".lapis-navbar") && it.groupValues[2].contains("outline-color") } shouldBe emptyList()
+        }
+
+        test("client :root fallback link triplets equal what the renderer emits for the default theme, in every block") {
+            val css = ResolvedTheme.DEFAULT.css
+
+            fun triplets(body: String): Map<String, String> =
+                Regex("""--lapis-(accent|accent-strong)-rgb:\s*(\d+,\s*\d+,\s*\d+)""")
+                    .findAll(body)
+                    .associate { it.groupValues[1] to it.groupValues[2].replace(" ", "") }
+            val light = triplets(css.substringAfter("html:root{").substringBefore("}"))
+            val dark = triplets(css.substringAfter("html:root[data-theme=\"dark\"]{").substringBefore("}"))
+            light.size shouldBe 2
+            dark.size shouldBe 2
+            triplets(block(":root")) shouldBe light
+            triplets(block(":root[data-theme=\"dark\"]")) shouldBe dark
+            val media = block("@media (prefers-color-scheme: dark)")
+            triplets(media.substring(media.indexOf('{') + 1)) shouldBe dark
         }
 
         test("ThemeDefaults equals the three token blocks of theme.css") {

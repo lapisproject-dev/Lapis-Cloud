@@ -16,6 +16,8 @@ class ThemeCssRendererTest :
                     "--bs-border-radius-lg",
                     "--lapis-nav-logo-light-display",
                     "--lapis-nav-logo-dark-display",
+                    "--lapis-accent-rgb",
+                    "--lapis-accent-strong-rgb",
                 ) +
                 listOf("font-family", "src", "font-weight", "font-style", "font-display")
 
@@ -171,5 +173,20 @@ class ThemeCssRendererTest :
         test("the nav logo literals are the only extra declarations and no theme text reaches them") {
             ThemeCssRenderer.navLogoDeclarations(dark = true) shouldBe darkNavTokens
             ThemeCssRenderer.navLogoDeclarations(dark = false) shouldBe lightNavTokens
+        }
+
+        test("the link colour triplets are digits and commas only, in all three blocks, for default and custom themes") {
+            val spec =
+                ThemeParser
+                    .parse(repoFile("deploy/example/themes/party-yellow-blue/theme.json").readText())
+                    .spec!!
+            listOf(ResolvedTheme.DEFAULT.css, ThemeCssRenderer.render(spec = spec, fonts = emptyMap())).forEach { css ->
+                listOf("accent", "accent-strong").forEach { key ->
+                    val values = Regex("""--lapis-$key-rgb:([^;}]*)""").findAll(css).map { it.groupValues[1] }.toList()
+                    values.size shouldBe 3
+                    values.all { Regex("""\d{1,3},\d{1,3},\d{1,3}""").matches(it) } shouldBe true
+                }
+            }
+            (ResolvedTheme.DEFAULT.css.contains("--lapis-accent-rgb:30,86,200")) shouldBe true
         }
     })

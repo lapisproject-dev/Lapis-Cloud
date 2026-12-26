@@ -31,7 +31,7 @@ class LoginResetHintDomTest {
 
     /** The reset panel is collapsed behind the "Passwort vergessen?" link; a hidden KVision panel is not in the DOM at all. */
     private fun openResetPanel(host: HTMLElement) {
-        val link = assertNotNull(host.allOf("a").firstOrNull { it.textContent?.trim() == "Passwort vergessen?" }, "the toggle link")
+        val link = assertNotNull(host.allOf("button").firstOrNull { it.textContent?.trim() == "Passwort vergessen?" }, "the toggle link")
         link.click()
     }
 

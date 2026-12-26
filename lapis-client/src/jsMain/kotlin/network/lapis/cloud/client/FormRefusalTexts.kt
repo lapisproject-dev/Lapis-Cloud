@@ -27,6 +27,8 @@ internal fun refusalText(code: FormRefusalCode): String =
         FormRefusalCode.NEXT_MEETING_NOT_AFTER -> gettext("Die nächste Sitzung muss nach dieser Sitzung liegen.")
         FormRefusalCode.VOTE_ALREADY_EXISTS ->
             gettext("Zu diesem Antrag gibt es bereits eine offene oder abgeschlossene Abstimmung.")
+        FormRefusalCode.ATTENDANCE_NOT_ELIGIBLE -> gettext("Dieses Mitglied ist für diese Sitzung nicht teilnahmeberechtigt.")
+        FormRefusalCode.ATTENDANCE_GUEST_NOT_ACTIVE -> gettext("Als Gast können nur aktive Mitglieder erfasst werden.")
     }
 
 /** Code and field of [e]; `null` when this client does not know the code (an older tab after a server update). */

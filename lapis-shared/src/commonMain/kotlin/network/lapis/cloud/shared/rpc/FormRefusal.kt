@@ -11,6 +11,8 @@ enum class FormRefusalCode {
     PREVIOUS_MEETING_NOT_ELIGIBLE,
     NEXT_MEETING_NOT_AFTER,
     VOTE_ALREADY_EXISTS,
+    ATTENDANCE_NOT_ELIGIBLE,
+    ATTENDANCE_GUEST_NOT_ACTIVE,
 }
 
 /** V1.9.397 -- the form field a [FormRefusalException] belongs to. Append-only, see [FormRefusalCode]. */

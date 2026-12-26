@@ -6,6 +6,36 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.398 Accessibility and contrast
+
+Audit wave 11. No migration, no configuration.
+
+Changed:
+
+- One focus ring everywhere (buttons, fields, links, navigation, pagination, accordion) instead of Bootstrap's halo; at least 3:1 against its ground, also on the navbar and on video tiles.
+- Outline buttons, links and warning text use theme colours and reach 4.5:1 in light and dark mode. Links follow the accent colour of an operator theme.
+- The noise suppression switch is 44 x 24 px with a readable thumb in every state.
+- Printing: the protocol tab's "Drucken" prints only the protocol; any other print keeps the page without navigation and buttons, always in light colours.
+- `<html lang>` follows the interface language.
+- "Passwort vergessen?", the emergency login, "Alle auswählen/abwählen", "Filter zurücksetzen", folder names and the theme toggle are real buttons; the login disclosures announce their state and move the focus.
+- Keycloak mode: the main login view no longer announces a page it cannot lead to.
+
+Fixed:
+
+- After an expired session, the remembered page keeps its account, so another account does not land on it.
+- A refused attendance batch marks the refused row and says why (new codes `ATTENDANCE_NOT_ELIGIBLE`, `ATTENDANCE_GUEST_NOT_ACTIVE`).
+
+Operator notes:
+
+- A theme cannot change the focus ring colour; the validator only warns about it. New advisory contrast pairs may add warnings to an existing theme.
+- Outline and solid buttons of one kind can differ slightly in hue (for example `#A52834` and Bootstrap's `#DC3545`); a follow-up.
+- After A's session expired, a link B opens in the same tab leads B to the dashboard.
+- Ctrl+P on the protocol tab (without the "Drucken" button) prints the page view, not the protocol document.
+
+Not done: the "Abmelden" entry and the language menu are still `javascript:` links (follow-up).
+
+Not verified: no screen reader (NVDA, VoiceOver) and no real keyboard pass of the five member flows on staging; real printing and print-to-PDF only partly (the print events and rules are tested in the headless browser); operator themes other than the default only with test stand-ins; mobile browsers, Safari and Firefox not checked (measurements come from headless Chromium); after a Keycloak sign-in the remembered page is deliberately not carried through.
+
 ### V1.9.397 User flows
 
 Audit wave 10. No migration, no configuration.

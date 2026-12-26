@@ -11,7 +11,6 @@ import io.kvision.html.TAG
 import io.kvision.html.button
 import io.kvision.html.div
 import io.kvision.html.h2
-import io.kvision.html.link
 import io.kvision.html.p
 import io.kvision.html.span
 import io.kvision.html.tag
@@ -24,7 +23,6 @@ import io.kvision.table.HeaderCell
 import io.kvision.table.Scope
 import io.kvision.table.cell
 import io.kvision.table.row
-import kotlinx.browser.window
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.shared.domain.AccountRole
@@ -785,13 +783,21 @@ private fun renderRosterEinladungForm(
     val locationField = form.textField(label = tr("Ort"), value = meeting.location.orEmpty(), required = true)
     val bodyTextField = form.textAreaField(label = tr("Einladungstext"), rows = 4, required = true)
 
-    form.panel.p(tr("Empfänger")) { addCssClasses("fw-bold mb-1") }
+    val recipientsLabelId = "lapis-invitation-recipients-${meeting.id}"
+    form.panel.p(tr("Empfänger")) {
+        id = recipientsLabelId
+        addCssClasses("fw-bold mb-1")
+    }
     val recipientsPanel = form.panel.vPanel(spacing = 2) { addCssClasses("border rounded p-2") }
+    // V1.9.398: the checkbox list is one group with the heading as its name.
+    recipientsPanel.setAttribute("role", "group")
+    recipientsPanel.setAttribute("aria-labelledby", recipientsLabelId)
     val quickToggleRow = recipientsPanel.hPanel(spacing = 8)
-    // dataNavigo = false auf beiden: rein lokale Checkbox-Toggle, keine Route (V1.2.4-Audit,
-    // dataNavigo-Sweep) -- siehe LoginScreen.kt-Kommentar zum globalen Default.
-    val selectAllLink = quickToggleRow.link(tr("Alle auswählen"), url = "javascript:void(0)", dataNavigo = false)
-    val deselectAllLink = quickToggleRow.link(tr("Alle abwählen"), url = "javascript:void(0)", dataNavigo = false)
+    // V1.9.398 (UI-11): real buttons, not `javascript:` links.
+    val selectAllLink = Button(tr("Alle auswählen"), style = ButtonStyle.LINK, className = "p-0 lapis-print-hide")
+    val deselectAllLink = Button(tr("Alle abwählen"), style = ButtonStyle.LINK, className = "p-0 lapis-print-hide")
+    quickToggleRow.add(selectAllLink)
+    quickToggleRow.add(deselectAllLink)
     // Unchecked by default -- a costly/PII-sharing action must never default to "everyone selected".
     // Security audit follow-up (untrusted-text sanitization gaps): member.displayName is member-controlled free
     // text -- CheckBox.label reaches the same Widget/I18n render path as div/span/p content, but is outside the
@@ -1738,7 +1744,7 @@ private fun renderProtocolPreview(
     draft: ProtocolDraftDto,
 ) {
     panel.removeAll()
-    // `.protocol-print-area` -- backs the global `@media print` rule in `index.html`: only this
+    // `.protocol-print-area` -- backs the `body.lapis-printing-protocol` print rule in `theme.css`: only this
     // container (not the surrounding "Drucken" button, filters, or navbar) survives to the
     // printed page / "Save as PDF" output. See that file's own KDoc comment for the full rationale.
     val printArea = panel.vPanel(spacing = 6) { addCssClass("protocol-print-area") }
@@ -1816,7 +1822,7 @@ private fun renderProtocolPreview(
     ) { addCssClasses("text-muted small mt-2") }
 
     val printButton = panel.actionButton(ActionIcon.PRINT, tr("Drucken"), style = ButtonStyle.OUTLINESECONDARY)
-    printButton.onClick { window.print() }
+    printButton.onClick { printProtocol() }
 }
 
 /** Design decision D4: solid pass/fail badge, immediately followed by plain numbers -- no

@@ -62,6 +62,16 @@ object ThemeCssRenderer {
 
         fun declarations(entries: List<Pair<String, String>>) = entries.joinToString(";") { (k, v) -> "--lapis-$k:$v" }
 
+        // V1.9.398: the RGB triplets Bootstrap needs for link colours (`--bs-link-color-rgb`), from the normalised hex only.
+        fun linkTriplets(entries: List<Pair<String, String>>): String {
+            val colors = entries.toMap()
+            val surface = HexColor.parse(colors.getValue("surface"))!!
+            return listOf("accent", "accent-strong").joinToString(";") { key ->
+                val c = ThemeContrast.composite(fg = HexColor.parse(colors.getValue(key))!!, bg = surface)
+                "--lapis-$key-rgb:${c.r},${c.g},${c.b}"
+            }
+        }
+
         fun navIsDark(
             entries: List<Pair<String, String>>,
             mode: String,
@@ -84,6 +94,7 @@ object ThemeCssRenderer {
             }
         val displayStack = if (display == null) ThemeTokens.DEFAULT_DISPLAY_STACK else stack(role = display, defaultStack = null)
         sb.append("html:root{").append(declarations(light))
+        sb.append(";").append(linkTriplets(light))
         sb.append(";--lapis-font-body:").append(bodyStack)
         sb.append(";--lapis-font-display:").append(displayStack)
         sb.append(";--bs-border-radius:").append(radius.base)
@@ -94,11 +105,15 @@ object ThemeCssRenderer {
         sb
             .append(declarations(dark))
             .append(";")
+            .append(linkTriplets(dark))
+            .append(";")
             .append(darkNavLogo)
             .append("}}\n")
         sb
             .append("html:root[data-theme=\"dark\"]{")
             .append(declarations(dark))
+            .append(";")
+            .append(linkTriplets(dark))
             .append(";")
             .append(darkNavLogo)
             .append("}\n")

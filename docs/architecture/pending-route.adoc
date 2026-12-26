@@ -10,9 +10,13 @@ login screen. The client remembers the page and leads there after the login (`Pe
 * Stored in `sessionStorage` (same tab) as kind, UUID, member id and time, valid for 30 minutes. The route is rebuilt from the route
   constants and a parsed UUID, never from the stored string.
 * A target remembered for one account is not followed by another one. A sign-out or a change of identity drops it.
+* The owner is inherited (V1.9.398): when the page is remembered without an account -- the redirect of the next protected page after an
+  expired session -- the owner of a still valid stored entry is kept. An expired or malformed entry counts as absent. The consequence,
+  accepted: after A's session expired, a link B opens in the same tab leads B to the dashboard, not to that page.
 * It is read once. Order after a login: OAuth `returnTo`, room poll, auction hint, pending route, dashboard.
 * The push notification flow and `safeReturnTo` are unchanged.
 * Every app link a mail sends is remembered or listed with a reason (`PendingRouteLinkTripwireTest`).
 
 Limit: a sign-in through an external identity provider returns to the start page or dashboard, not to the login route, and does not
-follow the pending route.
+follow the pending route. Therefore (V1.9.398) the login screen of Keycloak mode does not announce a target in its main view and a click on
+the sign-in button drops it; only the emergency administrator login keeps and names it.

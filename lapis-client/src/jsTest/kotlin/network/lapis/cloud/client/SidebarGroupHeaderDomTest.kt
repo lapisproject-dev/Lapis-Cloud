@@ -294,16 +294,21 @@ class SidebarGroupHeaderDomTest {
     @Test
     fun focusRing_isFleckInk_insideTheRow_withoutShadowOrBackground() {
         assertTrue(stylesLoaded)
-        // The :focus-visible state cannot be forced from script reliably, so the rule itself is read from the loaded stylesheets.
-        val rule = lastRuleFor(".lapis-sidebar-group-header:focus-visible")
-        assertNotNull(rule, "focus-visible rule for the group header exists")
-        val declared = rule.style.cssText as String
-        assertTrue(declared.contains("var(--lapis-fleck-ink)"), "outline uses fleck-ink: $declared")
-        assertEquals("-2px", rule.style.getPropertyValue("outline-offset"))
-        assertEquals("none", rule.style.getPropertyValue("box-shadow"))
+        // The :focus-visible state cannot be forced from script reliably, so the rules themselves are read from the loaded stylesheets.
+        // V1.9.398: the header sets the two ring tokens; the one global rule draws the outline from them.
+        val tokenRule = lastRuleFor(".lapis-sidebar-group-header:focus-visible")
+        assertNotNull(tokenRule, "focus-visible rule for the group header exists")
+        assertEquals("none", tokenRule.style.getPropertyValue("box-shadow"))
 
         withSidebar(activeRoute = null) { sidebar ->
             val header = sidebar.headers().first()
+            val computedTokens = window.getComputedStyle(header)
+            assertEquals("-2px", computedTokens.getPropertyValue("--lapis-focus-offset").trim())
+            assertEquals(
+                computedTokens.getPropertyValue("--lapis-fleck-ink").trim(),
+                computedTokens.getPropertyValue("--lapis-focus-ring").trim(),
+                "the ring uses fleck-ink",
+            )
             header.focus()
             if (header.matches(":focus-visible")) {
                 val computed = window.getComputedStyle(header)

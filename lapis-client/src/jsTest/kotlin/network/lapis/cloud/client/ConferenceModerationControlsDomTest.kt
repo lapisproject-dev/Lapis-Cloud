@@ -209,7 +209,8 @@ class ConferenceModerationControlsDomTest {
             }
             // The focus ring comes from one theme.css rule (the headless page has no keyboard modality to match :focus-visible).
             val css = themeRuleText()
-            assertTrue(css.contains(".lapis-conference-controls-row .btn:focus-visible"), "focus-visible rule for the bar")
+            assertTrue(css.contains(".lapis-conference-controls-row .btn,"), "the bar's ring token rule")
+            assertTrue(css.contains(".btn:focus-visible"), "the global focus-visible rule for buttons")
         }
     }
 

@@ -14,7 +14,7 @@ import network.lapis.cloud.shared.rpc.ISystemicConsensusService
  * V1.9.397 -- the lasting line on an open vote, election or consensus whose "decision opened" notices were held back for some recipients
  * (three openings of the same motion within 24 hours). Only for those who may open it; a failed or refused read shows nothing.
  */
-private fun renderOpeningNoticeHint(
+internal fun renderOpeningNoticeHint(
     panel: SimplePanel,
     load: suspend () -> OpeningNoticeStatusDto,
 ) {

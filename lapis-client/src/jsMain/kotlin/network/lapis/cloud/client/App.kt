@@ -168,10 +168,17 @@ internal const val LANGUAGE_STORAGE_KEY = "lapis-cloud-language"
  */
 internal fun initialLanguage(): String = localStorage[LANGUAGE_STORAGE_KEY] ?: "de"
 
+/** V1.9.398 (UI-07): `<html lang>` follows the interface language (screen readers pick the voice from it). Unknown codes mean German. */
+internal fun applyDocumentLanguage(code: String) {
+    val known = if (SUPPORTED_LANGUAGES.any { it.first == code }) code else "de"
+    document.documentElement?.setAttribute("lang", known)
+}
+
 /** Persists the choice and triggers [io.kvision.i18n.I18n]'s own live-retranslate-in-place. */
 internal fun setLanguage(code: String) {
     localStorage[LANGUAGE_STORAGE_KEY] = code
     I18n.language = code
+    applyDocumentLanguage(code)
     // V1.9.379: the push notification title travels in the worker URL.
     AppScope.launch { syncPushWorkerLanguage() }
 }
@@ -795,12 +802,15 @@ internal fun bootLanguage(
 ) {
     if (loader.isLoaded(wanted)) {
         I18n.language = wanted
+        applyDocumentLanguage(wanted)
         start()
         return
     }
     loader.ensure(wanted).then { loaded ->
         if (!loaded) console.warn("The translation catalogue could not be loaded; starting in German.")
-        I18n.language = if (loaded) wanted else "de"
+        val language = if (loaded) wanted else "de"
+        I18n.language = language
+        applyDocumentLanguage(language)
         start()
     }
 }
@@ -861,6 +871,7 @@ fun main() {
     js("require('maplibre-gl/dist/maplibre-gl.css')")
     js("require('./theme.css')")
     registerRemoteTypes()
+    PrintTheme.install()
     // Bug fix: startApplication() previously registered no CSS modules at all -- KVision only
     // requires Bootstrap's CSS (and its own base styles) when the corresponding module is passed
     // here explicitly; it is NOT pulled in automatically just because kvision-bootstrap is a

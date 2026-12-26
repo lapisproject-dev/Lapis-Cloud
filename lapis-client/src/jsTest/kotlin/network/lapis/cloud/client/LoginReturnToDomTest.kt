@@ -173,7 +173,7 @@ class LoginReturnToDomTest {
         setHash(VALID_RETURN_TO)
         withMountedRoot("login-return-to-emergency") { root, element ->
             renderLoginScreen(root)
-            element().allOf("a").first { it.textContent?.trim() == "Interner Notfall-Zugang für Administratoren" }.click()
+            element().allOf("button").first { it.textContent?.trim() == "Interner Notfall-Zugang für Administratoren" }.click()
             assertEquals(1, element().querySelectorAll("input[type=password]").length)
         }
     }

@@ -16327,10 +16327,6 @@ msgstr "Ruimtebeheer"
 msgid "Ehrenamtspauschalen-Freigaben"
 msgstr "Goedkeuringen vrijwilligersvergoedingen"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/ThemeToggle.kt:1
-msgid "Dunklen/hellen Modus umschalten"
-msgstr "Donkere/lichte modus wisselen"
-
 #: src/jsMain/kotlin/network/lapis/cloud/client/VolunteerAllowanceApprovalsScreen.kt:1
 msgid "Keine Zahlungen für diese Filter gefunden."
 msgstr "Geen betalingen gevonden voor deze filters."
@@ -37167,3 +37163,19 @@ msgstr "Na het aanmelden gaat u verder naar de voorstellen."
 
 msgid "Nach der Anmeldung geht es zu den Ausschreibungen."
 msgstr "Na het aanmelden gaat u verder naar de aanbestedingen."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ThemeToggle.kt:1
+msgid "Dunklen Modus einschalten"
+msgstr "Donkere modus inschakelen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ThemeToggle.kt:1
+msgid "Hellen Modus einschalten"
+msgstr "Lichte modus inschakelen"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/FormRefusalTexts.kt:1
+msgid "Dieses Mitglied ist für diese Sitzung nicht teilnahmeberechtigt."
+msgstr "Dit lid mag niet deelnemen aan deze vergadering."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/FormRefusalTexts.kt:1
+msgid "Als Gast können nur aktive Mitglieder erfasst werden."
+msgstr "Alleen actieve leden kunnen als gast worden geregistreerd."

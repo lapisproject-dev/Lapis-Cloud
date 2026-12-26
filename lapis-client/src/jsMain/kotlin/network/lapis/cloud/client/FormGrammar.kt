@@ -1056,6 +1056,13 @@ class LapisField internal constructor(
 
     fun focus() = focusAndReveal(inputWidget)
 
+    /** V1.9.398: adds [elementId] (an explanation next to the form) to the control's `aria-describedby`, keeping hint and error slot. */
+    fun addDescription(elementId: String) {
+        val widget = inputWidget ?: return
+        val present = widget.getAttribute("aria-describedby").orEmpty()
+        widget.setAttribute("aria-describedby", "$present $elementId".trim())
+    }
+
     /** V1.9.231: focuses the control as soon as it is in the document (for a field of a form that is built now but rendered a moment later). */
     fun focusWhenInserted() {
         val widget = inputWidget ?: return
