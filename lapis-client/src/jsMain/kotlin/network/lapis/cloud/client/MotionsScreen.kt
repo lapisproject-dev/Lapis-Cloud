@@ -111,6 +111,7 @@ import network.lapis.cloud.shared.rpc.IMemberService
 fun renderMotionsScreen(container: SimplePanel) {
     val session = AppState.session
     if (session == null) {
+        PendingRoute.rememberCurrentRoute()
         navigateTo(Routes.LOGIN)
         return
     }
@@ -429,32 +430,28 @@ fun renderMotionDetailScreen(
 ) {
     val session = AppState.session
     if (session == null) {
+        PendingRoute.rememberCurrentRoute()
         navigateTo(Routes.LOGIN)
         return
     }
-    val root = container.pageShell(PageWidth.WIDE, spacing = 14)
-    root.overviewBackButton(Routes.MOTIONS)
-    val loading = root.p(tr("Wird geladen …"))
     val isBoardOrAdmin = AppState.hasRole(AccountRole.BOARD, AccountRole.ADMIN)
-    AppScope.launch {
-        val motion = guarded { rpcService<IGovernanceService>().getMotion(id) }
-        root.remove(loading)
-        if (motion == null) {
-            root.p(tr("Dieser Antrag wurde nicht gefunden."))
-            return@launch
+    var section: DataSection? = null
+    section =
+        container.detailPage(
+            listRoute = Routes.MOTIONS,
+            load = {
+                val motion = rpcService<IGovernanceService>().getMotion(id)
+                motion to (guarded { rpcService<IGovernanceService>().listCommittees(activeOnly = false) } ?: emptyList())
+            },
+            notFoundText = tr("Dieser Antrag wurde nicht gefunden."),
+        ) { page, (motion, committees) ->
+            // The title is the motion (member-controlled free text): the whole composed result is sanitized.
+            val title =
+                if (motion.amendsMotionId != null) gettext("Änderungsantrag: %1", motion.title) else gettext("Antrag: %1", motion.title)
+            page.pageHeader(sanitizeUntrustedI18nText(title))
+            val body = page.vPanel(spacing = 10)
+            buildMotionDetail(body, motion, session.memberId, isBoardOrAdmin, committees) { section?.reload() }
         }
-        val committees = guarded { rpcService<IGovernanceService>().listCommittees(activeOnly = false) } ?: emptyList()
-        // The title is the motion (member-controlled free text): the whole composed result is sanitized.
-        val title =
-            if (motion.amendsMotionId != null) gettext("Änderungsantrag: %1", motion.title) else gettext("Antrag: %1", motion.title)
-        root.pageHeader(sanitizeUntrustedI18nText(title))
-        val body = root.vPanel(spacing = 10)
-        val reload = {
-            container.removeAll()
-            renderMotionDetailScreen(container, id)
-        }
-        buildMotionDetail(body, motion, session.memberId, isBoardOrAdmin, committees, reload)
-    }
 }
 
 /**
@@ -1206,13 +1203,10 @@ internal fun renderOpenVoteForm(
         form.submit(openButton) {
             // Untouched, the field still holds "YES,NO": exactly the wire labels.
             val labels = parsedLabels(labelsField.value)
-            val result =
-                guarded {
-                    rpcService<IGovernanceService>().openVote(
-                        VoteOpenInput(motionId = motion.id, optionLabels = labels, closesAt = deadline.selected()),
-                    )
-                }
-            if (result != null) {
+            form.submitRefusable(button = openButton, fieldFor = { null }) {
+                rpcService<IGovernanceService>().openVote(
+                    VoteOpenInput(motionId = motion.id, optionLabels = labels, closesAt = deadline.selected()),
+                )
                 notifySuccess(tr("Abstimmung eröffnet."))
                 onChanged()
             }
@@ -1284,6 +1278,7 @@ internal fun renderVoteSection(
                 }
             }
             if (canManage) {
+                renderVoteNoticeHint(panel, vote.id)
                 panel.div(
                     gettext(
                         "Teilnehmende: %1",

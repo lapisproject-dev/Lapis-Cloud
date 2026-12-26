@@ -36722,9 +36722,6 @@ msgstr "La séance est terminée. La note est désormais en lecture seule."
 msgid "Vorbereitungsnotiz"
 msgstr "Note de préparation"
 
-msgid "%1 von 8000 Zeichen"
-msgstr "%1 sur 8000 caractères"
-
 msgid "Notiz speichern"
 msgstr "Enregistrer la note"
 
@@ -36957,3 +36954,90 @@ msgstr "%1, échéance : %2"
 #: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
 msgid "Frist einer Entscheidung"
 msgstr "Échéance d'une décision"
+
+msgid "Das Protokoll ist fertiggestellt. Der Tagesordnungspunkt kann nicht mehr entfernt werden."
+msgstr "Le procès-verbal est finalisé. Le point de l’ordre du jour ne peut plus être supprimé."
+
+msgid "Zu diesem Punkt gibt es schon Inhalte oder die Sitzung wurde eröffnet. Er kann nicht entfernt werden."
+msgstr "Ce point a déjà un contenu ou la réunion a été ouverte. Il ne peut pas être supprimé."
+
+msgid "Der Punkt „Sonstiges“ kann nach der Einladung nicht mehr geändert werden."
+msgstr "Le point « Divers » ne peut plus être modifié après la convocation."
+
+msgid "Diese Sitzung kann nicht die vorige Sitzung sein. Bitte wählen Sie neu."
+msgstr "Cette réunion ne peut pas être la réunion précédente. Veuillez choisir à nouveau."
+
+msgid "Zu diesem Antrag gibt es bereits eine offene oder abgeschlossene Abstimmung."
+msgstr "Cette motion a déjà un vote ouvert ou clos."
+
+msgid "Alle anwesend"
+msgstr "Tous présents"
+
+msgid "Änderungen verwerfen"
+msgstr "Abandonner les modifications"
+
+msgid "Anwesenheit speichern"
+msgstr "Enregistrer les présences"
+
+msgid "-- nicht erfasst --"
+msgstr "-- non saisi --"
+
+msgid "Status von %1"
+msgstr "Statut de %1"
+
+msgid "Vertretung von %1"
+msgstr "Représentant de %1"
+
+msgid "Notiz zu %1"
+msgstr "Note concernant %1"
+
+msgid "Alle auf „Anwesend“ gesetzt. Noch nicht gespeichert."
+msgstr "Tous marqués « Présent ». Pas encore enregistré."
+
+msgid "Änderungen verworfen."
+msgstr "Modifications abandonnées."
+
+msgid "Bitte höchstens %1 Zeilen auf einmal speichern."
+msgstr "Veuillez enregistrer au maximum %1 lignes à la fois."
+
+msgid "Bitte wählen Sie für jede geänderte Zeile einen Status."
+msgstr "Veuillez choisir un statut pour chaque ligne modifiée."
+
+msgid "Anwesenheit gespeichert."
+msgstr "Présences enregistrées."
+
+msgid "Ungespeichert"
+msgstr "Non enregistré"
+
+msgid "Die Vorbereitungsnotizen konnten nicht geladen werden."
+msgstr "Impossible de charger les notes de préparation."
+
+msgid "Sitzung angelegt."
+msgstr "Réunion créée."
+
+msgid "Nicht erneut benachrichtigt: %1. Zu diesem Antrag wurden innerhalb von 24 Stunden bereits drei Eröffnungen gemeldet."
+msgstr "Non notifiés de nouveau : %1. Trois ouvertures de cette motion ont déjà été annoncées en 24 heures."
+
+msgid "Nach der Anmeldung geht es zur Sitzung."
+msgstr "Après la connexion, vous accéderez à la réunion."
+
+msgid "Nach der Anmeldung geht es zum Antrag."
+msgstr "Après la connexion, vous accéderez à la motion."
+
+msgid "Nach der Anmeldung geht es zur Ausschreibung."
+msgstr "Après la connexion, vous accéderez à l’appel d’offres."
+
+msgid "Nach der Anmeldung geht es zur Veranstaltung."
+msgstr "Après la connexion, vous accéderez à l’événement."
+
+msgid "Nach der Anmeldung geht es zur Begegnung."
+msgstr "Après la connexion, vous accéderez à la rencontre."
+
+msgid "Nach der Anmeldung geht es zu den Sitzungen."
+msgstr "Après la connexion, vous accéderez aux réunions."
+
+msgid "Nach der Anmeldung geht es zu den Anträgen."
+msgstr "Après la connexion, vous accéderez aux motions."
+
+msgid "Nach der Anmeldung geht es zu den Ausschreibungen."
+msgstr "Après la connexion, vous accéderez aux appels d’offres."

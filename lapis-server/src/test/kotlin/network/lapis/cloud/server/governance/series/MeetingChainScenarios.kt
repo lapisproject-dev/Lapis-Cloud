@@ -33,6 +33,7 @@ import network.lapis.cloud.shared.domain.NextMeetingOutcome
 import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.ForbiddenException
+import network.lapis.cloud.shared.rpc.FormRefusalException
 import network.lapis.cloud.shared.rpc.NotFoundException
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -148,20 +149,25 @@ abstract class MeetingChainScenarios(
                 }
             val inB = meeting(b, d(1, 10))
             // The board may record for both committees: a plain conflict.
-            create(board, a, d(2, 1), previous = inB).exceptionOrNull().shouldBeInstanceOf<ConflictException>()
+            create(board, a, d(2, 1), previous = inB).exceptionOrNull().shouldBeInstanceOf<FormRefusalException>().code shouldBe
+                "PREVIOUS_MEETING_NOT_ELIGIBLE"
             // The chair of A has no right on B: the Sitzung is "not found" (no oracle).
             create(chair, a, d(2, 1), previous = inB).exceptionOrNull().shouldBeInstanceOf<NotFoundException>()
             create(board, a, d(2, 1), previous = Uuid.random()).exceptionOrNull().shouldBeInstanceOf<NotFoundException>()
             create(board, a, d(2, 1), rawPrevious = "kein-uuid").exceptionOrNull().shouldBeInstanceOf<NotFoundException>()
             val p = meeting(a, d(1, 10))
-            create(board, a, d(1, 10), previous = p).exceptionOrNull().shouldBeInstanceOf<ConflictException>()
-            create(board, a, d(1, 5), previous = p).exceptionOrNull().shouldBeInstanceOf<ConflictException>()
+            create(board, a, d(1, 10), previous = p).exceptionOrNull().shouldBeInstanceOf<FormRefusalException>().code shouldBe
+                "PREVIOUS_MEETING_NOT_ELIGIBLE"
+            create(board, a, d(1, 5), previous = p).exceptionOrNull().shouldBeInstanceOf<FormRefusalException>().code shouldBe
+                "PREVIOUS_MEETING_NOT_ELIGIBLE"
             val cancelled = meeting(a, d(1, 11), status = MeetingStatus.CANCELLED)
-            create(board, a, d(2, 1), previous = cancelled).exceptionOrNull().shouldBeInstanceOf<ConflictException>()
+            create(board, a, d(2, 1), previous = cancelled).exceptionOrNull().shouldBeInstanceOf<FormRefusalException>().code shouldBe
+                "PREVIOUS_MEETING_NOT_ELIGIBLE"
             create(plain, a, d(2, 1), previous = p).exceptionOrNull().shouldBeInstanceOf<ForbiddenException>()
             val first = create(board, a, d(2, 1), previous = p).getOrThrow()
             fx.meetingIds += Uuid.parse(first.id)
-            create(board, a, d(2, 8), previous = p).exceptionOrNull().shouldBeInstanceOf<ConflictException>()
+            create(board, a, d(2, 8), previous = p).exceptionOrNull().shouldBeInstanceOf<FormRefusalException>().code shouldBe
+                "PREVIOUS_MEETING_NOT_ELIGIBLE"
             // A predecessor whose only successor was cancelled is free again.
             fx.setStatus(meetingId = Uuid.parse(first.id), status = MeetingStatus.CANCELLED)
             val again = create(board, a, d(2, 8), previous = p).getOrThrow()
@@ -195,7 +201,14 @@ abstract class MeetingChainScenarios(
             result.exceptionOrNull().shouldBeInstanceOf<BadRequestException>()
             transaction { MeetingTable.selectAll().where { MeetingTable.committeeId eq a }.count() } shouldBe before
             // A proposed date that is not after this Sitzung is refused before anything is written.
-            create(board, a, d(2, 1), previous = null, next = d(1, 1)).exceptionOrNull().shouldBeInstanceOf<BadRequestException>()
+            create(
+                board,
+                a,
+                d(2, 1),
+                previous = null,
+                next = d(1, 1),
+            ).exceptionOrNull().shouldBeInstanceOf<FormRefusalException>().code shouldBe
+                "NEXT_MEETING_NOT_AFTER"
         }
 
         test("two creators naming the same previous Sitzung: exactly one wins") {
@@ -215,7 +228,7 @@ abstract class MeetingChainScenarios(
             val all = results.map { it.get(60, TimeUnit.SECONDS) }
             pool.shutdown()
             all.count { it.isSuccess } shouldBe 1
-            all.count { it.exceptionOrNull() is ConflictException } shouldBe 1
+            all.count { it.exceptionOrNull() is FormRefusalException } shouldBe 1
             all.filter { it.isSuccess }.forEach { fx.meetingIds += Uuid.parse(it.getOrThrow().id) }
         }
 

@@ -958,7 +958,12 @@ fun initRouting(pageContainer: SimplePanel) {
     routing.kvOn(Routes.LOGIN) {
         if (AppState.isAuthenticated) {
             // V1.9.89: an already signed-in caller who followed an OAuth authorize link goes on to the consent page.
-            if (!continueToReturnTo() && !continueToRoomPollViewer() && !continueToAuctionHint()) routing.navigate(Routes.DASHBOARD)
+            // V1.9.397: or on to the page they wanted before the login.
+            continueAfterLogin(
+                currentMemberId = AppState.session?.memberId,
+                dashboard = { routing.navigate(Routes.DASHBOARD) },
+                navigate = { routing.navigate(it) },
+            )
         } else {
             show(Routes.LOGIN, ::renderLoginScreen)
         }
@@ -1782,6 +1787,7 @@ private inline fun requireAuth(
     body: () -> Unit,
 ) {
     if (!AppState.isAuthenticated) {
+        PendingRoute.rememberCurrentRoute()
         routing.navigate(Routes.LOGIN)
     } else {
         body()
@@ -1802,6 +1808,7 @@ private inline fun requireRole(
     body: () -> Unit,
 ) {
     if (!AppState.isAuthenticated) {
+        PendingRoute.rememberCurrentRoute()
         routing.navigate(Routes.LOGIN)
     } else if (!AppState.hasRole(*roles)) {
         notifyError(tr("Kein Zugriff -- für diesen Bereich fehlt Ihnen die Berechtigung."))
@@ -1821,6 +1828,7 @@ private inline fun requireRoleOrChapterTreasurer(
     body: () -> Unit,
 ) {
     if (!AppState.isAuthenticated) {
+        PendingRoute.rememberCurrentRoute()
         routing.navigate(Routes.LOGIN)
     } else if (!AppState.hasRole(*roles) && AppState.session?.chapterTreasurerScopes.isNullOrEmpty()) {
         notifyError(tr("Kein Zugriff -- für diesen Bereich fehlt Ihnen die Berechtigung."))

@@ -36848,9 +36848,6 @@ msgstr "De vergadering is afgelopen. De notitie is nog alleen leesbaar."
 msgid "Vorbereitungsnotiz"
 msgstr "Voorbereidingsnotitie"
 
-msgid "%1 von 8000 Zeichen"
-msgstr "%1 van 8000 tekens"
-
 msgid "Notiz speichern"
 msgstr "Notitie opslaan"
 
@@ -37083,3 +37080,90 @@ msgstr "%1, deadline: %2"
 #: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
 msgid "Frist einer Entscheidung"
 msgstr "Termijn van een besluit"
+
+msgid "Das Protokoll ist fertiggestellt. Der Tagesordnungspunkt kann nicht mehr entfernt werden."
+msgstr "De notulen zijn afgerond. Het agendapunt kan niet meer worden verwijderd."
+
+msgid "Zu diesem Punkt gibt es schon Inhalte oder die Sitzung wurde eröffnet. Er kann nicht entfernt werden."
+msgstr "Dit punt heeft al inhoud of de vergadering is geopend. Het kan niet worden verwijderd."
+
+msgid "Der Punkt „Sonstiges“ kann nach der Einladung nicht mehr geändert werden."
+msgstr "Het punt ‘Rondvraag’ kan na de uitnodiging niet meer worden gewijzigd."
+
+msgid "Diese Sitzung kann nicht die vorige Sitzung sein. Bitte wählen Sie neu."
+msgstr "Deze vergadering kan niet de vorige vergadering zijn. Kies opnieuw."
+
+msgid "Zu diesem Antrag gibt es bereits eine offene oder abgeschlossene Abstimmung."
+msgstr "Voor deze motie is er al een open of afgesloten stemming."
+
+msgid "Alle anwesend"
+msgstr "Iedereen aanwezig"
+
+msgid "Änderungen verwerfen"
+msgstr "Wijzigingen verwerpen"
+
+msgid "Anwesenheit speichern"
+msgstr "Aanwezigheid opslaan"
+
+msgid "-- nicht erfasst --"
+msgstr "-- niet geregistreerd --"
+
+msgid "Status von %1"
+msgstr "Status van %1"
+
+msgid "Vertretung von %1"
+msgstr "Vertegenwoordiger van %1"
+
+msgid "Notiz zu %1"
+msgstr "Notitie bij %1"
+
+msgid "Alle auf „Anwesend“ gesetzt. Noch nicht gespeichert."
+msgstr "Iedereen op ‘Aanwezig’ gezet. Nog niet opgeslagen."
+
+msgid "Änderungen verworfen."
+msgstr "Wijzigingen verworpen."
+
+msgid "Bitte höchstens %1 Zeilen auf einmal speichern."
+msgstr "Sla hoogstens %1 rijen tegelijk op."
+
+msgid "Bitte wählen Sie für jede geänderte Zeile einen Status."
+msgstr "Kies een status voor elke gewijzigde rij."
+
+msgid "Anwesenheit gespeichert."
+msgstr "Aanwezigheid opgeslagen."
+
+msgid "Ungespeichert"
+msgstr "Niet opgeslagen"
+
+msgid "Die Vorbereitungsnotizen konnten nicht geladen werden."
+msgstr "De voorbereidingsnotities konden niet worden geladen."
+
+msgid "Sitzung angelegt."
+msgstr "Vergadering aangemaakt."
+
+msgid "Nicht erneut benachrichtigt: %1. Zu diesem Antrag wurden innerhalb von 24 Stunden bereits drei Eröffnungen gemeldet."
+msgstr "Niet opnieuw geïnformeerd: %1. Binnen 24 uur zijn al drie openingen van deze motie gemeld."
+
+msgid "Nach der Anmeldung geht es zur Sitzung."
+msgstr "Na het aanmelden gaat u verder naar de vergadering."
+
+msgid "Nach der Anmeldung geht es zum Antrag."
+msgstr "Na het aanmelden gaat u verder naar de motie."
+
+msgid "Nach der Anmeldung geht es zur Ausschreibung."
+msgstr "Na het aanmelden gaat u verder naar de aanbesteding."
+
+msgid "Nach der Anmeldung geht es zur Veranstaltung."
+msgstr "Na het aanmelden gaat u verder naar het evenement."
+
+msgid "Nach der Anmeldung geht es zur Begegnung."
+msgstr "Na het aanmelden gaat u verder naar de ontmoeting."
+
+msgid "Nach der Anmeldung geht es zu den Sitzungen."
+msgstr "Na het aanmelden gaat u verder naar de vergaderingen."
+
+msgid "Nach der Anmeldung geht es zu den Anträgen."
+msgstr "Na het aanmelden gaat u verder naar de moties."
+
+msgid "Nach der Anmeldung geht es zu den Ausschreibungen."
+msgstr "Na het aanmelden gaat u verder naar de aanbestedingen."

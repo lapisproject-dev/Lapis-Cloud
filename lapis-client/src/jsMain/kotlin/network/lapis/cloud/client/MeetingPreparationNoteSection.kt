@@ -19,7 +19,9 @@ import network.lapis.cloud.shared.domain.MeetingPreparationNoteDto
 import network.lapis.cloud.shared.domain.MeetingPreparationNotesDto
 import network.lapis.cloud.shared.domain.PREPARATION_NOTE_MAX_LENGTH
 import network.lapis.cloud.shared.domain.PreparationNoteSaveResultDto
+import network.lapis.cloud.shared.rpc.ForbiddenException
 import network.lapis.cloud.shared.rpc.IProtocolDraftService
+import network.lapis.cloud.shared.rpc.NotFoundException
 import org.w3c.dom.HTMLDetailsElement
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.HTMLTextAreaElement
@@ -159,6 +161,14 @@ internal object PreparationNoteDrafts {
     }
 
     fun clear() = drafts.clear()
+
+    /** V1.9.397: a note of this Sitzung has text that was typed and not saved. */
+    fun anyDirty(meetingId: String): Boolean = drafts.keys.any { it.startsWith("$meetingId/") }
+
+    /** V1.9.397: the person chose to discard the unsaved notes of this Sitzung. */
+    fun discard(meetingId: String) {
+        drafts.keys.filter { it.startsWith("$meetingId/") }.forEach { drafts.remove(it) }
+    }
 }
 
 internal class PreparationNoteHandle(
@@ -173,7 +183,7 @@ private fun textElementOf(area: TextArea): HTMLTextAreaElement? {
 
 private fun textOf(area: TextArea): String = textElementOf(area)?.value ?: area.value.orEmpty()
 
-private fun counterText(length: Int): String = gettext("%1 von 8000 Zeichen", length)
+private fun counterText(length: Int): String = gettext("%1 von %2 Zeichen", length, PREPARATION_NOTE_MAX_LENGTH)
 
 private fun statusText(status: PreparationNoteStatus): String =
     when (status) {
@@ -186,10 +196,16 @@ private fun statusText(status: PreparationNoteStatus): String =
         PreparationNoteStatus.UNSAVED -> gettext("Ungespeicherte Änderungen")
     }
 
+/** The parts of a summary that change: "vorhanden" and (V1.9.397) "Ungespeichert". */
+private class SummaryMarks(
+    val exists: Span,
+    val dirty: Span,
+)
+
 private fun summaryRow(
     details: Tag,
     title: String,
-): Span {
+): SummaryMarks {
     val summary = Tag(TAG.SUMMARY, className = "lapis-prep-note__summary lapis-hit-24")
     details.add(summary)
     val lock = Tag(TAG.I, className = "fas fa-lock me-2")
@@ -198,7 +214,9 @@ private fun summaryRow(
     summary.add(Span(content = title))
     val exists = Span(content = "")
     summary.add(exists)
-    return exists
+    val dirty = Span(content = "", className = "lapis-prep-note__dirty ms-1")
+    summary.add(dirty)
+    return SummaryMarks(exists, dirty)
 }
 
 /**
@@ -217,7 +235,19 @@ internal fun renderPreparationNote(
 ): PreparationNoteHandle {
     val controller = PreparationNoteController(initialBody = note?.body.orEmpty(), initialVersion = note?.version ?: 0L)
     val details = Tag(TAG.DETAILS, className = "lapis-prep-note mt-2")
-    val existsMark = summaryRow(details, tr("Vorbereitungsnotiz (nur für Vorsitz und Protokollführer)"))
+    val marks = summaryRow(details, tr("Vorbereitungsnotiz (nur für Vorsitz und Protokollführer)"))
+    val existsMark = marks.exists
+
+    // V1.9.397: the unsaved marker stays visible when the section is collapsed.
+    fun paintDirty() {
+        marks.dirty.removeAll()
+        if (controller.isDirty()) {
+            val dot = Tag(TAG.I, className = "fas fa-circle-dot me-1")
+            dot.setAttribute("aria-hidden", "true")
+            marks.dirty.add(dot)
+            marks.dirty.add(Span(content = gettext("Ungespeichert")))
+        }
+    }
 
     fun paintExists() {
         existsMark.content = if (controller.exists) tr(" – vorhanden") else ""
@@ -254,7 +284,6 @@ internal fun renderPreparationNote(
     val saveButton = newActionButton(ActionIcon.SAVE, tr("Notiz speichern"), ButtonStyle.OUTLINEPRIMARY)
     saveButton.addCssClass("lapis-hit-24")
     body.add(saveButton)
-    body.add(status)
 
     fun setStatus(kind: PreparationNoteStatus) {
         status.content = statusText(kind)
@@ -266,8 +295,12 @@ internal fun renderPreparationNote(
         } else {
             PreparationNoteDrafts.remove(meetingId, agendaItemId)
         }
+        paintDirty()
     }
-    if (restored != null) setStatus(PreparationNoteStatus.UNSAVED)
+    if (restored != null) {
+        setStatus(PreparationNoteStatus.UNSAVED)
+        paintDirty()
+    }
 
     fun paintConflict() {
         conflictHost.removeAll()
@@ -360,6 +393,8 @@ internal fun renderPreparationNote(
             }
         },
     )
+    // V1.9.397: the status line is a sibling of the section, so it is visible and announced also while the section is collapsed.
+    host.add(status)
     return PreparationNoteHandle(details, controller)
 }
 
@@ -391,11 +426,16 @@ internal class PreparationNotesView(
                     rpc.list(meetingId)
                 } catch (e: CancellationException) {
                     throw e
+                } catch (e: ForbiddenException) {
+                    // A refusal after a change of roles: nothing is shown, no hint who may see what.
+                    return@launch
                 } catch (
                     @Suppress("TooGenericExceptionCaught") e: Exception,
                 ) {
+                    if (e !is NotFoundException) showLoadError()
                     return@launch
                 }
+            clearLoadError()
             val byItem = answer.notes.associateBy { it.agendaItemId }
             hosts.forEach { (itemId, host) ->
                 val note = byItem[itemId]
@@ -412,6 +452,29 @@ internal class PreparationNotesView(
                 }
             }
         }
+    }
+
+    private var errorHost: Div? = null
+
+    private fun clearLoadError() {
+        errorHost?.removeAll()
+    }
+
+    /** V1.9.397: one line (at the first item) with "Erneut versuchen" instead of silently missing notes. */
+    private fun showLoadError() {
+        val first = hosts.values.firstOrNull() ?: return
+        val box =
+            errorHost ?: Div(className = "lapis-prep-note__error small").also {
+                errorHost = it
+                first.add(it)
+            }
+        box.removeAll()
+        box.setAttribute("role", "status")
+        box.add(Span(content = gettext("Die Vorbereitungsnotizen konnten nicht geladen werden.")))
+        val retry = newActionButton(ActionIcon.REFRESH, tr("Erneut versuchen"), ButtonStyle.LINK)
+        retry.addCssClasses("lapis-hit-24 ms-2 p-0")
+        retry.onClick { load() }
+        box.add(retry)
     }
 }
 

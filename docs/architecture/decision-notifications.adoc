@@ -86,6 +86,29 @@ Mail is only sent to a *verified* e-mail address. A meeting reminder by mail add
 invitation mail of that meeting at least a day before the start (and, if required, still consents); without the invitation mail switch
 only the push reminder is sent. Guests of an event get mail only, never push.
 
+== Opening-notice throttle (V1.9.397)
+
+Without a limit, "open, abort, open again" would mail the whole electorate as often as somebody likes. One recipient therefore gets at most
+*3* "decision opened" notices per *motion* within a rolling *24 hours* (`DecisionNoticePlanner`, `OPENED_NOTICE_LIMIT_PER_MOTION`,
+`OPENED_NOTICE_WINDOW`). The vote, election and consensus subjects of one motion are counted together.
+
+Counted per recipient: distinct *other* subjects of the motion with a `DECISION_OPENED` row written in the window and
+
+* status `ACCEPTED` or `INTERRUPTED`, or
+* status `PENDING` while the subject is not aborted (an aborted subject's pending rows are never sent).
+
+`SKIPPED`, `CANCELLED`, `RESTORED` and `FAILED` reached nobody and do not count. Further rounds of the same consensus
+(`reopenRating`) are the same subject and are not throttled by their own rows. Reminders are not throttled.
+
+The throttle is silent for voters. The person who may open the decision sees a lasting line on it: `openingNoticeStatus(subjectKind,
+subjectId)` (on each of the three services) computes, without storing anything, how many eligible recipients have no row for the current
+round although they had reached the limit when it was opened. It needs the right to open that kind.
+
+Concurrency: the planner takes no lock. Every opening path holds `MotionDecisionLock.lockMotion` from the start of its transaction
+(`openVote` did already; `openVoting`, `freezeOptions` and `reopenRating` take it since V1.9.397), which keeps the lock order
+motion -> subject -> conference room. No migration: the queries use the existing indexes, and the 90-day retention of the ledger is far
+longer than the window.
+
 == Restore
 
 The ledger is part of the organization backup. A restore turns `PENDING` rows into `RESTORED` and writes both notice switches off. A

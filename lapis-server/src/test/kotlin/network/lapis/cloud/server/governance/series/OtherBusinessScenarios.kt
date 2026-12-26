@@ -39,6 +39,7 @@ import network.lapis.cloud.shared.domain.VoteOpenInput
 import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.ForbiddenException
+import network.lapis.cloud.shared.rpc.FormRefusalException
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -293,11 +294,11 @@ abstract class OtherBusinessScenarios(
             transaction { MeetingTable.update({ MeetingTable.id eq opened }) { it[openedAt] = now } }
             governanceRpc(who = board) { it.removeAgendaItem(otherItem(invited).toString()) }
                 .exceptionOrNull()
-                .shouldBeInstanceOf<ConflictException>()
-                .message shouldContain "Einladung"
+                .shouldBeInstanceOf<FormRefusalException>()
+                .code shouldBe "AGENDA_OTHER_LOCKED"
             governanceRpc(who = board) { it.removeAgendaItem(otherItem(opened).toString()) }
                 .exceptionOrNull()
-                .shouldBeInstanceOf<ConflictException>()
+                .shouldBeInstanceOf<FormRefusalException>()
             governanceRpc(who = board) { it.removeAgendaItem(otherItem(m).toString()) }.isSuccess shouldBe true
             kindsOf(m) shouldContainExactly listOf(AgendaItemKind.REGULAR, AgendaItemKind.REGULAR)
         }
@@ -322,7 +323,7 @@ abstract class OtherBusinessScenarios(
             }
             governanceRpc(who = board) { it.appendOtherBusinessItem(invited.toString()) }
                 .exceptionOrNull()
-                .shouldBeInstanceOf<ConflictException>()
+                .shouldBeInstanceOf<FormRefusalException>()
             val detail = governanceRpc(who = board) { it.getMeetingDetail(m.toString()) }.getOrThrow()
             detail.canAppendOtherBusiness shouldBe false
             detail.agenda.last().kind shouldBe AgendaItemKind.OTHER_BUSINESS

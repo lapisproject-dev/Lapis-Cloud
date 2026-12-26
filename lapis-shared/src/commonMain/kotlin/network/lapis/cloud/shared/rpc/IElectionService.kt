@@ -13,6 +13,7 @@ import network.lapis.cloud.shared.domain.ElectionOpenInput
 import network.lapis.cloud.shared.domain.ElectionParticipationDto
 import network.lapis.cloud.shared.domain.ElectionResultDto
 import network.lapis.cloud.shared.domain.ElectionStatus
+import network.lapis.cloud.shared.domain.OpeningNoticeStatusDto
 import network.lapis.cloud.shared.domain.ReceiptVerificationDto
 
 /**
@@ -180,4 +181,13 @@ interface IElectionService {
         electionId: String,
         closesAt: LocalDateTime?,
     ): ElectionDto
+
+    /**
+     * V1.9.397 -- how many eligible recipients of this opening were left out by the "decision opened" throttle of the motion (computed,
+     * never stored). [subjectKind] must be "ELECTION" (BadRequest otherwise). Same right as opening the voting. Appended (Kilua indices).
+     */
+    suspend fun openingNoticeStatus(
+        subjectKind: String,
+        subjectId: String,
+    ): OpeningNoticeStatusDto
 }

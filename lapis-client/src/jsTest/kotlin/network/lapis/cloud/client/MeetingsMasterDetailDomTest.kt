@@ -1,10 +1,14 @@
 package network.lapis.cloud.client
 
+import kotlinx.browser.document
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.builtins.ListSerializer
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.AgendaItemDto
 import network.lapis.cloud.shared.domain.CommitteeDto
+import network.lapis.cloud.shared.domain.CommitteeMembershipDto
+import network.lapis.cloud.shared.domain.CommitteeRole
 import network.lapis.cloud.shared.domain.CommitteeType
 import network.lapis.cloud.shared.domain.MeetingDetailDto
 import network.lapis.cloud.shared.domain.MeetingDto
@@ -14,6 +18,7 @@ import network.lapis.cloud.shared.domain.QuorumResultDto
 import network.lapis.cloud.shared.domain.SessionInfoDto
 import network.lapis.cloud.shared.rpc.IGovernanceService
 import org.w3c.dom.HTMLElement
+import org.w3c.dom.HTMLInputElement
 import kotlin.js.Promise
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -242,20 +247,94 @@ class MeetingsMasterDetailDomTest {
     fun detail_unknownId_leavesAHint_notABlankPage(): Promise<Unit> =
         formTest {
             AppState.setSession(session(AccountRole.MEMBER))
-            val detail = routeOf { rpcService<IGovernanceService>().getMeetingDetail("m") }
             withFetchStub(respond = { req ->
-                if (req.isRpc &&
-                    req.rpcRoute == detail
-                ) {
-                    StubResponse(status = 500)
-                } else {
-                    StubResponse()
-                }
+                if (req.isRpc) serviceExceptionResult(req.json.id as Int, NOT_FOUND_EXCEPTION) else StubResponse()
             }) { _ ->
                 mountedForm("meeting-detail-unknown") { root, element ->
                     renderMeetingDetailScreen(root, "weg")
                     awaitUntil("the hint") { element().shows("Diese Sitzung wurde nicht gefunden.") }
                     element().buttonNamed("Zur Übersicht")
+                }
+            }
+        }
+
+    @Test
+    fun detail_serverError_offersARetry_thatSucceeds(): Promise<Unit> =
+        formTest {
+            AppState.setSession(session(AccountRole.MEMBER))
+            val detail = routeOf { rpcService<IGovernanceService>().getMeetingDetail("m") }
+            val committees = routeOf { rpcService<IGovernanceService>().listCommittees(false) }
+            var failures = 1
+            withFetchStub(respond = { req ->
+                when {
+                    !req.isRpc -> StubResponse()
+                    req.rpcRoute == detail && failures-- > 0 -> StubResponse(status = 500)
+                    req.rpcRoute == detail -> req.answerWith(jsonOf(MeetingDetailDto.serializer(), detailOf(emptyList())))
+                    req.rpcRoute == committees -> req.answerWith(jsonOf(ListSerializer(CommitteeDto.serializer()), listOf(committee)))
+                    else -> req.answerWith("[]")
+                }
+            }) { _ ->
+                mountedForm("meeting-detail-retry") { root, element ->
+                    renderMeetingDetailScreen(root, "m-1")
+                    element().awaitButton("Erneut versuchen").click()
+                    awaitUntil("the page") { element().shows("Haushaltssitzung") }
+                    assertFalse(element().shows("nicht gefunden"))
+                }
+            }
+        }
+
+    /** V1.9.397 (UI-03): saving the attendance rebuilds only its own part; a form being filled elsewhere stays. */
+    @Test
+    fun detail_savingAttendance_keepsTheOpenAgendaFormAndItsInput(): Promise<Unit> =
+        formTest {
+            AppState.setSession(session(AccountRole.BOARD))
+            val detail = routeOf { rpcService<IGovernanceService>().getMeetingDetail("m") }
+            val committees = routeOf { rpcService<IGovernanceService>().listCommittees(false) }
+            val members = routeOf { rpcService<IGovernanceService>().listCommitteeMembers("c", true) }
+            val batch = routeOf { rpcService<IGovernanceService>().recordAttendanceBatch("m", emptyList()) }
+            val roster =
+                jsonOf(
+                    ListSerializer(CommitteeMembershipDto.serializer()),
+                    listOf(
+                        CommitteeMembershipDto(
+                            "s1",
+                            "committee-1",
+                            "m1",
+                            "Amara Okafor",
+                            CommitteeRole.MEMBER,
+                            LocalDate(2026, 1, 1),
+                            null,
+                        ),
+                    ),
+                )
+            withFetchStub(respond = { req ->
+                when {
+                    !req.isRpc -> StubResponse()
+                    req.rpcRoute == detail -> req.answerWith(jsonOf(MeetingDetailDto.serializer(), detailOf(emptyList())))
+                    req.rpcRoute == committees -> req.answerWith(jsonOf(ListSerializer(CommitteeDto.serializer()), listOf(committee)))
+                    req.rpcRoute == members -> req.answerWith(roster)
+                    else -> req.answerWith("[]")
+                }
+            }) { calls ->
+                mountedForm("meeting-regions") { root, element ->
+                    MeetingPageFocus.request()
+                    renderMeetingDetailScreen(root, "m-1")
+                    awaitUntil("the focus on the title") { document.activeElement?.tagName == "H1" }
+                    element().awaitButton("Punkt hinzufügen").click()
+                    awaitUntil("the agenda form") { element().querySelector("#lapis-create-agenda-item input") != null }
+                    val typed = element().querySelector("#lapis-create-agenda-item input:not([type=number])") as HTMLInputElement
+                    typed.value = "Halb getippt"
+
+                    element().awaitButton("Anwesenheit erfassen").click()
+                    awaitUntil("the table") { element().querySelector(".lapis-attendance-table tbody tr") != null }
+                    element().buttonNamed("Alle anwesend").click()
+                    val loads = calls.toRoute(detail).size
+                    element().awaitButton("Anwesenheit speichern").click()
+                    awaitUntil("saved") { calls.toRoute(batch).size == 1 }
+                    awaitUntil("reloaded") { calls.toRoute(detail).size == loads + 1 }
+                    awaitUntil("folded again") { element().querySelector(".lapis-attendance-table") == null }
+                    assertTrue(typed.isConnected, "the agenda form was not rebuilt")
+                    assertEquals("Halb getippt", typed.value)
                 }
             }
         }

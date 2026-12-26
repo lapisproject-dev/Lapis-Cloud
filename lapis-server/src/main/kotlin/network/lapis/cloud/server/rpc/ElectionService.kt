@@ -25,6 +25,7 @@ import network.lapis.cloud.server.governance.deadline.DecisionDeadline
 import network.lapis.cloud.server.governance.deadline.DecisionKind
 import network.lapis.cloud.server.governance.deadline.auditDeadlineChanged
 import network.lapis.cloud.server.member.VotingRightPolicy
+import network.lapis.cloud.server.notice.DecisionNoticePlanner
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.canManageElection
 import network.lapis.cloud.server.security.canStandAsCandidate
@@ -53,11 +54,13 @@ import network.lapis.cloud.shared.domain.ElectionStatus
 import network.lapis.cloud.shared.domain.ElectionType
 import network.lapis.cloud.shared.domain.IncumbentPolicy
 import network.lapis.cloud.shared.domain.MotionStatus
+import network.lapis.cloud.shared.domain.OpeningNoticeStatusDto
 import network.lapis.cloud.shared.domain.ReceiptVerificationDto
 import network.lapis.cloud.shared.domain.ResolutionInput
 import network.lapis.cloud.shared.domain.ResolutionMode
 import network.lapis.cloud.shared.domain.ResolutionStatus
 import network.lapis.cloud.shared.domain.SINGLE_HOLDER_COMMITTEE_ROLES
+import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.ForbiddenException
 import network.lapis.cloud.shared.rpc.IElectionService
@@ -319,6 +322,8 @@ class ElectionService(
             transaction {
                 // The election lock makes the electorate snapshot happen exactly once: a concurrent second
                 // openVoting waits here, then sees OPEN and is refused. The body lives in openVotingLocked (ElectionOpening.kt).
+                // V1.9.397: motion first (lock order), it also serialises the "decision opened" throttle of the motion.
+                MotionDecisionLock.lockMotion(requireElectionRow(wId)[ElectionTable.motionId])
                 openVotingLocked(policy = votingRightPolicy, current = current, electionRow = lockElectionRow(wId))
             }
         // OUTSIDE the transaction -- StopEgress + confirmation, never a network call inside an open
@@ -676,6 +681,32 @@ class ElectionService(
                     current.role in COMMITTEE_ADMIN_ROLES
             val (seatOutcomes, pendingAdminReview) = ElectionSeatOutcomes.load(electionId = wId, fullView = fullView)
             disclosed.copy(incumbentPolicy = incumbentPolicy, seatOutcomes = seatOutcomes, pendingAdminReview = pendingAdminReview)
+        }
+    }
+
+    override suspend fun openingNoticeStatus(
+        subjectKind: String,
+        subjectId: String,
+    ): OpeningNoticeStatusDto {
+        val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
+        if (subjectKind != DecisionKind.ELECTION.name) throw BadRequestException("Unsupported subject kind.")
+        val wId = subjectId.toUuidOrNotFound("Election")
+        return transaction {
+            val row = requireElectionRow(wId)
+            if (!current.canManageElection(requireMotionCommitteeId(row[ElectionTable.motionId]))) throw ForbiddenException()
+            val openedAt = row[ElectionTable.votingOpenedAt] ?: return@transaction OpeningNoticeStatusDto(suppressedRecipients = 0)
+            OpeningNoticeStatusDto(
+                suppressedRecipients =
+                    DecisionNoticePlanner.suppressedInTx(
+                        kind = DecisionKind.ELECTION,
+                        refId = wId,
+                        round = 1,
+                        meetingId = row[ElectionTable.meetingId],
+                        openedAt = openedAt,
+                        policy = votingRightPolicy,
+                    ),
+            )
         }
     }
 

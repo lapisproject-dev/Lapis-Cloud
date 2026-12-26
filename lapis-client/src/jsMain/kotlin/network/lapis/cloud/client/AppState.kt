@@ -91,6 +91,7 @@ import network.lapis.cloud.shared.rpc.EventRoomRecordingAccessLevelNotAllowedExc
 import network.lapis.cloud.shared.rpc.ExternalMemberIdSourceNotConfiguredException
 import network.lapis.cloud.shared.rpc.ExternalMemberIdTakenException
 import network.lapis.cloud.shared.rpc.ForbiddenException
+import network.lapis.cloud.shared.rpc.FormRefusalException
 import network.lapis.cloud.shared.rpc.FoundingMemberNotEligibleException
 import network.lapis.cloud.shared.rpc.FoundingMemberNotSetException
 import network.lapis.cloud.shared.rpc.FoundingMemberRateLimitedException
@@ -205,6 +206,9 @@ object AppState {
         if (previousSession?.memberId != newSession?.memberId || previousSession?.status != newSession?.status) MemberFinderNav.clear()
         // V1.9.156: an acknowledged event-capture consent belongs to the person who gave it; a sign-out (an SPA navigation, no reload) or another account asks again.
         if (previousSession?.memberId != newSession?.memberId) EventCaptureConsentMemory.clear()
+        // V1.9.397: a remembered target belongs to the identity that was signed in; a sign-out or another account drops it. A sign-in
+        // from nobody keeps it (that is the case it is for).
+        if (previousSession != null && previousSession.memberId != newSession?.memberId) PendingRoute.clear()
         // V1.9.387: private unsaved preparation notes belong to one identity; a sign-out or another account drops them.
         if (previousSession?.memberId != newSession?.memberId) PreparationNoteDrafts.clear()
         // V1.9.70: a sign-out or another identity ends a running conference (before any screen re-renders); a refresh of the same
@@ -244,8 +248,9 @@ inline fun <reified T : Any> rpcService(): T = getService()
  * `message` is always empty, regardless of what the server's `throw XException("...")` call site
  * passed. This is upstream `kilua-rpc-core` 0.0.45 protocol behavior (confirmed via its
  * KSP-generated `registerRpcServiceExceptions()` and the raw JSON-RPC response body), not something
- * this project's exception classes can opt into or out of. Every screen's data-loading/mutating
- * coroutine goes through this wrapper.
+ * this project's exception classes can opt into or out of. Non-message fields of an exception DO cross
+ * the wire (V1.9.17 probe); `FormRefusalException` (V1.9.397) carries a code and a field that way, see
+ * `FormRefusalTexts.kt`. Every screen's data-loading/mutating coroutine goes through this wrapper.
  */
 suspend fun <T> guarded(block: suspend () -> T): T? =
     try {
@@ -476,6 +481,8 @@ internal fun handleGuardedFailure(e: Throwable) {
     when (e) {
         is UnauthenticatedException -> sessionExpired()
         is ForbiddenException -> notifyError(tr("Keine Berechtigung für diese Aktion."))
+        // V1.9.397: a form refusal that no form took over (older screen, unknown code): the generic conflict text.
+        is FormRefusalException -> notifyError(tr("Die Aktion steht im Konflikt mit dem aktuellen Zustand -- bitte Ansicht aktualisieren."))
         is NotFoundException -> notifyError(tr("Nicht gefunden."))
         is ConflictException -> notifyError(tr("Die Aktion steht im Konflikt mit dem aktuellen Zustand -- bitte Ansicht aktualisieren."))
         is BadRequestException -> notifyError(tr("Ungültige Anfrage."))
@@ -561,7 +568,10 @@ internal fun handleGuardedFailure(e: Throwable) {
 }
 
 internal fun sessionExpired() {
+    // V1.9.397: the page of the expired session is remembered for the SAME account (after setSession(null), which clears on logout).
+    val expiredMemberId = AppState.session?.memberId
     AppState.setSession(null)
+    expiredMemberId?.let { PendingRoute.rememberCurrentRoute(it) }
     notifyError(tr("Sitzung abgelaufen -- bitte erneut anmelden."))
     navigateTo(Routes.LOGIN)
 }

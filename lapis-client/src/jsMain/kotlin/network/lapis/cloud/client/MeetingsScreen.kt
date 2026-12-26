@@ -59,9 +59,12 @@ import network.lapis.cloud.shared.domain.ResolutionDto
 import network.lapis.cloud.shared.domain.ResolutionInput
 import network.lapis.cloud.shared.domain.ResolutionMode
 import network.lapis.cloud.shared.domain.ResolutionStatus
+import network.lapis.cloud.shared.rpc.FormRefusalException
+import network.lapis.cloud.shared.rpc.FormRefusalField
 import network.lapis.cloud.shared.rpc.IGovernanceService
 import network.lapis.cloud.shared.rpc.IPostalMailService
 import network.lapis.cloud.shared.rpc.NotFoundException
+import org.w3c.dom.HTMLElement
 
 /**
  * Governance UI wave, screen 2 of 3 -- "Sitzungen" (Meetings: agenda, attendance, quorum,
@@ -111,6 +114,7 @@ import network.lapis.cloud.shared.rpc.NotFoundException
 fun renderMeetingsScreen(container: SimplePanel) {
     val session = AppState.session
     if (session == null) {
+        PendingRoute.rememberCurrentRoute()
         navigateTo(Routes.LOGIN)
         return
     }
@@ -199,7 +203,18 @@ fun renderMeetingsScreen(container: SimplePanel) {
                 formHost = createHost,
                 buttonLabel = tr("Neue Sitzung"),
                 formId = "lapis-create-meeting",
-            ) { _, close -> renderMeetingCreationForm(this, manageableCommittees, { refreshMeetings() }, close) }
+            ) { _, close ->
+                renderMeetingCreationForm(
+                    this,
+                    manageableCommittees,
+                    onCreated = { id ->
+                        // V1.9.397: on to the new Sitzung, with the focus on its title.
+                        MeetingPageFocus.request()
+                        navigateTo(detailRoute(Routes.MEETINGS, id))
+                    },
+                    close,
+                )
+            }
             canCreate = true
             emptyNote?.content = emptyText()
         }
@@ -271,8 +286,9 @@ internal fun renderMeetingTable(
 }
 
 /**
- * V1.9.192 -- one meeting as its own page (`/meetings/:id`, deep link): back button above the title, then the unchanged sections
- * (invitation, agenda, attendance, resolutions, protocol). An unknown id leaves a sentence next to the back button, never a blank page.
+ * V1.9.192 -- one meeting as its own page (`/meetings/:id`, deep link). V1.9.397: on the shared [detailPage] scaffold ("Zur Übersicht",
+ * not-found sentence, "Erneut versuchen"); the content is split into [PageRegion]s, so a write rebuilds only what shows it. Only the change
+ * of the Sitzung's status rebuilds the whole page.
  */
 fun renderMeetingDetailScreen(
     container: SimplePanel,
@@ -280,44 +296,100 @@ fun renderMeetingDetailScreen(
 ) {
     val session = AppState.session
     if (session == null) {
+        PendingRoute.rememberCurrentRoute()
         navigateTo(Routes.LOGIN)
         return
     }
-    val root = container.pageShell(PageWidth.WIDE, spacing = 14)
-    root.overviewBackButton(Routes.MEETINGS)
-    val loading = root.p(tr("Wird geladen …"))
     val isBoardOrAdmin = AppState.hasRole(AccountRole.BOARD, AccountRole.ADMIN)
-    AppScope.launch {
-        val detail = guarded { rpcService<IGovernanceService>().getMeetingDetail(id) }
-        root.remove(loading)
-        if (detail == null) {
-            root.p(tr("Diese Sitzung wurde nicht gefunden."))
-            return@launch
+    val isActiveMember = session.status in MemberStatusSets.ORGANIZATION_MEMBER
+    val load: suspend () -> MeetingPageData = { loadMeetingPage(id, session.memberId, isBoardOrAdmin) }
+    var section: DataSection? = null
+    val isDirty = { PreparationNoteDrafts.anyDirty(id) }
+    section =
+        container.detailPage(
+            listRoute = Routes.MEETINGS,
+            load = load,
+            notFoundText = tr("Diese Sitzung wurde nicht gefunden."),
+            isDirty = isDirty,
+            // Read only when the page is really left (after the discard question when something is unsaved).
+            backRoute = {
+                PreparationNoteDrafts.discard(id)
+                MasterDetailFocus.listRoute(Routes.MEETINGS)
+            },
+        ) { body, data ->
+            body.leaveGuard(isDirty)
+            buildMeetingDetail(
+                panel = body,
+                initial = data,
+                load = load,
+                isBoardOrAdmin = isBoardOrAdmin,
+                isActiveMember = isActiveMember,
+                reloadPage = {
+                    MeetingPageFocus.request()
+                    section?.reload()
+                },
+            )
+            MeetingPageFocus.applyTo { body.getElement() as? HTMLElement }
         }
-        val committees = guarded { rpcService<IGovernanceService>().listCommittees(activeOnly = false) } ?: emptyList()
-        // The title is the meeting (member-editable free text): the whole composed result is sanitized.
-        root.pageHeader(sanitizeUntrustedI18nText(gettext("Sitzung: %1", detail.meeting.title)))
-        val body = root.vPanel(spacing = 10)
-        val reload = {
-            container.removeAll()
-            renderMeetingDetailScreen(container, id)
+}
+
+/** Everything the meeting page shows, loaded in one go. */
+internal class MeetingPageData(
+    val detail: MeetingDetailDto,
+    val committees: List<CommitteeDto>,
+    val canManage: Boolean,
+    val audience: MeetingAudience,
+)
+
+/**
+ * The [MeetingDetailDto] (an unknown id throws `NotFoundException`), this Committee's roster (for the [GovernanceAuthzUi] check and the
+ * attendance table) and, for a derived committee, only the number of its members.
+ */
+private suspend fun loadMeetingPage(
+    id: String,
+    currentMemberId: String,
+    isBoardOrAdmin: Boolean,
+): MeetingPageData {
+    val detail = rpcService<IGovernanceService>().getMeetingDetail(id)
+    val committees = guarded { rpcService<IGovernanceService>().listCommittees(activeOnly = false) } ?: emptyList()
+    val roster =
+        guarded {
+            rpcService<IGovernanceService>().listCommitteeMembers(detail.meeting.committeeId, activeOnly = true)
+        } ?: emptyList()
+    val canManage =
+        GovernanceAuthzUi.canRecordForMeeting(isBoardOrAdmin, currentMemberId, detail.meeting.committeeId, roster)
+    val committee = committees.find { it.id == detail.meeting.committeeId }
+    // V1.9.101: the General Assembly is every active member -- never load them all. Only N (a single number) is fetched; a
+    // failed count must not break the page, the invitation then says so instead of showing a figure.
+    // V1.9.112: a rule-based committee is derived as well (no roster is loaded for it -- the server lists nobody), counted the same way.
+    val audience: MeetingAudience =
+        if (committee != null &&
+            (committee.type == CommitteeType.GENERAL_ASSEMBLY || committee.membershipMode == CommitteeMembershipMode.RULE)
+        ) {
+            val count =
+                runCatching {
+                    rpcService<IGovernanceService>().countCommitteeEligible(detail.meeting.committeeId)
+                }.getOrNull()
+            MeetingAudience.Derived(
+                committeeId = detail.meeting.committeeId,
+                eligibleCount = count,
+                kind =
+                    if (committee.type == CommitteeType.GENERAL_ASSEMBLY) {
+                        DerivedAudienceKind.GENERAL_ASSEMBLY
+                    } else {
+                        DerivedAudienceKind.RULE
+                    },
+            )
+        } else {
+            MeetingAudience.Roster(roster.map { MemberSummaryDto(id = it.memberId, displayName = it.memberDisplayName) })
         }
-        buildMeetingDetail(
-            body,
-            detail,
-            session.memberId,
-            isBoardOrAdmin,
-            committees,
-            reload,
-            isActiveMember = session.status in MemberStatusSets.ORGANIZATION_MEMBER,
-        )
-    }
+    return MeetingPageData(detail, committees, canManage, audience)
 }
 
 internal fun renderMeetingCreationForm(
     panel: SimplePanel,
     committees: List<CommitteeDto>,
-    onCreated: () -> Unit,
+    onCreated: (meetingId: String) -> Unit,
     collapse: ((saved: Boolean) -> Unit)? = null,
 ): FormSnapshot {
     // Formular-Grammatik (V1.4.29, W4b): Titel und Termin sind Pflicht, Ort und die beiden Rollen optional => Fall (a).
@@ -364,9 +436,11 @@ internal fun renderMeetingCreationForm(
     createButton.onClick {
         form.submit(createButton) {
             val title = titleField.value.trim()
-            var refused = false
-            val result =
-                guarded {
+            form.submitRefusable(
+                button = createButton,
+                fieldFor = { refused -> flow.fieldFor(refused) },
+            ) {
+                val result =
                     try {
                         rpcService<IGovernanceService>().createMeeting(
                             MeetingInput(
@@ -382,25 +456,22 @@ internal fun renderMeetingCreationForm(
                                 nextMeetingProposedAt = flow.nextProposedAt(),
                             ),
                         )
+                    } catch (e: FormRefusalException) {
+                        // The chosen previous Sitzung may be gone meanwhile: fetch the candidates again, the sentence stays at the field.
+                        if (e.field == FormRefusalField.PREVIOUS_MEETING.name) flow.reloadCandidatesQuietly()
+                        throw e
                     } catch (e: Throwable) {
-                        if (flow.onCreateRefused(e)) {
-                            refused = true
-                            null
-                        } else {
-                            throw e
-                        }
+                        if (flow.onCreateRefused(e)) return@submitRefusable
+                        throw e
                     }
-                }
-            if (refused) return@submit
-            if (result != null) {
-                notifySuccess(gettext("Sitzung \"%1\" wurde angelegt.", title))
+                notifySuccess(tr("Sitzung angelegt."))
                 flow.reset()
                 titleField.reset()
                 scheduledAtField.reset()
                 locationField.reset()
                 chairField.reset()
                 minuteTakerField.reset()
-                onCreated()
+                onCreated(result.id)
                 collapse?.invoke(true)
             }
         }
@@ -431,73 +502,100 @@ internal sealed interface MeetingAudience {
 /** Which derived audience a [MeetingAudience.Derived] is (the invitation's wording differs). */
 internal enum class DerivedAudienceKind { GENERAL_ASSEMBLY, RULE }
 
-/**
- * Loads [MeetingDetailDto] plus this specific meeting's Committee roster (for the
- * [GovernanceAuthzUi] check and, for a non-General-Assembly Committee, the eligible-member
- * picker source) and, for a General-Assembly Committee, the full ACTIVE member directory --
- * see file KDoc. [committees] is the already-loaded list from [renderMeetingsScreen], reused to
- * look up the meeting's own [CommitteeDto] (for its [CommitteeType]) without an extra round trip.
- */
-private suspend fun buildMeetingDetail(
+/** The regions of the meeting page and which of them a write rebuilds. */
+private fun buildMeetingDetail(
     panel: SimplePanel,
-    detail: MeetingDetailDto,
-    currentMemberId: String,
+    initial: MeetingPageData,
+    load: suspend () -> MeetingPageData,
     isBoardOrAdmin: Boolean,
-    committees: List<CommitteeDto>,
-    onChanged: () -> Unit,
     // V1.9.377 -- the caller is an active organization member; the attachment endpoints answer NOT_FOUND to anyone else (BOARD/ADMIN included).
-    isActiveMember: Boolean = true,
+    isActiveMember: Boolean,
+    reloadPage: () -> Unit,
 ) {
-    run {
-        val roster =
-            guarded {
-                rpcService<IGovernanceService>().listCommitteeMembers(detail.meeting.committeeId, activeOnly = true)
-            } ?: emptyList()
-        val canManage =
-            GovernanceAuthzUi.canRecordForMeeting(isBoardOrAdmin, currentMemberId, detail.meeting.committeeId, roster)
-        val committee = committees.find { it.id == detail.meeting.committeeId }
-        // V1.9.101: the General Assembly is every active member -- never load them all. Only N (a single number) is fetched; a
-        // failed count must not break the page, the invitation then says so instead of showing a figure.
-        // V1.9.112: a rule-based committee is derived as well (no roster is loaded for it -- the server lists nobody), counted the same way.
-        val audience: MeetingAudience =
-            if (committee != null &&
-                (committee.type == CommitteeType.GENERAL_ASSEMBLY || committee.membershipMode == CommitteeMembershipMode.RULE)
-            ) {
-                val count =
-                    runCatching {
-                        rpcService<IGovernanceService>().countCommitteeEligible(detail.meeting.committeeId)
-                    }.getOrNull()
-                MeetingAudience.Derived(
-                    committeeId = detail.meeting.committeeId,
-                    eligibleCount = count,
-                    kind =
-                        if (committee.type == CommitteeType.GENERAL_ASSEMBLY) {
-                            DerivedAudienceKind.GENERAL_ASSEMBLY
-                        } else {
-                            DerivedAudienceKind.RULE
-                        },
-                )
-            } else {
-                MeetingAudience.Roster(roster.map { MemberSummaryDto(id = it.memberId, displayName = it.memberDisplayName) })
-            }
+    var data = initial
+    val regions = mutableMapOf<MeetingRegionKind, PageRegion>()
 
-        renderMeetingMeta(panel, detail.meeting, canManage, onChanged)
-        renderMeetingChainNav(panel, detail)
-        renderMeetingSeriesMeta(panel, detail.meeting, canManage)
-        renderMeetingEditSection(panel, detail.meeting, canManage, onChanged)
-        renderMeetingEventLink(panel, detail.meeting, canManage, onChanged)
-        renderEinladungSection(panel, detail.meeting, canManage, isBoardOrAdmin, audience)
-        if (canManage) renderInvitationRecordSection(panel, detail.meeting, onChanged)
-        renderInvitationGapDisclosure(panel, detail.meeting, canManage, isBoardOrAdmin)
-        renderAgendaSection(panel, detail, canManage, audience, onChanged, canAttach = canManage && isActiveMember)
-        if (canManage) renderMeetingChainActions(panel, detail, onChanged)
-        renderAttendanceSection(panel, detail, canManage, audience, onChanged)
-        renderResolutionSection(panel, detail, canManage, onChanged)
-        renderProtocolSection(panel, detail.meeting.id, detail.attendanceVisible)
-        // V1.9.316: the LTR recognition for attending this Sitzung (administrators only).
-        renderMeetingAttendanceRecognitionCard(panel, detail.meeting.id)
+    /** [origin] gets the focus back; the others are rebuilt without touching it. */
+    fun refresh(
+        origin: MeetingRegionKind,
+        vararg others: MeetingRegionKind,
+    ) {
+        AppScope.launch {
+            data = guarded { load() } ?: return@launch
+            others.forEach { regions[it]?.redraw() }
+            regions[origin]?.redraw(manageFocus = true)
+        }
     }
+
+    fun region(
+        kind: MeetingRegionKind,
+        draw: (SimplePanel) -> Unit,
+    ) {
+        regions[kind] = PageRegion(panel, draw)
+    }
+
+    region(MeetingRegionKind.HEADER) { host ->
+        val meeting = data.detail.meeting
+        // The title is the meeting (member-editable free text): the whole composed result is sanitized.
+        host.pageHeader(sanitizeUntrustedI18nText(gettext("Sitzung: %1", meeting.title)))
+        renderMeetingMeta(host, meeting, data.canManage, reloadPage)
+        renderMeetingChainNav(host, data.detail)
+    }
+    region(MeetingRegionKind.INVITATION) { host ->
+        val meeting = data.detail.meeting
+        val canManage = data.canManage
+        renderMeetingSeriesMeta(host, meeting, canManage)
+        renderMeetingEditSection(host, meeting, canManage) {
+            refresh(
+                MeetingRegionKind.INVITATION,
+                MeetingRegionKind.HEADER,
+                MeetingRegionKind.AGENDA,
+                MeetingRegionKind.CHAIN,
+                MeetingRegionKind.ATTENDANCE,
+                MeetingRegionKind.RESOLUTIONS,
+            )
+        }
+        val invitationChanged = { refresh(MeetingRegionKind.INVITATION, MeetingRegionKind.HEADER) }
+        renderMeetingEventLink(host, meeting, canManage, invitationChanged)
+        renderEinladungSection(host, meeting, canManage, isBoardOrAdmin, data.audience)
+        if (canManage) renderInvitationRecordSection(host, meeting, invitationChanged)
+        renderInvitationGapDisclosure(host, meeting, canManage, isBoardOrAdmin)
+    }
+    region(MeetingRegionKind.AGENDA) { host ->
+        renderAgendaSection(
+            host,
+            data.detail,
+            data.canManage,
+            data.audience,
+            {
+                refresh(MeetingRegionKind.AGENDA, MeetingRegionKind.HEADER, MeetingRegionKind.CHAIN, MeetingRegionKind.RESOLUTIONS)
+            },
+            canAttach = data.canManage && isActiveMember,
+        )
+    }
+    region(MeetingRegionKind.CHAIN) { host ->
+        if (data.canManage) {
+            renderMeetingChainActions(host, data.detail) {
+                refresh(MeetingRegionKind.CHAIN, MeetingRegionKind.HEADER, MeetingRegionKind.AGENDA, MeetingRegionKind.RESOLUTIONS)
+            }
+        }
+    }
+    region(MeetingRegionKind.ATTENDANCE) { host ->
+        renderAttendanceSection(host, data.detail, data.canManage, data.audience) {
+            refresh(MeetingRegionKind.ATTENDANCE, MeetingRegionKind.HEADER)
+        }
+    }
+    region(MeetingRegionKind.RESOLUTIONS) { host ->
+        renderResolutionSection(host, data.detail, data.canManage) {
+            refresh(MeetingRegionKind.RESOLUTIONS, MeetingRegionKind.HEADER)
+        }
+    }
+    renderProtocolSection(panel, initial.detail.meeting.id, initial.detail.attendanceVisible)
+    // V1.9.316: the LTR recognition for attending this Sitzung (administrators only).
+    renderMeetingAttendanceRecognitionCard(panel, initial.detail.meeting.id)
 }
+
+private enum class MeetingRegionKind { HEADER, INVITATION, AGENDA, CHAIN, ATTENDANCE, RESOLUTIONS }
 
 private fun renderMeetingMeta(
     panel: SimplePanel,
@@ -1205,7 +1303,7 @@ internal fun renderAgendaTable(
                             confirmIcon = ActionIcon.DELETE,
                         ) {
                             runGuardedAction(removeButton) {
-                                val result = guarded { rpcService<IGovernanceService>().removeAgendaItem(item.id) }
+                                val result = guardedRefusable { rpcService<IGovernanceService>().removeAgendaItem(item.id) }
                                 if (result != null) {
                                     notifySuccess(tr("Tagesordnungspunkt entfernt."))
                                     onChanged()
@@ -1351,7 +1449,7 @@ internal fun renderAttendanceSection(
             collapsibleCreateForm<Nothing>(actionSlot, formHost, tr("Anwesenheit erfassen"), "lapis-record-attendance") { _, close ->
                 when (audience) {
                     is MeetingAudience.Roster ->
-                        renderAttendanceRecordingForm(this, detail.meeting.id, audience.members, detail.attendance, close, onChanged)
+                        renderAttendanceDraftTable(this, detail.meeting.id, audience.members, detail.attendance, close, onChanged)
                     is MeetingAudience.Derived ->
                         renderGeneralAssemblyAttendanceForm(
                             this,
@@ -1454,92 +1552,6 @@ internal fun renderGeneralAssemblyAttendanceForm(
         formPanel.getElement()?.scrollIntoView()
     }
     return form.snapshot()
-}
-
-internal fun renderAttendanceRecordingForm(
-    panel: SimplePanel,
-    meetingId: String,
-    eligibleMembers: List<MemberSummaryDto>,
-    existingAttendance: List<AttendanceDto>,
-    collapse: (saved: Boolean) -> Unit,
-    onChanged: () -> Unit,
-): FormSnapshot {
-    val formPanel = panel.vPanel(spacing = 6) { addCssClasses("border-top pt-2 mt-2") }
-    val forms = mutableListOf<LapisForm>()
-    if (eligibleMembers.isEmpty()) {
-        formPanel.p(tr("Keine berechtigten Mitglieder gefunden."))
-        formPanel.add(collapseCancelButton(collapse))
-        return FormSnapshot { emptyList() }
-    }
-    val existingByMember = existingAttendance.associateBy { it.memberId }
-    val statusOptions = AttendanceStatus.entries.filter { it != AttendanceStatus.GUEST }.map { it.name to attendanceStatusLabel(it) }
-    val representedOptions = listOf("" to gettext("-- keine --")) + untrustedOptions(eligibleMembers.map { it.id to it.displayName })
-
-    eligibleMembers.forEach { member ->
-        val existing = existingByMember[member.id]
-        val row = formPanel.vPanel(spacing = 4) { addCssClasses("border rounded p-2") }
-        // Ein Mini-Formular je Person (V1.4.29): ein Auswahlfeld hat hier immer einen Wert, kein Feld ist Pflicht => keine
-        // Sterne, keine Legende. Die Zeile "Status" steht neben dem Namen, deshalb `host = topRow`.
-        val form = row.lapisForm()
-        forms.add(form)
-        val topRow = form.panel.hPanel(spacing = 8) { addCssClasses("align-items-center") }
-        // Security audit W6b follow-up round 3 (major finding A): a member display name is untrusted free text
-        // rendered as raw widget content -- sanitize before KVision can resolve a forged marker on render.
-        topRow.div(sanitizeUntrustedI18nText(member.displayName)) { addCssClasses("flex-grow-1") }
-        val statusField =
-            form.selectField(
-                label = tr("Status"),
-                options = statusOptions,
-                value = (existing?.status ?: AttendanceStatus.PRESENT).name,
-                host = topRow,
-                slotHost = form.panel,
-            )
-        val representedByField =
-            form.searchableSelectField(
-                label = tr("Vertreten durch (nur bei \"Vertreten\")"),
-                options = representedOptions,
-                value = existing?.representedByMemberId.orEmpty(),
-            )
-        val noteField = form.textField(label = tr("Notiz"), value = existing?.note)
-        // "Vertreten" verlangt eine Vertretung -- ein leeres Auswahlfeld ist sonst gültig, also eine Querregel.
-        form.crossFieldRule(
-            focusOn = representedByField.control.input as? Widget,
-            watch = listOfNotNull(statusField.control.input as? Widget),
-        ) {
-            if (statusField.value == AttendanceStatus.REPRESENTED.name && representedByField.value.isBlank()) {
-                FieldCheck.Invalid(gettext("Bitte bei \"Vertreten\" angeben, durch wen."))
-            } else {
-                FieldCheck.Ok
-            }
-        }
-        val saveButton = newActionButton(ActionIcon.SAVE, tr("Speichern"), ButtonStyle.OUTLINEPRIMARY)
-        form.buttons(primary = saveButton)
-        saveButton.onClick {
-            form.submit(saveButton) {
-                // Fail-safe wie im Alt-Code: ein leerer Wert (nicht Pflicht, hier nie zu erwarten) sendet nichts statt zu werfen.
-                val status = parseOptionalEnum<AttendanceStatus>(statusField.value) ?: return@submit
-                val result =
-                    guarded {
-                        rpcService<IGovernanceService>().recordAttendance(
-                            meetingId,
-                            AttendanceInput(
-                                memberId = member.id,
-                                status = status,
-                                representedByMemberId = representedByField.value.takeIf { it.isNotBlank() },
-                                note = noteField.value.trim().takeIf { it.isNotBlank() },
-                            ),
-                        )
-                    }
-                if (result != null) {
-                    // No collapse(true) here: one mini form per person, saving one must not fold the others away.
-                    notifySuccess(gettext("Anwesenheit von %1 gespeichert.", member.displayName))
-                    onChanged()
-                }
-            }
-        }
-    }
-    formPanel.add(collapseCancelButton(collapse))
-    return FormSnapshot { forms.flatMap { form -> form.fields.map { it.value } } }
 }
 
 private fun renderResolutionSection(

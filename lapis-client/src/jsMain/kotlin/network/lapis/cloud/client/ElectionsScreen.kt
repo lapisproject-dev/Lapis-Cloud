@@ -201,6 +201,9 @@ internal fun renderElectionDetail(
         }
         val roles = electionRoles(ctx.isBoardOrAdmin, ctx.currentMemberId, data.motion, data.roster, data.participation)
         renderElectionHeader(panel, data)
+        if (roles.canManage && data.election.status == ElectionStatus.OPEN) {
+            renderElectionNoticeHint(panel, data.election.id)
+        }
         renderElectionActions(panel, data, roles, reload)
         renderElectionBoardSection(panel, data, roles, reload)
         if (isPersonnelElection(data.election.electionType)) renderCandidacySection(panel, data, roles, ctx.currentMemberId, reload)

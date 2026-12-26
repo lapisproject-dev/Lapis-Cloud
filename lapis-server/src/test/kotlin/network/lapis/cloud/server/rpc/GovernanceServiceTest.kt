@@ -2757,6 +2757,12 @@ private fun StatusPagesConfig.installGovernanceExceptionHandlers() {
     exception<NotFoundException> { call, cause ->
         call.respondText(cause.message, status = HttpStatusCode.NotFound)
     }
+    exception<network.lapis.cloud.shared.rpc.FormRefusalException> {
+        call,
+        cause,
+        ->
+        call.respondText(cause.message, status = HttpStatusCode.Conflict)
+    }
     exception<ConflictException> { call, cause ->
         call.respondText(cause.message, status = HttpStatusCode.Conflict)
     }

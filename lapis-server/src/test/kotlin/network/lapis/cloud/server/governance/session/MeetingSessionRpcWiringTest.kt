@@ -225,6 +225,9 @@ class MeetingSessionRpcWiringTest :
                         it == "appendOtherBusinessItem" ||
                         it == "extendVoteDeadline" ||
                         it == "setMeetingRsvp" ||
+                        // V1.9.397: the attendance batch and the throttle status.
+                        it == "recordAttendanceBatch" ||
+                        it == "openingNoticeStatus" ||
                         it == "getMeetingRsvp"
                 }.takeLast(2) shouldBe
                 listOf("attachConferenceMotion", "openConferenceMotionVote")

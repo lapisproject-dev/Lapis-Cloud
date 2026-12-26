@@ -28,6 +28,7 @@ import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.server.tender.requireNotTenderAwardMotion
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.shared.domain.MotionStatus
+import network.lapis.cloud.shared.domain.OpeningNoticeStatusDto
 import network.lapis.cloud.shared.domain.PublicTextNormalization
 import network.lapis.cloud.shared.domain.ResolutionInput
 import network.lapis.cloud.shared.domain.ResolutionMode
@@ -45,6 +46,7 @@ import network.lapis.cloud.shared.domain.SystemicConsensusReceiptVerificationDto
 import network.lapis.cloud.shared.domain.SystemicConsensusResultDto
 import network.lapis.cloud.shared.domain.SystemicConsensusRules
 import network.lapis.cloud.shared.domain.SystemicConsensusStatus
+import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.ForbiddenException
 import network.lapis.cloud.shared.rpc.ISystemicConsensusService
@@ -354,6 +356,8 @@ class SystemicConsensusService(
         // snapshot, not before" ordering (Stolperfalle §9.7).
         val prep =
             transaction {
+                // V1.9.397: motion first (lock order), it also serialises the "decision opened" throttle of the motion.
+                MotionDecisionLock.lockMotion(requireSystemicConsensusRow(kId)[SystemicConsensusTable.motionId])
                 val row = lockSystemicConsensusRow(kId)
                 val committeeId = requireMotionCommitteeId(row[SystemicConsensusTable.motionId])
                 if (!current.canManageSystemicConsensus(committeeId)) throw ForbiddenException()
@@ -755,6 +759,8 @@ class SystemicConsensusService(
         // freezeOptions/ElectionService.openVoting (D7).
         val prep =
             transaction {
+                // V1.9.397: motion first (lock order), it also serialises the "decision opened" throttle of the motion.
+                MotionDecisionLock.lockMotion(requireSystemicConsensusRow(kId)[SystemicConsensusTable.motionId])
                 val row = lockSystemicConsensusRow(kId)
                 val committeeId = requireMotionCommitteeId(row[SystemicConsensusTable.motionId])
                 if (!current.canManageSystemicConsensus(committeeId)) throw ForbiddenException()
@@ -904,6 +910,33 @@ class SystemicConsensusService(
         governanceReader(call)
         val kId = systemicConsensusId.toUuidOrNotFound("SystemicConsensus")
         return transaction { SystemicConsensusReads.verifyReceipt(kId = kId, receiptCode = receiptCode) }
+    }
+
+    override suspend fun openingNoticeStatus(
+        subjectKind: String,
+        subjectId: String,
+    ): OpeningNoticeStatusDto {
+        val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
+        if (subjectKind != DecisionKind.CONSENSUS.name) throw BadRequestException("Unsupported subject kind.")
+        val kId = subjectId.toUuidOrNotFound("SystemicConsensus")
+        return transaction {
+            val row = requireSystemicConsensusRow(kId)
+            val committeeId = requireMotionCommitteeId(row[SystemicConsensusTable.motionId])
+            if (!current.canManageSystemicConsensus(committeeId)) throw ForbiddenException()
+            val openedAt = row[SystemicConsensusTable.ratingOpenedAt] ?: return@transaction OpeningNoticeStatusDto(suppressedRecipients = 0)
+            OpeningNoticeStatusDto(
+                suppressedRecipients =
+                    DecisionNoticePlanner.suppressedInTx(
+                        kind = DecisionKind.CONSENSUS,
+                        refId = kId,
+                        round = row[SystemicConsensusTable.round],
+                        meetingId = row[SystemicConsensusTable.meetingId],
+                        openedAt = openedAt,
+                        policy = votingRightPolicy,
+                    ),
+            )
+        }
     }
 
     private fun requireSystemicConsensusRow(systemicConsensusId: Uuid): ResultRow =

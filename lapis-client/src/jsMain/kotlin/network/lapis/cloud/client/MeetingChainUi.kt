@@ -24,6 +24,7 @@ import network.lapis.cloud.shared.domain.MeetingDetailDto
 import network.lapis.cloud.shared.domain.MeetingLinkDto
 import network.lapis.cloud.shared.domain.NextMeetingItemInput
 import network.lapis.cloud.shared.rpc.ConflictException
+import network.lapis.cloud.shared.rpc.FormRefusalField
 import network.lapis.cloud.shared.rpc.IGovernanceService
 import network.lapis.cloud.shared.rpc.IMeetingSeriesService
 import network.lapis.cloud.shared.rpc.NotFoundException
@@ -65,6 +66,19 @@ internal class MeetingFlowFields(
     fun applyCommitteeDefault() {
         val checked = committees.find { it.id == committeeField.value }?.otherBusinessDefault ?: true
         (otherBusiness.control as CheckBox).value = checked
+    }
+
+    /** V1.9.397: the field a refusal of the server belongs to. */
+    fun fieldFor(field: FormRefusalField): LapisField? =
+        when (field) {
+            FormRefusalField.PREVIOUS_MEETING -> predecessor
+            FormRefusalField.NEXT_MEETING -> nextAt.date
+            FormRefusalField.SUBSTITUTE -> null
+        }
+
+    /** V1.9.397: the candidates again after a refusal of the previous Sitzung, without a second announcement. */
+    fun reloadCandidatesQuietly() {
+        reloadCandidates?.invoke(predecessor.value) {}
     }
 
     /** Set by the form: reloads the candidates; the callback gets the new ones (null = lookup failed). */
@@ -289,7 +303,7 @@ internal fun renderMeetingChainActions(
         val button = panel.actionButton(ActionIcon.ADD, tr("Punkt Sonstiges wieder anfügen"), ButtonStyle.OUTLINESECONDARY)
         button.onClick {
             runGuardedAction(button) {
-                val result = guarded { rpcService<IGovernanceService>().appendOtherBusinessItem(detail.meeting.id) }
+                val result = guardedRefusable { rpcService<IGovernanceService>().appendOtherBusinessItem(detail.meeting.id) }
                 if (result != null) {
                     notifySuccess(tr("Der Punkt Sonstiges wurde angefügt."))
                     onChanged()

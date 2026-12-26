@@ -1,0 +1,18 @@
+= Pending route after login (V1.9.397)
+
+A person who follows a link from a mail (`/app#/meetings/<id>`) without a session, or whose session expires on such a page, lands on the
+login screen. The client remembers the page and leads there after the login (`PendingRoute.kt`).
+
+== Rules
+
+* Only these pages: `meetings`, `motions`, `tenders` (list or record), `events` and `begegnung` (record). Anything with a query or a
+  fragment, another host or another shape is not remembered.
+* Stored in `sessionStorage` (same tab) as kind, UUID, member id and time, valid for 30 minutes. The route is rebuilt from the route
+  constants and a parsed UUID, never from the stored string.
+* A target remembered for one account is not followed by another one. A sign-out or a change of identity drops it.
+* It is read once. Order after a login: OAuth `returnTo`, room poll, auction hint, pending route, dashboard.
+* The push notification flow and `safeReturnTo` are unchanged.
+* Every app link a mail sends is remembered or listed with a reason (`PendingRouteLinkTripwireTest`).
+
+Limit: a sign-in through an external identity provider returns to the start page or dashboard, not to the login route, and does not
+follow the pending route.

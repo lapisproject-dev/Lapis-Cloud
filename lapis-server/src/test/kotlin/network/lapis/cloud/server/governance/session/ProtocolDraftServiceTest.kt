@@ -154,8 +154,8 @@ class ProtocolDraftServiceTest :
             p.saveBlock(current = s.lead, meetingId = meeting, agendaItemId = s.agenda[2].toString(), expectedVersion = 0, body = "kurz")
             p.saveBlock(current = s.lead, meetingId = meeting, agendaItemId = s.agenda[2].toString(), expectedVersion = 1, body = "")
             withService { call ->
-                call(s.lead.memberId, "removeAgenda", "id=${s.agenda[0]}") shouldBe "ERR:ConflictException"
-                call(s.lead.memberId, "removeAgenda", "id=${s.agenda[1]}") shouldBe "ERR:ConflictException"
+                call(s.lead.memberId, "removeAgenda", "id=${s.agenda[0]}") shouldBe "ERR:FormRefusalException"
+                call(s.lead.memberId, "removeAgenda", "id=${s.agenda[1]}") shouldBe "ERR:FormRefusalException"
                 call(s.lead.memberId, "removeAgenda", "id=${s.agenda[2]}") shouldBe "ok"
             }
             p.get(current = s.lead, meetingId = meeting).items.map { it.title } shouldBe listOf("TOP 1", "TOP 2")
@@ -174,7 +174,7 @@ class ProtocolDraftServiceTest :
                 val v = s.finaliseAs(final = f, who = s.lead).version!!
                 withService { call ->
                     // LOCKED draft: even an empty, unwritten item stays (the snapshot names the items).
-                    call(s.lead.memberId, "removeAgenda", "id=${s.agenda[2]}") shouldBe "ERR:ConflictException"
+                    call(s.lead.memberId, "removeAgenda", "id=${s.agenda[2]}") shouldBe "ERR:FormRefusalException"
                 }
                 f.confirm(current = s.minutes, meetingId = s.meetingId.toString(), versionId = v.versionId)
                 val approvalItem = approvalItemsOf(next).single().first
@@ -182,7 +182,7 @@ class ProtocolDraftServiceTest :
                 kotlinx.coroutines.runBlocking { s.ops.open(current = s.lead, roomId = room, meetingId = next) }
                 withService { call ->
                     // The Sitzung was opened: the approval item is a record now.
-                    call(s.lead.memberId, "removeAgenda", "id=$approvalItem") shouldBe "ERR:ConflictException"
+                    call(s.lead.memberId, "removeAgenda", "id=$approvalItem") shouldBe "ERR:FormRefusalException"
                     call(s.lead.memberId, "removeAgenda", "id=${nextItems[0]}") shouldBe "ok"
                 }
                 approvalItemsOf(next).size shouldBe 1

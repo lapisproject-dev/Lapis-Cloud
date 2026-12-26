@@ -2,6 +2,7 @@ package network.lapis.cloud.shared.rpc
 
 import dev.kilua.rpc.annotations.RpcService
 import kotlinx.datetime.LocalDateTime
+import network.lapis.cloud.shared.domain.OpeningNoticeStatusDto
 import network.lapis.cloud.shared.domain.SystemicConsensusBallotCastResultDto
 import network.lapis.cloud.shared.domain.SystemicConsensusBallotDto
 import network.lapis.cloud.shared.domain.SystemicConsensusBallotInput
@@ -175,4 +176,13 @@ interface ISystemicConsensusService {
         systemicConsensusId: String,
         closesAt: LocalDateTime?,
     ): SystemicConsensusDto
+
+    /**
+     * V1.9.397 -- how many eligible recipients of this opening were left out by the "decision opened" throttle of the motion (computed,
+     * never stored). [subjectKind] must be "CONSENSUS" (BadRequest otherwise). Same right as opening the rating. Appended (Kilua indices).
+     */
+    suspend fun openingNoticeStatus(
+        subjectKind: String,
+        subjectId: String,
+    ): OpeningNoticeStatusDto
 }

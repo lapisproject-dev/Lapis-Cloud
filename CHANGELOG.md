@@ -6,6 +6,30 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.397 User flows
+
+Audit wave 10. No migration, no configuration.
+
+Added:
+
+- A link from a mail or an expired session leads back to the meeting, motion, tender, event or encounter after the login (`docs/architecture/pending-route.adoc`).
+- Attendance of a committee with a roster is one draft table ("Alle anwesend", discard, save the changed rows), written in one all-or-nothing request (new RPC `recordAttendanceBatch`, at most 200 rows).
+- Refusals a person can act on now say why, at the field where possible (new wire exception `FormRefusalException`): previous and next meeting, agenda item removal, "Sonstiges", a second vote.
+- At most 3 "decision opened" notices per motion and recipient within 24 hours; whoever opens a decision sees how many were held back (new RPC `openingNoticeStatus`).
+- Unsaved preparation notes are marked also while collapsed, the browser asks before the page is left, and a failed load offers a retry.
+
+Changed:
+
+- The meeting page rebuilds only the part a change belongs to; meeting and motion pages distinguish "not found" from a failed load with "Erneut versuchen".
+- "Sitzung anlegen" opens the new meeting.
+- Opening an election or a rating now locks the motion first, like opening a vote.
+
+Operator notes: tabs that were open before the update show the generic conflict message for the new refusals.
+
+Not done: the attendance batch and the single-row call write no audit entry (unchanged); the server does not validate the stand-in of an attendance row.
+
+Not verified: real mail and push, a real screen reader, staging, real devices, rendered review of the new layouts.
+
 ### V1.9.396 Notifications for decisions
 
 Migration `V200__decision_notifications.sql`. Closes F01, F02 and F03 of the function audit of 2026-12-24. Details: `docs/architecture/decision-notifications.adoc`.

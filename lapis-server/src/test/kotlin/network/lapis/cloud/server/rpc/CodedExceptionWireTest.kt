@@ -5,6 +5,7 @@ import dev.kilua.rpc.RpcSerialization
 import dev.kilua.rpc.registerRpcServiceExceptions
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import network.lapis.cloud.shared.rpc.FormRefusalException
 import network.lapis.cloud.shared.rpc.ProbeCodedConflictException
 import java.io.File
 
@@ -19,6 +20,18 @@ import java.io.File
 class CodedExceptionWireTest :
     FunSpec({
         beforeSpec { registerRpcServiceExceptions() }
+
+        test("a form refusal keeps code, field and row across the polymorphic wire format") {
+            val json = RpcSerialization.getJson()
+            val encoded =
+                json.encodeToString<AbstractServiceException>(
+                    FormRefusalException(message = "m", code = "NEXT_MEETING_NOT_AFTER", field = "NEXT_MEETING", row = 4),
+                )
+            val decoded = json.decodeFromString<AbstractServiceException>(encoded) as FormRefusalException
+            decoded.code shouldBe "NEXT_MEETING_NOT_AFTER"
+            decoded.field shouldBe "NEXT_MEETING"
+            decoded.row shouldBe 4
+        }
 
         test("the subclass discriminator crosses the wire: the probe comes back as its own type") {
             val json = RpcSerialization.getJson()

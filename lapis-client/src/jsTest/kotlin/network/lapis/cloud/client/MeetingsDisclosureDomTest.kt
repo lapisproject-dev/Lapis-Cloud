@@ -244,7 +244,7 @@ class MeetingsDisclosureDomTest {
                     awaitUntil("the list opens") { (element().querySelector("#lapis-attendance-list") as? HTMLElement).isShown() }
                     assertEquals(0, element().allOf(".lapis-form").size, "the recording form is closed")
                     element().buttonNamed("Anwesenheit erfassen").click()
-                    awaitUntil("one mini form per person") { element().allOf(".lapis-form").size == 3 }
+                    awaitUntil("one row per person") { element().allOf(".lapis-attendance-table tbody tr").size == 3 }
                 }
             }
         }

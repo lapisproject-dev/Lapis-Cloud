@@ -42,6 +42,9 @@ fun renderLoginScreen(container: SimplePanel) {
         // V1.9.89: only when a valid returnTo is present; static text, never the URL or a client name.
         if (currentReturnTo() != null) {
             p(tr("Nach der Anmeldung geht es mit der Verbindung Ihres Assistenten weiter."))
+        } else {
+            // V1.9.397: the page the person wanted before the login (kind only, never an id or a title).
+            PendingRoute.peekKind()?.let { kind -> p(pendingRouteHint(kind), className = "text-muted lapis-pending-route") }
         }
 
         // V1.7.2 sub-wave 2b "Keycloak als externe Benutzerverwaltung -- UI": read BEFORE any RPC
@@ -156,15 +159,19 @@ private fun renderEmailPasswordLoginForm(parent: SimplePanel) {
  */
 internal fun completeLogin(session: SessionInfoDto): Boolean {
     AppState.setSession(session)
-    val returnTo = currentReturnTo()
-    if (returnTo != null && navigateToReturnTo(returnTo)) return true
-    // Room polls, wave B: a viewer who logged in from the viewer page goes back to it (the OAuth returnTo above keeps priority).
-    if (continueToRoomPollViewer()) return false
-    // V1.9.322: the same for a partner hint link that sent the visitor to the login.
-    if (continueToAuctionHint()) return false
-    notifySuccess(gettext("Willkommen, %1.", session.displayName))
-    navigateTo(Routes.DASHBOARD)
-    return false
+
+    fun welcome() = notifySuccess(gettext("Willkommen, %1.", session.displayName))
+    return continueAfterLogin(
+        currentMemberId = session.memberId,
+        dashboard = {
+            welcome()
+            navigateTo(Routes.DASHBOARD)
+        },
+        navigate = {
+            welcome()
+            navigateTo(it)
+        },
+    )
 }
 
 /** Binds to the JS global `encodeURIComponent` -- no Kotlin/JS stdlib wrapper (cf. `decodeURIComponent` in Routing.kt). */

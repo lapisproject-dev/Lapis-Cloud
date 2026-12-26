@@ -172,6 +172,7 @@ fun renderTendersScreen(
 ) {
     val session = AppState.session
     if (session == null) {
+        PendingRoute.rememberCurrentRoute()
         navigateTo(Routes.LOGIN)
         return
     }

@@ -36708,9 +36708,6 @@ msgstr "La seduta è terminata. La nota è ora di sola lettura."
 msgid "Vorbereitungsnotiz"
 msgstr "Nota di preparazione"
 
-msgid "%1 von 8000 Zeichen"
-msgstr "%1 di 8000 caratteri"
-
 msgid "Notiz speichern"
 msgstr "Salva nota"
 
@@ -36943,3 +36940,90 @@ msgstr "%1, scadenza: %2"
 #: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
 msgid "Frist einer Entscheidung"
 msgstr "Scadenza di una decisione"
+
+msgid "Das Protokoll ist fertiggestellt. Der Tagesordnungspunkt kann nicht mehr entfernt werden."
+msgstr "Il verbale è concluso. Il punto all’ordine del giorno non può più essere rimosso."
+
+msgid "Zu diesem Punkt gibt es schon Inhalte oder die Sitzung wurde eröffnet. Er kann nicht entfernt werden."
+msgstr "Questo punto ha già dei contenuti oppure la riunione è stata aperta. Non può essere rimosso."
+
+msgid "Der Punkt „Sonstiges“ kann nach der Einladung nicht mehr geändert werden."
+msgstr "Il punto «Varie» non può più essere modificato dopo la convocazione."
+
+msgid "Diese Sitzung kann nicht die vorige Sitzung sein. Bitte wählen Sie neu."
+msgstr "Questa riunione non può essere la riunione precedente. Scelga di nuovo."
+
+msgid "Zu diesem Antrag gibt es bereits eine offene oder abgeschlossene Abstimmung."
+msgstr "Per questa mozione esiste già una votazione aperta o conclusa."
+
+msgid "Alle anwesend"
+msgstr "Tutti presenti"
+
+msgid "Änderungen verwerfen"
+msgstr "Annulla le modifiche"
+
+msgid "Anwesenheit speichern"
+msgstr "Salva le presenze"
+
+msgid "-- nicht erfasst --"
+msgstr "-- non registrato --"
+
+msgid "Status von %1"
+msgstr "Stato di %1"
+
+msgid "Vertretung von %1"
+msgstr "Rappresentante di %1"
+
+msgid "Notiz zu %1"
+msgstr "Nota su %1"
+
+msgid "Alle auf „Anwesend“ gesetzt. Noch nicht gespeichert."
+msgstr "Tutti impostati su «Presente». Non ancora salvato."
+
+msgid "Änderungen verworfen."
+msgstr "Modifiche annullate."
+
+msgid "Bitte höchstens %1 Zeilen auf einmal speichern."
+msgstr "Salvi al massimo %1 righe alla volta."
+
+msgid "Bitte wählen Sie für jede geänderte Zeile einen Status."
+msgstr "Scelga uno stato per ogni riga modificata."
+
+msgid "Anwesenheit gespeichert."
+msgstr "Presenze salvate."
+
+msgid "Ungespeichert"
+msgstr "Non salvato"
+
+msgid "Die Vorbereitungsnotizen konnten nicht geladen werden."
+msgstr "Impossibile caricare le note di preparazione."
+
+msgid "Sitzung angelegt."
+msgstr "Riunione creata."
+
+msgid "Nicht erneut benachrichtigt: %1. Zu diesem Antrag wurden innerhalb von 24 Stunden bereits drei Eröffnungen gemeldet."
+msgstr "Non avvisati di nuovo: %1. In 24 ore sono già state annunciate tre aperture di questa mozione."
+
+msgid "Nach der Anmeldung geht es zur Sitzung."
+msgstr "Dopo l’accesso si prosegue alla riunione."
+
+msgid "Nach der Anmeldung geht es zum Antrag."
+msgstr "Dopo l’accesso si prosegue alla mozione."
+
+msgid "Nach der Anmeldung geht es zur Ausschreibung."
+msgstr "Dopo l’accesso si prosegue alla gara."
+
+msgid "Nach der Anmeldung geht es zur Veranstaltung."
+msgstr "Dopo l’accesso si prosegue all’evento."
+
+msgid "Nach der Anmeldung geht es zur Begegnung."
+msgstr "Dopo l’accesso si prosegue all’incontro."
+
+msgid "Nach der Anmeldung geht es zu den Sitzungen."
+msgstr "Dopo l’accesso si prosegue alle riunioni."
+
+msgid "Nach der Anmeldung geht es zu den Anträgen."
+msgstr "Dopo l’accesso si prosegue alle mozioni."
+
+msgid "Nach der Anmeldung geht es zu den Ausschreibungen."
+msgstr "Dopo l’accesso si prosegue alle gare."

@@ -1522,3 +1522,17 @@ class GroupChatMembershipLimitException(
 class DecisionDeadlinePassedException(
     override val message: String = "",
 ) : AbstractServiceException()
+
+/**
+ * V1.9.397 -- a form submission the server refuses for a reason the person can act on, carried as code + field (+ row) so that the
+ * client shows its own translated sentence at the right place (Kilua RPC does transmit non-message fields, see `ProbeCodedConflictException`).
+ * [code] is a `FormRefusalCode` name, [field] a `FormRefusalField` name; [message] is a fixed English diagnostic without ids. Deliberately
+ * NOT a subtype of `ConflictException`/`BadRequestException`: a server-side `catch` of those must never swallow a form refusal.
+ */
+@RpcServiceException
+class FormRefusalException(
+    override val message: String = "",
+    val code: String = "",
+    val field: String? = null,
+    val row: Int? = null,
+) : AbstractServiceException()

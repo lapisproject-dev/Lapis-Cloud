@@ -36803,9 +36803,6 @@ msgstr "The meeting is over. The note is now read-only."
 msgid "Vorbereitungsnotiz"
 msgstr "Preparation note"
 
-msgid "%1 von 8000 Zeichen"
-msgstr "%1 of 8000 characters"
-
 msgid "Notiz speichern"
 msgstr "Save note"
 
@@ -37038,3 +37035,90 @@ msgstr "%1, deadline: %2"
 #: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
 msgid "Frist einer Entscheidung"
 msgstr "Deadline of a decision"
+
+msgid "Das Protokoll ist fertiggestellt. Der Tagesordnungspunkt kann nicht mehr entfernt werden."
+msgstr "The minutes are finalised. The agenda item can no longer be removed."
+
+msgid "Zu diesem Punkt gibt es schon Inhalte oder die Sitzung wurde eröffnet. Er kann nicht entfernt werden."
+msgstr "This item already has content, or the meeting has been opened. It cannot be removed."
+
+msgid "Der Punkt „Sonstiges“ kann nach der Einladung nicht mehr geändert werden."
+msgstr "The item “Any other business” can no longer be changed after the invitation."
+
+msgid "Diese Sitzung kann nicht die vorige Sitzung sein. Bitte wählen Sie neu."
+msgstr "This meeting cannot be the previous meeting. Please choose again."
+
+msgid "Zu diesem Antrag gibt es bereits eine offene oder abgeschlossene Abstimmung."
+msgstr "This motion already has an open or closed vote."
+
+msgid "Alle anwesend"
+msgstr "All present"
+
+msgid "Änderungen verwerfen"
+msgstr "Discard changes"
+
+msgid "Anwesenheit speichern"
+msgstr "Save attendance"
+
+msgid "-- nicht erfasst --"
+msgstr "-- not recorded --"
+
+msgid "Status von %1"
+msgstr "Status of %1"
+
+msgid "Vertretung von %1"
+msgstr "Representative of %1"
+
+msgid "Notiz zu %1"
+msgstr "Note on %1"
+
+msgid "Alle auf „Anwesend“ gesetzt. Noch nicht gespeichert."
+msgstr "All set to “Present”. Not saved yet."
+
+msgid "Änderungen verworfen."
+msgstr "Changes discarded."
+
+msgid "Bitte höchstens %1 Zeilen auf einmal speichern."
+msgstr "Please save at most %1 rows at once."
+
+msgid "Bitte wählen Sie für jede geänderte Zeile einen Status."
+msgstr "Please choose a status for every changed row."
+
+msgid "Anwesenheit gespeichert."
+msgstr "Attendance saved."
+
+msgid "Ungespeichert"
+msgstr "Unsaved"
+
+msgid "Die Vorbereitungsnotizen konnten nicht geladen werden."
+msgstr "The preparation notes could not be loaded."
+
+msgid "Sitzung angelegt."
+msgstr "Meeting created."
+
+msgid "Nicht erneut benachrichtigt: %1. Zu diesem Antrag wurden innerhalb von 24 Stunden bereits drei Eröffnungen gemeldet."
+msgstr "Not notified again: %1. Three openings of this motion have already been announced within 24 hours."
+
+msgid "Nach der Anmeldung geht es zur Sitzung."
+msgstr "After signing in you continue to the meeting."
+
+msgid "Nach der Anmeldung geht es zum Antrag."
+msgstr "After signing in you continue to the motion."
+
+msgid "Nach der Anmeldung geht es zur Ausschreibung."
+msgstr "After signing in you continue to the call for tenders."
+
+msgid "Nach der Anmeldung geht es zur Veranstaltung."
+msgstr "After signing in you continue to the event."
+
+msgid "Nach der Anmeldung geht es zur Begegnung."
+msgstr "After signing in you continue to the encounter."
+
+msgid "Nach der Anmeldung geht es zu den Sitzungen."
+msgstr "After signing in you continue to the meetings."
+
+msgid "Nach der Anmeldung geht es zu den Anträgen."
+msgstr "After signing in you continue to the motions."
+
+msgid "Nach der Anmeldung geht es zu den Ausschreibungen."
+msgstr "After signing in you continue to the calls for tenders."

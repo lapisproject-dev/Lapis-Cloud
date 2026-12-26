@@ -36692,9 +36692,6 @@ msgstr "Posiedzenie zakończyło się. Notatka jest już tylko do odczytu."
 msgid "Vorbereitungsnotiz"
 msgstr "Notatka przygotowawcza"
 
-msgid "%1 von 8000 Zeichen"
-msgstr "%1 z 8000 znaków"
-
 msgid "Notiz speichern"
 msgstr "Zapisz notatkę"
 
@@ -36928,3 +36925,90 @@ msgstr "%1, termin: %2"
 #: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
 msgid "Frist einer Entscheidung"
 msgstr "Termin podjęcia decyzji"
+
+msgid "Das Protokoll ist fertiggestellt. Der Tagesordnungspunkt kann nicht mehr entfernt werden."
+msgstr "Protokół jest ukończony. Tego punktu porządku obrad nie można już usunąć."
+
+msgid "Zu diesem Punkt gibt es schon Inhalte oder die Sitzung wurde eröffnet. Er kann nicht entfernt werden."
+msgstr "Ten punkt ma już treść albo posiedzenie zostało otwarte. Nie można go usunąć."
+
+msgid "Der Punkt „Sonstiges“ kann nach der Einladung nicht mehr geändert werden."
+msgstr "Punktu „Sprawy różne” nie można już zmienić po wysłaniu zaproszenia."
+
+msgid "Diese Sitzung kann nicht die vorige Sitzung sein. Bitte wählen Sie neu."
+msgstr "To posiedzenie nie może być poprzednim posiedzeniem. Proszę wybrać ponownie."
+
+msgid "Zu diesem Antrag gibt es bereits eine offene oder abgeschlossene Abstimmung."
+msgstr "Dla tego wniosku istnieje już otwarte lub zakończone głosowanie."
+
+msgid "Alle anwesend"
+msgstr "Wszyscy obecni"
+
+msgid "Änderungen verwerfen"
+msgstr "Odrzuć zmiany"
+
+msgid "Anwesenheit speichern"
+msgstr "Zapisz obecność"
+
+msgid "-- nicht erfasst --"
+msgstr "-- nie zapisano --"
+
+msgid "Status von %1"
+msgstr "Status: %1"
+
+msgid "Vertretung von %1"
+msgstr "Zastępstwo: %1"
+
+msgid "Notiz zu %1"
+msgstr "Notatka: %1"
+
+msgid "Alle auf „Anwesend“ gesetzt. Noch nicht gespeichert."
+msgstr "Wszystkich ustawiono na „Obecny”. Jeszcze nie zapisano."
+
+msgid "Änderungen verworfen."
+msgstr "Zmiany odrzucone."
+
+msgid "Bitte höchstens %1 Zeilen auf einmal speichern."
+msgstr "Proszę zapisywać najwyżej %1 wierszy naraz."
+
+msgid "Bitte wählen Sie für jede geänderte Zeile einen Status."
+msgstr "Proszę wybrać status dla każdego zmienionego wiersza."
+
+msgid "Anwesenheit gespeichert."
+msgstr "Obecność zapisana."
+
+msgid "Ungespeichert"
+msgstr "Niezapisane"
+
+msgid "Die Vorbereitungsnotizen konnten nicht geladen werden."
+msgstr "Nie udało się wczytać notatek przygotowawczych."
+
+msgid "Sitzung angelegt."
+msgstr "Posiedzenie utworzone."
+
+msgid "Nicht erneut benachrichtigt: %1. Zu diesem Antrag wurden innerhalb von 24 Stunden bereits drei Eröffnungen gemeldet."
+msgstr "Bez ponownego powiadomienia: %1. W ciągu 24 godzin zgłoszono już trzy otwarcia dotyczące tego wniosku."
+
+msgid "Nach der Anmeldung geht es zur Sitzung."
+msgstr "Po zalogowaniu nastąpi przejście do posiedzenia."
+
+msgid "Nach der Anmeldung geht es zum Antrag."
+msgstr "Po zalogowaniu nastąpi przejście do wniosku."
+
+msgid "Nach der Anmeldung geht es zur Ausschreibung."
+msgstr "Po zalogowaniu nastąpi przejście do przetargu."
+
+msgid "Nach der Anmeldung geht es zur Veranstaltung."
+msgstr "Po zalogowaniu nastąpi przejście do wydarzenia."
+
+msgid "Nach der Anmeldung geht es zur Begegnung."
+msgstr "Po zalogowaniu nastąpi przejście do spotkania."
+
+msgid "Nach der Anmeldung geht es zu den Sitzungen."
+msgstr "Po zalogowaniu nastąpi przejście do posiedzeń."
+
+msgid "Nach der Anmeldung geht es zu den Anträgen."
+msgstr "Po zalogowaniu nastąpi przejście do wniosków."
+
+msgid "Nach der Anmeldung geht es zu den Ausschreibungen."
+msgstr "Po zalogowaniu nastąpi przejście do przetargów."

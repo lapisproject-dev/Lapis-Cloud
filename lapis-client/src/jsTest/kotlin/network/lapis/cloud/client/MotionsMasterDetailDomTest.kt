@@ -172,9 +172,8 @@ class MotionsMasterDetailDomTest {
     fun detail_unknownId_leavesAHint_notABlankPage(): Promise<Unit> =
         formTest {
             AppState.setSession(session(AccountRole.MEMBER))
-            val get = routeOf { rpcService<IGovernanceService>().getMotion("m") }
             withFetchStub(respond = { req ->
-                if (req.isRpc && req.rpcRoute == get) StubResponse(status = 500) else StubResponse()
+                if (req.isRpc) serviceExceptionResult(req.json.id as Int, NOT_FOUND_EXCEPTION) else StubResponse()
             }) { _ ->
                 mountedForm("motion-detail-unknown") { root, element ->
                     renderMotionDetailScreen(root, "weg")

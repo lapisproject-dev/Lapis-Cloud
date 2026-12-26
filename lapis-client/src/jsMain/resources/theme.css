@@ -10051,6 +10051,58 @@ html.lapis-has-dock .lapis-encounter-room:fullscreen .lapis-encounter-map-overla
   height: 1.25rem;
 }
 
+/* V1.9.397 "User flows" -- unsaved marker of a preparation note, attendance draft table, throttle hint. */
+.lapis-prep-note__dirty {
+  color: var(--lapis-storage-hint);
+}
+
+.lapis-prep-note__error {
+  color: var(--lapis-invalid);
+}
+
+.lapis-opening-notice-hint,
+.lapis-pending-route,
+.lapis-attendance-changed {
+  color: var(--lapis-muted);
+}
+
+.lapis-attendance-row--changed > :first-child {
+  box-shadow: inset 3px 0 0 0 var(--lapis-fleck-ink);
+}
+
+@media (max-width: 575.98px) {
+  .lapis-attendance-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .lapis-attendance-table tbody,
+  .lapis-attendance-table tr,
+  .lapis-attendance-table th,
+  .lapis-attendance-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .lapis-attendance-table tr {
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    margin-bottom: 0.5rem;
+  }
+
+  .lapis-attendance-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.875rem;
+    color: var(--lapis-muted);
+  }
+}
+
+
 @media (prefers-reduced-motion: reduce) {
   body,
   .lapis-conference-background-preview,

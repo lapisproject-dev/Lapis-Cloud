@@ -52,6 +52,7 @@ import network.lapis.cloud.server.governance.series.MeetingMinorityOperations
 import network.lapis.cloud.server.governance.series.MeetingTriggerOperations
 import network.lapis.cloud.server.governance.series.MotionDeadline
 import network.lapis.cloud.server.governance.session.AttendanceWriter
+import network.lapis.cloud.server.governance.session.CommitteeAttendanceRules
 import network.lapis.cloud.server.governance.session.MeetingAttendanceVisibility
 import network.lapis.cloud.server.governance.session.MeetingPreparationNoteAccess
 import network.lapis.cloud.server.governance.session.MeetingPreparationNoteStore
@@ -82,6 +83,7 @@ import network.lapis.cloud.shared.domain.AgendaItemInput
 import network.lapis.cloud.shared.domain.AgendaItemKind
 import network.lapis.cloud.shared.domain.AttendanceDto
 import network.lapis.cloud.shared.domain.AttendanceInput
+import network.lapis.cloud.shared.domain.AttendanceStatus
 import network.lapis.cloud.shared.domain.CommitteeAutoEndEntryDto
 import network.lapis.cloud.shared.domain.CommitteeAutoEndNoticeDto
 import network.lapis.cloud.shared.domain.CommitteeCandidateSearch
@@ -122,6 +124,7 @@ import network.lapis.cloud.shared.domain.MotionInput
 import network.lapis.cloud.shared.domain.MotionResolutionInput
 import network.lapis.cloud.shared.domain.MotionReviewDecision
 import network.lapis.cloud.shared.domain.MotionStatus
+import network.lapis.cloud.shared.domain.OpeningNoticeStatusDto
 import network.lapis.cloud.shared.domain.ProtocolDraftDto
 import network.lapis.cloud.shared.domain.ProtocolDraftPhase
 import network.lapis.cloud.shared.domain.QuorumResultDto
@@ -144,6 +147,8 @@ import network.lapis.cloud.shared.domain.rules.RuleContext
 import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.ForbiddenException
+import network.lapis.cloud.shared.rpc.FormRefusalCode
+import network.lapis.cloud.shared.rpc.FormRefusalField
 import network.lapis.cloud.shared.rpc.IGovernanceService
 import network.lapis.cloud.shared.rpc.NotFoundException
 import network.lapis.cloud.shared.rpc.RateLimitedException
@@ -223,6 +228,7 @@ private val ZERO_LTR: BigDecimal = BigDecimal.ZERO.setScale(2)
  * `label VARCHAR(200)` column with a confusing DB-level error instead of a clean 409.
  */
 private const val MAX_ABSTIMMUNG_OPTIONS = 50
+private const val MAX_ATTENDANCE_BATCH = 200
 private const val MAX_PREDECESSOR_CANDIDATES = 20
 private const val PREDECESSOR_PAGE = 100
 private const val PREDECESSOR_SCAN_CAP = 1000L
@@ -820,7 +826,10 @@ class GovernanceService(
             // Lock order: series -> Sitzung (lockMeeting), then the agenda rows.
             val locked = MeetingTriggerOperations.lockMeeting(actor = current, id = sId)
             if (!canAppendOtherBusinessTo(locked)) {
-                throw ConflictException("Der Punkt „Sonstiges“ kann nach der Einladung nicht mehr angefügt werden.")
+                formRefusal(
+                    code = FormRefusalCode.AGENDA_OTHER_LOCKED,
+                    diagnostic = "Other business can no longer be appended after the invitation.",
+                )
             }
             val itemId = AgendaOrdering.appendOtherBusiness(sId)
             AgendaItemTable
@@ -899,22 +908,28 @@ class GovernanceService(
                     if (prev[MeetingTable.committeeId] !=
                         gId
                     ) {
-                        throw ConflictException("Die vorige Sitzung muss zum selben Gremium gehören.")
+                        refusePreviousMeeting("The previous meeting belongs to another committee.")
                     }
                     if (prev[MeetingTable.scheduledAt] >= input.scheduledAt) {
-                        throw ConflictException("Die vorige Sitzung muss vor dieser Sitzung liegen.")
+                        refusePreviousMeeting("The previous meeting is not before this meeting.")
                     }
                     if (prev[MeetingTable.status] == MeetingStatus.CANCELLED) {
-                        throw ConflictException("Eine abgesagte Sitzung kann nicht vorige Sitzung sein.")
+                        refusePreviousMeeting("A cancelled meeting cannot be the previous meeting.")
                     }
                     if (MeetingChain.hasLiveSuccessor(prevId)) {
-                        throw ConflictException("Diese Sitzung ist bereits die vorige Sitzung einer anderen Sitzung.")
+                        refusePreviousMeeting("The previous meeting already has a successor.")
                     }
                     MeetingChain.assertAcyclic(prevId)
                     prevId
                 }
             input.nextMeetingProposedAt?.let {
-                if (it <= input.scheduledAt) throw BadRequestException("Die nächste Sitzung muss nach dieser Sitzung stattfinden.")
+                if (it <= input.scheduledAt) {
+                    formRefusal(
+                        code = FormRefusalCode.NEXT_MEETING_NOT_AFTER,
+                        field = FormRefusalField.NEXT_MEETING,
+                        diagnostic = "The next meeting is not after this meeting.",
+                    )
+                }
             }
             // V1.9.372: the ONE insert path shared with the series planner (row + MEETING_CREATED webhook).
             val id =
@@ -1099,14 +1114,17 @@ class GovernanceService(
                             (ProtocolDraftTable.phase eq ProtocolDraftPhase.LOCKED)
                     }.count() > 0
             ) {
-                throw ConflictException("Das Protokoll ist fertiggestellt; der Tagesordnungspunkt kann nicht mehr entfernt werden.")
+                formRefusal(code = FormRefusalCode.PROTOCOL_FINALIZED, diagnostic = "The minutes are finalized.")
             }
             // V1.9.386: "Sonstiges" is part of the invitation: after the invitation (or once the Sitzung is opened or over) it cannot be removed.
             if (row[AgendaItemTable.kind] == AgendaItemKind.OTHER_BUSINESS && !canAppendOtherBusinessTo(meetingRow)) {
-                throw ConflictException("Der Punkt „Sonstiges“ kann nach der Einladung nicht mehr entfernt werden.")
+                formRefusal(
+                    code = FormRefusalCode.AGENDA_OTHER_LOCKED,
+                    diagnostic = "Other business can no longer be removed after the invitation.",
+                )
             }
             if (ProtocolApprovalItems.isProtected(item = row, meeting = meetingRow)) {
-                throw ConflictException("Zu diesem Punkt gibt es schon ein Ergebnis oder die Sitzung wurde eröffnet.")
+                formRefusal(code = FormRefusalCode.AGENDA_ITEM_HAS_CONTENT, diagnostic = "The item has a result or the meeting was opened.")
             }
             // V1.9.377 -- the attachments are frozen with the Sitzung (HELD, an established Protokoll version, or a LOCKED draft): removing the item
             // would delete them through the back door, so it is refused while the item still has files (same rule as the DELETE route).
@@ -1124,7 +1142,7 @@ class GovernanceService(
                     .where { (ProtocolDraftBlockTable.agendaItemId eq topId) and (ProtocolDraftBlockTable.body neq "") }
                     .count() > 0
             ) {
-                throw ConflictException("Zu diesem Punkt gibt es schon Protokolltext oder Aufgaben.")
+                formRefusal(code = FormRefusalCode.AGENDA_ITEM_HAS_CONTENT, diagnostic = "The item has minutes text or tasks.")
             }
             // Only EMPTY blocks: a text saved between the check above and this delete (READ COMMITTED) is never deleted silently -- the
             // foreign key refuses the item delete instead and the whole transaction fails.
@@ -1823,7 +1841,11 @@ class GovernanceService(
                             (VoteTable.status inList listOf(VoteStatus.OPEN, VoteStatus.CLOSED))
                     }.count() > 0
             if (hasActiveVote) {
-                throw ConflictException("Motion ${input.motionId} already has an open or resolved Vote")
+                formRefusal(
+                    code = FormRefusalCode.VOTE_ALREADY_EXISTS,
+                    diagnostic = "The motion already has an open or resolved vote.",
+                    logDetail = { "motion=$aId" },
+                )
             }
             val distinctLabels =
                 input.optionLabels
@@ -2526,6 +2548,112 @@ class GovernanceService(
             .where { AgendaItemTable.id eq id }
             .single()
             .toAgendaItemDto()
+    }
+
+    override suspend fun recordAttendanceBatch(
+        meetingId: String,
+        entries: List<AttendanceInput>,
+    ): List<AttendanceDto> {
+        val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
+        val sId = meetingId.toMeetingUuid()
+        if (entries.isEmpty()) throw BadRequestException("No attendance entries.")
+        if (entries.size > MAX_ATTENDANCE_BATCH) throw BadRequestException("Too many attendance entries.")
+        val parsed = entries.map { it to it.memberId.toMemberUuid() }
+        if (parsed.map { it.second }.toSet().size != parsed.size) throw BadRequestException("A member appears more than once.")
+        return transaction {
+            val committeeId = requireMeetingCommitteeId(sId)
+            if (!current.canRecordForMeeting(committeeId)) throw ForbiddenException()
+            requireAttendanceEligible(meetingId = sId, committeeId = committeeId, parsed = parsed)
+            val now = nowLocalDateTime()
+            val ids =
+                parsed.map { (input, memberId) ->
+                    AttendanceWriter.upsert(
+                        meetingId = sId,
+                        memberId = memberId,
+                        status = input.status,
+                        representedBy = input.representedByMemberId?.toMemberUuid(),
+                        note = input.note,
+                        now = now,
+                    )
+                }
+            val rows = AttendanceTable.selectAll().where { AttendanceTable.id inList ids }.associateBy { it[AttendanceTable.id] }
+            ids.map { rows.getValue(it).toAttendanceDto() }
+        }
+    }
+
+    /** V1.9.397 -- who may appear in a batch: the roster of the committee, its active seats, existing rows; a guest is an active member. */
+    private fun requireAttendanceEligible(
+        meetingId: Uuid,
+        committeeId: Uuid,
+        parsed: List<Pair<AttendanceInput, Uuid>>,
+    ) {
+        val meetingRow = MeetingTable.selectAll().where { MeetingTable.id eq meetingId }.single()
+        val committeeRow = CommitteeTable.selectAll().where { CommitteeTable.id eq committeeId }.single()
+        val roster =
+            CommitteeAttendanceRules
+                .forType(committeeRow[CommitteeTable.type])
+                .roster(
+                    policy = votingRightPolicy,
+                    meetingId = meetingId,
+                    committeeRow = committeeRow,
+                    scheduledDate = meetingRow[MeetingTable.scheduledAt].date,
+                ).map { it.memberId }
+        val seats =
+            CommitteeMembershipTable
+                .selectAll()
+                .where { (CommitteeMembershipTable.committeeId eq committeeId) and CommitteeMembershipTable.until.isNull() }
+                .map { it[CommitteeMembershipTable.memberId] }
+        val recorded =
+            AttendanceTable
+                .selectAll()
+                .where { AttendanceTable.meetingId eq meetingId }
+                .map { it[AttendanceTable.memberId] }
+        val eligible = (roster + seats + recorded).toSet()
+        val guests = parsed.filter { it.first.status == AttendanceStatus.GUEST }.map { it.second }
+        val activeGuests =
+            if (guests.isEmpty()) {
+                emptySet()
+            } else {
+                MemberTable
+                    .selectAll()
+                    .where { (MemberTable.id inList guests) and (MemberTable.status eq MemberStatus.ACTIVE) }
+                    .map { it[MemberTable.id] }
+                    .toSet()
+            }
+        val refused =
+            parsed.any { (input, memberId) ->
+                if (input.status == AttendanceStatus.GUEST) memberId !in activeGuests else memberId !in eligible
+            }
+        if (refused) throw BadRequestException("A member is not eligible for this meeting.")
+    }
+
+    override suspend fun openingNoticeStatus(
+        subjectKind: String,
+        subjectId: String,
+    ): OpeningNoticeStatusDto {
+        val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
+        if (subjectKind != DecisionKind.VOTE.name) throw BadRequestException("Unsupported subject kind.")
+        val vId = runCatching { Uuid.parse(subjectId) }.getOrElse { throw NotFoundException("Vote not found") }
+        return transaction {
+            val vote =
+                VoteTable.selectAll().where { VoteTable.id eq vId }.singleOrNull() ?: throw NotFoundException("Vote not found")
+            val motion =
+                MotionTable.selectAll().where { MotionTable.id eq vote[VoteTable.motionId] }.single()
+            if (!current.canRecordForMeeting(motion[MotionTable.targetCommitteeId])) throw ForbiddenException()
+            OpeningNoticeStatusDto(
+                suppressedRecipients =
+                    DecisionNoticePlanner.suppressedInTx(
+                        kind = DecisionKind.VOTE,
+                        refId = vId,
+                        round = 1,
+                        meetingId = vote[VoteTable.meetingId],
+                        openedAt = vote[VoteTable.openedAt],
+                        policy = votingRightPolicy,
+                    ),
+            )
+        }
     }
 
     private fun nowLocalDateTime(): LocalDateTime = DbClock.nowLocalDateTime()

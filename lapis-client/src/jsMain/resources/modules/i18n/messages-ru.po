@@ -36684,9 +36684,6 @@ msgstr "Заседание завершено. Заметка доступна �
 msgid "Vorbereitungsnotiz"
 msgstr "Заметка для подготовки"
 
-msgid "%1 von 8000 Zeichen"
-msgstr "%1 из 8000 символов"
-
 msgid "Notiz speichern"
 msgstr "Сохранить заметку"
 
@@ -36920,3 +36917,90 @@ msgstr "%1, срок: %2"
 #: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
 msgid "Frist einer Entscheidung"
 msgstr "Срок принятия решения"
+
+msgid "Das Protokoll ist fertiggestellt. Der Tagesordnungspunkt kann nicht mehr entfernt werden."
+msgstr "Протокол завершён. Этот пункт повестки дня больше нельзя удалить."
+
+msgid "Zu diesem Punkt gibt es schon Inhalte oder die Sitzung wurde eröffnet. Er kann nicht entfernt werden."
+msgstr "У этого пункта уже есть содержимое, или заседание открыто. Его нельзя удалить."
+
+msgid "Der Punkt „Sonstiges“ kann nach der Einladung nicht mehr geändert werden."
+msgstr "Пункт «Разное» после приглашения изменить нельзя."
+
+msgid "Diese Sitzung kann nicht die vorige Sitzung sein. Bitte wählen Sie neu."
+msgstr "Это заседание не может быть предыдущим. Выберите заново."
+
+msgid "Zu diesem Antrag gibt es bereits eine offene oder abgeschlossene Abstimmung."
+msgstr "По этому предложению уже есть открытое или завершённое голосование."
+
+msgid "Alle anwesend"
+msgstr "Все присутствуют"
+
+msgid "Änderungen verwerfen"
+msgstr "Отменить изменения"
+
+msgid "Anwesenheit speichern"
+msgstr "Сохранить посещаемость"
+
+msgid "-- nicht erfasst --"
+msgstr "-- не отмечено --"
+
+msgid "Status von %1"
+msgstr "Статус: %1"
+
+msgid "Vertretung von %1"
+msgstr "Представитель: %1"
+
+msgid "Notiz zu %1"
+msgstr "Заметка: %1"
+
+msgid "Alle auf „Anwesend“ gesetzt. Noch nicht gespeichert."
+msgstr "Всем установлено «Присутствует». Ещё не сохранено."
+
+msgid "Änderungen verworfen."
+msgstr "Изменения отменены."
+
+msgid "Bitte höchstens %1 Zeilen auf einmal speichern."
+msgstr "Сохраняйте не более %1 строк за раз."
+
+msgid "Bitte wählen Sie für jede geänderte Zeile einen Status."
+msgstr "Выберите статус для каждой изменённой строки."
+
+msgid "Anwesenheit gespeichert."
+msgstr "Посещаемость сохранена."
+
+msgid "Ungespeichert"
+msgstr "Не сохранено"
+
+msgid "Die Vorbereitungsnotizen konnten nicht geladen werden."
+msgstr "Не удалось загрузить подготовительные заметки."
+
+msgid "Sitzung angelegt."
+msgstr "Заседание создано."
+
+msgid "Nicht erneut benachrichtigt: %1. Zu diesem Antrag wurden innerhalb von 24 Stunden bereits drei Eröffnungen gemeldet."
+msgstr "Повторно не уведомлены: %1. За 24 часа по этому предложению уже было три уведомления об открытии."
+
+msgid "Nach der Anmeldung geht es zur Sitzung."
+msgstr "После входа вы перейдёте к заседанию."
+
+msgid "Nach der Anmeldung geht es zum Antrag."
+msgstr "После входа вы перейдёте к предложению."
+
+msgid "Nach der Anmeldung geht es zur Ausschreibung."
+msgstr "После входа вы перейдёте к тендеру."
+
+msgid "Nach der Anmeldung geht es zur Veranstaltung."
+msgstr "После входа вы перейдёте к мероприятию."
+
+msgid "Nach der Anmeldung geht es zur Begegnung."
+msgstr "После входа вы перейдёте к встрече."
+
+msgid "Nach der Anmeldung geht es zu den Sitzungen."
+msgstr "После входа вы перейдёте к заседаниям."
+
+msgid "Nach der Anmeldung geht es zu den Anträgen."
+msgstr "После входа вы перейдёте к предложениям."
+
+msgid "Nach der Anmeldung geht es zu den Ausschreibungen."
+msgstr "После входа вы перейдёте к тендерам."

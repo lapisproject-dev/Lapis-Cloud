@@ -36220,9 +36220,6 @@ msgstr ""
 msgid "Vorbereitungsnotiz"
 msgstr ""
 
-msgid "%1 von 8000 Zeichen"
-msgstr ""
-
 msgid "Notiz speichern"
 msgstr ""
 
@@ -36454,4 +36451,91 @@ msgstr ""
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
 msgid "Frist einer Entscheidung"
+msgstr ""
+
+msgid "Das Protokoll ist fertiggestellt. Der Tagesordnungspunkt kann nicht mehr entfernt werden."
+msgstr ""
+
+msgid "Zu diesem Punkt gibt es schon Inhalte oder die Sitzung wurde eröffnet. Er kann nicht entfernt werden."
+msgstr ""
+
+msgid "Der Punkt „Sonstiges“ kann nach der Einladung nicht mehr geändert werden."
+msgstr ""
+
+msgid "Diese Sitzung kann nicht die vorige Sitzung sein. Bitte wählen Sie neu."
+msgstr ""
+
+msgid "Zu diesem Antrag gibt es bereits eine offene oder abgeschlossene Abstimmung."
+msgstr ""
+
+msgid "Alle anwesend"
+msgstr ""
+
+msgid "Änderungen verwerfen"
+msgstr ""
+
+msgid "Anwesenheit speichern"
+msgstr ""
+
+msgid "-- nicht erfasst --"
+msgstr ""
+
+msgid "Status von %1"
+msgstr ""
+
+msgid "Vertretung von %1"
+msgstr ""
+
+msgid "Notiz zu %1"
+msgstr ""
+
+msgid "Alle auf „Anwesend“ gesetzt. Noch nicht gespeichert."
+msgstr ""
+
+msgid "Änderungen verworfen."
+msgstr ""
+
+msgid "Bitte höchstens %1 Zeilen auf einmal speichern."
+msgstr ""
+
+msgid "Bitte wählen Sie für jede geänderte Zeile einen Status."
+msgstr ""
+
+msgid "Anwesenheit gespeichert."
+msgstr ""
+
+msgid "Ungespeichert"
+msgstr ""
+
+msgid "Die Vorbereitungsnotizen konnten nicht geladen werden."
+msgstr ""
+
+msgid "Sitzung angelegt."
+msgstr ""
+
+msgid "Nicht erneut benachrichtigt: %1. Zu diesem Antrag wurden innerhalb von 24 Stunden bereits drei Eröffnungen gemeldet."
+msgstr ""
+
+msgid "Nach der Anmeldung geht es zur Sitzung."
+msgstr ""
+
+msgid "Nach der Anmeldung geht es zum Antrag."
+msgstr ""
+
+msgid "Nach der Anmeldung geht es zur Ausschreibung."
+msgstr ""
+
+msgid "Nach der Anmeldung geht es zur Veranstaltung."
+msgstr ""
+
+msgid "Nach der Anmeldung geht es zur Begegnung."
+msgstr ""
+
+msgid "Nach der Anmeldung geht es zu den Sitzungen."
+msgstr ""
+
+msgid "Nach der Anmeldung geht es zu den Anträgen."
+msgstr ""
+
+msgid "Nach der Anmeldung geht es zu den Ausschreibungen."
 msgstr ""

@@ -36304,9 +36304,6 @@ msgstr "La sesión ha terminado. La nota ya es de solo lectura."
 msgid "Vorbereitungsnotiz"
 msgstr "Nota de preparación"
 
-msgid "%1 von 8000 Zeichen"
-msgstr "%1 de 8000 caracteres"
-
 msgid "Notiz speichern"
 msgstr "Guardar nota"
 
@@ -36539,3 +36536,90 @@ msgstr "%1, plazo: %2"
 #: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
 msgid "Frist einer Entscheidung"
 msgstr "Plazo de una decisión"
+
+msgid "Das Protokoll ist fertiggestellt. Der Tagesordnungspunkt kann nicht mehr entfernt werden."
+msgstr "El acta está finalizada. El punto del orden del día ya no se puede eliminar."
+
+msgid "Zu diesem Punkt gibt es schon Inhalte oder die Sitzung wurde eröffnet. Er kann nicht entfernt werden."
+msgstr "Este punto ya tiene contenido o la reunión se ha abierto. No se puede eliminar."
+
+msgid "Der Punkt „Sonstiges“ kann nach der Einladung nicht mehr geändert werden."
+msgstr "El punto «Varios» ya no se puede modificar después de la convocatoria."
+
+msgid "Diese Sitzung kann nicht die vorige Sitzung sein. Bitte wählen Sie neu."
+msgstr "Esta reunión no puede ser la reunión anterior. Vuelva a elegir."
+
+msgid "Zu diesem Antrag gibt es bereits eine offene oder abgeschlossene Abstimmung."
+msgstr "Esta moción ya tiene una votación abierta o cerrada."
+
+msgid "Alle anwesend"
+msgstr "Todos presentes"
+
+msgid "Änderungen verwerfen"
+msgstr "Descartar cambios"
+
+msgid "Anwesenheit speichern"
+msgstr "Guardar asistencia"
+
+msgid "-- nicht erfasst --"
+msgstr "-- sin registrar --"
+
+msgid "Status von %1"
+msgstr "Estado de %1"
+
+msgid "Vertretung von %1"
+msgstr "Representante de %1"
+
+msgid "Notiz zu %1"
+msgstr "Nota sobre %1"
+
+msgid "Alle auf „Anwesend“ gesetzt. Noch nicht gespeichert."
+msgstr "Todos marcados como «Presente». Aún sin guardar."
+
+msgid "Änderungen verworfen."
+msgstr "Cambios descartados."
+
+msgid "Bitte höchstens %1 Zeilen auf einmal speichern."
+msgstr "Guarde como máximo %1 filas a la vez."
+
+msgid "Bitte wählen Sie für jede geänderte Zeile einen Status."
+msgstr "Elija un estado para cada fila modificada."
+
+msgid "Anwesenheit gespeichert."
+msgstr "Asistencia guardada."
+
+msgid "Ungespeichert"
+msgstr "Sin guardar"
+
+msgid "Die Vorbereitungsnotizen konnten nicht geladen werden."
+msgstr "No se han podido cargar las notas de preparación."
+
+msgid "Sitzung angelegt."
+msgstr "Reunión creada."
+
+msgid "Nicht erneut benachrichtigt: %1. Zu diesem Antrag wurden innerhalb von 24 Stunden bereits drei Eröffnungen gemeldet."
+msgstr "Sin nuevo aviso: %1. En 24 horas ya se han anunciado tres aperturas de esta moción."
+
+msgid "Nach der Anmeldung geht es zur Sitzung."
+msgstr "Después de iniciar sesión irá a la reunión."
+
+msgid "Nach der Anmeldung geht es zum Antrag."
+msgstr "Después de iniciar sesión irá a la moción."
+
+msgid "Nach der Anmeldung geht es zur Ausschreibung."
+msgstr "Después de iniciar sesión irá a la licitación."
+
+msgid "Nach der Anmeldung geht es zur Veranstaltung."
+msgstr "Después de iniciar sesión irá al evento."
+
+msgid "Nach der Anmeldung geht es zur Begegnung."
+msgstr "Después de iniciar sesión irá al encuentro."
+
+msgid "Nach der Anmeldung geht es zu den Sitzungen."
+msgstr "Después de iniciar sesión irá a las reuniones."
+
+msgid "Nach der Anmeldung geht es zu den Anträgen."
+msgstr "Después de iniciar sesión irá a las mociones."
+
+msgid "Nach der Anmeldung geht es zu den Ausschreibungen."
+msgstr "Después de iniciar sesión irá a las licitaciones."

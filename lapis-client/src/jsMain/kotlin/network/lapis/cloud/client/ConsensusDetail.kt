@@ -95,6 +95,9 @@ internal fun renderConsensusDetail(
             renderConsensusDetail(panel, consensusId, ctx, onChanged)
         }
         renderConsensusHeader(panel, data)
+        if (data.participation.canManage && data.consensus.status == SystemicConsensusStatus.RATING) {
+            renderConsensusNoticeHint(panel, data.consensus.id)
+        }
         renderConsensusActions(panel, data, reload)
         renderConsensusOptions(panel, data, ctx.currentMemberId, reload)
         renderConsensusResult(panel, data)

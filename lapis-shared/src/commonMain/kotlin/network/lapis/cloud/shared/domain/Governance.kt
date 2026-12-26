@@ -1024,3 +1024,9 @@ data class MinorityRequestDto(
     val conveneDeadline: LocalDate? = null,
     val fulfilledMeetingId: String? = null,
 )
+
+/** V1.9.397 -- see `openingNoticeStatus`. */
+@Serializable
+data class OpeningNoticeStatusDto(
+    val suppressedRecipients: Int,
+)

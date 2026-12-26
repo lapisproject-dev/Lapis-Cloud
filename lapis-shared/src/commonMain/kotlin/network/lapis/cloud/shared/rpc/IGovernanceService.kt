@@ -31,6 +31,7 @@ import network.lapis.cloud.shared.domain.MotionInput
 import network.lapis.cloud.shared.domain.MotionResolutionInput
 import network.lapis.cloud.shared.domain.MotionReviewDecision
 import network.lapis.cloud.shared.domain.MotionStatus
+import network.lapis.cloud.shared.domain.OpeningNoticeStatusDto
 import network.lapis.cloud.shared.domain.ProtocolDraftDto
 import network.lapis.cloud.shared.domain.QuorumResultDto
 import network.lapis.cloud.shared.domain.ResolutionDto
@@ -507,4 +508,23 @@ interface IGovernanceService {
 
     /** V1.9.396 -- own answer; the counters only for the meeting leadership. */
     suspend fun getMeetingRsvp(meetingId: String): MeetingRsvpDto
+
+    /**
+     * V1.9.397 -- records several attendance rows of one Sitzung in one transaction (all or nothing), at most 200, one per member. Same
+     * right as [recordAttendance]. Every member must be eligible for this Sitzung (roster of the committee, active seat or existing row; a
+     * guest must be an active member), else BadRequest without an id. Appended (Kilua indices).
+     */
+    suspend fun recordAttendanceBatch(
+        meetingId: String,
+        entries: List<AttendanceInput>,
+    ): List<AttendanceDto>
+
+    /**
+     * V1.9.397 -- how many eligible recipients of this opening were left out by the "decision opened" throttle of the motion (computed,
+     * never stored). [subjectKind] must be "VOTE" (BadRequest otherwise). Same right as opening a vote. Appended (Kilua indices).
+     */
+    suspend fun openingNoticeStatus(
+        subjectKind: String,
+        subjectId: String,
+    ): OpeningNoticeStatusDto
 }

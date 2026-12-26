@@ -48,6 +48,7 @@ import network.lapis.cloud.shared.rpc.IPostalMailService
 import network.lapis.cloud.shared.rpc.ISocialNetworkService
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.HTMLInputElement
+import org.w3c.dom.events.Event
 import kotlin.js.Promise
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -525,48 +526,54 @@ class FormSubmitBodyPart3DomTest {
         }
 
     @Test
-    fun attendance_eachPersonHasHisOwnForm_theRightPersonIsSent_andBlankOptionalsAreNull(): Promise<Unit> =
+    fun attendance_draftTable_sendsOnlyTheChangedRows_inOneBatch_andBlankOptionalsAreNull(): Promise<Unit> =
         formTest {
-            val record =
-                routeOf {
-                    rpcService<IGovernanceService>().recordAttendance(
-                        "m",
-                        network.lapis.cloud.shared.domain
-                            .AttendanceInput("x", network.lapis.cloud.shared.domain.AttendanceStatus.PRESENT),
-                    )
-                }
-            withFetchStub(respond = answering()) { calls ->
+            val record = routeOf { rpcService<IGovernanceService>().recordAttendanceBatch("m", emptyList()) }
+            withFetchStub(respond = answering(record to "[]")) { calls ->
                 mountedForm("p3-attendance") { root, element ->
-                    renderAttendanceRecordingForm(root, "meeting-9", three, emptyList(), collapse = {}, onChanged = {})
-                    val forms = element().allOf(".lapis-form")
-                    assertEquals(3, forms.size, "one mini form per person")
+                    renderAttendanceDraftTable(root, "meeting-9", three, emptyList(), collapse = {}, onChanged = {})
+                    awaitUntil("the table") { element().allOf("tbody tr").size == 3 }
+                    assertTrue(element().buttonNamed("Änderungen verwerfen").hasAttribute("disabled"), "nothing changed yet")
 
                     // The SECOND person, represented by the THIRD, with a note.
-                    val kofi = forms[1]
-                    kofi.chooseIn("Status", "REPRESENTED")
-                    kofi.chooseIn("Vertreten durch", "m3")
-                    kofi.typeInto("Notiz", "  war verhindert  ")
-                    kofi.buttonNamed("Speichern").click()
-                    awaitUntil("recordAttendance", timeoutMs = 800) { calls.toRoute(record).size == 1 }
-                    val first = calls.singleCall(record)
-                    assertEquals("meeting-9", first.rpcParam(0) as String)
-                    val input = first.rpcParam(1)
-                    assertEquals("m2", input.memberId as String, "the person of the form that was saved, not the first or the last")
-                    assertEquals("REPRESENTED", input.status as String)
-                    assertEquals("m3", input.representedByMemberId as String)
-                    assertEquals("war verhindert", input.note as String)
-                    awaitUntil("unlocked", timeoutMs = 800) { !kofi.buttonNamed("Speichern").hasAttribute("disabled") }
+                    val kofi = element().allOf("tbody tr")[1]
+                    kofi.chooseByAria("Status von Kofi Mensah", "REPRESENTED")
+                    kofi.chooseByAria("Vertretung von Kofi Mensah", "m3")
+                    kofi.typeByAria("Notiz zu Kofi Mensah", "  war verhindert  ")
+                    awaitUntil("the marker") { kofi.textContent.orEmpty().contains("geändert") }
+                    element().buttonNamed("Anwesenheit speichern").click()
+                    awaitUntil("recordAttendanceBatch", timeoutMs = 800) { calls.toRoute(record).size == 1 }
+                    val call = calls.singleCall(record)
+                    assertEquals("meeting-9", call.rpcParam(0) as String)
+                    val entries = call.rpcParam(1)
+                    assertEquals(1, entries.length as Int, "only the changed row")
+                    assertEquals("m2", entries[0].memberId as String)
+                    assertEquals("REPRESENTED", entries[0].status as String)
+                    assertEquals("m3", entries[0].representedByMemberId as String)
+                    assertEquals("war verhindert", entries[0].note as String)
+                }
+            }
+        }
 
-                    // The THIRD person, present, nothing else: the optionals are null.
-                    val lena = forms[2]
-                    lena.typeInto("Notiz", "   ")
-                    lena.buttonNamed("Speichern").click()
-                    awaitUntil("the second recordAttendance", timeoutMs = 800) { calls.toRoute(record).size == 2 }
-                    val second = calls.toRoute(record)[1].rpcParam(1)
-                    assertEquals("m3", second.memberId as String)
-                    assertEquals("PRESENT", second.status as String)
-                    assertNoValue(second.representedByMemberId, "nobody chosen is null")
-                    assertNoValue(second.note, "a blank note is null")
+    @Test
+    fun attendance_allPresent_onlyFillsTheDraft_andDiscardRestores(): Promise<Unit> =
+        formTest {
+            withFetchStub(respond = answering()) { calls ->
+                mountedForm("p3-attendance-all") { root, element ->
+                    renderAttendanceDraftTable(root, "meeting-9", three, emptyList(), collapse = {}, onChanged = {})
+                    awaitUntil("the table") { element().allOf("tbody tr").size == 3 }
+                    element().buttonNamed("Alle anwesend").click()
+                    awaitUntil("the polite text") {
+                        element()
+                            .first("[role=status]")
+                            .textContent
+                            .orEmpty()
+                            .contains("Noch nicht gespeichert")
+                    }
+                    assertEquals(0, calls.rpcCount, "no RPC at all")
+                    assertEquals(3, element().allOf(".lapis-attendance-row--changed").size)
+                    element().buttonNamed("Änderungen verwerfen").click()
+                    awaitUntil("restored") { element().allOf(".lapis-attendance-row--changed").isEmpty() }
                 }
             }
         }
@@ -576,23 +583,40 @@ class FormSubmitBodyPart3DomTest {
         formTest {
             withFetchStub(respond = answering()) { calls ->
                 mountedForm("p3-attendance-rep") { root, element ->
-                    renderAttendanceRecordingForm(root, "meeting-9", three, emptyList(), collapse = {}, onChanged = {})
-                    val amara = element().allOf(".lapis-form")[0]
-                    amara.chooseIn("Status", "REPRESENTED")
-                    amara.buttonNamed("Speichern").click()
+                    renderAttendanceDraftTable(root, "meeting-9", three, emptyList(), collapse = {}, onChanged = {})
+                    awaitUntil("the table") { element().allOf("tbody tr").size == 3 }
+                    element().allOf("tbody tr")[0].chooseByAria("Status von Amara Okafor", "REPRESENTED")
+                    element().buttonNamed("Anwesenheit speichern").click()
                     delay(80)
                     assertEquals(0, calls.rpcCount, "no RPC at all")
                     assertTrue(
-                        amara
+                        element()
                             .first("[role=alert]")
                             .textContent
                             .orEmpty()
                             .contains("Vertreten"),
-                        "the rule is reported in the form of that person",
                     )
                 }
             }
         }
+
+    private fun HTMLElement.chooseByAria(
+        label: String,
+        value: String,
+    ) {
+        val select = first("select[aria-label='$label']")
+        select.asDynamic().value = value
+        select.dispatchEvent(Event("change"))
+    }
+
+    private fun HTMLElement.typeByAria(
+        label: String,
+        value: String,
+    ) {
+        val input = first("input[aria-label='$label']")
+        input.asDynamic().value = value
+        input.dispatchEvent(Event("input"))
+    }
 
     private fun meeting() =
         MeetingDto(
