@@ -36931,7 +36931,7 @@ msgid "Diese Sitzung kann nicht die vorige Sitzung sein. Bitte wählen Sie neu."
 msgstr "Это заседание не может быть предыдущим. Выберите заново."
 
 msgid "Zu diesem Antrag gibt es bereits eine offene oder abgeschlossene Abstimmung."
-msgstr "По этому предложению уже есть открытое или завершённое голосование."
+msgstr "По этой заявке уже есть открытое или завершённое голосование."
 
 msgid "Alle anwesend"
 msgstr "Все присутствуют"
@@ -36979,13 +36979,13 @@ msgid "Sitzung angelegt."
 msgstr "Заседание создано."
 
 msgid "Nicht erneut benachrichtigt: %1. Zu diesem Antrag wurden innerhalb von 24 Stunden bereits drei Eröffnungen gemeldet."
-msgstr "Повторно не уведомлены: %1. За 24 часа по этому предложению уже было три уведомления об открытии."
+msgstr "Повторно не уведомлены: %1. За 24 часа по этой заявке уже было три уведомления об открытии."
 
 msgid "Nach der Anmeldung geht es zur Sitzung."
 msgstr "После входа вы перейдёте к заседанию."
 
 msgid "Nach der Anmeldung geht es zum Antrag."
-msgstr "После входа вы перейдёте к предложению."
+msgstr "После входа вы перейдёте к заявке."
 
 msgid "Nach der Anmeldung geht es zur Ausschreibung."
 msgstr "После входа вы перейдёте к тендеру."
@@ -37000,7 +37000,7 @@ msgid "Nach der Anmeldung geht es zu den Sitzungen."
 msgstr "После входа вы перейдёте к заседаниям."
 
 msgid "Nach der Anmeldung geht es zu den Anträgen."
-msgstr "После входа вы перейдёте к предложениям."
+msgstr "После входа вы перейдёте к заявкам."
 
 msgid "Nach der Anmeldung geht es zu den Ausschreibungen."
 msgstr "После входа вы перейдёте к тендерам."

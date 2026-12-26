@@ -37094,7 +37094,7 @@ msgid "Diese Sitzung kann nicht die vorige Sitzung sein. Bitte wählen Sie neu."
 msgstr "Deze vergadering kan niet de vorige vergadering zijn. Kies opnieuw."
 
 msgid "Zu diesem Antrag gibt es bereits eine offene oder abgeschlossene Abstimmung."
-msgstr "Voor deze motie is er al een open of afgesloten stemming."
+msgstr "Voor dit voorstel is er al een open of afgesloten stemming."
 
 msgid "Alle anwesend"
 msgstr "Iedereen aanwezig"
@@ -37142,13 +37142,13 @@ msgid "Sitzung angelegt."
 msgstr "Vergadering aangemaakt."
 
 msgid "Nicht erneut benachrichtigt: %1. Zu diesem Antrag wurden innerhalb von 24 Stunden bereits drei Eröffnungen gemeldet."
-msgstr "Niet opnieuw geïnformeerd: %1. Binnen 24 uur zijn al drie openingen van deze motie gemeld."
+msgstr "Niet opnieuw geïnformeerd: %1. Binnen 24 uur zijn al drie openingen over dit voorstel gemeld."
 
 msgid "Nach der Anmeldung geht es zur Sitzung."
 msgstr "Na het aanmelden gaat u verder naar de vergadering."
 
 msgid "Nach der Anmeldung geht es zum Antrag."
-msgstr "Na het aanmelden gaat u verder naar de motie."
+msgstr "Na het aanmelden gaat u verder naar het voorstel."
 
 msgid "Nach der Anmeldung geht es zur Ausschreibung."
 msgstr "Na het aanmelden gaat u verder naar de aanbesteding."
@@ -37163,7 +37163,7 @@ msgid "Nach der Anmeldung geht es zu den Sitzungen."
 msgstr "Na het aanmelden gaat u verder naar de vergaderingen."
 
 msgid "Nach der Anmeldung geht es zu den Anträgen."
-msgstr "Na het aanmelden gaat u verder naar de moties."
+msgstr "Na het aanmelden gaat u verder naar de voorstellen."
 
 msgid "Nach der Anmeldung geht es zu den Ausschreibungen."
 msgstr "Na het aanmelden gaat u verder naar de aanbestedingen."
