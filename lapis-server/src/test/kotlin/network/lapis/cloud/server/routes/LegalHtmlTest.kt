@@ -354,7 +354,6 @@ class LegalHtmlTest :
                     "contributionRelief" to "Beitragsvergünstigungen",
                     "travelExpenses" to "Reisekostenabrechnungen",
                     "volunteerAllowances" to "Ehrenamts- und Übungsleiterpauschalen",
-                    "notifications" to "Benachrichtigungen und Zusagen",
                     "vat" to "Umsatzsteuer-Voranmeldung",
                     "bank-account-fints" to "FinTS/HBCI-Live-Kontoabruf",
                     "openItems" to "Kreditoren-/Debitorenbuchhaltung",
@@ -420,6 +419,11 @@ class LegalHtmlTest :
                     // metadata only. The privacy page is a legal text and was NOT changed without review: if it should name the notes, add a
                     // keyword entry above instead.
                     "meetingPreparationNotes",
+                    // V1.9.396: own notification switches, meeting answers and the notice ledger (kind, status, times) of the organisation's
+                    // own meeting and voting processing, covered by the governance umbrella bullet; the notice switches are off by default.
+                    // The privacy page is a legal text and was NOT changed without review: it SHOULD name notices and meeting answers
+                    // before an operator switches the notices on.
+                    "notifications",
                 )
 
             PersonalDataRegistry.contributors.forEach { contributor ->

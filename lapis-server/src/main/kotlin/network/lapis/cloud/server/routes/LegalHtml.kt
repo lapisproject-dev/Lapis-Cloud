@@ -384,14 +384,6 @@ internal object LegalHtml {
             }
             li {
                 +(
-                    "Benachrichtigungen und Zusagen: Ihre Benachrichtigungs-Einstellungen, Ihre Zusagen zu Sitzungen (Ja, " +
-                        "Nein, Vielleicht) und ein Versandvermerk (Art, Status und Zeitpunkte, ohne Inhalt), damit " +
-                        "Hinweise nicht doppelt verschickt werden. Sitzungsleitung und Protokollführung sehen die Zahl der " +
-                        "Antworten — Art. 6 Abs. 1 lit. b DSGVO; bei einer Löschung werden diese Angaben gelöscht."
-                )
-            }
-            li {
-                +(
                     "Versand von System-E-Mails (z. B. Passwort zurücksetzen, Bestätigungen, Hinweise): Ist die " +
                         "Zustellung nicht sofort möglich, wird die E-Mail verschlüsselt zwischengespeichert, bis sie " +
                         "zugestellt ist; sicherheitsrelevante E-Mails verfallen nach 30 Minuten ungesendet. Nach " +
