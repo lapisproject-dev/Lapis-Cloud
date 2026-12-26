@@ -35,6 +35,7 @@ import network.lapis.cloud.server.mail.isValidMailboxAddress
 import network.lapis.cloud.server.mail.maskEmailForLogging
 import network.lapis.cloud.server.mail.plusDuration
 import network.lapis.cloud.server.mail.secondsUntil
+import network.lapis.cloud.server.ops.MaintenanceGate
 import network.lapis.cloud.server.ops.pollerScope
 import network.lapis.cloud.server.security.AccountRights
 import network.lapis.cloud.server.time.OrganizationTimeZone
@@ -200,10 +201,12 @@ class MailingDeliveryWorker(
                             "(unexpected ${t::class.simpleName}), marking message FAILED: messageId=$messageId"
                     }
                     runCatching {
-                        transaction {
-                            MailingMessageTable.update({ MailingMessageTable.id eq messageId }) {
-                                it[status] = MailingMessageStatus.FAILED
-                                it[sentAt] = DbClock.nowLocalDateTime()
+                        MaintenanceGate.shared.awaitBackground {
+                            transaction {
+                                MailingMessageTable.update({ MailingMessageTable.id eq messageId }) {
+                                    it[status] = MailingMessageStatus.FAILED
+                                    it[sentAt] = DbClock.nowLocalDateTime()
+                                }
                             }
                         }
                     }.onFailure { dbError ->
@@ -262,58 +265,29 @@ class MailingDeliveryWorker(
             logger.error { "processMessage: mailing message $messageId no longer exists, skipping" }
             return
         }
-        // V1.9.232: never send a mail without the attachments it announces. Checked at EVERY start, including a resume after a restart.
-        if (!attachmentsIntact(plan)) {
-            failForAttachmentIntegrity(messageId)
-            return
-        }
-        if (plan.dynamic && !resolveRecipientsWithRetry(messageId)) return
+        // V1.9.395: every step that writes or sends runs as background work of the maintenance gate, the waits between them do not --
+        // so a long newsletter never blocks a restore for longer than one mail.
+        val ready =
+            MaintenanceGate.shared.awaitBackground {
+                // V1.9.232: never send a mail without the attachments it announces. Checked at EVERY start, including a resume after a restart.
+                if (!attachmentsIntact(plan)) {
+                    failForAttachmentIntegrity(messageId)
+                    false
+                } else {
+                    !plan.dynamic || resolveRecipientsWithRetry(messageId)
+                }
+            }
+        if (!ready) return
 
         while (true) {
             // A transient database error in any per-iteration call must not end a (possibly hours-long) send: log, wait, carry on.
             // Only the bounded steps below can leave state behind, and each of them is idempotent or conditional.
             try {
-                val now = clock()
-                val due = nextDueRow(messageId = messageId, now = now)
-                if (due == null) {
-                    val nextAt = earliestDeferral(messageId = messageId, now = now)
-                    if (nextAt == null) {
-                        // Nothing due, nothing deferred: a PENDING row that is still claimed has no owner (this is the only worker; its
-                        // outcome could not be written) -> INTERRUPTED, exactly as recoverInterrupted() would, so the message can close.
-                        interruptOrphanedClaims(messageId)
-                        break
-                    }
-                    delay(waitFor(from = now, until = nextAt))
-                    continue
+                when (val step = MaintenanceGate.shared.awaitBackground { sendStep(messageId = messageId, plan = plan) }) {
+                    SendStep.Done -> break
+                    SendStep.Again -> Unit
+                    is SendStep.Pause -> delay(step.duration)
                 }
-                val (deliveryLogId, memberId) = due
-
-                // (1) + (2): bulk pause and budget -- SMTP only; LOG mode never touches either.
-                var slotId: Uuid? = null
-                if (mode == MailingDeliveryMode.SMTP) {
-                    val paused = budget.bulkPausedUntil()
-                    if (paused != null && paused > now) {
-                        delay(waitFor(from = now, until = paused))
-                        continue
-                    }
-                    val reservation = budget.reserveSlot(lane = MailLane.BULK, now = now)
-                    val decision = reservation.decision
-                    if (decision is BudgetDecision.WaitUntil) {
-                        delay(waitFor(from = now, until = decision.at))
-                        continue
-                    }
-                    slotId = reservation.slotId
-                }
-
-                // (3) claim: exactly one worker can win; a row erased meanwhile (Art. 17) or claimed elsewhere updates 0 rows.
-                val attempt = claimRow(deliveryLogId = deliveryLogId, now = now)
-                if (attempt == null) {
-                    budget.release(slotId)
-                    continue
-                }
-
-                processClaimedRow(plan = plan, messageId = messageId, deliveryLogId = deliveryLogId, memberId = memberId, attempt = attempt)
-                delay(sendDelay)
             } catch (c: CancellationException) {
                 throw c
             } catch (t: Throwable) {
@@ -323,13 +297,65 @@ class MailingDeliveryWorker(
         }
 
         try {
-            finishMessageIfDone(messageId)
+            MaintenanceGate.shared.awaitBackground { finishMessageIfDone(messageId) }
         } catch (c: CancellationException) {
             throw c
         } catch (t: Throwable) {
             // The message stays QUEUED; the worker loop visits it again and closes it then.
             logger.error { "Could not close mailing message (${t::class.simpleName}), will retry: messageId=$messageId" }
         }
+    }
+
+    /** What [processMessage] does after one [sendStep]. */
+    private sealed interface SendStep {
+        data object Done : SendStep
+
+        data object Again : SendStep
+
+        class Pause(
+            val duration: kotlin.time.Duration,
+        ) : SendStep
+    }
+
+    /** One recipient (or the reason to wait / stop). Never sleeps itself. */
+    private suspend fun sendStep(
+        messageId: Uuid,
+        plan: SendPlan,
+    ): SendStep {
+        val now = clock()
+        val due = nextDueRow(messageId = messageId, now = now)
+        if (due == null) {
+            val nextAt = earliestDeferral(messageId = messageId, now = now)
+            if (nextAt == null) {
+                // Nothing due, nothing deferred: a PENDING row that is still claimed has no owner (this is the only worker; its
+                // outcome could not be written) -> INTERRUPTED, exactly as recoverInterrupted() would, so the message can close.
+                interruptOrphanedClaims(messageId)
+                return SendStep.Done
+            }
+            return SendStep.Pause(waitFor(from = now, until = nextAt))
+        }
+        val (deliveryLogId, memberId) = due
+
+        // (1) + (2): bulk pause and budget -- SMTP only; LOG mode never touches either.
+        var slotId: Uuid? = null
+        if (mode == MailingDeliveryMode.SMTP) {
+            val paused = budget.bulkPausedUntil()
+            if (paused != null && paused > now) return SendStep.Pause(waitFor(from = now, until = paused))
+            val reservation = budget.reserveSlot(lane = MailLane.BULK, now = now)
+            val decision = reservation.decision
+            if (decision is BudgetDecision.WaitUntil) return SendStep.Pause(waitFor(from = now, until = decision.at))
+            slotId = reservation.slotId
+        }
+
+        // (3) claim: exactly one worker can win; a row erased meanwhile (Art. 17) or claimed elsewhere updates 0 rows.
+        val attempt = claimRow(deliveryLogId = deliveryLogId, now = now)
+        if (attempt == null) {
+            budget.release(slotId)
+            return SendStep.Again
+        }
+
+        processClaimedRow(plan = plan, messageId = messageId, deliveryLogId = deliveryLogId, memberId = memberId, attempt = attempt)
+        return SendStep.Pause(sendDelay)
     }
 
     /** [loadSendPlan] with a few retries against a transient database error; a permanent failure (e.g. sanitize) is rethrown. */

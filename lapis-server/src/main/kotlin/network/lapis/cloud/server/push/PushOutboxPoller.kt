@@ -20,6 +20,7 @@ import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.groupchat.GroupChatStore
 import network.lapis.cloud.server.groupchat.GroupChatSwitch
 import network.lapis.cloud.server.messaging.DirectMessageBlockStore
+import network.lapis.cloud.server.ops.MaintenanceGate
 import network.lapis.cloud.server.ops.ManagedBackgroundTask
 import network.lapis.cloud.server.ops.ManagedPoller
 import network.lapis.cloud.server.ops.PollerLiveness
@@ -76,7 +77,8 @@ internal class PushOutboxPoller(
             scope.launch {
                 for (events in handoff) {
                     try {
-                        persist(events)
+                        // V1.9.395: not while an organisation restore rewrites the settings and devices.
+                        MaintenanceGate.shared.awaitBackground { persist(events) }
                     } catch (c: CancellationException) {
                         throw c
                     } catch (t: Throwable) {

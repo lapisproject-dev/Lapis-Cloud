@@ -18,6 +18,7 @@ import network.lapis.cloud.server.db.generated.ConferenceRecordingTable
 import network.lapis.cloud.server.db.generated.ConferenceRecordingTrackTable
 import network.lapis.cloud.server.db.generated.ConferenceRoomTable
 import network.lapis.cloud.server.documents.StorageSpaceProbe
+import network.lapis.cloud.server.ops.MaintenanceGate
 import network.lapis.cloud.server.ops.ManagedBackgroundTask
 import network.lapis.cloud.server.ops.ManagedPoller
 import network.lapis.cloud.server.ops.PollerLiveness
@@ -938,6 +939,9 @@ class RecordingPoller(
             scope.launch {
                 try {
                     for (item in items) {
+                        // V1.9.395: no new composition while an organisation restore runs; a running one is waited for (the restore is
+                        // refused as busy if it takes longer than the drain timeout). The next tick picks the rest up again.
+                        if (!MaintenanceGate.shared.tryEnterBackground()) break
                         workerRecordingId = item.recordingId
                         try {
                             // The tick's snapshot may be older than this moment (the previous item or an earlier worker may have changed
@@ -957,6 +961,7 @@ class RecordingPoller(
                             logger.warn(e) { "RecordingPoller: worker failed for recording ${item.recordingId}" }
                         } finally {
                             workerRecordingId = null
+                            MaintenanceGate.shared.exitBackground()
                         }
                     }
                 } finally {

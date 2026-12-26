@@ -21,6 +21,8 @@ import network.lapis.cloud.server.economy.oracle.NO_LEGACY_CUTOFF
 import network.lapis.cloud.server.economy.oracle.RawValuesCutoff
 import network.lapis.cloud.server.economy.oracle.RawValuesCutoffHolder
 import network.lapis.cloud.server.mail.MembershipDecisionTexts
+import network.lapis.cloud.server.ops.MaintenanceGate
+import network.lapis.cloud.server.ops.RestoreBusyException
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.shared.domain.AuctionCurrencies
 import network.lapis.cloud.shared.domain.BackupOperationStatus
@@ -485,6 +487,11 @@ data class OrganizationRestoreResult(
  *   default) specifically so this remains architecturally possible in a later wave, but this wave
  *   only wires the file-mediated HTTP export/import workflow (see `registerBackupRoutes`).
  *
+ * **V1.9.395 -- restore gate, audit chain, queues**: after all read-only checks (including [BundleAuditChainPreflight]) the write phase
+ * runs inside [MaintenanceGate.runExclusive]: background writers pause and audited writes of other threads are refused. The audit chain
+ * state is reconciled ([AuditChainReconciler]) before anything is appended, queued outbound work of the bundle is stopped
+ * ([neutralizeQueueRow]). [restore] must stay non-suspending: the gate's owner is the calling thread.
+ *
  * **Restore's accepted partial-write tradeoff**: if a table's bundle content is corrupted/truncated
  * in transit, the mismatch is only detectable *after* that table's rows have already been written
  * (recomputing a streaming digest while restoring, mirroring the export side) -- [restore] then
@@ -500,6 +507,9 @@ class OrganizationRestoreService(
     private val assetRoots: BackupAssetRoots = BackupAssetRoots.under(documentStorageRoot),
     /** V1.9.388: the keys that open a bundle's sealed private texts. */
     private val contentKeys: BackupContentKeys? = null,
+    private val gate: MaintenanceGate = MaintenanceGate.shared,
+    /** Test hook, called inside the exclusive phase after each table. */
+    internal val afterTableRestored: (tableName: String) -> Unit = {},
 ) {
     /**
      * Restores [bundleFile] (a complete ZIP bundle already on disk -- callers, e.g.
@@ -542,6 +552,7 @@ class OrganizationRestoreService(
         var totalRowCount = 0L
         val warnings = mutableListOf<String>()
         try {
+            if (gate.isClosed) throw RestoreBusyException("organization-restore: another restore is already running")
             ZipFile(bundleFile).use { zip ->
                 val manifest = readManifest(zip)
                 if (manifest.formatVersion !in OrganizationExportService.SUPPORTED_FORMAT_VERSIONS) {
@@ -583,117 +594,164 @@ class OrganizationRestoreService(
                 if (unknownTables.isNotEmpty()) {
                     warnings += "Bundle contains tables not present in this server's live schema (ignored): ${unknownTables.sorted()}"
                 }
+                // V1.9.395: a broken audit chain is refused here, with the target untouched.
+                BundleAuditChainPreflight.check(zip = zip, manifest = manifest)
                 val orderedTables = OrganizationSchemaCatalog.restoreOrder(manifest.tables.mapNotNull { liveByName[it.tableName] })
 
-                val restored = mutableListOf<TableManifestEntry>()
-                // Ids referenced by the restored rows -- an assets/ entry is only ever written for an id in here.
-                val referencedAssetIds = BACKUP_ASSET_KINDS.associateWith { mutableSetOf<String>() }
-                for (tableMeta in orderedTables) {
-                    val manifestEntry = manifestByName.getValue(tableMeta.tableName)
-                    if (manifestEntry.columns.toSet() != tableMeta.columns.map { it.name }.toSet()) {
-                        throw IncompatibleBundleException(
-                            "Bundle's column set for table '${tableMeta.tableName}' (${manifestEntry.columns}) " +
-                                "does not match this server's live schema (${tableMeta.columns.map { it.name }})",
-                        )
-                    }
-                    val zipEntry =
-                        zip.getEntry(DATA_ENTRY_PREFIX + tableMeta.tableName + ".jsonl")
-                            ?: throw IncompatibleBundleException("Bundle is missing data file for table '${tableMeta.tableName}'")
-                    tableWritten = true
-                    val rowCount =
-                        restoreTable(
-                            zip = zip,
-                            entry = zipEntry,
-                            table = tableMeta,
-                            manifestEntry = manifestEntry,
-                            referencedAssetIds = referencedAssetIds,
-                            carpoolNeutralized = carpoolNeutralized,
-                            auctionNeutralized = auctionNeutralized,
-                            restoredConsents = restoredConsents,
-                            restoredCarpoolConsents = restoredCarpoolConsents,
-                            privateContentBox = contentBox,
-                            formatVersion = manifest.formatVersion,
-                        )
-                    totalRowCount += rowCount
-                    restored += manifestEntry.copy(rowCount = rowCount)
-                }
-                tablesRestored = restored
-
-                zip
-                    .entries()
-                    .asSequence()
-                    .filter { it.name.startsWith(BLOB_ENTRY_PREFIX) }
-                    .forEach { blobEntry ->
-                        val relativeKey = blobEntry.name.removePrefix(BLOB_ENTRY_PREFIX)
-                        val targetFile = resolveSafeBlobPath(relativeKey)
-                        if (targetFile == null) {
-                            warnings += "Skipped blob entry with unsafe path: ${blobEntry.name}"
-                        } else {
-                            targetFile.parentFile.mkdirs()
-                            zip.getInputStream(blobEntry).use { input -> targetFile.outputStream().use { output -> input.copyTo(output) } }
-                            blobsRestored++
-                            blobBytesRestored += targetFile.length()
-                        }
-                    }
-                zip
-                    .entries()
-                    .asSequence()
-                    .filter { it.name.startsWith(SEALED_BLOB_ENTRY_PREFIX) && !it.isDirectory }
-                    .forEach { sealedEntry ->
-                        val relativeKey = sealedEntry.name.removePrefix(SEALED_BLOB_ENTRY_PREFIX)
-                        val targetFile = resolveSafeBlobPath(relativeKey)
-                        if (targetFile == null || contentBox == null) {
-                            warnings += "Skipped sealed blob entry with unsafe path"
-                        } else {
-                            val plain =
-                                contentBox.openBytes(
-                                    sealed = readSealedBlob(zip = zip, entry = sealedEntry),
-                                    aad = BackupPrivateContent.blobAad(relativeKey),
+                // Everything above only reads. From here on the database is rewritten: background writers pause.
+                gate.runExclusive(name = "organization-restore") {
+                    try {
+                        val restored = mutableListOf<TableManifestEntry>()
+                        // Ids referenced by the restored rows -- an assets/ entry is only ever written for an id in here.
+                        val referencedAssetIds = BACKUP_ASSET_KINDS.associateWith { mutableSetOf<String>() }
+                        for (tableMeta in orderedTables) {
+                            val manifestEntry = manifestByName.getValue(tableMeta.tableName)
+                            if (manifestEntry.columns.toSet() != tableMeta.columns.map { it.name }.toSet()) {
+                                throw IncompatibleBundleException(
+                                    "Bundle's column set for table '${tableMeta.tableName}' (${manifestEntry.columns}) " +
+                                        "does not match this server's live schema (${tableMeta.columns.map { it.name }})",
                                 )
-                            targetFile.parentFile.mkdirs()
-                            targetFile.writeBytes(plain)
-                            blobsRestored++
-                            blobBytesRestored += plain.size
+                            }
+                            val zipEntry =
+                                zip.getEntry(DATA_ENTRY_PREFIX + tableMeta.tableName + ".jsonl")
+                                    ?: throw IncompatibleBundleException("Bundle is missing data file for table '${tableMeta.tableName}'")
+                            tableWritten = true
+                            val rowCount =
+                                restoreTable(
+                                    zip = zip,
+                                    entry = zipEntry,
+                                    table = tableMeta,
+                                    manifestEntry = manifestEntry,
+                                    referencedAssetIds = referencedAssetIds,
+                                    carpoolNeutralized = carpoolNeutralized,
+                                    auctionNeutralized = auctionNeutralized,
+                                    restoredConsents = restoredConsents,
+                                    restoredCarpoolConsents = restoredCarpoolConsents,
+                                    privateContentBox = contentBox,
+                                    formatVersion = manifest.formatVersion,
+                                )
+                            totalRowCount += rowCount
+                            restored += manifestEntry.copy(rowCount = rowCount)
+                            afterTableRestored(tableMeta.tableName)
                         }
-                    }
-                if (blobsRestored < manifest.blobCount + manifest.sealedBlobCount) {
-                    warnings +=
-                        "Manifest declared ${manifest.blobCount + manifest.sealedBlobCount} blob(s) but only $blobsRestored were present/restorable"
-                }
+                        tablesRestored = restored
 
-                zip
-                    .entries()
-                    .asSequence()
-                    .filter { it.name.startsWith(ASSET_ENTRY_PREFIX) && !it.isDirectory }
-                    .forEach { assetEntry ->
-                        val written =
-                            restoreAsset(zip = zip, entry = assetEntry, referencedAssetIds = referencedAssetIds, warnings = warnings)
-                        if (written > 0) {
-                            assetsRestored++
-                            assetBytesRestored += written
+                        zip
+                            .entries()
+                            .asSequence()
+                            .filter { it.name.startsWith(BLOB_ENTRY_PREFIX) }
+                            .forEach { blobEntry ->
+                                val relativeKey = blobEntry.name.removePrefix(BLOB_ENTRY_PREFIX)
+                                val targetFile = resolveSafeBlobPath(relativeKey)
+                                if (targetFile == null) {
+                                    warnings += "Skipped blob entry with unsafe path: ${blobEntry.name}"
+                                } else {
+                                    targetFile.parentFile.mkdirs()
+                                    zip.getInputStream(blobEntry).use { input ->
+                                        targetFile.outputStream().use { output -> input.copyTo(output) }
+                                    }
+                                    blobsRestored++
+                                    blobBytesRestored += targetFile.length()
+                                }
+                            }
+                        zip
+                            .entries()
+                            .asSequence()
+                            .filter { it.name.startsWith(SEALED_BLOB_ENTRY_PREFIX) && !it.isDirectory }
+                            .forEach { sealedEntry ->
+                                val relativeKey = sealedEntry.name.removePrefix(SEALED_BLOB_ENTRY_PREFIX)
+                                val targetFile = resolveSafeBlobPath(relativeKey)
+                                if (targetFile == null || contentBox == null) {
+                                    warnings += "Skipped sealed blob entry with unsafe path"
+                                } else {
+                                    val plain =
+                                        contentBox.openBytes(
+                                            sealed = readSealedBlob(zip = zip, entry = sealedEntry),
+                                            aad = BackupPrivateContent.blobAad(relativeKey),
+                                        )
+                                    targetFile.parentFile.mkdirs()
+                                    targetFile.writeBytes(plain)
+                                    blobsRestored++
+                                    blobBytesRestored += plain.size
+                                }
+                            }
+                        if (blobsRestored < manifest.blobCount + manifest.sealedBlobCount) {
+                            warnings +=
+                                "Manifest declared ${manifest.blobCount + manifest.sealedBlobCount} blob(s) but only $blobsRestored were present/restorable"
                         }
+
+                        zip
+                            .entries()
+                            .asSequence()
+                            .filter { it.name.startsWith(ASSET_ENTRY_PREFIX) && !it.isDirectory }
+                            .forEach { assetEntry ->
+                                val written =
+                                    restoreAsset(
+                                        zip = zip,
+                                        entry = assetEntry,
+                                        referencedAssetIds = referencedAssetIds,
+                                        warnings = warnings,
+                                    )
+                                if (written > 0) {
+                                    assetsRestored++
+                                    assetBytesRestored += written
+                                }
+                            }
+                        if (assetsRestored < manifest.assetCount) {
+                            warnings += "Manifest declared ${manifest.assetCount} asset file(s) but only $assetsRestored were restorable"
+                        }
+                        // V1.9.319 (carpool federation wave 7): consents withdrawn after the backup came back with it, their tombstones did not -- reset them.
+                        // The rows are already written switched off / without consent (see `neutralizeFederationRow`); this is the safety net for what a
+                        // non-empty target held beyond the bundle, and it keeps the audit entry when the neutralization left nothing to reset.
+                        // V1.9.395: BEFORE the first audit write after the restore -- a lagging chain state would make it collide.
+                        when (val outcome = AuditChainReconciler.afterRestore(database)) {
+                            ReconcileOutcome.Consistent -> Unit
+                            is ReconcileOutcome.Advanced -> {
+                                logger.info { "restore: audit chain state advanced from ${outcome.from} to ${outcome.to}" }
+                                warnings +=
+                                    "audit chain state advanced from ${outcome.from} to ${outcome.to} " +
+                                    "(the log holds newer entries than the restored chain state, e.g. a bundle exported under load before V1.9.395)"
+                            }
+                            is ReconcileOutcome.Broken ->
+                                throw RestoreIncompleteException(
+                                    "The audit chain is inconsistent after the restore: ${outcome.reason}. " +
+                                        "The chain state was not changed; the target instance should be discarded.",
+                                )
+                        }
+                        val resetNow = nowLocalDateTime()
+                        val didReset = transaction(database) { CarpoolFederationStore.resetAfterRestore(resetNow) }
+                        if (!didReset && carpoolNeutralized.get() > 0) {
+                            transaction(
+                                database,
+                            ) { CarpoolFederationStore.auditResetByRestore(consents = carpoolNeutralized.get(), now = resetNow) }
+                        }
+                        // The auction hint exchange gets the same safety net: switched off, every consent cleared, one audit entry without an actor.
+                        val didResetAuction = transaction(database) { AuctionFederationStore.resetAfterRestore(resetNow) }
+                        if (!didResetAuction && auctionNeutralized.get() > 0) {
+                            transaction(
+                                database,
+                            ) { AuctionFederationStore.auditResetByRestore(consents = auctionNeutralized.get(), now = resetNow) }
+                        }
+                        // V1.9.322 c4: partners still hold the hints of the old state -- one global tombstone per shared, still open auction.
+                        tellPartnersAboutRestoredAuctions(consents = restoredConsents, now = resetNow)
+                        tellPartnersAboutRestoredCarpool(consents = restoredCarpoolConsents, now = resetNow)
+                        status = BackupOperationStatus.SUCCEEDED
+                    } finally {
+                        if (status != BackupOperationStatus.SUCCEEDED) {
+                            cleanUpAfterFailedRestore(
+                                tableWritten = tableWritten,
+                                consents = restoredConsents,
+                                carpoolConsents = restoredCarpoolConsents,
+                            )
+                        }
+                        if (tableWritten) refreshRawValuesCutoff()
                     }
-                if (assetsRestored < manifest.assetCount) {
-                    warnings += "Manifest declared ${manifest.assetCount} asset file(s) but only $assetsRestored were restorable"
                 }
             }
-            // V1.9.319 (carpool federation wave 7): consents withdrawn after the backup came back with it, their tombstones did not -- reset them.
-            // The rows are already written switched off / without consent (see `neutralizeFederationRow`); this is the safety net for what a
-            // non-empty target held beyond the bundle, and it keeps the audit entry when the neutralization left nothing to reset.
-            val resetNow = nowLocalDateTime()
-            val didReset = transaction(database) { CarpoolFederationStore.resetAfterRestore(resetNow) }
-            if (!didReset && carpoolNeutralized.get() > 0) {
-                transaction(database) { CarpoolFederationStore.auditResetByRestore(consents = carpoolNeutralized.get(), now = resetNow) }
-            }
-            // The auction hint exchange gets the same safety net: switched off, every consent cleared, one audit entry without an actor.
-            val didResetAuction = transaction(database) { AuctionFederationStore.resetAfterRestore(resetNow) }
-            if (!didResetAuction && auctionNeutralized.get() > 0) {
-                transaction(database) { AuctionFederationStore.auditResetByRestore(consents = auctionNeutralized.get(), now = resetNow) }
-            }
-            // V1.9.322 c4: partners still hold the hints of the old state -- one global tombstone per shared, still open auction.
-            tellPartnersAboutRestoredAuctions(consents = restoredConsents, now = resetNow)
-            tellPartnersAboutRestoredCarpool(consents = restoredCarpoolConsents, now = resetNow)
-            status = BackupOperationStatus.SUCCEEDED
+        } catch (e: RestoreBusyException) {
+            // Nothing was written; passed through unchanged (never a RestoreIncompleteException).
+            errorMessage = e.message
+            throw e
         } catch (e: IncompatibleBundleException) {
             errorMessage = e.message
             throw e
@@ -710,26 +768,6 @@ class OrganizationRestoreService(
             errorMessage = e.message ?: e::class.simpleName
             throw RestoreIncompleteException("Restore failed: $errorMessage").also { it.initCause(e) }
         } finally {
-            if (tableWritten && status != BackupOperationStatus.SUCCEEDED) {
-                // Tables written before a failure stay in the target (documented partial-write tradeoff): never leave the exchange on there.
-                try {
-                    transaction(database) { CarpoolFederationStore.resetAfterRestore(nowLocalDateTime()) }
-                    transaction(database) { AuctionFederationStore.resetAfterRestore(nowLocalDateTime()) }
-                    // Better too many withdrawals than too few.
-                    tellPartnersAboutRestoredAuctions(consents = restoredConsents, now = nowLocalDateTime())
-                    tellPartnersAboutRestoredCarpool(consents = restoredCarpoolConsents, now = nowLocalDateTime())
-                } catch (resetFailure: Exception) {
-                    if (errorMessage == null) throw resetFailure
-                }
-            }
-            if (tableWritten) {
-                // The restored snapshots decide where "a snapshot from before V171" ends: re-read the raw-values cutoff now, not at the next restart.
-                try {
-                    RawValuesCutoffHolder.refresh()
-                } catch (refreshFailure: Exception) {
-                    RawValuesCutoffHolder.current = RawValuesCutoff { NO_LEGACY_CUTOFF }
-                }
-            }
             try {
                 recordBackupOperation(
                     database = database,
@@ -766,6 +804,38 @@ class OrganizationRestoreService(
             warnings = warnings,
             assetsRestored = assetsRestored,
         )
+    }
+
+    /**
+     * Runs inside the exclusive phase when the restore failed after at least one table was written: the tables stay in the target
+     * (documented partial-write tradeoff), so the federation exchange must never be left on there. Never throws.
+     */
+    private fun cleanUpAfterFailedRestore(
+        tableWritten: Boolean,
+        consents: RestoredAuctionConsents,
+        carpoolConsents: RestoredCarpoolConsents,
+    ) {
+        if (!tableWritten) return
+        // Best effort first: the resets below append audit entries, which collide on a lagging chain state.
+        runCatching { AuditChainReconciler.afterRestore(database) }
+        try {
+            transaction(database) { CarpoolFederationStore.resetAfterRestore(nowLocalDateTime()) }
+            transaction(database) { AuctionFederationStore.resetAfterRestore(nowLocalDateTime()) }
+            // Better too many withdrawals than too few.
+            tellPartnersAboutRestoredAuctions(consents = consents, now = nowLocalDateTime())
+            tellPartnersAboutRestoredCarpool(consents = carpoolConsents, now = nowLocalDateTime())
+        } catch (resetFailure: Exception) {
+            logger.warn { "restore: resetting the federation exchange after a failed restore failed (${resetFailure::class.simpleName})" }
+        }
+    }
+
+    /** The restored snapshots decide where "a snapshot from before V171" ends: re-read the raw-values cutoff now, not at the next restart. */
+    private fun refreshRawValuesCutoff() {
+        try {
+            RawValuesCutoffHolder.refresh()
+        } catch (refreshFailure: Exception) {
+            RawValuesCutoffHolder.current = RawValuesCutoff { NO_LEGACY_CUTOFF }
+        }
     }
 
     /**
@@ -906,6 +976,7 @@ class OrganizationRestoreService(
         val assetKinds = BACKUP_ASSET_KINDS.filter { it.tableName == table.tableName }
         val digest = MessageDigest.getInstance("SHA-256")
         var rowCount = 0L
+        val queueStopTime = nowLocalDateTime()
         zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).useLines { lines ->
             lines.chunked(RESTORE_BATCH_SIZE).forEach { batch ->
                 transaction(database) {
@@ -935,7 +1006,7 @@ class OrganizationRestoreService(
                                 auctionCounter = auctionNeutralized,
                                 restoredConsents = restoredConsents,
                                 restoredCarpoolConsents = restoredCarpoolConsents,
-                            )
+                            ).let { neutralizeQueueRow(table = table.tableName, row = it, now = queueStopTime) }
                         upsertRow(connection = connection, table = table, row = row)
                         for (kind in assetKinds) {
                             (row[kind.idColumn] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull?.let {
@@ -986,6 +1057,7 @@ class OrganizationRestoreService(
                 result = withMeetingInvitationSwitchesFailClosed(result)
                 result = withPushSwitchOff(result)
                 result = withGroupChatSwitchOff(result)
+                result = withDunningSwitchesOff(result)
                 if ((result["carpool_federation_enabled"] as? JsonPrimitive)?.contentOrNull == "true") {
                     counter.incrementAndGet()
                     result = JsonObject(result + ("carpool_federation_enabled" to JsonPrimitive(false)))

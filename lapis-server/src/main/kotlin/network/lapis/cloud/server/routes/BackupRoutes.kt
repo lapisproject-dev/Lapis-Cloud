@@ -29,6 +29,8 @@ import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.mail.NoOpPrivateDataAccessMailer
 import network.lapis.cloud.server.mail.PrivateDataAccessMailer
 import network.lapis.cloud.server.mail.PrivateDataAccessNotice
+import network.lapis.cloud.server.ops.MaintenanceGate
+import network.lapis.cloud.server.ops.RestoreBusyException
 import network.lapis.cloud.server.security.AccountRights
 import network.lapis.cloud.server.security.SessionTokens
 import network.lapis.cloud.server.security.StepUpGrants
@@ -56,6 +58,9 @@ import kotlin.time.Duration.Companion.hours
  * past this (Review-Pflicht: revisit before a very large deployment).
  */
 private const val MAX_RESTORE_BUNDLE_BYTES = 512L * 1024 * 1024
+
+/** Body of the 409 for "a restore is running / background work is still in flight" -- the client maps it to its "server busy" text. */
+private const val RESTORE_BUSY_BODY = "RESTORE_BUSY"
 
 /**
  * The successful-restore response body -- MUST be a typed `@Serializable` class, not a raw
@@ -115,6 +120,7 @@ fun Route.registerBackupRoutes(
     notifier: PrivateDataAccessMailer = NoOpPrivateDataAccessMailer,
     exportLimiter: FederationInboxRateLimiter = FederationInboxRateLimiter(maxRequests = 3, window = 1.hours),
     restoreLimiter: FederationInboxRateLimiter = FederationInboxRateLimiter(maxRequests = 2, window = 24.hours),
+    gate: MaintenanceGate = MaintenanceGate.shared,
 ) {
     val origin = canonicalOrigin?.let { runCatching { URI(it) }.getOrNull() }
 
@@ -177,6 +183,12 @@ fun Route.registerBackupRoutes(
         val exportKey = "backup-export:${current.memberId}"
         if (!exportLimiter.checkAndRecord(exportKey)) {
             call.respond(HttpStatusCode.TooManyRequests, "Too many backup exports")
+            return@get
+        }
+        // V1.9.395: no export while a restore rewrites the database; neither the confirmation nor the slot is used up.
+        if (gate.isClosed) {
+            exportLimiter.release(exportKey)
+            call.respond(HttpStatusCode.Conflict, RESTORE_BUSY_BODY)
             return@get
         }
         val omit = call.request.queryParameters["privateContent"] == "omit"
@@ -252,6 +264,13 @@ fun Route.registerBackupRoutes(
             call.respond(HttpStatusCode.TooManyRequests, "Too many restore attempts")
             return@post
         }
+        // V1.9.395: no second restore while one is rewriting the database; refused before the confirmation is used up and before the
+        // upload is read. A gate that closes later is still caught below (RestoreBusyException), with the confirmation then consumed.
+        if (gate.isClosed) {
+            restoreLimiter.release(restoreKey)
+            call.respond(HttpStatusCode.Conflict, RESTORE_BUSY_BODY)
+            return@post
+        }
         // Consumed right after the member is known and BEFORE the body is read: an upload without a fresh confirmation costs nothing.
         // Cheap refusals (no step-up, too large, wrong file, missing acknowledgement, non-empty target) give the slot back: only a restore that
         // really started counts, so a mistaken attempt does not lock the administrator out for 24 hours during a disaster recovery.
@@ -295,6 +314,7 @@ fun Route.registerBackupRoutes(
                     documentStorageRoot = documentStorageRoot,
                     assetRoots = assetRoots,
                     contentKeys = contentKeys,
+                    gate = gate,
                 )
             try {
                 val result =
@@ -315,6 +335,10 @@ fun Route.registerBackupRoutes(
                         assetsRestored = result.assetsRestored,
                     ),
                 )
+            } catch (e: RestoreBusyException) {
+                // Nothing was written: the attempt does not count.
+                restoreLimiter.release(restoreKey)
+                call.respond(HttpStatusCode.Conflict, RESTORE_BUSY_BODY)
             } catch (e: OmittedContentNotAcknowledgedException) {
                 restoreLimiter.release(restoreKey)
                 call.respond(HttpStatusCode.Conflict, "RESTORE_OMITTED_ACK_REQUIRED")

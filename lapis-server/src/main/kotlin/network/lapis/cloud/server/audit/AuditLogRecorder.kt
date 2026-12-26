@@ -3,6 +3,7 @@ import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.AuditLogChainStateTable
 import network.lapis.cloud.server.db.generated.AuditLogEntryTable
+import network.lapis.cloud.server.ops.MaintenanceGate
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.AuditAction
 import network.lapis.cloud.shared.domain.AuditEntityType
@@ -73,6 +74,8 @@ object AuditLogRecorder {
         check(TransactionManager.currentOrNull() != null) {
             "AuditLogRecorder.record must be called from inside an already-open transaction {} block"
         }
+        // V1.9.395: while a restore rewrites the database, only the restore itself may append to the chain.
+        MaintenanceGate.shared.requireWritesAllowed()
         val chainRow =
             AuditLogChainStateTable
                 .selectAll()

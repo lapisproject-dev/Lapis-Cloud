@@ -18,12 +18,16 @@ private val logger = KotlinLogging.logger {}
  * [interval] (or until [wake] delivers, for `requestTick`-style pollers). Failure policy: cancellation is rethrown; a fatal error
  * (see [isFatalForBackgroundWork]) marks the liveness DEAD and is rethrown; every other throwable is logged (class name only) and the
  * loop continues. [delayFirst] waits before the first tick instead of after it.
+ *
+ * V1.9.395: while [gate] is closed (organisation restore) the tick is skipped, but the heartbeat keeps going, so `/healthz` does not
+ * report STALLED during a long restore.
  */
 internal fun CoroutineScope.launchPollerLoop(
     liveness: PollerLiveness,
     interval: () -> Duration,
     wake: ReceiveChannel<Unit>? = null,
     delayFirst: Boolean = false,
+    gate: MaintenanceGate = MaintenanceGate.shared,
     tick: suspend () -> Unit,
 ): Job {
     liveness.markStarted()
@@ -32,8 +36,9 @@ internal fun CoroutineScope.launchPollerLoop(
         while (isActive) {
             if (!(first && delayFirst)) {
                 liveness.tickStarted()
+                val entered = gate.tryEnterBackground()
                 try {
-                    tick()
+                    if (entered) tick()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (t: Throwable) {
@@ -42,6 +47,8 @@ internal fun CoroutineScope.launchPollerLoop(
                         throw t
                     }
                     logger.error { "${liveness.name}: tick failed (${t::class.simpleName})" }
+                } finally {
+                    if (entered) gate.exitBackground()
                 }
                 liveness.tickFinished()
             }

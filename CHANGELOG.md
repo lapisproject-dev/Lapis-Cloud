@@ -6,6 +6,24 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.395 Backup and restore consistency
+
+No migration; bundles written before this release (formats 1 to 3, schema up to V199) stay restorable, with one new limit: a bundle with more than 2,000,000 audit entries is refused (estimated 500 to 600 MB of heap for the check at the limit). Closes REL-02, REL-03 and REL-09 of the Fable audit of 2026-12-24. Details: `docs/architecture/organization-backup.adoc`.
+
+- Export: catalogue and all tables are read in one read-only `REPEATABLE READ` snapshot.
+- Restore gate: while a restore writes, background work pauses and audited writes of other requests are refused (503 / "server busy"). A second restore and an export answer 409.
+- Restore stops queued outbound work (webhooks, newsletter sends, accounting exports) and switches dunning and receivable dunning off.
+- Audit chain: a broken chain in a bundle is refused before anything is written; a lagging chain state is advanced; the chain verification now notices removed newest entries.
+
+Operator notes:
+
+- The export holds one database connection and one snapshot for the whole download.
+- After a restore, switch dunning and receivable dunning on again. Pending webhook, newsletter and accounting export work is abandoned.
+- Accounting exports sent after the backup are unknown to the restored instance, so a new export can produce duplicates at the provider.
+- The gate is process-local (single instance).
+
+Not verified: no organisation restore under production load; no end-to-end run against real webhook, dunning or accounting providers; snapshot behaviour on H2; no browser check of the busy message; removing the newest audit entries together with a reset of the chain state remains undetectable.
+
 ### V1.9.394 Client delivery
 
 No migration. Closes PERF-01, PERF-12 and PERF-02 of the Fable audit of 2026-12-24. Details: `docs/architecture/client-delivery.adoc`.

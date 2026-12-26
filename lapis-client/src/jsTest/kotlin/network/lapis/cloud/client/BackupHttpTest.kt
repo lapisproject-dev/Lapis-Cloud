@@ -73,6 +73,14 @@ class BackupHttpTest {
     }
 
     @Test
+    fun parseRestoreOutcome_409_restoreBusyIsNotTakenForANonEmptyTarget() {
+        val outcome = parseRestoreOutcome(409, "RESTORE_BUSY\n")
+        assertIs<RestoreOutcome.Other>(outcome)
+        assertEquals(409, outcome.status)
+        assertTrue(outcome.message.contains("ausgelastet"))
+    }
+
+    @Test
     fun parseRestoreOutcome_422_isIncomplete() {
         val outcome = parseRestoreOutcome(422, "Content checksum mismatch for table 'member' after restoring 12 row(s)")
         assertIs<RestoreOutcome.Incomplete>(outcome)

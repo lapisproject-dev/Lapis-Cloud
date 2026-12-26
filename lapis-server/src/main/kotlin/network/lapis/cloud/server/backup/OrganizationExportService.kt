@@ -10,10 +10,12 @@ import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.shared.domain.BackupOperationStatus
 import network.lapis.cloud.shared.domain.BackupOperationType
 import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.io.File
 import java.io.OutputStream
 import java.security.MessageDigest
+import java.sql.Connection
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -72,14 +74,11 @@ private const val STORAGE_KEY_COLUMN = "storage_key"
  * JVM heap regardless of driver-level buffering is this row-at-a-time processing loop itself, not
  * the fetch-size hint.
  *
- * **Consistency model**: each table's read runs inside its own short `transaction(database) {}`
- * block, not one giant transaction spanning the whole export (which would hold a DB connection for
- * as long as the slowest HTTP client takes to drain the response). This is a deliberate,
- * accepted tradeoff -- the export is "point-in-time-ish, not a single serializable snapshot": a
- * write to a table already dumped is invisible to the bundle, and a write to a not-yet-dumped table
- * that happens concurrently may or may not be visible depending on exact timing. A future wave
- * could upgrade to `SERIALIZABLE`/`REPEATABLE READ` isolation for a true snapshot if ever needed;
- * out of scope here.
+ * **Consistency model (V1.9.395)**: the catalogue and every table are read in ONE `REPEATABLE READ`, read-only transaction, so the
+ * bundle is one snapshot of the database: no row without its parent, the audit chain state matching the audit log. On PostgreSQL a
+ * read-only transaction at this level never fails with a serialization error. The price: one pool connection stays pinned and the
+ * vacuum horizon is held back for as long as the client takes to download. The blob and asset files are copied after the transaction
+ * ended (a file deleted since the snapshot is skipped). H2 (tests) does not guarantee a cross-table snapshot at this level.
  *
  * **Manifest ordering**: `manifest.json` is written LAST, once every table's true row count and
  * content checksum is known (never a pre-computed estimate) -- see [OrganizationRestoreService]
@@ -98,6 +97,8 @@ class OrganizationExportService(
     private val contentKeys: BackupContentKeys? = null,
     /** Explicit omission although a key exists is not offered; `OMITTED` is what a keyless instance writes. */
     private val privateContent: PrivateContentMode = if (contentKeys != null) PrivateContentMode.ENCRYPTED else PrivateContentMode.OMITTED,
+    /** Test hook, called inside the snapshot transaction after each table's ZIP entry is closed. */
+    internal val afterTableWritten: (tableName: String) -> Unit = {},
 ) {
     init {
         require(privateContent == PrivateContentMode.OMITTED || contentKeys != null) { "An ENCRYPTED backup needs a content key" }
@@ -137,33 +138,44 @@ class OrganizationExportService(
         val countingSink = CountingOutputStream(sink)
         try {
             ZipOutputStream(countingSink).use { zip ->
-                val tables = transaction(database) { OrganizationSchemaCatalog.exportableTables(this) }
-                val schemaChecksum = OrganizationSchemaCatalog.schemaChecksum(tables)
-                tableCount = tables.size
-
                 val tableEntries = mutableListOf<TableManifestEntry>()
                 val blobStorageKeys = mutableListOf<String>()
                 val sealedBlobKeys = mutableSetOf<String>()
                 val assetIds = BACKUP_ASSET_KINDS.associateWith { mutableSetOf<String>() }
 
-                for (table in tables) {
-                    val (rowCount, contentSha256) =
-                        streamTable(
-                            zip = zip,
-                            table = table,
-                            blobStorageKeys = blobStorageKeys,
-                            sealedBlobKeys = sealedBlobKeys,
-                            assetIds = assetIds,
-                        )
-                    totalRowCount += rowCount
-                    tableEntries +=
-                        TableManifestEntry(
-                            tableName = table.tableName,
-                            columns = table.columns.map { it.name },
-                            rowCount = rowCount,
-                            contentSha256 = contentSha256,
-                        )
-                }
+                val schemaChecksum =
+                    transaction(db = database, transactionIsolation = Connection.TRANSACTION_REPEATABLE_READ, readOnly = true) {
+                        // V1.9.55: NEVER retry this block. Exposed would re-run it on any SQLException and append the rows a second time
+                        // to the ZIP (corrupt backup, wrong digest). The cursors stream into the HTTP sink, so a slow client leaves gaps
+                        // with the transaction idle: lift statement and idle-in-transaction timeouts for THIS transaction only
+                        // (SET LOCAL, pool-safe). lock_timeout stays.
+                        maxAttempts = 1
+                        relaxSessionTimeouts(statementTimeoutMs = 0, idleInTransactionTimeoutMs = 0)
+                        // The first real statement: the snapshot of catalogue and tables starts here.
+                        val tables = OrganizationSchemaCatalog.exportableTables(this)
+                        tableCount = tables.size
+                        for (table in tables) {
+                            val (rowCount, contentSha256) =
+                                streamTable(
+                                    tx = this,
+                                    zip = zip,
+                                    table = table,
+                                    blobStorageKeys = blobStorageKeys,
+                                    sealedBlobKeys = sealedBlobKeys,
+                                    assetIds = assetIds,
+                                )
+                            totalRowCount += rowCount
+                            tableEntries +=
+                                TableManifestEntry(
+                                    tableName = table.tableName,
+                                    columns = table.columns.map { it.name },
+                                    rowCount = rowCount,
+                                    contentSha256 = contentSha256,
+                                )
+                            afterTableWritten(table.tableName)
+                        }
+                        OrganizationSchemaCatalog.schemaChecksum(tables)
+                    }
 
                 blobStorageKeys.forEach { storageKey ->
                     val file = resolveBlobFile(storageKey)
@@ -263,6 +275,7 @@ class OrganizationExportService(
 
     /** Streams one table's rows as a `data/<table>.jsonl` ZIP entry; returns (rowCount, contentSha256 over the exact bytes written). */
     private fun streamTable(
+        tx: JdbcTransaction,
         zip: ZipOutputStream,
         table: TableMetadata,
         blobStorageKeys: MutableList<String>,
@@ -274,55 +287,47 @@ class OrganizationExportService(
         val digest = MessageDigest.getInstance("SHA-256")
         var rowCount = 0L
         zip.putNextEntry(ZipEntry(DATA_ENTRY_PREFIX + table.tableName + ".jsonl"))
-        transaction(database) {
-            // V1.9.55: NEVER retry this block. Exposed would re-run it on any SQLException and append the
-            // rows a second time to the ZIP entry (corrupt backup, wrong digest). The cursor streams into the
-            // HTTP sink, so a slow client leaves gaps with the transaction idle: lift statement and
-            // idle-in-transaction timeouts for THIS transaction only (SET LOCAL, pool-safe). lock_timeout stays.
-            maxAttempts = 1
-            relaxSessionTimeouts(statementTimeoutMs = 0, idleInTransactionTimeoutMs = 0)
-            val connection = rawConnection()
-            connection.prepareStatement(selectAllSql(table)).use { statement ->
-                statement.fetchSize = JDBC_FETCH_SIZE
-                statement.executeQuery().use { rs ->
-                    while (rs.next()) {
-                        val readRaw = JdbcRowCodec.rowToJson(rs = rs, columns = table.columns)
-                        // V1.9.388: private texts are sealed (ENCRYPTED) or replaced/dropped (OMITTED) before anything else sees the row.
-                        val read =
-                            if (privateContent == PrivateContentMode.OMITTED) {
-                                BackupPrivateContent.omit(table = table.tableName, row = readRaw) ?: continue
-                            } else {
-                                BackupPrivateContent.seal(
-                                    table = table.tableName,
-                                    primaryKeyColumns = table.primaryKeyColumns,
-                                    row = readRaw,
-                                    box = contentKeys!!.currentBox(),
-                                )
-                            }
-                        // V1.9.274: key material never leaves the instance -- see OrganizationSchemaCatalog.REDACTED_COLUMNS.
-                        val row =
-                            if (redactions == null) {
-                                read
-                            } else {
-                                JsonObject(read.mapValues { (name, value) -> redactions[name]?.replacement ?: value })
-                            }
-                        if (table.tableName in BLOB_TABLES) {
-                            (row[STORAGE_KEY_COLUMN] as? JsonPrimitive)?.contentOrNull?.let {
-                                blobStorageKeys += it
-                                if (table.tableName in BackupPrivateContent.SEALED_BLOB_TABLES) sealedBlobKeys += it
-                            }
+        val connection = tx.rawConnection()
+        connection.prepareStatement(selectAllSql(table)).use { statement ->
+            statement.fetchSize = JDBC_FETCH_SIZE
+            statement.executeQuery().use { rs ->
+                while (rs.next()) {
+                    val readRaw = JdbcRowCodec.rowToJson(rs = rs, columns = table.columns)
+                    // V1.9.388: private texts are sealed (ENCRYPTED) or replaced/dropped (OMITTED) before anything else sees the row.
+                    val read =
+                        if (privateContent == PrivateContentMode.OMITTED) {
+                            BackupPrivateContent.omit(table = table.tableName, row = readRaw) ?: continue
+                        } else {
+                            BackupPrivateContent.seal(
+                                table = table.tableName,
+                                primaryKeyColumns = table.primaryKeyColumns,
+                                row = readRaw,
+                                box = contentKeys!!.currentBox(),
+                            )
                         }
-                        for (kind in assetKinds) {
-                            (row[kind.idColumn] as? JsonPrimitive)?.contentOrNull?.let { assetIds.getValue(kind) += it }
+                    // V1.9.274: key material never leaves the instance -- see OrganizationSchemaCatalog.REDACTED_COLUMNS.
+                    val row =
+                        if (redactions == null) {
+                            read
+                        } else {
+                            JsonObject(read.mapValues { (name, value) -> redactions[name]?.replacement ?: value })
                         }
-                        val line = Json.encodeToString(JsonObject.serializer(), row)
-                        val bytes = line.toByteArray(Charsets.UTF_8)
-                        zip.write(bytes)
-                        zip.write(NEWLINE)
-                        digest.update(bytes)
-                        digest.update(NEWLINE)
-                        rowCount++
+                    if (table.tableName in BLOB_TABLES) {
+                        (row[STORAGE_KEY_COLUMN] as? JsonPrimitive)?.contentOrNull?.let {
+                            blobStorageKeys += it
+                            if (table.tableName in BackupPrivateContent.SEALED_BLOB_TABLES) sealedBlobKeys += it
+                        }
                     }
+                    for (kind in assetKinds) {
+                        (row[kind.idColumn] as? JsonPrimitive)?.contentOrNull?.let { assetIds.getValue(kind) += it }
+                    }
+                    val line = Json.encodeToString(JsonObject.serializer(), row)
+                    val bytes = line.toByteArray(Charsets.UTF_8)
+                    zip.write(bytes)
+                    zip.write(NEWLINE)
+                    digest.update(bytes)
+                    digest.update(NEWLINE)
+                    rowCount++
                 }
             }
         }

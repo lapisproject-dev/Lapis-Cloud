@@ -644,6 +644,7 @@ import network.lapis.cloud.shared.rpc.IVatService
 import network.lapis.cloud.shared.rpc.IVideoOverlayService
 import network.lapis.cloud.shared.rpc.IVolunteerAllowanceService
 import network.lapis.cloud.shared.rpc.IWebhookService
+import network.lapis.cloud.shared.rpc.ServiceBusyException
 import network.lapis.cloud.shared.rpc.UnauthenticatedException
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -2899,6 +2900,11 @@ internal fun Application.module(
             call.respondText(cause.message, status = HttpStatusCode.Forbidden)
         }
         installSqlExceptionHandler()
+        // V1.9.395: non-RPC routes answer a restore in progress (or a busy database) with 503 instead of 500.
+        exception<ServiceBusyException> { call, _ ->
+            call.response.headers.append(io.ktor.http.HttpHeaders.RetryAfter, "30")
+            call.respondText("The server is busy, please retry shortly.", status = HttpStatusCode.ServiceUnavailable)
+        }
     }
 
     // V1.9.55: must precede initRpc (see RpcErrorSanitizer KDoc).

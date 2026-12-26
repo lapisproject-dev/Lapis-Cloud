@@ -32,6 +32,7 @@ import network.lapis.cloud.server.mail.maskEmailForLogging
 import network.lapis.cloud.server.mail.minusDuration
 import network.lapis.cloud.server.mail.plusDuration
 import network.lapis.cloud.server.mail.secondsUntil
+import network.lapis.cloud.server.ops.MaintenanceGate
 import network.lapis.cloud.server.ops.isFatalForBackgroundWork
 import network.lapis.cloud.server.ops.pollerScope
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -311,6 +312,11 @@ class MailOutbox(
 
     private suspend fun pollLoop() {
         while (scope.isActive) {
+            // V1.9.395: nothing is claimed or sent while an organisation restore runs.
+            if (!MaintenanceGate.shared.tryEnterBackground()) {
+                delay(pollInterval)
+                continue
+            }
             val result =
                 try {
                     tick(clock())
@@ -320,6 +326,8 @@ class MailOutbox(
                     if (t.isFatalForBackgroundWork()) throw t
                     logger.warn { "MailOutbox: tick failed (${t::class.simpleName})" }
                     null
+                } finally {
+                    MaintenanceGate.shared.exitBackground()
                 }
             val wait =
                 when {

@@ -13,6 +13,7 @@ import network.lapis.cloud.server.conference.LiveKitAdminClient
 import network.lapis.cloud.server.conference.LiveKitAdminException
 import network.lapis.cloud.server.conference.LiveKitParticipantInfo
 import network.lapis.cloud.server.conference.rateLimited
+import network.lapis.cloud.server.ops.MaintenanceGate
 import network.lapis.cloud.server.ops.ManagedBackgroundTask
 import network.lapis.cloud.server.ops.ManagedPoller
 import network.lapis.cloud.server.ops.PollerLiveness
@@ -113,7 +114,7 @@ class EncounterProximityCoordinator(
         if (!liveKitEnabled || !instanceEnabled || job?.isActive == true) return
         job =
             scope.launch {
-                sweepOrphans()
+                MaintenanceGate.shared.awaitBackground { sweepOrphans() }
                 launchPollerLoop(liveness = liveness, interval = { tickMs.milliseconds }) { tick() }.join()
             }
     }

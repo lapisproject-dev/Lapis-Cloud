@@ -32,6 +32,7 @@ import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import java.sql.Connection
 import kotlin.uuid.Uuid
 
 private val AUDIT_READ_ROLES = arrayOf(AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN)
@@ -115,7 +116,8 @@ class AuditLogService(
     ): AuditChainVerificationResultDto {
         val current = resolveCurrentMember(call)
         current.requireRole(*AUDIT_READ_ROLES)
-        return transaction {
+        // V1.9.395: one snapshot for entries and chain state -- an audited write in between would otherwise look like a removed entry.
+        return transaction(transactionIsolation = Connection.TRANSACTION_REPEATABLE_READ, readOnly = true) {
             val conditions = mutableListOf<Op<Boolean>>()
             if (fromSequenceNumber != null) conditions += (AuditLogEntryTable.sequenceNumber greaterEq fromSequenceNumber)
             if (toSequenceNumber != null) conditions += (AuditLogEntryTable.sequenceNumber lessEq toSequenceNumber)
@@ -137,7 +139,16 @@ class AuditLogService(
             val rowsQuery = AuditLogEntryTable.selectAll()
             val filteredRows = if (conditions.isEmpty()) rowsQuery else rowsQuery.where { conditions.reduce { a, b -> a and b } }
             val rows = filteredRows.orderBy(AuditLogEntryTable.sequenceNumber to SortOrder.ASC).toList()
-            AuditChainVerifier.verify(rows)
+            val newest =
+                AuditLogEntryTable
+                    .selectAll()
+                    .orderBy(AuditLogEntryTable.sequenceNumber to SortOrder.DESC)
+                    .limit(1)
+                    .singleOrNull()
+                    ?.get(AuditLogEntryTable.sequenceNumber)
+            // The head check only applies to a window that reaches the newest entry (an empty log: to a window starting at the beginning).
+            val reachesHead = AuditChainVerifier.windowReachesHead(from = fromSequenceNumber, to = toSequenceNumber, newest = newest)
+            AuditChainVerifier.verify(rows = rows, headCheck = if (reachesHead) AuditChainVerifier.readChainState() else null)
         }
     }
 

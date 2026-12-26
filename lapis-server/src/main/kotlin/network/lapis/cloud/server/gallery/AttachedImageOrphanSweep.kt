@@ -1,6 +1,7 @@
 package network.lapis.cloud.server.gallery
 
 import io.github.oshai.kotlinlogging.KotlinLogging
+import network.lapis.cloud.server.ops.MaintenanceGate
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.io.File
 import kotlin.concurrent.thread
@@ -28,7 +29,13 @@ internal object AttachedImageOrphanSweep {
     /** Runs [sweep] once on a daemon thread; a failure is logged, never fatal. */
     fun startInBackground(storage: AttachedImageStorage) {
         thread(name = "attached-image-orphan-sweep", isDaemon = true) {
-            runCatching { sweep(storage = storage) }.onFailure { e -> logger.warn(e) { "Gallery orphan sweep failed" } }
+            // V1.9.395: skipped (until the next start) while a restore is writing rows and files.
+            if (!MaintenanceGate.shared.tryEnterBackground()) return@thread
+            try {
+                runCatching { sweep(storage = storage) }.onFailure { e -> logger.warn(e) { "Gallery orphan sweep failed" } }
+            } finally {
+                MaintenanceGate.shared.exitBackground()
+            }
         }
     }
 

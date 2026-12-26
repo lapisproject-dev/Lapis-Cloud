@@ -41,6 +41,68 @@ sequenceDiagram(name = "Backup export, format 3") {
 * A format 3 manifest must list exactly the sealed columns this server knows; a format 1/2 file is plain by definition, so seal-shaped text in it is ordinary data.
 * An `OMITTED` file restores only with `acknowledgeOmitted=true` (answer `409 RESTORE_OMITTED_ACK_REQUIRED` otherwise); the Backup screen has a checkbox for it.
 * The crypto error text is never passed to the caller.
+* The audit chain of the bundle is verified before the first row is written (see <<audit-chain>>).
+
+== Consistent snapshot (V1.9.395)
+
+The export reads the catalogue and every table in one `REPEATABLE READ`, read-only transaction: the bundle is one point in time, without rows that miss their parent and with a chain state that matches the audit log. A read-only transaction at this level never raises a serialization failure on PostgreSQL. The price is one pinned pool connection and a held-back vacuum horizon for as long as the download takes. Blob and asset files are copied after the transaction (a file deleted meanwhile is skipped).
+
+== Restore gate (V1.9.395)
+
+All checks that only read run first. Then the write phase runs inside `MaintenanceGate.runExclusive`: no new background work starts, work in flight is waited for (at most 60 s, otherwise the restore is refused and the target stays untouched), and from then on every audited write of another thread is refused (RPC: the typed "server busy" error; plain HTTP routes: 503 with `Retry-After`). A second restore and an export requested while the gate is closed answer `409 RESTORE_BUSY` before the password confirmation is used up; no rate-limit slot is used up either. If the gate only closes while a second bundle is being uploaded, or background work does not finish in time, the answer is the same and no slot is used up, but the restore confirmation is consumed and has to be entered again. Skipped poller ticks still report a heartbeat, so `/healthz` stays healthy. The gate is process-local.
+
+[source,kuml,name="backup-restore-sequence"]
+----
+stateDiagram(name = "Restore with gate") {
+    val start = initialState()
+    val checks = state(name = "Read-only checks, sealed values, audit chain pre-flight")
+    val drain = state(name = "Gate closed, background work drained")
+    val tables = state(name = "Tables written (queued work stopped), files")
+    val chain = state(name = "Audit chain reconciled")
+    val federation = state(name = "Federation switches and consents reset (audited)")
+    val reopened = state(name = "Gate reopened")
+    transition(source = start, target = checks)
+    transition(source = checks, target = drain) { trigger = "all checks passed" }
+    transition(source = drain, target = tables)
+    transition(source = tables, target = chain)
+    transition(source = chain, target = federation)
+    transition(source = federation, target = reopened)
+}
+----
+
+[source,kuml,name="backup-gate-states"]
+----
+stateDiagram(name = "Maintenance gate") {
+    val open = state(name = "OPEN")
+    val draining = state(name = "DRAINING")
+    val exclusive = state(name = "EXCLUSIVE")
+    transition(source = open, target = draining) { trigger = "restore starts" }
+    transition(source = draining, target = open) { trigger = "drain timeout: refused" }
+    transition(source = draining, target = exclusive) { trigger = "no background work in flight" }
+    transition(source = exclusive, target = open) { trigger = "restore ended or failed" }
+}
+----
+
+== Restored queues (V1.9.395)
+
+Outbound work queued at backup time may long have been done by the source instance. Each row is written already stopped:
+
+[cols="2,3", options="header"]
+|===
+| Data | After a restore
+| `webhook_delivery` `PENDING`/`DELIVERING` | `ABANDONED` (`restored-from-backup`)
+| `mailing_delivery_log` `PENDING` | `INTERRUPTED`, never sent again
+| `mailing_message` `QUEUED` | `FAILED` (a dynamic list would otherwise resolve recipients and send)
+| `accounting_export_run` `PLANNED`/`RUNNING` | `ABORTED`; items `PENDING` to `FAILED`, `SENDING` to `UNKNOWN`
+| `dunning_enabled`, `receivable_dunning_enabled` | off (like push, group chat and meeting series)
+|===
+
+`mail_outbox` and `push_outbox` are not part of the bundle. Not changed: meeting invitation deliveries (the invitation mail switch is off, the worker cancels them), SEPA batches (the poller sends nothing), FinTS (read-only statement fetch).
+
+[[audit-chain]]
+== Audit chain reconciliation (V1.9.395)
+
+Before the first write, the bundle's audit log is verified (gapless from 1, linked, every hash recomputed) together with its chain state. A broken chain is refused with the target untouched. One case is accepted: a chain state BEHIND the log that points at an entry of the log -- bundles exported under write load before V1.9.395 look like this. After the tables are restored and before anything is appended, the database chain is verified again and such a lagging state is advanced to the head (reported as a restore warning). Any other mismatch ends the restore as incomplete and leaves the state unchanged. `verifyChainIntegrity` also compares the newest entry with the chain state when the requested window reaches it.
 
 == Password confirmation (step-up)
 
@@ -51,6 +113,12 @@ password, or with Keycloak and no emergency login, gets `409 STEP_UP_UNAVAILABLE
 
 == Known limits
 
+* Removing the newest audit entries AND resetting the chain state together cannot be detected from the database alone; that needs an external anchor.
+* The restore gate protects a single server instance only.
+* The write lock is checked when an audit entry is recorded, not at commit, and HTTP requests are not counted as work in flight: a transaction that recorded its entry just before the switch can still commit during a restore. With `allowNonEmptyTarget` the restore can then end as incomplete, or the extra entry remains.
+* A bundle with more than 2,000,000 audit entries is refused; the chain pre-flight keeps two hashes per entry in memory (estimated 500 to 600 MB of heap at the limit).
+* While a long recording composition or poller run is in flight, a restore is refused as busy and has to be repeated.
+* Accounting exports sent after the backup are unknown to the restored instance; a new export can create duplicates at the provider.
 * Restore is not yet four-eyes: a single confirmed administrator can restore (planned: approval by a second administrator, held in memory).
 * The sealed attachment files are processed in memory; the size is bounded by the attachment limit, not streamed.
 * The database dump of `deploy/example/backup.sh` is not affected and contains the texts in plain form.

@@ -196,7 +196,10 @@ fun parseRestoreOutcome(
                 RestoreOutcome.Other(status, bodyText.ifBlank { gettext("Unbekannter Fehler (HTTP %1).", status) })
             }
         409 ->
-            if (bodyText.trim() == "RESTORE_OMITTED_ACK_REQUIRED") {
+            if (bodyText.trim() == "RESTORE_BUSY") {
+                // V1.9.395: another restore or long background work is running; nothing was written.
+                RestoreOutcome.Other(status, gettext("Der Server ist gerade ausgelastet. Bitte versuchen Sie es in einem Moment erneut."))
+            } else if (bodyText.trim() == "RESTORE_OMITTED_ACK_REQUIRED") {
                 RestoreOutcome.Other(
                     status,
                     gettext(
