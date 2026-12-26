@@ -50,6 +50,7 @@ object PersonalDataRegistry {
             PoliticianPersonalData,
             AuctionPersonalData,
             PushDevicePersonalData,
+            NotificationPersonalData,
             SessionPersonalData,
             RegistrationPersonalData,
             PrivilegedActionPersonalData,

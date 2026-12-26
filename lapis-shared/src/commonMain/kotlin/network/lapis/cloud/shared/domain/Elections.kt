@@ -124,6 +124,8 @@ data class ElectionDto(
      * and means "not disclosed", not "no votes". Always `false` before the tally.
      */
     val figuresWithheld: Boolean = false,
+    /** V1.9.396 -- voting deadline, wall-clock time in the organization zone (class B); `null` = no deadline. */
+    val closesAt: LocalDateTime? = null,
 )
 
 /**
@@ -156,6 +158,8 @@ data class ElectionOpenInput(
      * holder ([SINGLE_HOLDER_COMMITTEE_ROLES]) it must be [IncumbentPolicy.REPLACE] and [seatCount] must be 1. Immutable after opening.
      */
     val incumbentPolicy: IncumbentPolicy? = null,
+    /** V1.9.396 -- voting deadline, wall-clock time in the organization zone (class B); `null` = no deadline. */
+    val closesAt: LocalDateTime? = null,
 )
 
 @Serializable

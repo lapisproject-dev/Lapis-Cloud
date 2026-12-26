@@ -44,7 +44,7 @@ class WebPushSenderTest :
 
         test("an empty POST with VAPID authorization, TTL and urgency") {
             val endpoint = testEndpoint("abc")
-            sender().send(endpoint) shouldBe PushOutcome.SUCCESS
+            sender().send(endpoint = endpoint) shouldBe PushOutcome.SUCCESS
             val request = http.requests.single()
             request.url shouldBe endpoint
             request.body.size shouldBe 0
@@ -95,7 +95,7 @@ class WebPushSenderTest :
                 503 to PushOutcome.TRANSIENT,
             ).forEach { (status, outcome) ->
                 http.status = status
-                withClue(status) { sender().send(testEndpoint()) shouldBe outcome }
+                withClue(status) { sender().send(endpoint = testEndpoint()) shouldBe outcome }
             }
         }
 
@@ -111,22 +111,22 @@ class WebPushSenderTest :
                 http.requests.clear()
                 val sender = sender()
                 http.status = 201
-                sender.send(testEndpoint())
-                sender.send(testEndpoint())
+                sender.send(endpoint = testEndpoint())
+                sender.send(endpoint = testEndpoint())
                 token(1) shouldBe token(0)
                 http.status = refusal
-                sender.send(testEndpoint())
+                sender.send(endpoint = testEndpoint())
                 http.status = 201
-                sender.send(testEndpoint())
+                sender.send(endpoint = testEndpoint())
                 // ES256 signatures are randomized: a different value means a new signature
                 withClue(refusal) { token(3) shouldNotBe token(2) }
             }
         }
 
         test("a stored endpoint outside the allowlist is never contacted; one with no public address is retried, not dropped") {
-            sender().send("https://evil.example/x") shouldBe PushOutcome.PERMANENT
-            sender().send("http://fcm.googleapis.com/x") shouldBe PushOutcome.PERMANENT
-            sender(check = { null }).send(testEndpoint()) shouldBe PushOutcome.TRANSIENT
+            sender().send(endpoint = "https://evil.example/x") shouldBe PushOutcome.PERMANENT
+            sender().send(endpoint = "http://fcm.googleapis.com/x") shouldBe PushOutcome.PERMANENT
+            sender(check = { null }).send(endpoint = testEndpoint()) shouldBe PushOutcome.TRANSIENT
             http.requests.shouldBeEmpty()
         }
 
@@ -213,8 +213,8 @@ class FcmSenderTest :
             val google = GoogleFake()
             var now = Instant.parse("2026-12-20T12:00:00Z")
             val sender = sender(google) { now }
-            sender.send("device-token-1") shouldBe PushOutcome.SUCCESS
-            sender.send("device-token-2") shouldBe PushOutcome.SUCCESS
+            sender.send(token = "device-token-1") shouldBe PushOutcome.SUCCESS
+            sender.send(token = "device-token-2") shouldBe PushOutcome.SUCCESS
             google.tokenRequests shouldHaveSize 1
             val form =
                 google.tokenRequests
@@ -236,7 +236,7 @@ class FcmSenderTest :
                             """"android":{"priority":"HIGH","ttl":"86400s","collapse_key":"lapis-msg"}}}""",
                     ).jsonObject
             now = now.plusSeconds(3600 - 200)
-            sender.send("device-token-3")
+            sender.send(token = "device-token-3")
             google.tokenRequests shouldHaveSize 2
         }
 
@@ -250,7 +250,7 @@ class FcmSenderTest :
             ): PushOutcome {
                 google.sendStatus = status
                 google.sendBody = body
-                return sender.send("t")
+                return sender.send(token = "t")
             }
 
             fun error(code: String) = """{"error":{"details":[{"errorCode":"$code"}]}}"""
@@ -289,7 +289,7 @@ class FcmSenderTest :
 
         test("a failing token exchange is transient and sends nothing") {
             val google = GoogleFake().apply { tokenStatus = 400 }
-            sender(google).send("t") shouldBe PushOutcome.TRANSIENT
+            sender(google).send(token = "t") shouldBe PushOutcome.TRANSIENT
             google.sends.shouldBeEmpty()
         }
     })

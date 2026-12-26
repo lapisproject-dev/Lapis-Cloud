@@ -37,6 +37,10 @@ import network.lapis.cloud.server.governance.agenda.AgendaOrdering
 import network.lapis.cloud.server.governance.attachments.AgendaAttachmentLock
 import network.lapis.cloud.server.governance.attachments.AgendaItemAttachmentStore
 import network.lapis.cloud.server.governance.attachments.MotionAttachmentStore
+import network.lapis.cloud.server.governance.deadline.DecisionCloseActor
+import network.lapis.cloud.server.governance.deadline.DecisionDeadline
+import network.lapis.cloud.server.governance.deadline.DecisionKind
+import network.lapis.cloud.server.governance.deadline.auditDeadlineChanged
 import network.lapis.cloud.server.governance.meetingevent.MeetingEventLinkOperations
 import network.lapis.cloud.server.governance.meetingevent.MeetingEventLinkStore
 import network.lapis.cloud.server.governance.series.MeetingAudit
@@ -56,6 +60,8 @@ import network.lapis.cloud.server.governance.session.MeetingSessionMotionOperati
 import network.lapis.cloud.server.governance.session.MeetingSessionOperations
 import network.lapis.cloud.server.governance.session.ProtocolApprovalItems
 import network.lapis.cloud.server.member.VotingRightPolicy
+import network.lapis.cloud.server.notice.DecisionNoticePlanner
+import network.lapis.cloud.server.notice.MeetingRsvpStore
 import network.lapis.cloud.server.routes.PUBLIC_API_MOTION_STATUSES
 import network.lapis.cloud.server.rules.RuleReferences
 import network.lapis.cloud.server.security.CurrentMember
@@ -104,6 +110,8 @@ import network.lapis.cloud.shared.domain.MeetingDetailDto
 import network.lapis.cloud.shared.domain.MeetingDto
 import network.lapis.cloud.shared.domain.MeetingInput
 import network.lapis.cloud.shared.domain.MeetingLinkDto
+import network.lapis.cloud.shared.domain.MeetingRsvpAnswer
+import network.lapis.cloud.shared.domain.MeetingRsvpDto
 import network.lapis.cloud.shared.domain.MeetingStatus
 import network.lapis.cloud.shared.domain.MemberPickDto
 import network.lapis.cloud.shared.domain.MemberPickPageDto
@@ -138,6 +146,7 @@ import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.ForbiddenException
 import network.lapis.cloud.shared.rpc.IGovernanceService
 import network.lapis.cloud.shared.rpc.NotFoundException
+import network.lapis.cloud.shared.rpc.RateLimitedException
 import network.lapis.cloud.shared.rpc.SearchRateLimitedException
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
@@ -196,6 +205,11 @@ private val COMMITTEE_ELIGIBLE_COUNT_RATE_LIMITER = FederationInboxRateLimiter(m
 
 /** V1.9.227 -- the five Sitzung <-> Veranstaltung link operations share one per-actor budget. */
 private val MEETING_EVENT_LINK_RATE_LIMITER = FederationInboxRateLimiter(maxRequests = 30, window = 1.minutes)
+
+private const val RSVP_NOT_FOUND = "Meeting not found"
+
+/** V1.9.396 -- answering a meeting, per member and process. */
+private val MEETING_RSVP_RATE_LIMITER = FederationInboxRateLimiter(maxRequests = 30, window = 1.minutes)
 
 /** Meritokratische Voteen (V0.2.3): server-side floor, never trusted from a client. */
 private val MIN_STAKE_LTR: BigDecimal = BigDecimal("0.01")
@@ -1222,7 +1236,7 @@ class GovernanceService(
                     committeeId = committeeId,
                     scheduledDate = meeting.scheduledAt.date,
                     input = input,
-                    current = current,
+                    recordedById = current.memberId,
                 )
             // Welle V1.3.2 "Webhooks" (ausgehend) -- MUST run before auditResolutionCreate (S2:
             // AuditLogRecorder's own deadlock-avoidance contract requires its write to be the LAST
@@ -1743,7 +1757,7 @@ class GovernanceService(
                     committeeId = committeeId,
                     scheduledDate = meeting.scheduledAt.date,
                     input = resolutionInput,
-                    current = current,
+                    recordedById = current.memberId,
                     excludedMemberIds = tenderExcluded,
                 )
             val newMotionStatus =
@@ -1825,6 +1839,8 @@ class GovernanceService(
             if (distinctLabels.any { it.length > MAX_OPTION_LABEL_LENGTH }) {
                 throw ConflictException("Option labels must be at most $MAX_OPTION_LABEL_LENGTH characters")
             }
+            // V1.9.396: the vote is created AND opened here, so the deadline is validated against the opening.
+            DecisionDeadline.requireValidAtOpening(closesAt = input.closesAt, wallNow = OrganizationTimeZone.wallNow())
             val id = Uuid.random()
             val now = nowLocalDateTime()
             VoteTable.insert {
@@ -1840,6 +1856,7 @@ class GovernanceService(
                 it[secondPriceLtr] = null
                 it[resolutionId] = null
                 it[electorateFrozenAt] = now
+                it[closesAt] = input.closesAt
             }
             distinctLabels.forEachIndexed { index, label ->
                 VoteOptionTable.insert {
@@ -1858,6 +1875,7 @@ class GovernanceService(
                 committeeId = committeeId,
                 excludedMemberIds = tenderConflictedMemberIdsForMotion(aId),
             )
+            DecisionNoticePlanner.onOpenedInTx(kind = DecisionKind.VOTE, refId = id, round = 1, meetingId = sId, policy = votingRightPolicy)
             loadVote(id)
         }
     }
@@ -1906,6 +1924,8 @@ class GovernanceService(
                     "Vote ${input.voteId} is ${voteRow[VoteTable.status]}, expected OPEN",
                 )
             }
+            // V1.9.396: under the vote row lock, so an extension and this ballot are serialized.
+            DecisionDeadline.requireBeforeDeadline(closesAt = voteRow[VoteTable.closesAt], wallNow = OrganizationTimeZone.wallNow())
             // V1.9.201: a bidder of a tender has no vote on the award motion of that tender (refused before anything is staked).
             if (current.memberId in tenderConflictedMemberIdsForMotion(voteRow[VoteTable.motionId])) throw ForbiddenException()
             VoteOptionTable
@@ -2050,7 +2070,19 @@ class GovernanceService(
         current.requireGovernanceReader()
         val abId = voteId.toVoteUuid()
         return transaction {
-            // motion_id never changes, so it can be read before any lock.
+            closeVoteLocked(policy = votingRightPolicy, voteId = abId, actor = DecisionCloseActor.Member(current))
+            loadVote(abId)
+        }
+    }
+
+    override suspend fun extendVoteDeadline(
+        voteId: String,
+        closesAt: LocalDateTime,
+    ): VoteDto {
+        val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
+        val abId = voteId.toVoteUuid()
+        return transaction {
             val motionId =
                 VoteTable
                     .selectAll()
@@ -2058,158 +2090,59 @@ class GovernanceService(
                     .singleOrNull()
                     ?.get(VoteTable.motionId)
                     ?: throw NotFoundException("Vote $voteId not found")
-            // forUpdate(): same lock discipline as resolveMotion's own Motion-row read -- see its
-            // KDoc for the submitMotion race this closes; closeVote is the second path capable of
-            // finalizing a main motion, so it needs the identical lock.
-            // V1.9.54: adopting an amendment writes the target's `currentText`, so the target is locked as well,
-            // in the same ascending-id order as resolveMotion (amends_motion_id never changes, so the peek needs
-            // no lock) -- otherwise closeVote (A -> T) and resolveMotion (T -> A) could deadlock on one amendment.
-            val amendsPeek =
-                MotionTable
-                    .select(MotionTable.amendsMotionId)
-                    .where { MotionTable.id eq motionId }
-                    .singleOrNull()
-                    ?.get(MotionTable.amendsMotionId)
-            var motionRowLocked: ResultRow? = null
-            if (amendsPeek != null) {
-                listOf(motionId, amendsPeek).sortedBy { it.toString() }.forEach { lockedId ->
-                    val locked = MotionDecisionLock.lockMotion(lockedId)
-                    if (lockedId == motionId) motionRowLocked = locked
-                }
-            } else {
-                motionRowLocked = MotionDecisionLock.lockMotion(motionId)
-            }
-            val motionRow = checkNotNull(motionRowLocked)
-            // V1.9.23: the vote row is re-read FOR UPDATE only AFTER the motion lock. Before, it was read
-            // before the lock and its stale status was "re-checked" below, so two concurrent closeVote calls
-            // could both settle and both write a resolution.
+            // Same lock order as closeVote: motion, then vote. A ballot holds the vote row, so an extension and a cast are serialized.
+            val motionRow = MotionDecisionLock.lockMotion(motionId)
             val voteRow =
                 VoteTable
                     .selectAll()
                     .where { VoteTable.id eq abId }
                     .forUpdate()
                     .single()
-            val committeeId = motionRow[MotionTable.targetCommitteeId]
-            if (!current.canRecordForMeeting(committeeId)) throw ForbiddenException()
+            if (!current.canRecordForMeeting(motionRow[MotionTable.targetCommitteeId])) throw ForbiddenException()
             if (voteRow[VoteTable.status] != VoteStatus.OPEN) {
                 throw ConflictException("Vote $voteId is ${voteRow[VoteTable.status]}, expected OPEN")
             }
-            // V1.9.23: an election on the same motion owns the decision; the motion must still be undecided.
-            MotionDecisionLock.requireNoActiveElection(motionId)
-            MotionDecisionLock.requireUndecided(motionRow)
-            // Änderungsantrag (V0.2.6) ordering guard: same invariant resolveMotion enforces --
-            // required for soundness here too, since closeVote is a second path capable of
-            // finalizing a main motion that still has pending amendments.
-            if (motionRow[MotionTable.amendsMotionId] == null) requireNoPendingAmendments(motionRow[MotionTable.id])
+            val old = voteRow[VoteTable.closesAt] ?: throw ConflictException("Vote $voteId has no deadline to extend")
+            DecisionDeadline.requireValidExtension(
+                old = old,
+                new = closesAt,
+                openedWall = OrganizationTimeZone.wallNowOf(voteRow[VoteTable.openedAt]),
+                wallNow = OrganizationTimeZone.wallNow(),
+            )
+            VoteTable.update({ VoteTable.id eq abId }) { it[VoteTable.closesAt] = closesAt }
+            val dto = loadVote(abId)
+            auditDeadlineChanged(kind = DecisionKind.VOTE, refId = abId, before = old, after = closesAt, actor = current)
+            dto
+        }
+    }
 
-            val optionRows = VoteOptionTable.selectAll().where { VoteOptionTable.voteId eq abId }.toList()
-            val optionIds = optionRows.map { it[VoteOptionTable.id] }
-            val labelByOptionId = optionRows.associate { it[VoteOptionTable.id] to it[VoteOptionTable.label] }
-            val ballotRows = VoteBallotTable.selectAll().where { VoteBallotTable.voteId eq abId }.toList()
-            val ballots =
-                ballotRows.map {
-                    Ballot(
-                        memberId = it[VoteBallotTable.memberId],
-                        optionId = it[VoteBallotTable.optionId],
-                        stake = it[VoteBallotTable.stakeLtr],
-                    )
-                }
-            val settlement = computeVickreySettlement(ballots = ballots, optionIds = optionIds)
-            val now = nowLocalDateTime()
+    override suspend fun setMeetingRsvp(
+        meetingId: String,
+        answer: MeetingRsvpAnswer?,
+    ): MeetingRsvpDto {
+        val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
+        val id = runCatching { Uuid.parse(meetingId) }.getOrNull() ?: throw NotFoundException(RSVP_NOT_FOUND)
+        if (!MEETING_RSVP_RATE_LIMITER.checkAndRecord("member:${current.memberId}")) throw RateLimitedException()
+        return transaction {
+            val meeting = MeetingTable.selectAll().where { MeetingTable.id eq id }.singleOrNull()
+            // Unknown and foreign meetings answer alike.
+            if (meeting == null || current.memberId !in rsvpAudience(meeting)) throw NotFoundException(RSVP_NOT_FOUND)
+            if (!isAnswerable(meeting)) throw ConflictException("This meeting can no longer be answered")
+            MeetingRsvpStore.setInTx(meetingId = id, memberId = current.memberId, answer = answer, now = nowLocalDateTime())
+            rsvpDto(meeting = meeting, current = current, policy = votingRightPolicy)
+        }
+    }
 
-            ballotRows.forEach { row ->
-                val ballotId = row[VoteBallotTable.id]
-                val memberId = row[VoteBallotTable.memberId]
-                val settled = settlement.charges[memberId] ?: ZERO_LTR
-                VoteBallotTable.update({ VoteBallotTable.id eq ballotId }) {
-                    it[settledLtr] = settled
-                }
+    override suspend fun getMeetingRsvp(meetingId: String): MeetingRsvpDto {
+        val current = governanceReader(call)
+        val id = runCatching { Uuid.parse(meetingId) }.getOrNull() ?: throw NotFoundException(RSVP_NOT_FOUND)
+        return transaction {
+            val meeting = MeetingTable.selectAll().where { MeetingTable.id eq id }.singleOrNull()
+            if (meeting == null || (current.memberId !in rsvpAudience(meeting) && !leadsMeeting(current = current, meeting = meeting))) {
+                throw NotFoundException(RSVP_NOT_FOUND)
             }
-
-            val resolutionStatus =
-                when (val winnerId = settlement.winnerOptionId) {
-                    null -> ResolutionStatus.POSTPONED
-                    else -> {
-                        val winnerLabel = labelByOptionId.getValue(winnerId)
-                        if (winnerLabel.equals("NO", ignoreCase = true)) ResolutionStatus.REJECTED else ResolutionStatus.ADOPTED
-                    }
-                }
-            // V1.9.54: an adopted amendment rewrites the target's text, so the target must not be in the middle
-            // of its own decision path (e.g. an ADVISORY consensus running on it) -- same guard as resolveMotion.
-            if (resolutionStatus == ResolutionStatus.ADOPTED && amendsPeek != null) {
-                MotionDecisionLock.requireNoRunningDecisionPath(amendsPeek)
-            }
-            val (votesYes, votesNo) =
-                if (optionRows.size == 2) {
-                    val yes = ballotRows.count { labelByOptionId[it[VoteBallotTable.optionId]].equals("YES", ignoreCase = true) }
-                    val no = ballotRows.count { labelByOptionId[it[VoteBallotTable.optionId]].equals("NO", ignoreCase = true) }
-                    yes to no
-                } else {
-                    0 to 0
-                }
-
-            val sId = voteRow[VoteTable.meetingId]
-            val meeting = loadMeeting(sId)
-            // Änderungsantrag (V0.2.6): current working text, not the immutable original -- same
-            // as resolveMotion, see MotionDto.effectiveText KDoc.
-            val effectiveText = motionRow[MotionTable.currentText] ?: motionRow[MotionTable.text]
-            val resolutionInput =
-                ResolutionInput(
-                    agendaItemId = motionRow[MotionTable.agendaItemId]?.toString(),
-                    title = motionRow[MotionTable.title],
-                    text = effectiveText,
-                    votesYes = votesYes,
-                    votesNo = votesNo,
-                    votesAbstain = 0,
-                    status = resolutionStatus,
-                )
-            val resolution =
-                insertResolutionRow(
-                    policy = votingRightPolicy,
-                    sId = sId,
-                    committeeId = committeeId,
-                    scheduledDate = meeting.scheduledAt.date,
-                    input = resolutionInput,
-                    current = current,
-                    resolutionMode = ResolutionMode.MERITOCRATIC,
-                    voteId = abId,
-                    // V1.9.201: the bidders of a tender never count on its award motion.
-                    excludedMemberIds = tenderConflictedMemberIdsForMotion(motionRow[MotionTable.id]),
-                )
-
-            val newMotionStatus =
-                when (resolutionStatus) {
-                    ResolutionStatus.ADOPTED -> MotionStatus.RESOLVED
-                    ResolutionStatus.REJECTED -> MotionStatus.REJECTED
-                    ResolutionStatus.POSTPONED -> MotionStatus.POSTPONED
-                }
-            MotionTable.update({ MotionTable.id eq motionRow[MotionTable.id] }) {
-                it[MotionTable.status] = newMotionStatus
-                it[MotionTable.resolutionId] = Uuid.parse(resolution.id)
-                // V1.9.376: a postponed motion is rescheduled afresh -- the urgent reason of the earlier scheduling does not carry over.
-                if (newMotionStatus == MotionStatus.POSTPONED) it[MotionTable.scheduledUrgentReason] = null
-            }
-
-            VoteTable.update({ VoteTable.id eq abId }) {
-                it[status] = VoteStatus.CLOSED
-                it[closedAt] = now
-                it[winnerOptionId] = settlement.winnerOptionId
-                it[secondPriceLtr] = settlement.secondPrice
-                it[resolutionId] = Uuid.parse(resolution.id)
-            }
-            // Änderungsantrag (V0.2.6) adoption via the Vickrey path -- same mechanic as
-            // resolveMotion, must run BEFORE auditResolutionCreate below (deadlock-avoidance
-            // "last write" contract).
-            val amendsId = motionRow[MotionTable.amendsMotionId]
-            if (amendsId != null && resolutionStatus == ResolutionStatus.ADOPTED) {
-                MotionTable.update({ MotionTable.id eq amendsId }) {
-                    it[MotionTable.currentText] = motionRow[MotionTable.text]
-                }
-            }
-            // V0.5.3 GoBD audit log: called last, after VoteTable.update, so this satisfies
-            // AuditLogRecorder's deadlock-avoidance contract -- see auditResolutionCreate KDoc.
-            auditResolutionCreate(resolution = resolution, current = current)
-            loadVote(abId)
+            rsvpDto(meeting = meeting, current = current, policy = votingRightPolicy)
         }
     }
 
@@ -2638,6 +2571,7 @@ class GovernanceService(
             openedByDisplayName = memberDisplayName(this[VoteTable.openedBy]).orEmpty(),
             openedAt = this[VoteTable.openedAt],
             closedAt = this[VoteTable.closedAt],
+            closesAt = this[VoteTable.closesAt],
             resolutionId = this[VoteTable.resolutionId]?.toString(),
         )
     }

@@ -93,7 +93,7 @@ class PushTripwireTest :
         }
 
         test(
-            "the service worker is not a client resource and IPushService is registered second to last (V1.9.380 appended IGroupChatService)",
+            "the service worker is not a client resource and IPushService is registered third to last (IGroupChatService and INotificationSettingsService follow)",
         ) {
             val client =
                 projectDir("src/main/kotlin")
@@ -109,7 +109,7 @@ class PushTripwireTest :
             Regex("""registerService\((I\w+)::class\)""")
                 .findAll(application)
                 .toList()
-                .let { it[it.size - 2] }
+                .let { it[it.size - 3] }
                 .groupValues[1] shouldBe "IPushService"
         }
 

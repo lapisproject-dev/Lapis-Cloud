@@ -56,8 +56,8 @@ import kotlin.uuid.Uuid
 internal class RuleCommitteeFixture(
     val fx: CommitteeSeatFixture,
 ) {
-    private val meetingIds = mutableListOf<Uuid>()
-    private val motionIds = mutableListOf<Uuid>()
+    val meetingIds = mutableListOf<Uuid>()
+    val motionIds = mutableListOf<Uuid>()
     private val voteIds = mutableListOf<Uuid>()
     private val electionIds = mutableListOf<Uuid>()
     private val consensusIds = mutableListOf<Uuid>()

@@ -37,6 +37,8 @@ public object SystemicConsensusTable : Table("systemic_consensus") {
     public val meetingId: Column<Uuid> = reference("meeting_id", MeetingTable.id)
     public val resolutionId: Column<Uuid?> = optReference("resolution_id", ResolutionTable.id)
 
+    // V1.9.396 (V200) -- hand-edited. Voting deadline, wall-clock time in the organization zone (class B); NULL = no deadline.
+    public val closesAt: Column<LocalDateTime?> = datetime("closes_at").nullable()
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 
     // Note: 3 index(es) declared on this entity are not emitted —

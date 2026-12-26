@@ -222,7 +222,10 @@ class MeetingSessionRpcWiringTest :
                     it == "submitMotionWithAttachments" ||
                         it == "scheduleMotionUrgent" ||
                         it == "listPredecessorCandidates" ||
-                        it == "appendOtherBusinessItem"
+                        it == "appendOtherBusinessItem" ||
+                        it == "extendVoteDeadline" ||
+                        it == "setMeetingRsvp" ||
+                        it == "getMeetingRsvp"
                 }.takeLast(2) shouldBe
                 listOf("attachConferenceMotion", "openConferenceMotionVote")
             val app = readSource("lapis-server/src/main/kotlin/network/lapis/cloud/server/Application.kt")

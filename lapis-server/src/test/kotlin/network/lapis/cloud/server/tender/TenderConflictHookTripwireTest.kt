@@ -41,7 +41,9 @@ class TenderConflictHookTripwireTest :
             val resolve = bodyOf(governance, "resolveMotion")
             ("tenderConflictedMemberIdsForMotion(aId)" in resolve) shouldBe true
             ("excludedMemberIds = tenderExcluded" in resolve) shouldBe true
-            ("excludedMemberIds = tenderConflictedMemberIdsForMotion(" in bodyOf(governance, "closeVote")) shouldBe true
+            // V1.9.396: the settlement of closeVote lives in VoteClosing.kt (shared with the deadline poller).
+            ("closeVoteLocked(" in bodyOf(governance, "closeVote")) shouldBe true
+            ("excludedMemberIds = tenderConflictedMemberIdsForMotion(" in code("VoteClosing.kt")) shouldBe true
         }
 
         test("the frozen circle of a vote and the right to cast a ballot exclude the bidders") {

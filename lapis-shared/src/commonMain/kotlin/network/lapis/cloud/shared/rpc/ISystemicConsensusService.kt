@@ -1,6 +1,7 @@
 package network.lapis.cloud.shared.rpc
 
 import dev.kilua.rpc.annotations.RpcService
+import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.shared.domain.SystemicConsensusBallotCastResultDto
 import network.lapis.cloud.shared.domain.SystemicConsensusBallotDto
 import network.lapis.cloud.shared.domain.SystemicConsensusBallotInput
@@ -165,4 +166,13 @@ interface ISystemicConsensusService {
         systemicConsensusId: String,
         receiptCode: String,
     ): SystemicConsensusReceiptVerificationDto
+
+    /**
+     * V1.9.396 -- deadline of the rating round: set or cleared in COLLECTION, set while the current RATING round has no ballot, otherwise
+     * only prolonged. Same right as `closeRating`. Appended (Kilua indices).
+     */
+    suspend fun setRatingDeadline(
+        systemicConsensusId: String,
+        closesAt: LocalDateTime?,
+    ): SystemicConsensusDto
 }

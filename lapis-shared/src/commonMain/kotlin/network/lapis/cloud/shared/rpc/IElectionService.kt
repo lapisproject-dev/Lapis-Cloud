@@ -1,6 +1,7 @@
 package network.lapis.cloud.shared.rpc
 
 import dev.kilua.rpc.annotations.RpcService
+import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.shared.domain.CandidacyDto
 import network.lapis.cloud.shared.domain.CandidacyInput
 import network.lapis.cloud.shared.domain.ElectionBallotCastResultDto
@@ -170,4 +171,13 @@ interface IElectionService {
      * [ConflictException] otherwise.
      */
     suspend fun getElectionResult(electionId: String): ElectionResultDto
+
+    /**
+     * V1.9.396 -- sets or clears the deadline before the voting opens; prolongs it (never clears) while the election is OPEN. Election board
+     * only. Appended (Kilua indices).
+     */
+    suspend fun setElectionDeadline(
+        electionId: String,
+        closesAt: LocalDateTime?,
+    ): ElectionDto
 }

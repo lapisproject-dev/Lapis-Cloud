@@ -28,6 +28,10 @@ class CommitteeElectorateTripwireTest :
                     (1 to "the invitation audience of a rule committee (a letter list, not a decision)"),
                 "network/lapis/cloud/server/governance/invitation/MeetingInvitationDispatcher.kt" to
                     (1 to "the recipients of the invitation mail of a Sitzung (an announcement, not a decision)"),
+                "network/lapis/cloud/server/notice/AppointmentReminderPlanner.kt" to
+                    (1 to "V1.9.396: the audience of a meeting reminder (an announcement, not a decision)"),
+                "network/lapis/cloud/server/rpc/MeetingRsvpOperations.kt" to
+                    (1 to "V1.9.396: who may answer a meeting (the audience, not the electorate)"),
             )
         // V1.9.298: the ELECTORATE (membership AND voting right) -- every freeze path, the live fallback and the own-participation helper
         val electorateAllowed =
@@ -36,6 +40,8 @@ class CommitteeElectorateTripwireTest :
                     (2 to "the definition and frozenOrLiveElectorate's live fallback"),
                 "network/lapis/cloud/server/rpc/GovernanceService.kt" to
                     (2 to "castVoteBallot for a vote WITHOUT the marker (opened before V1.9.112) and freezeVoteElectorate itself"),
+                "network/lapis/cloud/server/rpc/MeetingRsvpOperations.kt" to
+                    (1 to "V1.9.396: the expected quorum of the answers, a live preview that decides nothing"),
                 "network/lapis/cloud/server/rpc/ElectionOpening.kt" to (1 to "openVotingLocked: the election's own snapshot is taken here"),
                 "network/lapis/cloud/server/rpc/SystemicConsensusService.kt" to
                     (1 to "snapshotEligibility: the consensus' own snapshot is taken here"),

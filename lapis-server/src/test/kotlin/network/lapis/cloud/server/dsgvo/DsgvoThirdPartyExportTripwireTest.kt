@@ -19,6 +19,7 @@ class DsgvoThirdPartyExportTripwireTest :
                 "memberFinder", // free-text note of an incoming request withheld
                 "mcp", // text of agent drafts withheld
                 "meetingPreparationNotes", // always a count only
+                "notifications", // V1.9.396 own switches, meeting answers, notice ledger: counts only
             )
         val sameAsSelf =
             setOf(

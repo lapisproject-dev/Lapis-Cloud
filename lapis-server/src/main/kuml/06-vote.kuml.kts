@@ -133,6 +133,11 @@ classDiagram(name = "Vote") {
         attribute(name = "openedAt", type = "LocalDateTime") {
             stereotype("Column") { "columnName" to "opened_at" }
         }
+        // V1.9.396 (V200): voting deadline, wall-clock time in the organization zone.
+        attribute(name = "closesAt", type = "LocalDateTime") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "closes_at" }
+        }
         attribute(name = "closedAt", type = "LocalDateTime") {
             multiplicity = Multiplicity(0, 1)
             stereotype("Column") { "columnName" to "closed_at" }

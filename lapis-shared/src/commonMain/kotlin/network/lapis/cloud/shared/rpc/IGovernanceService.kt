@@ -22,6 +22,8 @@ import network.lapis.cloud.shared.domain.MeetingDetailDto
 import network.lapis.cloud.shared.domain.MeetingDto
 import network.lapis.cloud.shared.domain.MeetingInput
 import network.lapis.cloud.shared.domain.MeetingLinkDto
+import network.lapis.cloud.shared.domain.MeetingRsvpAnswer
+import network.lapis.cloud.shared.domain.MeetingRsvpDto
 import network.lapis.cloud.shared.domain.MeetingStatus
 import network.lapis.cloud.shared.domain.MemberPickPageDto
 import network.lapis.cloud.shared.domain.MotionDto
@@ -487,4 +489,22 @@ interface IGovernanceService {
 
     /** V1.9.386 -- appends the "Sonstiges" item again (PLANNED, not opened, not invited, none yet). */
     suspend fun appendOtherBusinessItem(meetingId: String): AgendaItemDto
+
+    /**
+     * V1.9.396 -- prolongs the deadline of an OPEN vote (same right as [closeVote]). The new instant must be later than the old one, at
+     * least one hour ahead and at most 90 days after the opening. A new RPC always stays the LAST method (Kilua indices).
+     */
+    suspend fun extendVoteDeadline(
+        voteId: String,
+        closesAt: LocalDateTime,
+    ): VoteDto
+
+    /** V1.9.396 -- the caller's own answer to a PLANNED, not yet started meeting of which they are part of the audience; `null` withdraws it. */
+    suspend fun setMeetingRsvp(
+        meetingId: String,
+        answer: MeetingRsvpAnswer?,
+    ): MeetingRsvpDto
+
+    /** V1.9.396 -- own answer; the counters only for the meeting leadership. */
+    suspend fun getMeetingRsvp(meetingId: String): MeetingRsvpDto
 }

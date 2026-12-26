@@ -1,0 +1,108 @@
+= Decision deadlines and notifications (V1.9.396)
+:toc:
+
+NOTE: The `[kuml]` blocks of this document are rendered and validated by the `:docs-render:renderDocs` Gradle task.
+
+== Purpose
+
+Votes, elections and consensus rounds can carry an optional voting deadline, close themselves when it has passed, and tell the eligible
+members by e-mail and push. Meetings, events and volunteer shifts can be reminded the day before, and members can answer a meeting.
+Migration: `V200__decision_notifications.sql`.
+
+== Deadline
+
+`closes_at` is wall-clock time in the organization zone (class B), like the deadline of a poll. `DecisionDeadline` is the only validation:
+
+* at the opening: at least one hour and at most 90 days ahead (a vote is opened when it is created; an election when voting opens; a
+  consensus round when its rating opens);
+* before the opening (election in preparation, consensus round collecting options) the deadline can be changed or removed freely;
+* afterwards a deadline can only be prolonged (same 90-day limit), never shortened, removed or revived once passed;
+* one exception: a consensus round in its rating phase that has no rating yet still counts as being opened. Its deadline can be set or
+  changed to any value that is valid at the opening, also a shorter one; it cannot be removed;
+* a ballot at or after `closes_at` is refused with `DecisionDeadlinePassedException`, checked under the same row lock a prolongation takes;
+* `reopenRating` clears the deadline: it belongs to one round.
+
+== Automatic close
+
+`DecisionDeadlinePoller` (every 60 seconds) closes due decisions through the *same* functions as the manual close
+(`closeVoteLocked`, `closeVotingLocked`, `closeRatingLocked`), so the LTR settlement of a vote has exactly one code path. Differences for
+the deadline actor: no right check, the resolution of a vote is recorded in the name of the member who opened it, and an
+`AUTO_CLOSED` audit entry without actor (entity type `DECISION`) is written. A secret ballot resumes the conference streams after the
+commit.
+
+A guard can block the automatic close (for example a pending amendment). The decision then stays open, ballots stay refused, a warning
+with kind and id is logged once per process, and the chair closes it by hand once the guard is satisfied.
+
+== Notice ledger
+
+`notice_delivery` holds one row per kind, reference, slot and recipient (unique), never an address or a text. The slot is the consensus
+round, or the start of an appointment, so a moved appointment is reminded again and a prolonged decision is not.
+
+Recipients of a decision are the electorate that counts for it (`frozenOrLiveElectorate`), cut to organization members with the voting
+right. The opening writes the rows in its own transaction; while the switch is off nothing is written and nothing is made up later.
+
+[kuml, notice-delivery-status, svg]
+----
+stateDiagram(name = "Status of a notice") {
+    val initial = initialState()
+    val pending = state(name = "PENDING")
+    val accepted = state(name = "ACCEPTED")
+    val skipped = state(name = "SKIPPED")
+    val failed = state(name = "FAILED")
+    val interrupted = state(name = "INTERRUPTED")
+    val cancelled = state(name = "CANCELLED")
+    val restored = state(name = "RESTORED")
+    transition(source = initial, target = pending)
+    transition(source = pending, target = accepted)
+    transition(source = pending, target = skipped)
+    transition(source = pending, target = failed)
+    transition(source = pending, target = interrupted)
+    transition(source = pending, target = cancelled)
+    transition(source = pending, target = restored)
+}
+----
+
+[kuml, notice-sequence, svg]
+----
+sequenceDiagram(name = "From the opening to the outbox") {
+    val service = lifeline(name = "GovernanceService")
+    val ledger = lifeline(name = "notice_delivery")
+    val worker = lifeline(name = "NoticeDeliveryWorker")
+    val outbox = lifeline(name = "mail outbox")
+    message(from = service, to = ledger, name = "insert PENDING in the opening transaction")
+    message(from = worker, to = ledger, name = "claim (SKIP LOCKED)")
+    message(from = worker, to = ledger, name = "re-check and render")
+    message(from = worker, to = outbox, name = "enqueueDurable")
+    message(from = worker, to = ledger, name = "ACCEPTED")
+}
+----
+
+`NoticeDeliveryWorker` (every 60 seconds): recovers abandoned claims (`INTERRUPTED`, never sent again), plans the reminders, claims rows,
+re-checks each one against the current state (decision still open, appointment not moved, recipient still entitled, own switches), queues
+the push on the first attempt and hands the mail to the durable outbox outside every transaction. A refused hand-off is retried with a
+back-off, at most five times. Finished rows are deleted after 90 days.
+
+Mail is only sent to a *verified* e-mail address. A meeting reminder by mail additionally requires that the member received the latest
+invitation mail of that meeting at least a day before the start (and, if required, still consents); without the invitation mail switch
+only the push reminder is sent. Guests of an event get mail only, never push.
+
+== Restore
+
+The ledger is part of the organization backup. A restore turns `PENDING` rows into `RESTORED` and writes both notice switches off. A
+restore to a state *before* a reminder can send that reminder once more; an opening notice is never repeated.
+
+== Switches and own settings
+
+`decision_notices_enabled` and `appointment_reminders_enabled` are off by default and can only be switched on with a configured mail
+provider and the durable outbox. Members switch categories (messages, decisions, appointments) and channels (e-mail, push) under
+"Meine Daten"; a missing row means "on".
+
+== Meeting answers
+
+`meeting_rsvp` is separate from attendance. The audience of a planned, not yet started meeting may answer; counters and the expected
+quorum are only shown to the chair, the minute taker and the recording office.
+
+== Limits
+
+Not verified against real mail providers, real push services or real devices. No legal review (statutes, reminders to event guests,
+whether a prolonged deadline must be announced again). Translated mail texts exist in German and English only.

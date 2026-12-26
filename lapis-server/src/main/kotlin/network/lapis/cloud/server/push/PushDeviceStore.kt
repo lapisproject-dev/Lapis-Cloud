@@ -10,7 +10,9 @@ import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.generated.PushDeviceTable
 import network.lapis.cloud.server.db.generated.PushOutboxTable
 import network.lapis.cloud.server.db.generated.SessionTable
+import network.lapis.cloud.server.notice.NotificationSettings
 import network.lapis.cloud.shared.domain.MemberStatusSets
+import network.lapis.cloud.shared.domain.NotificationCategory
 import network.lapis.cloud.shared.domain.PushDeviceDto
 import network.lapis.cloud.shared.rpc.PushDeviceLimitReachedException
 import org.jetbrains.exposed.v1.core.Op
@@ -45,6 +47,17 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.toJavaDuration
 import kotlin.uuid.Uuid
 
+/** V1.9.396 -- the bit of each category in `push_outbox.categories`. */
+internal val NotificationCategory.pushBit: Int
+    get() =
+        when (this) {
+            NotificationCategory.MESSAGES -> 1
+            NotificationCategory.DECISIONS -> 2
+            NotificationCategory.APPOINTMENTS -> 4
+        }
+
+internal const val DEFAULT_PUSH_TTL_SECONDS = 86_400
+
 /** One claimed notification, everything the send needs (read in the claim transaction). */
 internal class PushJob(
     val outboxId: Uuid,
@@ -52,6 +65,8 @@ internal class PushJob(
     val channel: String,
     val tokenSealed: String,
     val attempts: Int,
+    /** V1.9.396 -- how long the push service may keep it, from `deliver_until`. */
+    val ttlSeconds: Int = DEFAULT_PUSH_TTL_SECONDS,
 )
 
 internal fun LocalDateTime.plusPush(duration: Duration): LocalDateTime =
@@ -80,6 +95,7 @@ internal object PushDeviceStore {
     private const val QUEUED = "QUEUED"
     private const val SENDING = "SENDING"
     private const val ENQUEUE_TRIES = 3
+    private const val MIN_TTL_SECONDS = 60L
 
     fun tokenHash(token: String): String =
         MessageDigest
@@ -239,22 +255,37 @@ internal object PushDeviceStore {
 
     // ---- outbox ----------------------------------------------------------------------------------------------------------------------
 
-    /** Enqueues one notification per enabled device of [memberId]; at most one open row per device. */
+    /**
+     * Enqueues one notification per enabled device of [memberId]; at most one open row per device. V1.9.396: a coalesced row collects the
+     * categories (bit mask) and keeps the LATER `deliverUntil` (`null` = the default lifetime).
+     */
     fun enqueueForMemberInTx(
         memberId: Uuid,
         now: LocalDateTime,
+        category: NotificationCategory = NotificationCategory.MESSAGES,
+        deliverUntil: LocalDateTime? = null,
     ) {
         PushDeviceTable
             .select(PushDeviceTable.id, PushDeviceTable.lastNotifiedAt)
             .where { (PushDeviceTable.memberId eq memberId) and PushDeviceTable.disabledAt.isNull() }
             .map { it[PushDeviceTable.id] to it[PushDeviceTable.lastNotifiedAt] }
-            .forEach { (deviceId, lastNotified) -> enqueueInTx(deviceId = deviceId, lastNotifiedAt = lastNotified, now = now) }
+            .forEach { (deviceId, lastNotified) ->
+                enqueueInTx(
+                    deviceId = deviceId,
+                    lastNotifiedAt = lastNotified,
+                    now = now,
+                    bit = category.pushBit,
+                    deliverUntil = deliverUntil,
+                )
+            }
     }
 
     private fun enqueueInTx(
         deviceId: Uuid,
         lastNotifiedAt: LocalDateTime?,
         now: LocalDateTime,
+        bit: Int,
+        deliverUntil: LocalDateTime?,
     ) {
         val throttled = lastNotifiedAt?.plusPush(THROTTLE)
         val nextAt = if (throttled != null && throttled > now) throttled else now
@@ -268,20 +299,28 @@ internal object PushDeviceStore {
                         it[attempts] = 0
                         it[nextAttemptAt] = nextAt
                         it[status] = QUEUED
+                        it[categories] = bit.toShort()
+                        it[PushOutboxTable.deliverUntil] = deliverUntil
                     }.insertedCount
             if (inserted > 0) return
-            // A row is being sent right now: it must be re-armed, or this message would get no notification.
-            val rearmed =
-                PushOutboxTable.update({ (PushOutboxTable.deviceId eq deviceId) and (PushOutboxTable.status eq SENDING) }) {
-                    it[rearm] = true
+            // A row exists: merge into it under its lock. SENDING: it must also be re-armed, or this notice would get no notification.
+            // row-lock: FOR UPDATE (push_outbox merge of one device's single open row)
+            val row =
+                PushOutboxTable
+                    .selectAll()
+                    .where { PushOutboxTable.deviceId eq deviceId }
+                    .forUpdate()
+                    .singleOrNull()
+            if (row != null) {
+                val existing = row[PushOutboxTable.deliverUntil]
+                val merged = if (existing == null || deliverUntil == null) null else maxOf(existing, deliverUntil)
+                PushOutboxTable.update({ PushOutboxTable.id eq row[PushOutboxTable.id] }) {
+                    it[categories] = (row[PushOutboxTable.categories].toInt() or bit).toShort()
+                    it[PushOutboxTable.deliverUntil] = merged
+                    if (row[PushOutboxTable.status] == SENDING) it[rearm] = true
                 }
-            if (rearmed > 0) return
-            val queued =
-                !PushOutboxTable
-                    .select(PushOutboxTable.id)
-                    .where { (PushOutboxTable.deviceId eq deviceId) and (PushOutboxTable.status eq QUEUED) }
-                    .empty()
-            if (queued) return
+                return
+            }
             // The row vanished between the two statements: try the insert again.
         }
     }
@@ -300,7 +339,11 @@ internal object PushDeviceStore {
     fun expireOutboxInTx(now: LocalDateTime): Int =
         PushOutboxTable.deleteWhere {
             (PushOutboxTable.status eq QUEUED) and
-                ((PushOutboxTable.createdAt less now.minusPush(MAX_AGE)) or (PushOutboxTable.attempts greaterEq MAX_ATTEMPTS))
+                (
+                    (PushOutboxTable.createdAt less now.minusPush(MAX_AGE)) or
+                        (PushOutboxTable.attempts greaterEq MAX_ATTEMPTS) or
+                        (PushOutboxTable.deliverUntil less now)
+                )
         }
 
     /**
@@ -336,6 +379,8 @@ internal object PushDeviceStore {
                 outboxId = outboxId,
                 deviceId = row[PushOutboxTable.deviceId],
                 attempts = row[PushOutboxTable.attempts],
+                categories = row[PushOutboxTable.categories].toInt(),
+                deliverUntil = row[PushOutboxTable.deliverUntil],
                 now = now,
             )
         }
@@ -345,6 +390,8 @@ internal object PushDeviceStore {
         outboxId: Uuid,
         deviceId: Uuid,
         attempts: Int,
+        categories: Int,
+        deliverUntil: LocalDateTime?,
         now: LocalDateTime,
     ): PushJob? {
         val device = PushDeviceTable.selectAll().where { PushDeviceTable.id eq deviceId }.singleOrNull() ?: return dropInTx(outboxId)
@@ -370,12 +417,23 @@ internal object PushDeviceStore {
                 member[MemberTable.anonymizedAt] == null &&
                 member[MemberTable.status] in MemberStatusSets.ORGANIZATION_MEMBER
         if (!receivable || device[PushDeviceTable.disabledAt] != null) return dropInTx(outboxId)
+        if (deliverUntil != null && deliverUntil < now) return dropInTx(outboxId)
+        // V1.9.396: the member's own push switches at the moment of delivery.
+        val memberId = device[PushDeviceTable.memberId]
+        val off = NotificationSettings.pushDisabledCategories(listOf(memberId))[memberId].orEmpty()
+        if (categories and off.fold(0) { mask, category -> mask or category.pushBit }.inv() == 0) return dropInTx(outboxId)
+        val ttl =
+            deliverUntil
+                ?.let { ChronoUnit.SECONDS.between(now.toJavaLocalDateTime(), it.toJavaLocalDateTime()) }
+                ?.coerceIn(MIN_TTL_SECONDS, DEFAULT_PUSH_TTL_SECONDS.toLong())
+                ?.toInt() ?: DEFAULT_PUSH_TTL_SECONDS
         return PushJob(
             outboxId = outboxId,
             deviceId = deviceId,
             channel = device[PushDeviceTable.channel],
             tokenSealed = device[PushDeviceTable.tokenSealed],
             attempts = attempts,
+            ttlSeconds = ttl,
         )
     }
 

@@ -76,7 +76,17 @@ object MailPurpose {
         )
 
     /** Priority 1, lane BULK. */
-    private val bulkPurposes = setOf(EVENT_CANCELLED_PURPOSE, CARPOOL_NOTICE_PURPOSE, MEETING_INVITATION_PURPOSE)
+    private val bulkPurposes =
+        setOf(
+            EVENT_CANCELLED_PURPOSE,
+            CARPOOL_NOTICE_PURPOSE,
+            MEETING_INVITATION_PURPOSE,
+            DECISION_OPENED_PURPOSE,
+            DECISION_REMINDER_PURPOSE,
+            MEETING_REMINDER_PURPOSE,
+            EVENT_REMINDER_PURPOSE,
+            SHIFT_REMINDER_PURPOSE,
+        )
 
     private val prefixes = listOf("article-review-", PRIVATE_DATA_ACCESS_PURPOSE_PREFIX)
 
@@ -150,3 +160,13 @@ const val PARTG_REVIEWER_CODE_PURPOSE = "partg-reviewer-code"
 
 /** V1.9.388 -- the prefix of the private-data-access notices (`private-data-access-<kind>`), priority 1, lane SYSTEM. */
 const val PRIVATE_DATA_ACCESS_PURPOSE_PREFIX = "private-data-access-"
+
+/**
+ * V1.9.396 -- the notices of `notice_delivery` (decision opened / decision reminder / meeting, event and shift reminder). All priority 1,
+ * lane BULK (an opened General Assembly decision reaches every member at once), no TTL; the recipient address is not logged.
+ */
+const val DECISION_OPENED_PURPOSE = "decision-opened"
+const val DECISION_REMINDER_PURPOSE = "decision-reminder"
+const val MEETING_REMINDER_PURPOSE = "meeting-reminder"
+const val EVENT_REMINDER_PURPOSE = "event-reminder"
+const val SHIFT_REMINDER_PURPOSE = "shift-reminder"

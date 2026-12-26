@@ -120,6 +120,7 @@ internal object ShellCsp {
                 "default-src 'self'",
                 "script-src $script",
                 "worker-src 'self' blob:",
+                "manifest-src 'self'",
                 "child-src 'self' blob:",
                 "connect-src $connect",
                 "img-src 'self' data: blob:",

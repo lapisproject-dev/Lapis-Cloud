@@ -155,6 +155,7 @@ internal fun renderOpenConsensusForm(
     }
     update()
 
+    val deadline = form.deadlineChoice()
     val openButton = Button(tr("Konsensieren eröffnen"), style = ButtonStyle.OUTLINEPRIMARY)
     form.buttons(primary = openButton)
     openButton.onClick {
@@ -164,6 +165,7 @@ internal fun renderOpenConsensusForm(
                     motionId = motion.id,
                     secret = isSecret(),
                     bindingness = if (isBinding()) SystemicConsensusBindingness.BINDING else SystemicConsensusBindingness.ADVISORY,
+                    closesAt = deadline.selected(),
                 )
             val opened =
                 consensusGuarded(

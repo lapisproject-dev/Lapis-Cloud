@@ -78,10 +78,20 @@ class MailPurposeRegistryTripwireTest :
         }
 
         test(
-            "only event-cancelled, carpool-notice and meeting-invitation draw from the BULK lane; article-review-* and unknown purposes are priority 1, lane SYSTEM",
+            "only event-cancelled, carpool-notice, meeting-invitation and the notices draw from the BULK lane; article-review-* and unknown purposes are priority 1, lane SYSTEM",
         ) {
             MailPurpose.KNOWN_PURPOSES.filter { MailPurpose.policyFor(it).lane == MailLane.BULK } shouldBe
-                listOf("event-cancelled", "carpool-notice", "meeting-invitation")
+                listOf(
+                    "event-cancelled",
+                    "carpool-notice",
+                    "meeting-invitation",
+                    // V1.9.396: an opened General Assembly decision or a reminder can reach every member at once.
+                    "decision-opened",
+                    "decision-reminder",
+                    "meeting-reminder",
+                    "event-reminder",
+                    "shift-reminder",
+                )
             MailPurpose.policyFor("article-review-approved").let {
                 it.priority shouldBe 1
                 it.lane shouldBe MailLane.SYSTEM

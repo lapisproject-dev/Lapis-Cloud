@@ -12,6 +12,9 @@ import kotlinx.datetime.TimeZone
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import network.lapis.cloud.server.dashboard.DashboardFixtures.SECRET
+import network.lapis.cloud.server.db.generated.ElectionTable
+import network.lapis.cloud.server.db.generated.SystemicConsensusTable
+import network.lapis.cloud.server.db.generated.VoteTable
 import network.lapis.cloud.server.governance.session.ProtocolVersionStore
 import network.lapis.cloud.server.testdb.PostgresConfigured
 import network.lapis.cloud.server.testdb.TestDatabase
@@ -32,6 +35,8 @@ import network.lapis.cloud.shared.domain.PollStatus
 import network.lapis.cloud.shared.domain.TenderBidStatus
 import network.lapis.cloud.shared.domain.TenderStatus
 import network.lapis.cloud.shared.domain.TravelExpenseReportStatus
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.update
 import kotlin.uuid.Uuid
 
 private fun List<DashboardSignalDto>.reason(key: String): DashboardSignalDto? = firstOrNull { it.reasonKey == key }
@@ -356,6 +361,24 @@ abstract class DashboardSignalScenarios(
                     val signal = collect(dashboardContext(memberId = me)).reason(DashboardReasonKeys.MOTION_VOTE_OPEN)!!
                     signal.count shouldBe 1
                     signal.objectId.shouldNotBeNullAndNotEmpty()
+                }
+            }
+        }
+
+        context("overdue decisions") {
+            test("an election, round or vote past its deadline but not yet closed gives no card") {
+                rolledBack {
+                    val g = DashboardFixtures.governance()
+                    val me = DashboardFixtures.member()
+                    val election = DashboardFixtures.election(g = g, secret = true, eligible = listOf(me))
+                    val consensus = DashboardFixtures.consensus(g = g, eligible = listOf(me))
+                    val vote = DashboardFixtures.vote(g = g, eligible = listOf(me))
+                    ElectionTable.update({ ElectionTable.id eq election }) { it[closesAt] = at(day = 10) }
+                    SystemicConsensusTable.update({ SystemicConsensusTable.id eq consensus }) { it[closesAt] = at(day = 9) }
+                    VoteTable.update({ VoteTable.id eq vote }) { it[closesAt] = at(day = 9) }
+                    collect(dashboardContext(memberId = me)).shouldBeEmpty()
+                    VoteTable.update({ VoteTable.id eq vote }) { it[closesAt] = at(day = 11) }
+                    collect(dashboardContext(memberId = me)).reason(DashboardReasonKeys.MOTION_VOTE_OPEN)!!.count shouldBe 1
                 }
             }
         }

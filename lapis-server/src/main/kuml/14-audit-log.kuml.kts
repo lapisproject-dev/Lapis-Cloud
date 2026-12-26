@@ -137,6 +137,8 @@ classDiagram(name = "AuditLog") {
         literal(name = "UPDATE")
         literal(name = "POST")
         literal(name = "VOID")
+        literal(name = "DEADLINE_CHANGED") // V1.9.396 (V200)
+        literal(name = "AUTO_CLOSED") // V1.9.396 (V200)
     }
 
     // The entity kinds this wave's bounded scope audits -- see file header. Literal order is
@@ -251,6 +253,7 @@ classDiagram(name = "AuditLog") {
         literal(name = "ACTIVISM_REPORT")
         literal(name = "ACTIVISM_SETTINGS")
         literal(name = "PARTG_REPORT_EXPORT")
+        literal(name = "DECISION") // V1.9.396 (V200)
     }
 
     // Genesis-singleton row (see file header) -- gapless sequence_number + hash-chain

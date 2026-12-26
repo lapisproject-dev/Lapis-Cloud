@@ -894,3 +894,16 @@ Details: Abschnitt "Stage 3 wave 7" in `docs/architecture/encounter-space.adoc`.
 ## Hintergrundarbeit und Herunterfahren (V1.9.390)
 
 - Neue Hintergrundschleifen nutzen `pollerScope("<Klasse>")` und `launchPollerLoop` (Paket `server/ops`) und werden mit `backgroundTasks.register(x.managed)` angemeldet, dort wo sie gestartet werden. Der Tripwire heißt `BackgroundScopeTripwireTest`. Der Pool wird nur in `main()` geschlossen, nie in `module()`. Siehe `docs/architecture/container-operations.adoc`.
+
+## Notifications and deadlines (V1.9.396, V200)
+
+- Deadlines (`closes_at` of vote, election, systemic_consensus) are class B (organization wall-clock). `DecisionDeadline` is the only validation; every new
+  ballot path must call `requireBeforeDeadline` under the row lock a prolongation takes.
+- There is ONE close path per kind (`closeVoteLocked`, `closeVotingLocked`, `closeRatingLocked`), shared with `DecisionDeadlinePoller`. Never add a second
+  settlement path.
+- Only writers: `NoticeDeliveryStore` (`notice_delivery`), `NotificationSettings`, `MeetingRsvpStore`, `NotificationSwitch` (the two instance switches). Tripwires pin it.
+- New Kilua methods go to the END of their interface; `INotificationSettingsService` is registered LAST.
+- A restore writes `decision_notices_enabled` / `appointment_reminders_enabled` off and turns PENDING notices into RESTORED. New queue tables need the same.
+- Recipients of a decision notice: `frozenOrLiveElectorate` cut to voting members, never `eligibleMemberIds`. No options, candidates or interim results in any notice.
+- A push carries no content and no category; a new category needs a bit in `NotificationCategory.pushBit`.
+

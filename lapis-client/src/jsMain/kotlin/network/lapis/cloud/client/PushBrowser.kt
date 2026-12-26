@@ -44,7 +44,7 @@ internal interface PushBrowser {
 
     suspend fun sha256Hex(text: String): String
 
-    fun onOpenMessages(handler: () -> Unit)
+    fun onOpenDashboard(handler: () -> Unit)
 }
 
 /** The worker URL carries the notification title in the current language; the push itself carries nothing. */
@@ -174,9 +174,9 @@ internal object DefaultPushBrowser : PushBrowser {
         return (0 until bytes.length).joinToString("") { (bytes[it].toInt() and 0xFF).toString(16).padStart(2, '0') }
     }
 
-    override fun onOpenMessages(handler: () -> Unit) {
+    override fun onOpenDashboard(handler: () -> Unit) {
         if (!supported) return
-        val listener: (dynamic) -> Unit = { event -> if (event.data?.type == "lapis-open-messages") handler() }
+        val listener: (dynamic) -> Unit = { event -> if (event.data?.type == "lapis-open-dashboard") handler() }
         val container: dynamic = window.navigator.asDynamic().serviceWorker
         container.addEventListener("message", listener)
         // Without onmessage assignment the queued messages of a freshly focused window stay held back.

@@ -147,15 +147,17 @@ class RoomPollTripwireTest :
         ) {
             val app = SourceScan.blank(EncounterSourceScan.mainFile("Application.kt").readText())
             val registrations = Regex("""registerService\(""").findAll(app).map { it.range.first }.toList()
-            registrations[registrations.size - 7] shouldBe app.indexOf("registerService(IConferenceRoomPollService::class)")
-            registrations[registrations.size - 6] shouldBe app.indexOf("registerService(IMeetingRewardService::class)")
-            registrations[registrations.size - 5] shouldBe app.indexOf("registerService(IMeetingSeriesService::class)")
-            registrations[registrations.size - 4] shouldBe app.indexOf("registerService(IMeetingInvitationMailService::class)")
-            registrations[registrations.size - 3] shouldBe app.indexOf("registerService(IInvitationConsentService::class)")
+            registrations[registrations.size - 8] shouldBe app.indexOf("registerService(IConferenceRoomPollService::class)")
+            registrations[registrations.size - 7] shouldBe app.indexOf("registerService(IMeetingRewardService::class)")
+            registrations[registrations.size - 6] shouldBe app.indexOf("registerService(IMeetingSeriesService::class)")
+            registrations[registrations.size - 5] shouldBe app.indexOf("registerService(IMeetingInvitationMailService::class)")
+            registrations[registrations.size - 4] shouldBe app.indexOf("registerService(IInvitationConsentService::class)")
             // V1.9.379: the push service is appended after it.
-            registrations[registrations.size - 2] shouldBe app.indexOf("registerService(IPushService::class)")
+            registrations[registrations.size - 3] shouldBe app.indexOf("registerService(IPushService::class)")
             // V1.9.380: the group chat service is appended after the push service.
-            registrations.last() shouldBe app.indexOf("registerService(IGroupChatService::class)")
+            registrations[registrations.size - 2] shouldBe app.indexOf("registerService(IGroupChatService::class)")
+            // V1.9.396: the notification settings are registered LAST.
+            registrations.last() shouldBe app.indexOf("registerService(INotificationSettingsService::class)")
             listOf("roomPollWriteLimiter", "roomPollAnswerLimiter", "roomPollStateLimiter", "roomPollVersionLimiter").forEach {
                 Regex("""val $it = FederationInboxRateLimiter\(""").containsMatchIn(app) shouldBe true
             }

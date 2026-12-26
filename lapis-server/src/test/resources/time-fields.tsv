@@ -1381,3 +1381,19 @@ col:MeetingPreparationNoteTable.createdAt	A	stamped by the server clock (DbClock
 col:MeetingPreparationNoteTable.updatedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC; V1.9.387 Vorbereitungsnotizen
 dto:JournalPageQuery.from	D	calendar date (LocalDate); never converted
 dto:JournalPageQuery.to	D	calendar date (LocalDate); never converted
+col:VoteTable.closesAt	B	V1.9.396: wall-clock voting deadline in the organization zone, compared with ServerClock/OrganizationTimeZone.wallNow()
+col:ElectionTable.closesAt	B	V1.9.396: wall-clock voting deadline in the organization zone, compared with ServerClock/OrganizationTimeZone.wallNow()
+col:SystemicConsensusTable.closesAt	B	V1.9.396: wall-clock voting deadline in the organization zone, compared with ServerClock/OrganizationTimeZone.wallNow()
+dto:VoteDto.closesAt	B	V1.9.396: wall-clock voting deadline in the organization zone, compared with ServerClock/OrganizationTimeZone.wallNow()
+dto:ElectionDto.closesAt	B	V1.9.396: wall-clock voting deadline in the organization zone, compared with ServerClock/OrganizationTimeZone.wallNow()
+dto:SystemicConsensusDto.closesAt	B	V1.9.396: wall-clock voting deadline in the organization zone, compared with ServerClock/OrganizationTimeZone.wallNow()
+dto:VoteOpenInput.closesAt	B	V1.9.396: wall-clock voting deadline in the organization zone, compared with ServerClock/OrganizationTimeZone.wallNow()
+dto:ElectionOpenInput.closesAt	B	V1.9.396: wall-clock voting deadline in the organization zone, compared with ServerClock/OrganizationTimeZone.wallNow()
+dto:SystemicConsensusOpenInput.closesAt	B	V1.9.396: wall-clock voting deadline in the organization zone, compared with ServerClock/OrganizationTimeZone.wallNow()
+col:PushOutboxTable.deliverUntil	A	V1.9.396: stamped by DbClock or derived from it; stored as UTC
+col:NoticeDeliveryTable.nextAttemptAt	A	V1.9.396: stamped by DbClock or derived from it; stored as UTC
+col:NoticeDeliveryTable.claimedAt	A	V1.9.396: stamped by DbClock or derived from it; stored as UTC
+col:NoticeDeliveryTable.createdAt	A	V1.9.396: stamped by DbClock or derived from it; stored as UTC
+col:NoticeDeliveryTable.finishedAt	A	V1.9.396: stamped by DbClock or derived from it; stored as UTC
+col:MemberNotificationSettingTable.updatedAt	A	V1.9.396: stamped by DbClock or derived from it; stored as UTC
+col:MeetingRsvpTable.updatedAt	A	V1.9.396: stamped by DbClock or derived from it; stored as UTC

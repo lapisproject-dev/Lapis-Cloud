@@ -1513,3 +1513,12 @@ class GroupChatOwnedLimitException(
 class GroupChatMembershipLimitException(
     override val message: String = "Too many group memberships",
 ) : AbstractServiceException()
+
+/**
+ * V1.9.396 -- a ballot arrived at or after the voting deadline of its vote, election or consensus round. A type of its own (Kilua RPC
+ * transports only the exception type, never the text): the client shows a fixed sentence.
+ */
+@RpcServiceException
+class DecisionDeadlinePassedException(
+    override val message: String = "",
+) : AbstractServiceException()

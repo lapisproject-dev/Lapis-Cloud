@@ -22,6 +22,8 @@ public object VoteTable : Table("vote") {
 
     /** Welle V1.9.112 (V92): UTC stamp (class A) of the moment the electorate was frozen; NULL = a vote opened before V1.9.112 (live electorate). */
     public val electorateFrozenAt: Column<LocalDateTime?> = datetime("electorate_frozen_at").nullable()
+    // V1.9.396 (V200) -- hand-edited. Voting deadline, wall-clock time in the organization zone (class B); NULL = no deadline.
+    public val closesAt: Column<LocalDateTime?> = datetime("closes_at").nullable()
     public val motionId: Column<Uuid> = reference("motion_id", MotionTable.id)
     public val meetingId: Column<Uuid> = reference("meeting_id", MeetingTable.id)
     public val resolutionId: Column<Uuid?> = optReference("resolution_id", ResolutionTable.id)

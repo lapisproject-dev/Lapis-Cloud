@@ -198,13 +198,14 @@ class AuditLogSchemaDriftTest :
                             "ACTIVISM_REPORT",
                             "ACTIVISM_SETTINGS",
                             "PARTG_REPORT_EXPORT",
+                            "DECISION",
                         ),
                     externalFqName = "network.lapis.cloud.shared.domain.AuditEntityType",
                 )
             entity.attributeByName("action")?.type shouldBe
                 ErmDataType.Enum(
                     name = "AuditAction",
-                    values = listOf("CREATE", "UPDATE", "POST", "VOID"),
+                    values = listOf("CREATE", "UPDATE", "POST", "VOID", "DEADLINE_CHANGED", "AUTO_CLOSED"),
                     externalFqName = "network.lapis.cloud.shared.domain.AuditAction",
                 )
         }

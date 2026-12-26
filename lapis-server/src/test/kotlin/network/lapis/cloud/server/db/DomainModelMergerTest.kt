@@ -35,7 +35,7 @@ class DomainModelMergerTest :
         // ── Test 1: merging the real 22 domain scripts ───────────────────────────────────
 
         test(
-            "merging the real 87 domain scripts succeeds and the uml-to-erm -> erm-to-exposed chain " +
+            "merging the real domain scripts succeeds and the uml-to-erm -> erm-to-exposed chain " +
                 "produces exactly one Table file per distinct table name",
         ) {
             val scriptFiles =
@@ -92,7 +92,8 @@ class DomainModelMergerTest :
             // V1.9.378 -- now 87 with the addition of 86-invitation-consent.kuml.kts.
             // V1.9.380 -- now 89 with the addition of 88-group-chat.kuml.kts (V1.9.379: 88 with 87-push.kuml.kts).
             // V1.9.387 -- now 90 with the addition of 89-meeting-preparation-note.kuml.kts.
-            scriptFiles shouldHaveSize 90
+            // V1.9.396 -- now 91 with the addition of 90-notifications.kuml.kts.
+            scriptFiles shouldHaveSize 91
 
             val diagrams = scriptFiles.map { KumlModelLoader.loadUmlDiagram(it) }
 
@@ -641,7 +642,9 @@ class DomainModelMergerTest :
             // chat_group_report); its Member stub dedups, 306 -> 311.
             // 89-meeting-preparation-note.kuml.kts (V1.9.387) adds ONE real table (meeting_preparation_note); its Member, Meeting and AgendaItem stubs dedup,
             // 311 -> 312.
-            val distinctTableNames = 312
+            // 90-notifications.kuml.kts (V1.9.396) adds THREE real tables (notice_delivery, member_notification_setting, meeting_rsvp); its
+            // Member, Meeting and EventRegistration stubs dedup, 312 -> 315.
+            val distinctTableNames = 315
 
             val result =
                 UmlToExposedViaErmScriptTransformer().transform(
@@ -674,6 +677,10 @@ class DomainModelMergerTest :
                     "ChatGroupInvitationTable.kt",
                     "ChatGroupReportTable.kt",
                     "MeetingPreparationNoteTable.kt",
+                    // V1.9.396 -- appended with 90-notifications.kuml.kts.
+                    "NoticeDeliveryTable.kt",
+                    "MemberNotificationSettingTable.kt",
+                    "MeetingRsvpTable.kt",
                     "AccountTable.kt",
                     "MembershipTierTable.kt",
                     "ContributionTable.kt",

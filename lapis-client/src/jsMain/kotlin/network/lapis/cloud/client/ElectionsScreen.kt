@@ -251,6 +251,7 @@ private fun renderElectionHeader(
     if (eligibleCount != null) {
         panel.div(gettext("Beteiligung: %1 von %2 Wahlberechtigten", p.ballotCount, eligibleCount)) { addCssClasses("fw-bold") }
     }
+    renderDeadlineLine(panel, e.closesAt)
     val toMotion = panel.button(tr("Zum Antrag"), style = ButtonStyle.OUTLINESECONDARY)
     toMotion.onClick { navigateTo("/motions/${e.motionId}") }
 }
@@ -309,6 +310,16 @@ private fun renderElectionActions(
     }
     // Full width on a phone, natural button width from 576 px up.
     val row = panel.vPanel(spacing = 8) { addCssClass("align-items-sm-start") }
+
+    val beforeOpening = e.status == ElectionStatus.PREPARATION || e.status == ElectionStatus.CANDIDATE_LIST_RELEASED
+    if ((beforeOpening && openGate !is Gate.Hidden) || (canClose && e.closesAt != null)) {
+        renderDeadlineEditor(
+            panel = panel,
+            closesAt = e.closesAt,
+            save = { guarded { rpcService<IElectionService>().setElectionDeadline(e.id, it) } != null },
+            onChanged = reload,
+        )
+    }
 
     if (canBooth) {
         row.button(tr("Zur Stimmabgabe"), style = ButtonStyle.PRIMARY).onClick {

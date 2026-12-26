@@ -10,11 +10,15 @@ import network.lapis.cloud.server.db.generated.ElectionTable
 import network.lapis.cloud.server.db.generated.MeetingTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.generated.MotionTable
+import network.lapis.cloud.server.governance.deadline.DecisionDeadline
+import network.lapis.cloud.server.governance.deadline.DecisionKind
 import network.lapis.cloud.server.member.VotingRightPolicy
+import network.lapis.cloud.server.notice.DecisionNoticePlanner
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.canManageElection
 import network.lapis.cloud.server.security.isElectionBoard
 import network.lapis.cloud.server.tender.requireNotTenderAwardMotion
+import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.shared.domain.CommitteeType
 import network.lapis.cloud.shared.domain.ElectionAnswer
 import network.lapis.cloud.shared.domain.ElectionOpenInput
@@ -183,6 +187,7 @@ internal fun openElectionLocked(
             it[requiredMajorityNumerator] = majorityFraction?.numerator
             it[requiredMajorityDenominator] = majorityFraction?.denominator
             it[status] = ElectionStatus.PREPARATION
+            it[closesAt] = input.closesAt
             it[openedBy] = current.memberId
             it[openedAt] = now
             it[candidateListApprovedAt] = null
@@ -311,6 +316,8 @@ internal fun openVotingLocked(
                 "${maxOf(MIN_ELECTION_BOARD_SIZE, requiredApprovals)} before voting can open",
         )
     }
+    // V1.9.396: a stored deadline is validated against the moment the voting actually opens; otherwise nothing is opened.
+    DecisionDeadline.requireValidAtOpening(closesAt = electionRow[ElectionTable.closesAt], wallNow = OrganizationTimeZone.wallNow())
     val committeeId = requireMotionCommitteeId(electionRow[ElectionTable.motionId])
     val meetingId = electionRow[ElectionTable.meetingId]
     val secret = electionRow[ElectionTable.secret]
@@ -339,6 +346,7 @@ internal fun openVotingLocked(
         it[status] = ElectionStatus.OPEN
         it[votingOpenedAt] = DbClock.nowLocalDateTime()
     }
+    DecisionNoticePlanner.onOpenedInTx(kind = DecisionKind.ELECTION, refId = wId, round = 1, meetingId = meetingId, policy = policy)
     // Flips every STARTING/LIVE stream of the affected rooms to PAUSING (DB-only, no
     // network call here). openVoting itself writes no audit-log entry of its own, but
     // markPausingForSecretBallot writes one AuditLogRecorder.record per affected stream

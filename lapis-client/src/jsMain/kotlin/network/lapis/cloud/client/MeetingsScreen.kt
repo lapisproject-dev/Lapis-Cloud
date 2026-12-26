@@ -44,6 +44,7 @@ import network.lapis.cloud.shared.domain.MeetingDetailDto
 import network.lapis.cloud.shared.domain.MeetingDto
 import network.lapis.cloud.shared.domain.MeetingFormat
 import network.lapis.cloud.shared.domain.MeetingInput
+import network.lapis.cloud.shared.domain.MeetingRsvpAnswer
 import network.lapis.cloud.shared.domain.MeetingStatus
 import network.lapis.cloud.shared.domain.MemberPickDto
 import network.lapis.cloud.shared.domain.MemberPickPageDto
@@ -528,6 +529,8 @@ private fun renderMeetingMeta(
     meeting.minuteTakerDisplayName?.let { taker ->
         panel.div(gettext("Protokollführung: %1", taker)) { addCssClasses("text-muted small") }
     }
+
+    if (meeting.status == MeetingStatus.PLANNED) renderMeetingRsvp(panel, meeting.id)
 
     // Status transitions: only meaningful from PLANNED. HELD is a forward/completing transition
     // (no confirm dialog, mirrors `updateMeetingStatus -> HELD` being unwrapped per the design
@@ -1917,3 +1920,13 @@ fun resolutionModeColor(mode: ResolutionMode): String =
         ResolutionMode.DEMOCRATIC -> "info"
         ResolutionMode.SYSTEMIC_CONSENSUS -> "dark"
     }
+
+/** V1.9.396 -- the RPC side of [renderMeetingRsvp]. */
+internal object RpcMeetingRsvpApi : MeetingRsvpApi {
+    override suspend fun load(meetingId: String) = rpcService<IGovernanceService>().getMeetingRsvp(meetingId)
+
+    override suspend fun save(
+        meetingId: String,
+        answer: MeetingRsvpAnswer,
+    ) = rpcService<IGovernanceService>().setMeetingRsvp(meetingId, answer)
+}

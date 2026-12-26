@@ -37,6 +37,8 @@ public object ElectionTable : Table("election") {
     public val requiredMajorityNumerator: Column<Int?> = integer("required_majority_numerator").nullable()
     public val requiredMajorityDenominator: Column<Int?> = integer("required_majority_denominator").nullable()
 
+    // V1.9.396 (V200) -- hand-edited. Voting deadline, wall-clock time in the organization zone (class B); NULL = no deadline.
+    public val closesAt: Column<LocalDateTime?> = datetime("closes_at").nullable()
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 
     // Note: 4 index(es) declared on this entity are not emitted —

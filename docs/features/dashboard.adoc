@@ -167,8 +167,8 @@ A priority of 300 is "urgent", 200 "action", 100 "information". `LIMIT` is 50 pe
 
 *Honest differences from what one might expect*
 
-* Elections, consensus processes and votes have no scheduled end in the data model (only the actual moments `voting_closed_at` and similar), so their
-  cards are always "action", never "urgent", and carry no date. Only polls have a real deadline.
+* Elections, consensus rounds and votes can carry an optional deadline (`closes_at`, V1.9.396). Their card then shows the earliest deadline of the
+  decisions still to be taken and is "urgent" within 48 hours of it. Without a deadline the card stays "action" and carries no date.
 * There is no "settlement open" state for auctions (settlement is atomic); that is why `auction.won` / `auction.sold` exist, for seven days.
 * "Dunning step due" is computed per row in Kotlin and is not a cheap query; the treasurer's signal is the count of overdue contributions instead.
 * A tender is nudged only if `tenderBidderEligible` allows the bid (it is the rule `submitBid` and the screens use). The conflict-of-interest rule
@@ -223,7 +223,7 @@ and guest. `DashboardHasNoMenuDuplicatesDomTest` pins that the dashboard repeats
 
 * Messages (badge in the navbar), carpool (sidebar badge), travel-expense, volunteer-allowance, contribution-relief and article approvals (the sidebar already
   shows a counter: a second one would be a duplicate).
-* Open registration in my groups (not a cheap query), settlement of an auction (no such state), deadlines of elections, consensus and votes (no such column).
+* Open registration in my groups (not a cheap query), settlement of an auction (no such state).
 
 == How to add a signal
 

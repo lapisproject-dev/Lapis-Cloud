@@ -3,7 +3,7 @@
 
 == Purpose
 
-A member can switch on a notification on a device that says only that there is a new message. This wave covers direct messages (single,
+A member can switch on a notification on a device that says only that there is something new (since V1.9.396 also decisions and appointments). This wave covers direct messages (single,
 attachment, group send, notice board reply, member finder, car pool and event registration messages), Web Push in the browser and the
 server side of FCM. There is no mobile registration route yet.
 
@@ -13,8 +13,10 @@ Push is off until the operator configures it *and* an administrator switches `or
 
 * Web Push: a `POST` with an *empty body* to the endpoint the browser gave us, with a VAPID token (`aud`, `exp`, `sub`). The push service
   of the browser vendor learns that and when a device of this server is notified. It learns neither sender nor content.
-* FCM: a data-only message `{"t":"new_message"}`.
-* The notification text is fixed and comes from the service worker URL (`/app/sw.js?t=...`) in the member's language.
+* FCM: a data-only message `{"t":"new_message"}` (unchanged; the app therefore words every push as a message).
+* The notification text is fixed and comes from the service worker URL (`/app/sw.js?t=...`) in the member's language. Since V1.9.396 the
+  push carries no category, the fallback title is "Neue Mitteilung", the tag is `lapis-notice` and a click opens the dashboard (`/app`),
+  not the messages.
 
 The browser's subscription keys (`p256dh`, `auth`) are validated and discarded. Nothing is ever encrypted to them.
 
@@ -53,6 +55,15 @@ classDiagram(name = "Push core") {
 * `push_outbox` holds at most one open row per device and is emptied on success or final failure.
 * Both tables are excluded from the organization backup; a restore also writes `push_enabled = false`.
 * DSGVO: the export lists channel, browser family and dates, never token, hash or session; erasure deletes the rows.
+
+== Categories and lifetime (V1.9.396)
+
+`push_outbox.categories` is a bit mask (1 messages, 2 decisions, 4 appointments), OR-ed when notifications are coalesced into the one
+open row of a device. At delivery the row is dropped if the member has switched off the push of all categories it holds.
+`push_outbox.deliver_until` (the deadline of a decision, at most a day, or the start of an appointment; `NULL` = no own limit) drops
+expired rows and bounds the TTL to 60 to 86400 seconds. No `Topic` header is sent. See link:decision-notifications.adoc[the notices].
+
+The web manifest is served at `/manifest.webmanifest` (name from the branding title, `start_url` and `scope` `/app`).
 
 == Session binding
 
@@ -159,7 +170,7 @@ configuration stops the start; the message names the variable only. Keep the key
 == Limits
 
 * Not verified against real push services, real browsers or real devices; the senders are tested with fakes.
-* iOS delivers Web Push only to an installed web app, which needs a web app manifest (not part of this wave).
+* iOS delivers Web Push only to an installed web app. The manifest exists since V1.9.396; this has not been verified on a device.
 * The browser shows the domain of the server with the notification.
 * No legal review (§ 25 TDDDG, transfer to third countries, Art. 28 DSGVO). The built-in privacy page does not name push; an operator
   should add it before switching push on.

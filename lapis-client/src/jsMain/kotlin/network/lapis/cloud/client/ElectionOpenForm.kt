@@ -363,6 +363,7 @@ internal fun renderOpenElectionForm(
     }
     update()
 
+    val deadline = form.deadlineChoice()
     val openButton = Button(tr("Wahl eröffnen"), style = ButtonStyle.PRIMARY)
     form.buttons(primary = openButton)
     openButton.onClick {
@@ -384,6 +385,7 @@ internal fun renderOpenElectionForm(
                     requiredMajorityNumerator = fraction?.first,
                     requiredMajorityDenominator = fraction?.second,
                     tallyThreshold = approvalsField.value.trim().toInt(),
+                    closesAt = deadline.selected(),
                 )
             val opened =
                 electionGuarded(

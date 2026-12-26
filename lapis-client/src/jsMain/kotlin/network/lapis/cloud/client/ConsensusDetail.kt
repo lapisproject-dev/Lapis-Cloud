@@ -130,6 +130,7 @@ private fun renderConsensusHeader(
     ) { addCssClasses("alert alert-light border mb-0") }
     panel.consensusPhaseBar(c)
     panel.div(consensusRoundLabel(c)) { addCssClasses("text-muted small") }
+    renderDeadlineLine(panel, c.closesAt)
 
     panel.div(
         if (c.bindingness == SystemicConsensusBindingness.BINDING) {
@@ -234,6 +235,16 @@ private fun renderConsensusActions(
     }
     // Full width on a phone, natural button width from 576 px up.
     val row = panel.vPanel(spacing = 8) { addCssClass("align-items-sm-start") }
+
+    val running = c.status == SystemicConsensusStatus.RATING
+    if (p.canManage && (c.status == SystemicConsensusStatus.COLLECTION || running)) {
+        renderDeadlineEditor(
+            panel = panel,
+            closesAt = c.closesAt,
+            save = { guarded { rpcService<ISystemicConsensusService>().setRatingDeadline(c.id, it) } != null },
+            onChanged = reload,
+        )
+    }
 
     if (canBooth) {
         row.button(tr("Zur Bewertung"), style = ButtonStyle.PRIMARY).onClick {

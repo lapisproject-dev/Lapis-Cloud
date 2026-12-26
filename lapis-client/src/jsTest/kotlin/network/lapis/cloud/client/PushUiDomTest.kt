@@ -53,7 +53,7 @@ private class FakePushBrowser(
 
     override suspend fun sha256Hex(text: String) = "hash:$text"
 
-    override fun onOpenMessages(handler: () -> Unit) = Unit
+    override fun onOpenDashboard(handler: () -> Unit) = Unit
 }
 
 private fun device(

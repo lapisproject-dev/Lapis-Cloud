@@ -1,5 +1,6 @@
 package network.lapis.cloud.server.dashboard.sources
 
+import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.server.dashboard.DashboardSignalSource
 import network.lapis.cloud.server.dashboard.SignalContext
 import network.lapis.cloud.server.dashboard.SignalGates
@@ -23,18 +24,41 @@ import network.lapis.cloud.shared.domain.VoteStatus
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import kotlin.time.Duration.Companion.hours
+import kotlin.uuid.Uuid
 
 private const val MAX_OPEN_VOTINGS = 50
 
+/** V1.9.396 -- the card of an open decision: the earliest deadline (class B) of those still to be taken, urgent within 48 hours. */
+private fun decisionSignal(
+    ctx: SignalContext,
+    module: String,
+    reason: String,
+    count: Int,
+    objectId: Uuid?,
+    deadlines: List<LocalDateTime>,
+): DashboardSignalDto? {
+    val earliest = deadlines.minOrNull()
+    val soon = ctx.wallPlus(48.hours)
+    return signal(
+        module = module,
+        reason = reason,
+        count = count,
+        priority = if (earliest != null && earliest <= soon) DashboardPriority.URGENT else DashboardPriority.ACTION,
+        params = earliest?.let { mapOf("date" to it.date.toString()) } ?: emptyMap(),
+        objectId = objectId,
+        deadlineWall = earliest,
+    )
+}
+
 /**
- * V1.9.224 -- "a running election in which I may vote and have not". None of these modules has a scheduled deadline (only the actual
- * moments `voting_closed_at` and the like exist), so the priority is always [DashboardPriority.ACTION] and there is no date. Whether I
- * voted
- * is read ONLY through [ElectionOwnParticipation], which keeps the secret-ballot tables apart: `election_ballot` is never queried for
+ * V1.9.224 -- "a running election in which I may vote and have not". Since V1.9.396 a decision can have a deadline (`closes_at`), which the
+ * card carries. Whether I voted is read ONLY through [ElectionOwnParticipation], which keeps the secret-ballot tables apart: `election_ballot` is never queried for
  * a secret
  * election.
  */
@@ -49,19 +73,22 @@ internal object ElectionSignals : DashboardSignalSource {
                 .where {
                     (ElectionTable.status eq ElectionStatus.OPEN) and
                         ElectionTable.votingOpenedAt.isNotNull() and
-                        ElectionTable.votingClosedAt.isNull()
+                        ElectionTable.votingClosedAt.isNull() and
+                        // Overdue but not yet closed: no ballot is accepted any more, so there is nothing to do.
+                        (ElectionTable.closesAt.isNull() or (ElectionTable.closesAt greater ctx.nowWall))
                 }.orderBy(ElectionTable.votingOpenedAt to SortOrder.ASC, ElectionTable.id to SortOrder.ASC)
                 .limit(MAX_OPEN_VOTINGS)
                 .toList()
         val own = ElectionOwnParticipation.load(policy = ctx.votingRightPolicy, electionRows = running, memberId = ctx.memberId)
         val missing = running.filter { own[it[ElectionTable.id]]?.let { f -> f.eligible == true && !f.hasVoted } == true }
         return listOfNotNull(
-            signal(
+            decisionSignal(
+                ctx = ctx,
                 module = moduleKey,
                 reason = DashboardReasonKeys.ELECTION_NOT_VOTED,
                 count = missing.size,
-                priority = DashboardPriority.ACTION,
                 objectId = missing.firstOrNull()?.get(ElectionTable.id),
+                deadlines = missing.mapNotNull { it[ElectionTable.closesAt] },
             ),
         )
     }
@@ -79,19 +106,21 @@ internal object ConsensusSignals : DashboardSignalSource {
                 .where {
                     (SystemicConsensusTable.status eq SystemicConsensusStatus.RATING) and
                         SystemicConsensusTable.ratingOpenedAt.isNotNull() and
-                        SystemicConsensusTable.ratingClosedAt.isNull()
+                        SystemicConsensusTable.ratingClosedAt.isNull() and
+                        (SystemicConsensusTable.closesAt.isNull() or (SystemicConsensusTable.closesAt greater ctx.nowWall))
                 }.orderBy(SystemicConsensusTable.ratingOpenedAt to SortOrder.ASC, SystemicConsensusTable.id to SortOrder.ASC)
                 .limit(MAX_OPEN_VOTINGS)
                 .toList()
         val own = SystemicConsensusOwnParticipation.load(policy = ctx.votingRightPolicy, rows = running, memberId = ctx.memberId)
         val missing = running.filter { own[it[SystemicConsensusTable.id]]?.let { f -> f.eligible == true && !f.hasRated } == true }
         return listOfNotNull(
-            signal(
+            decisionSignal(
+                ctx = ctx,
                 module = moduleKey,
                 reason = DashboardReasonKeys.CONSENSUS_NOT_VOTED,
                 count = missing.size,
-                priority = DashboardPriority.ACTION,
                 objectId = missing.firstOrNull()?.get(SystemicConsensusTable.id),
+                deadlines = missing.mapNotNull { it[SystemicConsensusTable.closesAt] },
             ),
         )
     }
@@ -145,8 +174,10 @@ internal object MotionVoteSignals : DashboardSignalSource {
         val open =
             VoteTable
                 .selectAll()
-                .where { VoteTable.status eq VoteStatus.OPEN }
-                .orderBy(VoteTable.openedAt to SortOrder.ASC, VoteTable.id to SortOrder.ASC)
+                .where {
+                    (VoteTable.status eq VoteStatus.OPEN) and
+                        (VoteTable.closesAt.isNull() or (VoteTable.closesAt greater ctx.nowWall))
+                }.orderBy(VoteTable.openedAt to SortOrder.ASC, VoteTable.id to SortOrder.ASC)
                 .limit(MAX_OPEN_VOTINGS)
                 .toList()
         val missing =
@@ -164,12 +195,13 @@ internal object MotionVoteSignals : DashboardSignalSource {
                     rows.filter { own[it[VoteTable.id]]?.let { f -> f.eligible && !f.hasVoted } == true }
                 }.sortedBy { it[VoteTable.id] }
         return listOfNotNull(
-            signal(
+            decisionSignal(
+                ctx = ctx,
                 module = moduleKey,
                 reason = DashboardReasonKeys.MOTION_VOTE_OPEN,
                 count = missing.size,
-                priority = DashboardPriority.ACTION,
                 objectId = missing.firstOrNull()?.get(VoteTable.motionId),
+                deadlines = missing.mapNotNull { it[VoteTable.closesAt] },
             ),
         )
     }

@@ -19,5 +19,9 @@ public object PushOutboxTable : Table("push_outbox") {
     public val claimedAt: Column<LocalDateTime?> = datetime("claimed_at").nullable()
     public val rearm: Column<Boolean> = bool("rearm").default(false)
 
+    // V1.9.396 (V200): bit mask of the notification categories (1 messages, 2 decisions, 4 appointments), and the UTC instant after which it is worthless.
+    public val categories: Column<Short> = short("categories").default(1.toShort())
+    public val deliverUntil: Column<LocalDateTime?> = datetime("deliver_until").nullable()
+
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 }

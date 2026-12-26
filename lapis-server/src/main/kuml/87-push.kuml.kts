@@ -114,5 +114,13 @@ classDiagram(name = "Push") {
                 defaultValue = "FALSE"
                 stereotype("Column") { "columnName" to "rearm" }
             }
+            attribute(name = "categories", type = "Int") {
+                defaultValue = "1"
+                stereotype("Column") { "columnName" to "categories"; "sqlType" to "SMALLINT" }
+            }
+            attribute(name = "deliverUntil", type = "LocalDateTime") {
+                multiplicity = Multiplicity(0, 1)
+                stereotype("Column") { "columnName" to "deliver_until" }
+            }
         }
 }

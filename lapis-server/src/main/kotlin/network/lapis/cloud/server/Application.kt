@@ -196,6 +196,7 @@ import network.lapis.cloud.server.gallery.AttachedImageOrphanSweep
 import network.lapis.cloud.server.gallery.AttachedImageService
 import network.lapis.cloud.server.gallery.AttachedImageStorage
 import network.lapis.cloud.server.governance.attachments.MotionAttachmentPendingPoller
+import network.lapis.cloud.server.governance.deadline.DecisionDeadlinePoller
 import network.lapis.cloud.server.governance.invitation.MailDispatcherInvitationSender
 import network.lapis.cloud.server.governance.invitation.MeetingInvitationDispatcher
 import network.lapis.cloud.server.governance.invitation.MeetingInvitationMailConfig
@@ -285,6 +286,9 @@ import network.lapis.cloud.server.messaging.MessagingEventHub
 import network.lapis.cloud.server.messaging.MessagingEventTrigger
 import network.lapis.cloud.server.messaging.MessagingStreamRevalidator
 import network.lapis.cloud.server.messaging.registerMessagingEventRoutes
+import network.lapis.cloud.server.notice.MailDispatcherNoticeSender
+import network.lapis.cloud.server.notice.NoMailNoticeSender
+import network.lapis.cloud.server.notice.NoticeDeliveryWorker
 import network.lapis.cloud.server.openitem.dunning.ReceivableDunningConfig
 import network.lapis.cloud.server.openitem.dunning.ReceivableDunningPoller
 import network.lapis.cloud.server.openitem.dunning.ReceivableDunningService
@@ -366,6 +370,7 @@ import network.lapis.cloud.server.routes.registerLegalRoutes
 import network.lapis.cloud.server.routes.registerMailingAttachmentRoutes
 import network.lapis.cloud.server.routes.registerMailingTrackingRoutes
 import network.lapis.cloud.server.routes.registerMailmergeRoutes
+import network.lapis.cloud.server.routes.registerManifestRoute
 import network.lapis.cloud.server.routes.registerMcpRoutes
 import network.lapis.cloud.server.routes.registerMeetingProtocolRoutes
 import network.lapis.cloud.server.routes.registerMemberCardPublicRoutes
@@ -478,6 +483,7 @@ import network.lapis.cloud.server.rpc.MemberService
 import network.lapis.cloud.server.rpc.MemberStatisticsService
 import network.lapis.cloud.server.rpc.MembershipApplicationStore
 import network.lapis.cloud.server.rpc.NoticeBoardService
+import network.lapis.cloud.server.rpc.NotificationSettingsService
 import network.lapis.cloud.server.rpc.OnlineCountsService
 import network.lapis.cloud.server.rpc.OpenItemService
 import network.lapis.cloud.server.rpc.OrganizationSettingsService
@@ -614,6 +620,7 @@ import network.lapis.cloud.shared.rpc.IMemberPublicProfileService
 import network.lapis.cloud.shared.rpc.IMemberService
 import network.lapis.cloud.shared.rpc.IMemberStatisticsService
 import network.lapis.cloud.shared.rpc.INoticeBoardService
+import network.lapis.cloud.shared.rpc.INotificationSettingsService
 import network.lapis.cloud.shared.rpc.IOnlineCountsService
 import network.lapis.cloud.shared.rpc.IOpenItemService
 import network.lapis.cloud.shared.rpc.IOrganizationSettingsService
@@ -2162,6 +2169,8 @@ internal fun Application.module(
     val pushConfig: PushConfig? = PushConfig.load(secretBoxAvailable = pushSecretBox != null)
     val pushRegisterRateLimiter = FederationInboxRateLimiter(maxRequests = 10, window = 1.minutes)
     val groupChatRateLimiter = GroupChatRateLimiter()
+    // V1.9.396: the member's own notification switches.
+    val notificationSettingsRateLimiter = FederationInboxRateLimiter(maxRequests = 30, window = 1.minutes)
     // V1.9.382: the live signal. One in-process hub per application; the trigger is reset on stop so tests never see a stale hub.
     val messagingEventHub = MessagingEventHub()
     MessagingEventTrigger.hub = messagingEventHub
@@ -2508,6 +2517,26 @@ internal fun Application.module(
             streamingConfig = conferenceStreamingConfig,
             resumeRateLimiter = secretBallotResumeRateLimiter,
         )
+
+    // V1.9.396 -- closes decisions whose deadline has passed, and works off the notice ledger (mail and push). Both start unconditionally:
+    // the notice switches are DB state (default off), and several instances are safe (row locks, claim).
+    val decisionDeadlinePoller = DecisionDeadlinePoller(votingRightPolicy = votingRightPolicy, streamGuard = secretBallotStreamGuard)
+    decisionDeadlinePoller.start()
+    backgroundTasks.register(decisionDeadlinePoller.managed)
+    val noticeDeliveryWorker =
+        NoticeDeliveryWorker(
+            sender =
+                if (mailProviderState.isConfigured && mailDispatcher.hasDurableOutbox) {
+                    MailDispatcherNoticeSender(mailDispatcher)
+                } else {
+                    NoMailNoticeSender
+                },
+            votingRightPolicy = votingRightPolicy,
+            publicBaseUrl = { FederationConfig.publicBaseUrl },
+            language = { MailLanguageStore.loadOrDefault() },
+        )
+    noticeDeliveryWorker.start()
+    backgroundTasks.register(noticeDeliveryWorker.managed)
 
     // V1.0 Videokonferenzen, Wave 9 -- ConferenceService.setRoomMeeting's own budget, same
     // "constructed here, NOT left to the service's own constructor default" reasoning as
@@ -3080,6 +3109,7 @@ internal fun Application.module(
                 broadcastViewApplyRateLimiter = broadcastViewDefaultApplyRateLimiter,
                 translationOperatorReady = translationService.isOperational,
                 pushOperatorConfigured = pushConfig != null,
+                noticeMailAvailable = mailProviderState.isConfigured && mailDispatcher.hasDurableOutbox,
             )
         }
         registerService(IOrganizationTimeZoneService::class) { call -> OrganizationTimeZoneService(call) }
@@ -3666,6 +3696,10 @@ internal fun Application.module(
         }
         // V1.9.380: registered LAST (Kilua-RPC route ids are positional); one limiter for the whole module (the service is built per call).
         registerService(IGroupChatService::class) { call -> GroupChatService(call = call, rateLimiter = groupChatRateLimiter) }
+        // V1.9.396: registered LAST (Kilua-RPC route ids are positional); new methods go to the end of the interface.
+        registerService(INotificationSettingsService::class) { call ->
+            NotificationSettingsService(call = call, writeLimiter = notificationSettingsRateLimiter)
+        }
     }
 
     routing {
@@ -4172,6 +4206,8 @@ internal fun Application.module(
         // V1.9.216: /theme.css + /theme-fonts/{file} -- literal routes, registered before the staticFiles catch-all below.
         registerThemeRoutes(theme = resolvedTheme)
         registerClientAssetRoutes(clientDistRoot = clientDistRoot)
+        // V1.9.396: web app manifest, literal route before the staticFiles catch-all.
+        registerManifestRoute(name = resolvedBranding.title)
         // V1.9.394: /main.bundle.js and /chunks/ with caching and precompressed variants; literal routes beat the catch-all.
         registerClientBundleRoutes(clientDistRoot = clientDistRoot, buildIdProvider = { clientShell.buildId })
         registerMemberMapRoutes(basemap = memberMapBasemap)

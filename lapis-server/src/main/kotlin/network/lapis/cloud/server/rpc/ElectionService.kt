@@ -20,6 +20,10 @@ import network.lapis.cloud.server.db.generated.MeetingTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.generated.MotionTable
 import network.lapis.cloud.server.db.generated.ResolutionTable
+import network.lapis.cloud.server.governance.deadline.DecisionCloseActor
+import network.lapis.cloud.server.governance.deadline.DecisionDeadline
+import network.lapis.cloud.server.governance.deadline.DecisionKind
+import network.lapis.cloud.server.governance.deadline.auditDeadlineChanged
 import network.lapis.cloud.server.member.VotingRightPolicy
 import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.canManageElection
@@ -347,6 +351,8 @@ class ElectionService(
             if (electionRow[ElectionTable.status] != ElectionStatus.OPEN) {
                 throw ConflictException("Election ${input.electionId} is ${electionRow[ElectionTable.status]}, expected OPEN")
             }
+            // V1.9.396: under the election lock, so an extension and this ballot are serialized.
+            DecisionDeadline.requireBeforeDeadline(closesAt = electionRow[ElectionTable.closesAt], wallNow = OrganizationTimeZone.wallNow())
             // V1.0 Videokonferenzen, Wave 9 "Stream-Pause bei geheimen Abstimmungen" -- fail-closed
             // gate (D3), only for a secret Election. MUST be here, strictly BEFORE the `try` block
             // below that catches ExposedSQLException and translates it into "already voted" -- a
@@ -433,22 +439,47 @@ class ElectionService(
         current.requireGovernanceReader()
         val wId = electionId.toUuidOrNotFound("Election")
         val closed =
-            transaction {
-                val electionRow = lockElectionRow(wId)
-                if (!current.isElectionBoard(wId)) throw ForbiddenException()
-                val statusNow = electionRow[ElectionTable.status]
-                if (statusNow != ElectionStatus.OPEN) throw ConflictException("Election $electionId is $statusNow, expected OPEN")
-                ElectionTable.update({ ElectionTable.id eq wId }) {
-                    it[status] = ElectionStatus.CLOSED
-                    it[votingClosedAt] = nowLocalDateTime()
-                }
-                electionRow[ElectionTable.secret] to electionRow[ElectionTable.meetingId]
-            }
+            transaction { closeVotingLocked(electionId = wId, actor = DecisionCloseActor.Member(current)) }
+                ?: error("closeVotingLocked only returns null for the deadline")
         // V1.0 Videokonferenzen, Wave 9 -- Auto-Resume happens AFTER the transaction above has
         // committed (D7), for a secret Election only.
-        val (secret, meetingId) = closed
-        if (secret) streamGuard.resumeStreamsForMeeting(meetingId)
+        if (closed.secret) streamGuard.resumeStreamsForMeeting(closed.meetingId)
         return transaction { loadElection(wId) }
+    }
+
+    override suspend fun setElectionDeadline(
+        electionId: String,
+        closesAt: LocalDateTime?,
+    ): ElectionDto {
+        val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
+        val wId = electionId.toUuidOrNotFound("Election")
+        return transaction {
+            val row = lockElectionRow(wId)
+            if (!current.isElectionBoard(wId)) throw ForbiddenException()
+            val status = row[ElectionTable.status]
+            val old = row[ElectionTable.closesAt]
+            val wallNow = OrganizationTimeZone.wallNow()
+            when (status) {
+                ElectionStatus.PREPARATION, ElectionStatus.CANDIDATE_LIST_RELEASED -> Unit
+                ElectionStatus.OPEN -> {
+                    if (closesAt == null) throw ConflictException("The deadline of a running election cannot be removed")
+                    if (old == null) throw ConflictException("Election $electionId has no deadline to extend")
+                    DecisionDeadline.requireValidExtension(
+                        old = old,
+                        new = closesAt,
+                        openedWall = OrganizationTimeZone.wallNowOf(row[ElectionTable.votingOpenedAt]!!),
+                        wallNow = wallNow,
+                    )
+                }
+                ElectionStatus.CLOSED, ElectionStatus.TALLIED, ElectionStatus.ABORTED ->
+                    throw ConflictException("Election $electionId is $status, the deadline can no longer change")
+            }
+            ElectionTable.update({ ElectionTable.id eq wId }) { it[ElectionTable.closesAt] = closesAt }
+            val dto = loadElection(wId)
+            auditDeadlineChanged(kind = DecisionKind.ELECTION, refId = wId, before = old, after = closesAt, actor = current)
+            dto
+        }
     }
 
     override suspend fun approveTally(electionId: String): ElectionDto {
@@ -746,6 +777,7 @@ class ElectionService(
             requiredMajorityDenominator = this[ElectionTable.requiredMajorityDenominator],
             figuresWithheld = figuresWithheld,
             incumbentPolicy = this[ElectionTable.incumbentPolicy],
+            closesAt = this[ElectionTable.closesAt],
         )
     }
 
@@ -1296,7 +1328,7 @@ internal fun tallyElectionLocked(
             committeeId = committeeId,
             scheduledDate = meeting[MeetingTable.scheduledAt].date,
             input = resolutionInput,
-            current = actor,
+            recordedById = actor.memberId,
             resolutionMode = ResolutionMode.DEMOCRATIC,
             electionId = wId,
         )

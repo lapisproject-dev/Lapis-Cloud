@@ -39,7 +39,10 @@ internal class WebPushSender(
 
     private val jwtCache = ConcurrentHashMap<String, CachedJwt>()
 
-    suspend fun send(endpoint: String): PushOutcome {
+    suspend fun send(
+        endpoint: String,
+        ttlSeconds: Int = DEFAULT_PUSH_TTL_SECONDS,
+    ): PushOutcome {
         // Checked again before EVERY send: a stored row is not trusted, and DNS may answer differently today (rebinding).
         val check = PushEndpointPolicy.checkSyntax(endpoint) as? PushEndpointCheck.Ok ?: return PushOutcome.PERMANENT
         // A refused address and a failed DNS lookup are indistinguishable here; a DNS outage must not kill devices, so retry (as FcmSender).
@@ -52,7 +55,7 @@ internal class WebPushSender(
                 headers =
                     mapOf(
                         "Authorization" to "vapid t=${vapidJwt(audience)}, k=${vapid.publicKeyB64Url}",
-                        "TTL" to "86400",
+                        "TTL" to ttlSeconds.toString(),
                         "Urgency" to "normal",
                     ),
                 contentType = null,

@@ -42,24 +42,33 @@ internal object DashboardSignalTexts {
             DashboardReasonKeys.TENDER_OWN_BID_DECIDED ->
                 if (many) gettext("Über %1 Ihrer Angebote wurde entschieden", n) else gettext("Über Ihr Angebot wurde entschieden")
             DashboardReasonKeys.ELECTION_NOT_VOTED ->
-                if (many) {
-                    gettext("%1 Wahlen laufen, Sie haben noch nicht abgestimmt", n)
-                } else {
-                    gettext("Eine Wahl läuft, Sie haben noch nicht abgestimmt")
-                }
+                withDeadline(
+                    if (many) {
+                        gettext("%1 Wahlen laufen, Sie haben noch nicht abgestimmt", n)
+                    } else {
+                        gettext("Eine Wahl läuft, Sie haben noch nicht abgestimmt")
+                    },
+                    date,
+                )
             DashboardReasonKeys.CONSENSUS_NOT_VOTED ->
-                if (many) {
-                    gettext("%1 Konsensierungen laufen, Sie haben noch nicht bewertet", n)
-                } else {
-                    gettext("Eine Konsensierung läuft, Sie haben noch nicht bewertet")
-                }
+                withDeadline(
+                    if (many) {
+                        gettext("%1 Konsensierungen laufen, Sie haben noch nicht bewertet", n)
+                    } else {
+                        gettext("Eine Konsensierung läuft, Sie haben noch nicht bewertet")
+                    },
+                    date,
+                )
             DashboardReasonKeys.SURVEY_NOT_ANSWERED -> surveyNotAnswered(many, n, date)
             DashboardReasonKeys.MOTION_VOTE_OPEN ->
-                if (many) {
-                    gettext("%1 Abstimmungen laufen, Sie haben noch nicht abgestimmt", n)
-                } else {
-                    gettext("Eine Abstimmung läuft, Sie haben noch nicht abgestimmt")
-                }
+                withDeadline(
+                    if (many) {
+                        gettext("%1 Abstimmungen laufen, Sie haben noch nicht abgestimmt", n)
+                    } else {
+                        gettext("Eine Abstimmung läuft, Sie haben noch nicht abgestimmt")
+                    },
+                    date,
+                )
             DashboardReasonKeys.MEETING_UPCOMING -> meetingUpcoming(many, n, date)
             DashboardReasonKeys.MEETING_PROTOCOL_TASK_OVERDUE ->
                 if (many) {
@@ -103,6 +112,12 @@ internal object DashboardSignalTexts {
             else -> null
         }
     }
+
+    /** V1.9.396 -- appends the earliest deadline of the open decisions, if there is one. */
+    private fun withDeadline(
+        sentence: String,
+        date: String?,
+    ): String = if (date == null) sentence else gettext("%1, Frist: %2", sentence, date)
 
     /** V1.9.291 (R6): the report of a year is not final; the wording depends on the status code (0..3) and whether the deadline is confirmed. */
     private fun partgReportDeadline(signal: DashboardSignalDto): String? {

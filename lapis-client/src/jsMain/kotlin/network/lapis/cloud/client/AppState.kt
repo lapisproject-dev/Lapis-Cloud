@@ -64,6 +64,7 @@ import network.lapis.cloud.shared.rpc.ConferenceStreamTargetKeyPersistentExcepti
 import network.lapis.cloud.shared.rpc.ConferenceStreamTargetNotFailedException
 import network.lapis.cloud.shared.rpc.ConferenceStreamViewerUrlRejectedException
 import network.lapis.cloud.shared.rpc.ConflictException
+import network.lapis.cloud.shared.rpc.DecisionDeadlinePassedException
 import network.lapis.cloud.shared.rpc.DirectMessageGroupTooLargeException
 import network.lapis.cloud.shared.rpc.DirectMessageGroupUnavailableException
 import network.lapis.cloud.shared.rpc.DirectMessageRateLimitedException
@@ -485,6 +486,8 @@ internal fun handleGuardedFailure(e: Throwable) {
         // "typed exception -> fixed German toast" reasoning as every other branch above: Kilua RPC
         // never transmits the server's own message, only the exception TYPE.
         // Welle V1.9.55 -- synthesized by the server's RpcErrorSanitizer for DB lock/statement timeouts.
+        // V1.9.396: a ballot at or after the deadline.
+        is DecisionDeadlinePassedException -> notifyError(tr("Die Frist dieser Entscheidung ist abgelaufen."))
         is ServiceBusyException -> notifyError(tr("Der Server ist gerade ausgelastet. Bitte versuchen Sie es in einem Moment erneut."))
         // Welle V1.9.101 -- the committee-candidate search's per-member rate limit (a typed exception: Kilua RPC has no HTTP 429).
         is SearchRateLimitedException -> notifyError(tr("Zu viele Suchanfragen -- bitte kurz warten."))

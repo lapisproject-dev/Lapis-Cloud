@@ -177,6 +177,50 @@ abstract class RestoreAuditChainScenarios(
             }
         }
 
+        fun entryColumn(
+            input: java.io.File,
+            column: String,
+            value: (String) -> String,
+        ) = rewriteBundle(bundle = input, table = "audit_log_entry") { rows ->
+            rows.map {
+                if (it.sequence() == 2L) {
+                    it.withValue(column = column, value = JsonPrimitive(value(it.getValue("entry_hash").jsonPrimitive.content)))
+                } else {
+                    it
+                }
+            }
+        }
+        val malformed: List<Pair<String, (java.io.File) -> java.io.File>> =
+            listOf(
+                "upper case hex" to { b -> entryColumn(input = b, column = "entry_hash", value = { it.uppercase() }) },
+                "63 characters" to { b -> entryColumn(input = b, column = "entry_hash", value = { it.dropLast(1) }) },
+                "non hex characters" to { b -> entryColumn(input = b, column = "entry_hash", value = { "g" + it.drop(1) }) },
+                "empty predecessor hash" to { b -> entryColumn(input = b, column = "previous_entry_hash", value = { "" }) },
+                "malformed state hash" to { b ->
+                    rewriteBundle(bundle = b, table = "audit_log_chain_state") { rows ->
+                        listOf(rows.single().withValue(column = "last_entry_hash", value = JsonPrimitive("F".repeat(64))))
+                    }
+                },
+            )
+        malformed.forEach { (label, tamper) ->
+            test("a malformed hash ($label) is refused with nothing written and without quoting a hash") {
+                val target = newWaveDatabase(postgres)
+                try {
+                    val failure =
+                        runCatching {
+                            restoreService(database = target.database).restore(actor = admin, bundleFile = tamper(bundle))
+                        }.exceptionOrNull()
+                    (failure is IncompatibleBundleException) shouldBe true
+                    failure!!.message!! shouldContain "malformed"
+                    Regex("[0-9a-fA-F]{32}").containsMatchIn(failure.message!!) shouldBe false
+                    countRows(database = target.database, table = "member") shouldBe 0L
+                    countRows(database = target.database, table = "audit_log_entry") shouldBe 0L
+                } finally {
+                    target.close()
+                }
+            }
+        }
+
         test("the pre-flight and the database verification agree on the same data") {
             java.util.zip.ZipFile(bundle).use { zip ->
                 val manifest =

@@ -122,7 +122,7 @@ internal fun computeQuorum(
             }.map { it[AttendanceTable.memberId] }
             .count { it in eligible }
     val eligibleCount = eligible.size
-    val requiredCount = ceil(eligibleCount * quorumPercent / 100.0).toInt()
+    val requiredCount = requiredQuorumCount(eligibleCount = eligibleCount, quorumPercent = quorumPercent)
     return QuorumResultDto(
         meetingId = meetingId.toString(),
         eligibleMemberCount = eligibleCount,
@@ -133,6 +133,12 @@ internal fun computeQuorum(
         frozen = electorate.frozen,
     )
 }
+
+/** The ONE rounding rule of the headcount quorum (shared with the expected quorum of the meeting answers). */
+internal fun requiredQuorumCount(
+    eligibleCount: Int,
+    quorumPercent: Int,
+): Int = ceil(eligibleCount * quorumPercent / 100.0).toInt()
 
 /**
  * `"<CommitteeType>-<Jahr>-<laufendeNummer>"` (e.g. `"EXECUTIVE_BOARD-2026-03"`). The running number is
@@ -178,7 +184,7 @@ internal fun insertResolutionRow(
     committeeId: Uuid,
     scheduledDate: LocalDate,
     input: ResolutionInput,
-    current: CurrentMember,
+    recordedById: Uuid,
     resolutionMode: ResolutionMode = ResolutionMode.COMMITTEE_QUORUM,
     voteId: Uuid? = null,
     electionId: Uuid? = null,
@@ -216,7 +222,7 @@ internal fun insertResolutionRow(
         it[quorumMet] = quorum.met
         it[status] = input.status
         it[decidedAt] = now
-        it[recordedBy] = current.memberId
+        it[recordedBy] = recordedById
         it[ResolutionTable.resolutionMode] = resolutionMode
         it[ResolutionTable.voteId] = voteId
         it[ResolutionTable.electionId] = electionId
@@ -253,11 +259,11 @@ internal fun insertResolutionRow(
  */
 internal fun auditResolutionCreate(
     resolution: ResolutionDto,
-    current: CurrentMember,
+    current: CurrentMember?,
 ) {
     AuditLogRecorder.record(
-        actorMemberId = current.memberId,
-        actorRole = current.role,
+        actorMemberId = current?.memberId,
+        actorRole = current?.role,
         entityType = AuditEntityType.RESOLUTION,
         entityId = Uuid.parse(resolution.id),
         action = AuditAction.CREATE,

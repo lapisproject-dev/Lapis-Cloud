@@ -67,6 +67,18 @@ internal fun neutralizeQueueRow(
             } else {
                 row
             }
+        // V1.9.396: a PENDING notice may long have been sent by the source instance.
+        "notice_delivery" ->
+            if (status() == "PENDING") {
+                row.with(
+                    "status" to JsonPrimitive("RESTORED"),
+                    "next_attempt_at" to JsonNull,
+                    "claimed_at" to JsonNull,
+                    "finished_at" to JsonPrimitive(now.toString()),
+                )
+            } else {
+                row
+            }
         // A retry would reopen an aborted run and send its still PENDING items (same split as AccountingExportStore.abortRun).
         "accounting_export_item" ->
             when (status()) {
@@ -93,6 +105,10 @@ private fun stoppedItem(
 
 private fun JsonObject.with(vararg values: Pair<String, JsonPrimitive>): JsonObject = JsonObject(this + values)
 
+/** Switches that start automatic mail; a restore always writes them off (V1.9.396 adds the two notice switches). */
+private val RESTORE_OFF_SWITCHES =
+    listOf("dunning_enabled", "receivable_dunning_enabled", "decision_notices_enabled", "appointment_reminders_enabled")
+
 /**
  * V1.9.395 -- `dunning_enabled` and `receivable_dunning_enabled` of a restored `organization_settings` row are ALWAYS written off: the
  * pollers would send reminders for contributions and open items that may have been paid since the backup. An absent value takes the default
@@ -100,7 +116,7 @@ private fun JsonObject.with(vararg values: Pair<String, JsonPrimitive>): JsonObj
  */
 internal fun withDunningSwitchesOff(row: JsonObject): JsonObject {
     var result = row
-    for (column in listOf("dunning_enabled", "receivable_dunning_enabled")) {
+    for (column in RESTORE_OFF_SWITCHES) {
         val value = result[column]
         if (value != null && value != JsonNull) {
             val text = (value as? JsonPrimitive)?.takeIf { !it.isString }?.content

@@ -19,6 +19,9 @@ private const val MAX_AUDIT_ENTRIES = 2_000_000
 private const val AUDIT_ENTRY_TABLE = "audit_log_entry"
 private const val CHAIN_STATE_TABLE = "audit_log_chain_state"
 
+/** V1.9.396 -- a stored hash is exactly 64 lower-case hex digits; anything else is refused BEFORE it is compared or recomputed. */
+private val HASH_PATTERN = Regex("^[0-9a-f]{64}$")
+
 /** How the bundle's chain state relates to its own audit log. */
 internal enum class BundleChainVerdict { CONSISTENT, LEGACY_STATE_BEHIND, NOTHING_TO_CHECK }
 
@@ -62,7 +65,9 @@ internal object BundleAuditChainPreflight {
         forEachRow(zip = zip, table = CHAIN_STATE_TABLE) { row ->
             val sequence = row.text("last_sequence_number")?.toLongOrNull() ?: broken("the chain state is unreadable")
             if (state != null) broken("more than one chain state row")
-            state = sequence to row.text("last_entry_hash")
+            val hash = row.text("last_entry_hash")
+            if (hash != null && !HASH_PATTERN.matches(hash)) broken("the chain state hash is malformed")
+            state = sequence to hash
         }
         val (stateSequence, stateHash) = state ?: broken("the chain state is missing")
         val head = links.size.toLong()
@@ -106,7 +111,9 @@ internal object BundleAuditChainPreflight {
     private fun readEntry(row: JsonObject): Pair<Long, Link> {
         val sequence = row.text("sequence_number")?.toLongOrNull() ?: broken("a row has no sequence number")
         val entryHash = row.text("entry_hash") ?: broken("entry $sequence has no hash")
+        if (!HASH_PATTERN.matches(entryHash)) broken("entry $sequence has a malformed hash")
         val previous = row.text("previous_entry_hash")
+        if (previous != null && !HASH_PATTERN.matches(previous)) broken("entry $sequence has a malformed predecessor hash")
         val computed =
             try {
                 AuditHashChain.computeHash(

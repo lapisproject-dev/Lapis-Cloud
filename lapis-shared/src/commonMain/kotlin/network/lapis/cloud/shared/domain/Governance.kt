@@ -780,6 +780,8 @@ data class VoteDto(
     val openedAt: LocalDateTime,
     val closedAt: LocalDateTime?,
     val resolutionId: String?,
+    /** V1.9.396 -- voting deadline, wall-clock time in the organization zone (class B); `null` = no deadline. */
+    val closesAt: LocalDateTime? = null,
 )
 
 /**
@@ -804,6 +806,8 @@ data class VoteBallotDto(
 data class VoteOpenInput(
     val motionId: String,
     val optionLabels: List<String> = listOf("YES", "NO"),
+    /** V1.9.396 -- voting deadline, wall-clock time in the organization zone (class B); `null` = no deadline. */
+    val closesAt: LocalDateTime? = null,
 )
 
 @Serializable

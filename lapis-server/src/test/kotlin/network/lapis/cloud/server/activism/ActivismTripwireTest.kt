@@ -135,17 +135,19 @@ class ActivismTripwireTest :
         ) {
             val code = SourceScan.blank(File(SourceScan.mainRoot(), "network/lapis/cloud/server/Application.kt").readText())
             val registrations = Regex("""registerService\(""").findAll(code).map { it.range.first }.toList()
-            registrations[registrations.size - 9] shouldBe code.indexOf("registerService(IActivismService::class)")
-            registrations[registrations.size - 8] shouldBe code.indexOf("registerService(INoticeBoardService::class)")
-            registrations[registrations.size - 7] shouldBe code.indexOf("registerService(IConferenceRoomPollService::class)")
-            registrations[registrations.size - 6] shouldBe code.indexOf("registerService(IMeetingRewardService::class)")
-            registrations[registrations.size - 5] shouldBe code.indexOf("registerService(IMeetingSeriesService::class)")
-            registrations[registrations.size - 4] shouldBe code.indexOf("registerService(IMeetingInvitationMailService::class)")
-            registrations[registrations.size - 3] shouldBe code.indexOf("registerService(IInvitationConsentService::class)")
+            registrations[registrations.size - 10] shouldBe code.indexOf("registerService(IActivismService::class)")
+            registrations[registrations.size - 9] shouldBe code.indexOf("registerService(INoticeBoardService::class)")
+            registrations[registrations.size - 8] shouldBe code.indexOf("registerService(IConferenceRoomPollService::class)")
+            registrations[registrations.size - 7] shouldBe code.indexOf("registerService(IMeetingRewardService::class)")
+            registrations[registrations.size - 6] shouldBe code.indexOf("registerService(IMeetingSeriesService::class)")
+            registrations[registrations.size - 5] shouldBe code.indexOf("registerService(IMeetingInvitationMailService::class)")
+            registrations[registrations.size - 4] shouldBe code.indexOf("registerService(IInvitationConsentService::class)")
             // V1.9.379: the push service is appended after it.
             // V1.9.380: the group chat service is appended after the push service.
-            registrations[registrations.size - 2] shouldBe code.indexOf("registerService(IPushService::class)")
-            registrations.last() shouldBe code.indexOf("registerService(IGroupChatService::class)")
+            registrations[registrations.size - 3] shouldBe code.indexOf("registerService(IPushService::class)")
+            registrations[registrations.size - 2] shouldBe code.indexOf("registerService(IGroupChatService::class)")
+            // V1.9.396: the notification settings are registered LAST.
+            registrations.last() shouldBe code.indexOf("registerService(INotificationSettingsService::class)")
         }
 
         test("MemberStatusSets.ACTIVISM_PARTICIPANT is used only by the activism files") {

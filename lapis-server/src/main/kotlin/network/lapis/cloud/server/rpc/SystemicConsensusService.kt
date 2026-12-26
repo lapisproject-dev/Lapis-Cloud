@@ -14,13 +14,19 @@ import network.lapis.cloud.server.db.generated.SystemicConsensusOptionTable
 import network.lapis.cloud.server.db.generated.SystemicConsensusParticipationTable
 import network.lapis.cloud.server.db.generated.SystemicConsensusResistanceTable
 import network.lapis.cloud.server.db.generated.SystemicConsensusTable
+import network.lapis.cloud.server.governance.deadline.DecisionCloseActor
+import network.lapis.cloud.server.governance.deadline.DecisionDeadline
+import network.lapis.cloud.server.governance.deadline.DecisionKind
+import network.lapis.cloud.server.governance.deadline.auditDeadlineChanged
 import network.lapis.cloud.server.member.VotingRightPolicy
+import network.lapis.cloud.server.notice.DecisionNoticePlanner
 import network.lapis.cloud.server.security.canManageSystemicConsensus
 import network.lapis.cloud.server.security.governanceReader
 import network.lapis.cloud.server.security.isPrivileged
 import network.lapis.cloud.server.security.requireGovernanceReader
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.server.tender.requireNotTenderAwardMotion
+import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.shared.domain.MotionStatus
 import network.lapis.cloud.shared.domain.PublicTextNormalization
 import network.lapis.cloud.shared.domain.ResolutionInput
@@ -198,6 +204,7 @@ class SystemicConsensusService(
                 it[openedBy] = current.memberId
                 it[openedAt] = now
                 it[ratingOpenedAt] = null
+                it[closesAt] = input.closesAt
                 it[ratingClosedAt] = null
                 it[tallyRunAt] = null
                 it[resolutionId] = null
@@ -376,10 +383,22 @@ class SystemicConsensusService(
                     } else {
                         SecretBallotStreamLock.lockRooms(SecretBallotStreamLock.roomIdsForMeeting(meetingId))
                     }
+                // V1.9.396: the deadline is validated against the moment the rating opens.
+                DecisionDeadline.requireValidAtOpening(
+                    closesAt = row[SystemicConsensusTable.closesAt],
+                    wallNow = OrganizationTimeZone.wallNow(),
+                )
                 SystemicConsensusTable.update({ SystemicConsensusTable.id eq kId }) {
                     it[status] = SystemicConsensusStatus.RATING
                     it[ratingOpenedAt] = nowLocalDateTime()
                 }
+                DecisionNoticePlanner.onOpenedInTx(
+                    kind = DecisionKind.CONSENSUS,
+                    refId = kId,
+                    round = row[SystemicConsensusTable.round],
+                    meetingId = meetingId,
+                    policy = votingRightPolicy,
+                )
                 if (secret) {
                     ConferenceStreamPauseCoordinator.markPausingForSecretBallot(
                         roomIds = affectedRooms,
@@ -418,6 +437,11 @@ class SystemicConsensusService(
                     "SystemicConsensus ${input.systemicConsensusId} is ${row[SystemicConsensusTable.status]}, expected RATING",
                 )
             }
+            // V1.9.396: under the row lock, so an extension and this ballot are serialized.
+            DecisionDeadline.requireBeforeDeadline(
+                closesAt = row[SystemicConsensusTable.closesAt],
+                wallNow = OrganizationTimeZone.wallNow(),
+            )
             // V1.0 Videokonferenzen, Wave 9 -- fail-closed gate (D3), only for a secret
             // SystemicConsensus, same "strictly BEFORE the ExposedSQLException-catching try block
             // below" placement as ElectionService.castElectionBallot (Stolperfalle §9.6).
@@ -540,26 +564,69 @@ class SystemicConsensusService(
         current.requireGovernanceReader()
         val kId = systemicConsensusId.toUuidOrNotFound("SystemicConsensus")
         val closed =
-            transaction {
-                val row = lockSystemicConsensusRow(kId)
-                val committeeId = requireMotionCommitteeId(row[SystemicConsensusTable.motionId])
-                if (!current.canManageSystemicConsensus(committeeId)) throw ForbiddenException()
-                if (row[SystemicConsensusTable.status] != SystemicConsensusStatus.RATING) {
-                    throw ConflictException(
-                        "SystemicConsensus $systemicConsensusId is ${row[SystemicConsensusTable.status]}, expected RATING",
-                    )
-                }
-                SystemicConsensusTable.update({ SystemicConsensusTable.id eq kId }) {
-                    it[status] = SystemicConsensusStatus.CLOSED
-                    it[ratingClosedAt] = nowLocalDateTime()
-                }
-                row[SystemicConsensusTable.secret] to row[SystemicConsensusTable.meetingId]
-            }
+            transaction { closeRatingLocked(systemicConsensusId = kId, actor = DecisionCloseActor.Member(current)) }
+                ?: error("closeRatingLocked only returns null for the deadline")
         // V1.0 Videokonferenzen, Wave 9 -- Auto-Resume AFTER the transaction above has committed (D7).
-        val (secret, meetingId) = closed
-        if (secret) streamGuard.resumeStreamsForMeeting(meetingId)
+        if (closed.secret) streamGuard.resumeStreamsForMeeting(closed.meetingId)
         return transaction { loadSystemicConsensus(kId) }
     }
+
+    override suspend fun setRatingDeadline(
+        systemicConsensusId: String,
+        closesAt: LocalDateTime?,
+    ): SystemicConsensusDto {
+        val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
+        val kId = systemicConsensusId.toUuidOrNotFound("SystemicConsensus")
+        return transaction {
+            val row = lockSystemicConsensusRow(kId)
+            val committeeId = requireMotionCommitteeId(row[SystemicConsensusTable.motionId])
+            if (!current.canManageSystemicConsensus(committeeId)) throw ForbiddenException()
+            val old = row[SystemicConsensusTable.closesAt]
+            val wallNow = OrganizationTimeZone.wallNow()
+            when (val status = row[SystemicConsensusTable.status]) {
+                SystemicConsensusStatus.COLLECTION -> Unit
+                SystemicConsensusStatus.RATING ->
+                    if (ratingCount(systemicConsensusId = kId, round = row[SystemicConsensusTable.round]) == 0L) {
+                        // No vote yet: this is still the opening of the round.
+                        if (closesAt == null) throw ConflictException("The deadline of a running round cannot be removed")
+                        DecisionDeadline.requireValidAtOpening(closesAt = closesAt, wallNow = wallNow)
+                    } else {
+                        if (closesAt == null) throw ConflictException("The deadline of a running round cannot be removed")
+                        if (old == null) throw ConflictException("This round has no deadline to extend")
+                        DecisionDeadline.requireValidExtension(
+                            old = old,
+                            new = closesAt,
+                            openedWall = OrganizationTimeZone.wallNowOf(row[SystemicConsensusTable.ratingOpenedAt]!!),
+                            wallNow = wallNow,
+                        )
+                    }
+                else -> throw ConflictException("SystemicConsensus $systemicConsensusId is $status, the deadline can no longer change")
+            }
+            SystemicConsensusTable.update({ SystemicConsensusTable.id eq kId }) { it[SystemicConsensusTable.closesAt] = closesAt }
+            val dto = loadSystemicConsensus(kId)
+            auditDeadlineChanged(kind = DecisionKind.CONSENSUS, refId = kId, before = old, after = closesAt, actor = current)
+            dto
+        }
+    }
+
+    /** Participations (secret) or ballots (open) of [round]; only a count, never a content. */
+    private fun ratingCount(
+        systemicConsensusId: Uuid,
+        round: Int,
+    ): Long =
+        SystemicConsensusParticipationTable
+            .selectAll()
+            .where {
+                (SystemicConsensusParticipationTable.systemicConsensusId eq systemicConsensusId) and
+                    (SystemicConsensusParticipationTable.round eq round)
+            }.count() +
+            SystemicConsensusBallotTable
+                .selectAll()
+                .where {
+                    (SystemicConsensusBallotTable.systemicConsensusId eq systemicConsensusId) and
+                        (SystemicConsensusBallotTable.round eq round)
+                }.count()
 
     override suspend fun evaluate(systemicConsensusId: String): SystemicConsensusResultDto {
         val current = resolveCurrentMember(call)
@@ -652,7 +719,7 @@ class SystemicConsensusService(
                         committeeId = committeeId,
                         scheduledDate = meeting[MeetingTable.scheduledAt].date,
                         input = resolutionInput,
-                        current = current,
+                        recordedById = current.memberId,
                         resolutionMode = ResolutionMode.SYSTEMIC_CONSENSUS,
                         systemicConsensusId = kId,
                     )
@@ -723,7 +790,16 @@ class SystemicConsensusService(
                     it[ratingClosedAt] = null
                     it[tallyRunAt] = null
                     it[winnerOptionId] = null
+                    // V1.9.396: a deadline belongs to one round; the new round gets its own through setRatingDeadline.
+                    it[SystemicConsensusTable.closesAt] = null
                 }
+                DecisionNoticePlanner.onOpenedInTx(
+                    kind = DecisionKind.CONSENSUS,
+                    refId = kId,
+                    round = newRound,
+                    meetingId = meetingId,
+                    policy = votingRightPolicy,
+                )
                 if (secret) {
                     ConferenceStreamPauseCoordinator.markPausingForSecretBallot(
                         roomIds = affectedRooms,
@@ -998,6 +1074,7 @@ class SystemicConsensusService(
             resolutionId = this[SystemicConsensusTable.resolutionId]?.toString(),
             options = optionRows.map { it.toSystemicConsensusOptionDto() },
             tooManyOptionsWarning = optionRows.size > MAX_OPTIONS_SOFT,
+            closesAt = this[SystemicConsensusTable.closesAt],
         )
     }
 

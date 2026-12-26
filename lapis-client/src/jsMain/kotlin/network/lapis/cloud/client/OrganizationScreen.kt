@@ -125,6 +125,8 @@ private fun organizationSections(): List<OrganizationSection> =
                 // V1.9.382: the instance switch of the group chats (off by default).
                 panel.h3(tr("Gruppenchats")) { addCssClasses("h6 mt-3") }
                 renderOrganizationGroupChatSwitch(panel, onChanged = { refresh() })
+                panel.h3(tr("Benachrichtigungen")) { addCssClasses("h6 mt-3") }
+                renderOrganizationNoticeSwitches(panel, onChanged = { refresh() })
             },
         ),
         OrganizationSection(

@@ -6,6 +6,38 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.396 Notifications for decisions
+
+Migration `V200__decision_notifications.sql`. Closes F01, F02 and F03 of the function audit of 2026-12-24. Details: `docs/architecture/decision-notifications.adoc`.
+
+Added:
+
+- Optional voting deadline for votes, elections and consensus rounds (prolong only). Ballots are refused from the deadline on and the decision closes itself through the same settlement path as the manual close. The dashboard cards of open decisions show the deadline.
+- E-mail and push when a decision opens and a reminder 24 hours before the deadline; reminders for meetings, events and volunteer shifts. Two instance switches, both off by default.
+- Own notification settings (messages, decisions, appointments; e-mail and push).
+- Meeting answers ("I come / I do not come / maybe") with counters and the expected quorum for the leadership.
+- Web app manifest with generic icons.
+
+Changed:
+
+- A push notification is now neutral ("Neue Mitteilung") and opens the dashboard instead of the messages.
+- Push notifications have a lifetime and categories.
+
+Security:
+
+- A restore with malformed audit hashes (anything but 64 lower-case hex digits) is refused before anything is written.
+- A restore never resumes pending notices and writes both notice switches off.
+
+Operator notes:
+
+- Both switches are off after the update; an administrator switches them on. This needs a configured mail provider with the durable outbox.
+- Mail notices go only to verified e-mail addresses; members whose address was never verified receive none.
+- If a guard blocks the automatic close (for example a pending amendment), close the decision by hand once the guard is satisfied; ballots stay refused meanwhile.
+- After a restore switch the notices on again. A restore to a state before a reminder can repeat that reminder once.
+- Push reaches only devices with a current login session. The FCM app message is unchanged and still reads as a message.
+
+Not verified: real mails and pushes, real devices (Chrome Android, installed Safari iOS), conformity with any statutes, rendered accessibility beyond the DOM tests, very large electorates on production data.
+
 ### V1.9.395 Backup and restore consistency
 
 No migration; bundles written before this release (formats 1 to 3, schema up to V199) stay restorable, with one new limit: a bundle with more than 2,000,000 audit entries is refused (estimated 500 to 600 MB of heap for the check at the limit). Closes REL-02, REL-03 and REL-09 of the Fable audit of 2026-12-24. Details: `docs/architecture/organization-backup.adoc`.

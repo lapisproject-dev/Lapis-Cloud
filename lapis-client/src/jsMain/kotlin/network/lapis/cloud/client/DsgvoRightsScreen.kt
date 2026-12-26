@@ -109,6 +109,7 @@ private fun renderSelfServiceSection(root: SimplePanel) {
     renderMemberEmailSection(root)
     renderInvitationConsentSection(root)
     renderPushNotificationSection(root)
+    renderNotificationSettingsSection(root)
     renderMemberTitleSection(root)
     renderMemberFoundingMemberSection(root)
     renderOwnExternalMemberIdSection(root)

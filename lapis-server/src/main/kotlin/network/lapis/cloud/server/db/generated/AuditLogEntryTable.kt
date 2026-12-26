@@ -21,7 +21,7 @@ public object AuditLogEntryTable : Table("audit_log_entry") {
     // Wave 3 "Externes Streaming" (see 14-audit-log.kuml.kts's auditEntityType comment).
     public val entityType: Column<AuditEntityType> = enumerationByName<AuditEntityType>("entity_type", 29)
     public val entityId: Column<Uuid> = uuid("entity_id")
-    public val action: Column<AuditAction> = enumerationByName<AuditAction>("action", 6)
+    public val action: Column<AuditAction> = enumerationByName<AuditAction>("action", 16)
     public val beforeSnapshot: Column<String?> = text("before_snapshot").nullable()
     public val afterSnapshot: Column<String?> = text("after_snapshot").nullable()
     public val entryHash: Column<String> = varchar("entry_hash", 64)

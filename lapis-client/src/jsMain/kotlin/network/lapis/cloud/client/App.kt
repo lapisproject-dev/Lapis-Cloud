@@ -519,8 +519,8 @@ class App : Application() {
                 // Routing is initialized only AFTER the probe resolves, so the very first hash
                 // resolution already sees the correct auth state -- see `initRouting` KDoc.
                 initRouting(pageContainer)
-                // V1.9.379: a click on a push notification opens the messages; an old worker gets the current title.
-                DefaultPushBrowser.onOpenMessages { navigateTo(Routes.MESSAGES) }
+                // V1.9.396: a click on a push notification opens the dashboard (the push carries no category); an old worker gets the current title.
+                DefaultPushBrowser.onOpenDashboard { navigateTo(Routes.DASHBOARD) }
                 syncPushWorkerLanguage()
             }
         }

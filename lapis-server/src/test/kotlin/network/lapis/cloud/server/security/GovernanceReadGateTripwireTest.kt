@@ -37,9 +37,9 @@ class GovernanceReadGateTripwireTest :
             }
         }
 
-        test("GovernanceService: 56 methods, every one gated except the classified ones") {
+        test("GovernanceService: 59 methods, every one gated except the classified ones") {
             val all = methods("GovernanceService.kt")
-            all.size shouldBe 56
+            all.size shouldBe 59
             notGatedInBody.keys.forEach { name -> all.any { it.first == name } shouldBe true }
             for ((name, body) in all) {
                 if (name in notGatedInBody) continue
@@ -67,8 +67,8 @@ class GovernanceReadGateTripwireTest :
                     "ProtocolDraftService.kt" to 6,
                     "MeetingInvitationMailService.kt" to 8,
                     "MeetingRewardService.kt" to 11,
-                    "ElectionService.kt" to 19,
-                    "SystemicConsensusService.kt" to 18,
+                    "ElectionService.kt" to 20,
+                    "SystemicConsensusService.kt" to 19,
                 )
             for ((file, expected) in counts) {
                 methods(file).size shouldBe expected

@@ -40,7 +40,10 @@ internal class FcmSender(
     private val mutex = Mutex()
     private var cached: AccessToken? = null
 
-    suspend fun send(token: String): PushOutcome {
+    suspend fun send(
+        token: String,
+        ttlSeconds: Int = DEFAULT_PUSH_TTL_SECONDS,
+    ): PushOutcome {
         // A failing OAuth exchange is the operator's problem, not the device's: transient, never "permanent".
         val accessToken = accessToken() ?: return PushOutcome.TRANSIENT
         val url = "https://fcm.googleapis.com/v1/projects/${account.projectId}/messages:send"
@@ -51,7 +54,7 @@ internal class FcmSender(
                 url = url,
                 headers = mapOf("Authorization" to "Bearer $accessToken"),
                 contentType = "application/json",
-                body = messageJson(token).toByteArray(Charsets.UTF_8),
+                body = messageJson(token = token, ttlSeconds = ttlSeconds).toByteArray(Charsets.UTF_8),
             )
         if (response.status in 200..299) return PushOutcome.SUCCESS
         val code = fcmErrorCode(response.body)
@@ -70,14 +73,17 @@ internal class FcmSender(
         }
     }
 
-    internal fun messageJson(token: String): String =
+    internal fun messageJson(
+        token: String,
+        ttlSeconds: Int = DEFAULT_PUSH_TTL_SECONDS,
+    ): String =
         buildJsonObject {
             putJsonObject("message") {
                 put("token", token)
                 putJsonObject("data") { put("t", "new_message") }
                 putJsonObject("android") {
                     put("priority", "HIGH")
-                    put("ttl", "86400s")
+                    put("ttl", "${ttlSeconds}s")
                     put("collapse_key", "lapis-msg")
                 }
             }

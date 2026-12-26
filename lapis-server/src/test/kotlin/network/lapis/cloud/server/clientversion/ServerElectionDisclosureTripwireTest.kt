@@ -39,6 +39,8 @@ private val BALLOT_TABLE_ALLOWLIST =
         "rpc/ElectionService.kt",
         "rpc/ElectionOwnParticipation.kt",
         "dsgvo/ElectionPersonalData.kt",
+        // V1.9.396: reads ONLY the member id of a ballot, to leave participants out of the deadline reminder.
+        "notice/DecisionNoticePlanner.kt",
     )
 
 private fun serverSources(): List<Pair<String, String>> =

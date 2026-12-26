@@ -36210,10 +36210,6 @@ msgid "Benachrichtigungen"
 msgstr "Уведомления"
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/PushNotificationSection.kt
-msgid "Ihr Gerät kann Sie auf neue Nachrichten hinweisen. Die Benachrichtigung enthält weder Absender noch Inhalt. Der Push-Dienst Ihres Browser-Herstellers erfährt dabei, dass und wann Ihr Gerät benachrichtigt wird."
-msgstr "Ваше устройство может сообщать вам о новых сообщениях. Уведомление не содержит ни отправителя, ни текста. Push-служба производителя вашего браузера узнаёт, что и когда ваше устройство получает уведомление."
-
-#: src/jsMain/kotlin/network/lapis/cloud/client/PushNotificationSection.kt
 msgid "Benachrichtigungen sind derzeit nicht verfügbar."
 msgstr "Уведомления сейчас недоступны."
 
@@ -36789,3 +36785,138 @@ msgstr "Запросы данных администраторами"
 
 msgid "Bisher hat kein Administrator eine Auskunft über Sie erstellt."
 msgstr "Пока ни один администратор не запрашивал данные о вас."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
+msgid "Frist geändert"
+msgstr "Срок изменён"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
+msgid "Automatisch geschlossen"
+msgstr "Закрыто автоматически"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt
+msgid "Die Frist dieser Entscheidung ist abgelaufen."
+msgstr "Срок этого решения истёк."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/DecisionDeadlineUi.kt
+msgid "Fristende"
+msgstr "Окончание срока"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/DecisionDeadlineUi.kt
+msgid "Bitte Datum und Uhrzeit der Frist angeben."
+msgstr "Укажите дату и время срока."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/DecisionDeadlineUi.kt
+msgid "endet heute"
+msgstr "заканчивается сегодня"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/DecisionDeadlineUi.kt
+msgid "Frist: %1 (%2)"
+msgstr "Срок: %1 (%2)"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/DecisionDeadlineUi.kt
+msgid "Frist setzen"
+msgstr "Установить срок"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/DecisionDeadlineUi.kt
+msgid "Frist verlängern"
+msgstr "Продлить срок"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/DecisionDeadlineUi.kt
+msgid "Neues Fristende"
+msgstr "Новое окончание срока"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/DecisionDeadlineUi.kt
+msgid "Die Frist wurde gespeichert."
+msgstr "Срок сохранён."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushNotificationSection.kt
+msgid "Neue Mitteilung"
+msgstr "Новое уведомление"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/PushNotificationSection.kt
+msgid "Ihr Gerät kann Sie auf neue Mitteilungen hinweisen. Die Benachrichtigung enthält weder Absender noch Inhalt. Der Push-Dienst Ihres Browser-Herstellers erfährt dabei, dass und wann Ihr Gerät benachrichtigt wird."
+msgstr "Устройство может сообщать вам о новых уведомлениях. Уведомление не содержит ни отправителя, ни содержимого. Служба push производителя браузера узнаёт, что и когда ваше устройство получает уведомление."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/NotificationSettingsSection.kt
+msgid "Entscheidungen"
+msgstr "Решения"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/NotificationSettingsSection.kt
+msgid "Termine"
+msgstr "Встречи"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/NotificationSettingsSection.kt
+msgid "Push"
+msgstr "Push"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/NotificationSettingsSection.kt
+msgid "nicht verfügbar"
+msgstr "недоступно"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/NotificationSettingsSection.kt
+msgid "Gespeichert"
+msgstr "Сохранено"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/NotificationSettingsSection.kt
+msgid "Push-Benachrichtigungen erreichen nur Geräte, auf denen Sie sie eingeschaltet haben. Sie enthalten keinen Inhalt."
+msgstr "Push-уведомления приходят только на устройства, где вы их включили. Они не содержат текста."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingRsvpUi.kt
+msgid "Ich komme nicht"
+msgstr "Не приду"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingRsvpUi.kt
+msgid "Vielleicht"
+msgstr "Возможно"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingRsvpUi.kt
+msgid "Zusagen %1 · Absagen %2 · Vielleicht %3 · Ohne Antwort %4"
+msgstr "Придут %1 · Не придут %2 · Возможно %3 · Без ответа %4"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingRsvpUi.kt
+msgid "Erwartetes Quorum: erreicht"
+msgstr "Ожидаемый кворум: есть"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingRsvpUi.kt
+msgid "Erwartetes Quorum: nicht erreicht"
+msgstr "Ожидаемый кворум: нет"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingRsvpUi.kt
+msgid "Ihre Rückmeldung"
+msgstr "Ваш ответ"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/MeetingRsvpUi.kt
+msgid "Ihre Rückmeldung wurde gespeichert."
+msgstr "Ваш ответ сохранён."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationGroupChatSettings.kt
+msgid "Entscheidungen ankündigen"
+msgstr "Объявлять о решениях"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationGroupChatSettings.kt
+msgid "Wenn eingeschaltet, erhalten Stimmberechtigte eine E-Mail und eine Push-Benachrichtigung, wenn eine Abstimmung, Wahl oder Konsensierung beginnt, und eine Erinnerung vor Ablauf der Frist."
+msgstr "Если включено, участники с правом голоса получают письмо и push-уведомление о начале голосования, выборов или согласования и напоминание до окончания срока."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationGroupChatSettings.kt
+msgid "An Termine erinnern"
+msgstr "Напоминать о встречах"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/OrganizationGroupChatSettings.kt
+msgid "Wenn eingeschaltet, erinnert das System am Vortag an Sitzungen, Veranstaltungen und Helferschichten. Gäste von Veranstaltungen erhalten eine E-Mail."
+msgstr "Если включено, система за день напоминает о заседаниях, мероприятиях и сменах. Гости мероприятий получают письмо."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/DecisionDeadlineUi.kt
+msgid "noch %1 Tag"
+msgid_plural "noch %1 Tage"
+msgstr[0] "остался %1 день"
+msgstr[1] "осталось %1 дня"
+msgstr[2] "осталось %1 дней"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/DashboardSignalTexts.kt
+msgid "%1, Frist: %2"
+msgstr "%1, срок: %2"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt
+msgid "Frist einer Entscheidung"
+msgstr "Срок принятия решения"

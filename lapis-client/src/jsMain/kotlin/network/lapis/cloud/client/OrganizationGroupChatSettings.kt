@@ -12,6 +12,7 @@ import io.kvision.panel.SimplePanel
 import io.kvision.panel.simplePanel
 import io.kvision.panel.vPanel
 import kotlinx.coroutines.launch
+import network.lapis.cloud.shared.domain.OrganizationSettingsDto
 import network.lapis.cloud.shared.rpc.IOrganizationSettingsService
 
 private var groupChatSwitchSerial = 0
@@ -79,6 +80,87 @@ internal fun renderOrganizationGroupChatSwitch(
                     onCancel = { confirmHost.removeAll() },
                     onConfirm = { apply(false) },
                 )
+            }
+        }
+    }
+}
+
+private var noticeSwitchSerial = 0
+
+/**
+ * V1.9.396 -- the two instance switches of the notices (ADMIN, off by default): opened decisions, and reminders of meetings, events and
+ * shifts. Writes only through the two dedicated methods; the server refuses to switch on without a working mail delivery.
+ */
+internal fun renderOrganizationNoticeSwitches(
+    panel: SimplePanel,
+    onChanged: () -> Unit = {},
+    initial: suspend () -> OrganizationSettingsDto = { rpcService<IOrganizationSettingsService>().getOrganizationSettings() },
+    saveDecisions: suspend (Boolean) -> Boolean = {
+        rpcService<IOrganizationSettingsService>().updateDecisionNoticesEnabled(it).decisionNoticesEnabled
+    },
+    saveAppointments: suspend (Boolean) -> Boolean = {
+        rpcService<IOrganizationSettingsService>().updateAppointmentRemindersEnabled(it).appointmentRemindersEnabled
+    },
+) {
+    val host = panel.simplePanel()
+    AppScope.launch {
+        val settings = guarded { initial() } ?: return@launch
+        val body = host.vPanel(spacing = 6)
+        noticeSwitch(
+            body = body,
+            label = tr("Entscheidungen ankündigen"),
+            help =
+                tr(
+                    "Wenn eingeschaltet, erhalten Stimmberechtigte eine E-Mail und eine Push-Benachrichtigung, wenn eine Abstimmung, " +
+                        "Wahl oder Konsensierung beginnt, und eine Erinnerung vor Ablauf der Frist.",
+                ),
+            enabled = settings.decisionNoticesEnabled,
+            save = saveDecisions,
+            onChanged = onChanged,
+        )
+        noticeSwitch(
+            body = body,
+            label = tr("An Termine erinnern"),
+            help =
+                tr(
+                    "Wenn eingeschaltet, erinnert das System am Vortag an Sitzungen, Veranstaltungen und Helferschichten. " +
+                        "Gäste von Veranstaltungen erhalten eine E-Mail.",
+                ),
+            enabled = settings.appointmentRemindersEnabled,
+            save = saveAppointments,
+            onChanged = onChanged,
+        )
+    }
+}
+
+private fun noticeSwitch(
+    body: SimplePanel,
+    label: String,
+    help: String,
+    enabled: Boolean,
+    save: suspend (Boolean) -> Boolean,
+    onChanged: () -> Unit,
+) {
+    val serial = ++noticeSwitchSerial
+    val labelId = "lapis-notice-switch-label-$serial"
+    val helpId = "lapis-notice-switch-help-$serial"
+    body.p(help, className = "text-muted small mb-1").setAttribute("id", helpId)
+    val line = body.div(className = "lapis-noise-suppression-line")
+    line.span(label).setAttribute("id", labelId)
+    val switch: Button = line.button("", className = "lapis-noise-switch")
+    switch.setAttribute("type", "button")
+    switch.setAttribute("role", "switch")
+    switch.setAttribute("aria-checked", enabled.toString())
+    switch.setAttribute("aria-labelledby", labelId)
+    switch.setAttribute("aria-describedby", helpId)
+    switch.onClick {
+        val wanted = switch.getAttribute("aria-checked") != "true"
+        runGuardedAction(switch) {
+            val saved = guarded { save(wanted) }
+            if (saved != null) {
+                switch.setAttribute("aria-checked", saved.toString())
+                notifySuccess(gettext("Gespeichert"))
+                onChanged()
             }
         }
     }

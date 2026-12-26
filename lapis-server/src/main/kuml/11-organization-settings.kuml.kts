@@ -607,6 +607,15 @@ classDiagram(name = "OrganizationSettings") {
         }
         // Welle V1.9.379 (V195__push_core.sql). Instance switch of the push notifications (default off). NOT part of the generic write-set: written
         // ONLY by PushEnabledSwitch (ADMIN, audited on change); forced to FALSE on every restore.
+        // Welle V1.9.396 (V200): instance switches of the decision notices and the appointment reminders (written by NotificationSwitch).
+        attribute(name = "decisionNoticesEnabled", type = "Boolean") {
+            defaultValue = "FALSE"
+            stereotype("Column") { "columnName" to "decision_notices_enabled" }
+        }
+        attribute(name = "appointmentRemindersEnabled", type = "Boolean") {
+            defaultValue = "FALSE"
+            stereotype("Column") { "columnName" to "appointment_reminders_enabled" }
+        }
         attribute(name = "pushEnabled", type = "Boolean") {
             defaultValue = "FALSE"
             stereotype("Column") { "columnName" to "push_enabled" }

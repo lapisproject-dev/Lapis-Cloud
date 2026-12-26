@@ -128,10 +128,11 @@ class GroupChatTripwireTest :
             txBody shouldNotContain "checkAndRecord"
         }
 
-        test("IGroupChatService is registered last and updateGroupChatEnabled is the last method of IOrganizationSettingsService") {
+        test("IGroupChatService is followed only by the notification settings; the notice switches end IOrganizationSettingsService") {
             Regex("""registerService\((I\w+)::class\)""")
                 .findAll(sources.getValue("Application.kt"))
-                .last()
+                .toList()
+                .let { it[it.size - 2] }
                 .groupValues[1] shouldBe "IGroupChatService"
             val shared =
                 root.parentFile.parentFile.parentFile.parentFile
@@ -141,6 +142,6 @@ class GroupChatTripwireTest :
                     .walkTopDown()
                     .first { it.name == "IOrganizationSettingsService.kt" }
                     .readText()
-            Regex("""suspend fun (\w+)\(""").findAll(iface).last().groupValues[1] shouldBe "updateGroupChatEnabled"
+            Regex("""suspend fun (\w+)\(""").findAll(iface).last().groupValues[1] shouldBe "updateAppointmentRemindersEnabled"
         }
     })

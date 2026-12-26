@@ -39,7 +39,7 @@ import kotlinx.serialization.Serializable
  * exactly the "Storno/Widerruf, record kept, no further correction" shape `VOID` already names.
  */
 @Serializable
-enum class AuditAction { CREATE, UPDATE, POST, VOID }
+enum class AuditAction { CREATE, UPDATE, POST, VOID, DEADLINE_CHANGED, AUTO_CLOSED }
 
 /**
  * The entity kinds this wave's bounded audit-log scope covers -- see file header. Literal order
@@ -766,6 +766,9 @@ enum class AuditEntityType {
 
     /** V1.9.380 -- a group chat (created, dissolved, role change, removal, hidden message, report resolved, purge). Ids and counts only, never a name or a text. Appended LAST. */
     CHAT_GROUP,
+
+    /** V1.9.396 -- a vote, election or consensus round: deadline changes and automatic closes (entityId = its id). */
+    DECISION,
 }
 
 /** V1.9.322 -- after-snapshot of an [AuditEntityType.AUCTION_FEDERATION_FEED] entry: numbers only, never a title, price or id. */

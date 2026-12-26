@@ -246,6 +246,11 @@ classDiagram(name = "SystemicConsensus") {
             multiplicity = Multiplicity(0, 1)
             stereotype("Column") { "columnName" to "rating_opened_at" }
         }
+        // V1.9.396 (V200): voting deadline, wall-clock time in the organization zone.
+        attribute(name = "closesAt", type = "LocalDateTime") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "closes_at" }
+        }
         attribute(name = "ratingClosedAt", type = "LocalDateTime") {
             multiplicity = Multiplicity(0, 1)
             stereotype("Column") { "columnName" to "rating_closed_at" }

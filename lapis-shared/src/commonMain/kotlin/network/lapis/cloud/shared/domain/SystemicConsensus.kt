@@ -110,6 +110,8 @@ data class SystemicConsensusDto(
     val options: List<SystemicConsensusOptionDto>,
     /** `true` once [SystemicConsensusOptionDto] count exceeds the server-side soft cap -- see `SystemicConsensusService.MAX_OPTIONS_SOFT`. */
     val tooManyOptionsWarning: Boolean,
+    /** V1.9.396 -- voting deadline, wall-clock time in the organization zone (class B); `null` = no deadline. */
+    val closesAt: LocalDateTime? = null,
 )
 
 /**
@@ -130,6 +132,8 @@ data class SystemicConsensusOpenInput(
     val statusQuoOptionAuto: Boolean = true,
     val bindingness: SystemicConsensusBindingness = SystemicConsensusBindingness.ADVISORY,
     val maxRounds: Int = 3,
+    /** V1.9.396 -- voting deadline, wall-clock time in the organization zone (class B); `null` = no deadline. */
+    val closesAt: LocalDateTime? = null,
 )
 
 /**

@@ -1199,6 +1199,7 @@ internal fun renderOpenVoteForm(
             },
         )
 
+    val deadline = form.deadlineChoice()
     val openButton = Button(tr("Abstimmung eröffnen"), style = ButtonStyle.PRIMARY)
     form.buttons(primary = openButton)
     openButton.onClick {
@@ -1206,7 +1207,11 @@ internal fun renderOpenVoteForm(
             // Untouched, the field still holds "YES,NO": exactly the wire labels.
             val labels = parsedLabels(labelsField.value)
             val result =
-                guarded { rpcService<IGovernanceService>().openVote(VoteOpenInput(motionId = motion.id, optionLabels = labels)) }
+                guarded {
+                    rpcService<IGovernanceService>().openVote(
+                        VoteOpenInput(motionId = motion.id, optionLabels = labels, closesAt = deadline.selected()),
+                    )
+                }
             if (result != null) {
                 notifySuccess(tr("Abstimmung eröffnet."))
                 onChanged()
@@ -1270,6 +1275,7 @@ internal fun renderVoteSection(
 
         if (vote.status == VoteStatus.OPEN) {
             panel.div(gettext("%1 Stimmen abgegeben.", ballots.size)) { addCssClasses("text-muted small") }
+            renderDeadlineLine(panel, vote.closesAt)
             val myBallot = ballots.find { it.memberId == currentMemberId }
             if (myBallot != null) {
                 val optionLabel = voteOptionDisplayLabel(vote.options.find { it.id == myBallot.optionId }?.label ?: myBallot.optionId)
@@ -1305,6 +1311,7 @@ internal fun renderVoteSection(
             }
             if (canManage) {
                 renderVoteControls(panel, vote, onChanged)
+                renderVoteDeadlineEditor(panel, vote, onChanged)
             }
         } else {
             vote.options.forEach { option ->
@@ -1359,6 +1366,21 @@ internal fun renderVoteSection(
             }
         }
     }
+}
+
+/** V1.9.396 -- prolonging the deadline of a running vote (only when it has one). */
+private fun renderVoteDeadlineEditor(
+    panel: SimplePanel,
+    vote: VoteDto,
+    onChanged: () -> Unit,
+) {
+    if (vote.closesAt == null) return
+    renderDeadlineEditor(
+        panel = panel,
+        closesAt = vote.closesAt,
+        save = { guarded { rpcService<IGovernanceService>().extendVoteDeadline(vote.id, it) } != null },
+        onChanged = onChanged,
+    )
 }
 
 /** Design decision D7: `closeVote` is a forward/completing transition (no confirm, mirrors

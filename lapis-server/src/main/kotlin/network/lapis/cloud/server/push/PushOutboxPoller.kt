@@ -242,8 +242,8 @@ internal class PushOutboxPoller(
         return try {
             withTimeout(sendTimeout) {
                 when (job.channel) {
-                    "WEB" -> webPush?.send(token) ?: PushOutcome.SKIPPED
-                    "FCM" -> fcm?.send(token) ?: PushOutcome.SKIPPED
+                    "WEB" -> webPush?.send(endpoint = token, ttlSeconds = job.ttlSeconds) ?: PushOutcome.SKIPPED
+                    "FCM" -> fcm?.send(token = token, ttlSeconds = job.ttlSeconds) ?: PushOutcome.SKIPPED
                     else -> PushOutcome.SKIPPED
                 }
             }

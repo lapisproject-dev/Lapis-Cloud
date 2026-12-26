@@ -42,6 +42,8 @@ fun auditActionLabel(action: AuditAction): String =
         AuditAction.CREATE -> gettext("Erstellt")
         AuditAction.UPDATE -> gettext("Geändert")
         AuditAction.POST -> gettext("Gebucht")
+        AuditAction.DEADLINE_CHANGED -> gettext("Frist geändert")
+        AuditAction.AUTO_CLOSED -> gettext("Automatisch geschlossen")
         // VOID (Security-Fund, Welle V1.4.12) -- first writer is
         // VolunteerAllowanceService.voidPaperDeclaration, a hard-delete of a mistakenly recorded
         // ON_PAPER declaration; see AuditAction.VOID KDoc.
@@ -56,6 +58,8 @@ fun auditActionColor(action: AuditAction): String =
         // Same "irreversible/destructive" hue as revoke-style actions elsewhere in this app
         // (e.g. apiKeyRevokeConfirmDialog's DANGER button) -- a VOID hard-deletes the underlying row.
         AuditAction.VOID -> "danger"
+        AuditAction.DEADLINE_CHANGED -> "secondary"
+        AuditAction.AUTO_CLOSED -> "success"
     }
 
 /**
@@ -260,6 +264,7 @@ fun auditEntityTypeLabel(entityType: AuditEntityType): String =
         AuditEntityType.MEMBER_INVITATION_CONSENT -> gettext("Einwilligung in E-Mail-Einladungen")
         // V1.9.380 -- reuses the existing catalog entry "Chat" (the catalogs follow with the UI, part 1b).
         AuditEntityType.CHAT_GROUP -> gettext("Chat")
+        AuditEntityType.DECISION -> gettext("Frist einer Entscheidung")
     }
 
 fun auditEntityTypeColor(entityType: AuditEntityType): String =
@@ -438,6 +443,7 @@ fun auditEntityTypeColor(entityType: AuditEntityType): String =
         AuditEntityType.MEETING_MINORITY_REQUEST -> "secondary"
         AuditEntityType.MEMBER_INVITATION_CONSENT -> "secondary"
         AuditEntityType.CHAT_GROUP -> "secondary"
+        AuditEntityType.DECISION -> "secondary"
     }
 
 // ------------------------------------------------------------------------------------------------

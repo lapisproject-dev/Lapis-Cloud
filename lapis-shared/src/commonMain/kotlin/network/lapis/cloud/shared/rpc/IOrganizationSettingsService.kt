@@ -158,4 +158,10 @@ interface IOrganizationSettingsService {
      * the data stays. A change writes one audit entry; setting the value it already has writes nothing.
      */
     suspend fun updateGroupChatEnabled(enabled: Boolean): OrganizationSettingsDto
+
+    /** V1.9.396 -- ADMIN only. Switching on needs a configured mail provider with a durable outbox. Appended (Kilua indices). */
+    suspend fun updateDecisionNoticesEnabled(enabled: Boolean): OrganizationSettingsDto
+
+    /** V1.9.396 -- ADMIN only, same rules as [updateDecisionNoticesEnabled]. */
+    suspend fun updateAppointmentRemindersEnabled(enabled: Boolean): OrganizationSettingsDto
 }

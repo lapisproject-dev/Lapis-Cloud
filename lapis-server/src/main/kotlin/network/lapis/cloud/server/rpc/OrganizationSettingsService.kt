@@ -22,6 +22,7 @@ import network.lapis.cloud.server.mail.MembershipDecisionTexts
 import network.lapis.cloud.server.memberfinder.MemberFinderLifecycle
 import network.lapis.cloud.server.memberfinder.MemberFinderNotice
 import network.lapis.cloud.server.messaging.MessagingEventTrigger
+import network.lapis.cloud.server.notice.NotificationSwitch
 import network.lapis.cloud.server.payment.sepa.BicValidator
 import network.lapis.cloud.server.payment.sepa.IbanValidator
 import network.lapis.cloud.server.push.PushEnabledSwitch
@@ -111,6 +112,8 @@ class OrganizationSettingsService(
     private val translationOperatorReady: Boolean = false,
     /** V1.9.379: whether the operator configured push notifications; without it the switch cannot be turned on. */
     private val pushOperatorConfigured: Boolean = false,
+    /** V1.9.396: whether mail can be delivered durably; without it the notice switches cannot be turned on. */
+    private val noticeMailAvailable: Boolean = false,
 ) : IOrganizationSettingsService {
     private companion object {
         val DEFAULT_BROADCAST_VIEW_COUNT_LIMITER = FederationInboxRateLimiter(maxRequests = 10, window = 1.minutes)
@@ -548,6 +551,28 @@ class OrganizationSettingsService(
         if (enabled && !pushOperatorConfigured) throw ConflictException("Push notifications are not configured on this server")
         return transaction {
             PushEnabledSwitch.setInTx(enabled = enabled, actor = current, now = DbClock.nowLocalDateTime())
+            loadOrganizationSettings().withInfrastructure()
+        }
+    }
+
+    /** V1.9.396 -- the ONLY way to change [OrganizationSettingsDto.decisionNoticesEnabled] (ADMIN), through [NotificationSwitch]. */
+    override suspend fun updateDecisionNoticesEnabled(enabled: Boolean): OrganizationSettingsDto {
+        val current = resolveCurrentMember(call)
+        current.requireRole(AccountRole.ADMIN)
+        if (enabled && !noticeMailAvailable) throw ConflictException("E-mail delivery is not configured on this server")
+        return transaction {
+            NotificationSwitch.setDecisionNoticesInTx(enabled = enabled, actor = current, now = DbClock.nowLocalDateTime())
+            loadOrganizationSettings().withInfrastructure()
+        }
+    }
+
+    /** V1.9.396 -- the ONLY way to change [OrganizationSettingsDto.appointmentRemindersEnabled] (ADMIN). */
+    override suspend fun updateAppointmentRemindersEnabled(enabled: Boolean): OrganizationSettingsDto {
+        val current = resolveCurrentMember(call)
+        current.requireRole(AccountRole.ADMIN)
+        if (enabled && !noticeMailAvailable) throw ConflictException("E-mail delivery is not configured on this server")
+        return transaction {
+            NotificationSwitch.setAppointmentRemindersInTx(enabled = enabled, actor = current, now = DbClock.nowLocalDateTime())
             loadOrganizationSettings().withInfrastructure()
         }
     }
@@ -1271,6 +1296,8 @@ fun ResultRow.toOrganizationSettingsDto(): OrganizationSettingsDto =
         pushEnabled = this[OrganizationSettingsTable.pushEnabled],
         // V1.9.380 -- read-only here, set only through updateGroupChatEnabled.
         groupChatEnabled = this[OrganizationSettingsTable.groupChatEnabled],
+        decisionNoticesEnabled = this[OrganizationSettingsTable.decisionNoticesEnabled],
+        appointmentRemindersEnabled = this[OrganizationSettingsTable.appointmentRemindersEnabled],
         // V1.9.348 -- read-only here, set only through updateAuctionTranslationEnabled.
         auctionTranslationEnabled = this[OrganizationSettingsTable.auctionTranslationEnabled],
         // V1.9.357 -- read-only here, set only through updateOrganizationCountryCode.

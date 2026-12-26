@@ -178,5 +178,9 @@ public object OrganizationSettingsTable : Table("organization_settings") {
     public val conferenceBroadcastViewDefault: Column<ConferenceBroadcastView> =
         enumerationByName<ConferenceBroadcastView>("conference_broadcast_view_default", 7).default(ConferenceBroadcastView.RASTER)
 
+    // Welle V1.9.396 -- hand-edited (V200). Written ONLY by NotificationSwitch; NOT part of the generic update write-set.
+    public val decisionNoticesEnabled: Column<Boolean> = bool("decision_notices_enabled").default(false)
+    public val appointmentRemindersEnabled: Column<Boolean> = bool("appointment_reminders_enabled").default(false)
+
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 }

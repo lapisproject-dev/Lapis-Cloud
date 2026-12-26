@@ -139,7 +139,7 @@ internal class PushNotificationSection(
         heading.setAttribute("tabindex", "-1")
         root.div(
             tr(
-                "Ihr Gerät kann Sie auf neue Nachrichten hinweisen. Die Benachrichtigung enthält weder Absender noch Inhalt. Der " +
+                "Ihr Gerät kann Sie auf neue Mitteilungen hinweisen. Die Benachrichtigung enthält weder Absender noch Inhalt. Der " +
                     "Push-Dienst Ihres Browser-Herstellers erfährt dabei, dass und wann Ihr Gerät benachrichtigt wird.",
             ),
         ) { addCssClasses("text-muted small") }
@@ -233,7 +233,7 @@ internal class PushNotificationSection(
             var done = false
             try {
                 if (permission.await() == "granted") {
-                    browser.register(pushWorkerUrl(gettext("Neue Nachricht")))
+                    browser.register(pushWorkerUrl(gettext("Neue Mitteilung")))
                     val subscription = browser.subscribe(key)
                     done = guarded { api.register(subscription.endpoint, subscription.p256dh, subscription.auth) } != null
                     if (!done) browser.unsubscribe()
@@ -322,7 +322,7 @@ internal suspend fun syncPushWorkerLanguage(browser: PushBrowser = DefaultPushBr
     try {
         if (!browser.supported || browser.permission != "granted") return
         val current = browser.registrationScriptUrl() ?: return
-        val wanted = pushWorkerUrl(gettext("Neue Nachricht"))
+        val wanted = pushWorkerUrl(gettext("Neue Mitteilung"))
         if (!current.endsWith(wanted)) browser.register(wanted)
     } catch (e: CancellationException) {
         throw e

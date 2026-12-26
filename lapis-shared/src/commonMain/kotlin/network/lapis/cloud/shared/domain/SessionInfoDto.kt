@@ -128,4 +128,7 @@ data class SessionInfoDto(
     val meetingInvitationMailReady: Boolean = false,
     /** V1.9.380 -- the instance switch `organization_settings.group_chat_enabled`. Only decides whether the client OFFERS the group chats. Defaulted for old/new client and server compatibility. */
     val groupChatEnabled: Boolean = false,
+    /** V1.9.396 -- the instance switches, only so that the client can explain why nothing arrives. Defaulted for old/new compatibility. */
+    val decisionNoticesEnabled: Boolean = false,
+    val appointmentRemindersEnabled: Boolean = false,
 )

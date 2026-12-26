@@ -422,7 +422,7 @@ internal object StagingSeedGovernance {
                         votesAbstain = votes.third,
                         status = status,
                     ),
-                current = actor,
+                recordedById = actor.memberId,
             )
         val newStatus =
             when (status) {

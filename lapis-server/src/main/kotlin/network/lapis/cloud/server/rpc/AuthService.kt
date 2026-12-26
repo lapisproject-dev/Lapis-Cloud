@@ -13,6 +13,7 @@ import network.lapis.cloud.server.groupchat.GroupChatSwitch
 import network.lapis.cloud.server.keycloak.KeycloakConfig
 import network.lapis.cloud.server.member.LegacyCountryDictionary
 import network.lapis.cloud.server.member.VotingRightPolicy
+import network.lapis.cloud.server.notice.NotificationSwitch
 import network.lapis.cloud.server.security.LoginRateLimiter
 import network.lapis.cloud.server.security.PasswordHasher
 import network.lapis.cloud.server.security.PasswordPolicy
@@ -188,6 +189,8 @@ class AuthService internal constructor(
                     meetingSeriesEnabled = MeetingSeriesSwitch.load(),
                     meetingInvitationMailReady = MeetingInvitationMailSwitch.ready(),
                     groupChatEnabled = GroupChatSwitch.load(),
+                    decisionNoticesEnabled = NotificationSwitch.decisionNoticesEnabled(),
+                    appointmentRemindersEnabled = NotificationSwitch.appointmentRemindersEnabled(),
                 )
             }
         val displayName = sessionExtras.displayName
@@ -226,6 +229,8 @@ class AuthService internal constructor(
             meetingSeriesEnabled = sessionExtras.meetingSeriesEnabled,
             meetingInvitationMailReady = sessionExtras.meetingInvitationMailReady,
             groupChatEnabled = sessionExtras.groupChatEnabled,
+            decisionNoticesEnabled = sessionExtras.decisionNoticesEnabled,
+            appointmentRemindersEnabled = sessionExtras.appointmentRemindersEnabled,
         )
     }
 }
@@ -245,4 +250,6 @@ private data class SessionExtras(
     val meetingSeriesEnabled: Boolean,
     val meetingInvitationMailReady: Boolean,
     val groupChatEnabled: Boolean,
+    val decisionNoticesEnabled: Boolean,
+    val appointmentRemindersEnabled: Boolean,
 )
