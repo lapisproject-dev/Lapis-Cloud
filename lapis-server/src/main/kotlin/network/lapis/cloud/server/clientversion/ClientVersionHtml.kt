@@ -15,7 +15,8 @@ private val logger = KotlinLogging.logger {}
  * **The `?v=` buster is load-bearing, not cosmetic.** Without it a browser may combine a NEW
  * `index.html` with an OLD cached `main.bundle.js`; that old bundle would then read the NEW id as
  * its own and never notice it is stale -- the exact failure this wave fixes, in disguise. With
- * `?v=` every id change is a new bundle URL.
+ * `?v=` every id change is a new bundle URL. Since V1.9.394 `?v=<current id>` is also the switch that makes
+ * `/main.bundle.js` `immutable` (`registerClientBundleRoutes`).
  *
  * **Fail closed instead of escaping.** The id is guarded by [ClientBuildId.isWellFormed] (pure
  * `[0-9a-f]`) before anything is written, so no HTML escaping is needed; a null or malformed id

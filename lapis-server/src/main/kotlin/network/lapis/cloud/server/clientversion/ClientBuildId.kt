@@ -18,6 +18,9 @@ private val logger = KotlinLogging.logger {}
  * build-time constant would need cross-module Gradle plumbing (client constant + server resource
  * from one run) and would change even for an unchanged bundle.
  *
+ * **The lazy chunks are covered too** (V1.9.394): their file names carry their content hash and the main bundle holds that
+ * hash map, so a changed chunk changes the main bundle and therefore the id (`verifyClientChunkLayout` checks this).
+ *
  * **Not a security token, and leaks nothing.** The id is a change detector. It is a hash over a file
  * that is publicly downloadable anyway (`GET /main.bundle.js` is open to everyone), so exposing it
  * via `GET /api/client-version` reveals nothing that was not already computable by any visitor: no

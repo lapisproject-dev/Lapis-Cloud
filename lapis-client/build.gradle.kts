@@ -385,6 +385,8 @@ val videoEffectWebpackAssetsDir = layout.buildDirectory.dir("kotlin-webpack/js/p
 val copyVideoEffectAssetsToWebpack by tasks.registering(Sync::class) {
     from(stageVideoEffectAssets)
     into(videoEffectWebpackAssetsDir)
+    // V1.9.394: the variants written by precompressClientBundle are not part of the sources; a Sync would delete them.
+    preserve { include("**/*.br", "**/*.gz") }
     // Folge-Audit, Punkt 8: dieselbe Pruefung noch einmal auf die ECHTE Webpack-Ausgabe -- das ist das
     // Verzeichnis, das der Dockerfile kopiert. Ein unvollstaendiger oder leerer Kopiervorgang (fremdes Ziel:
     // dieses Verzeichnis gehoert `jsBrowserProductionWebpack`) bricht damit den Build statt die Produktion.
@@ -485,12 +487,13 @@ private class VerifyPixiLazyChunk(
         val mainText = main.readText()
         val lazyChunks =
             bundleDir
+                .resolve("chunks")
                 .listFiles { f ->
-                    f.isFile && f.name.endsWith(".js") && f.name != mainBundleName
+                    f.isFile && f.name.endsWith(".js")
                 }.orEmpty()
                 .sortedBy { it.name }
         check(lazyChunks.isNotEmpty()) {
-            "$taskName: no lazy chunk next to $mainBundleName -- the dynamic import of pixi.js was bundled statically or dropped"
+            "$taskName: no lazy chunk under chunks/ -- the dynamic import of pixi.js was bundled statically or dropped"
         }
         val chunkTexts = lazyChunks.associateWith { it.readText() }
         markers.forEach { marker ->
@@ -527,6 +530,164 @@ val verifyPixiLazyChunk by tasks.registering {
     )
 }
 tasks.named("jsBrowserProductionWebpack") { finalizedBy(verifyPixiLazyChunk) }
+
+// ── V1.9.394 "Client delivery" ──────────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Removes what an earlier local build left in the webpack output: hashed chunks accumulate, and a stale precompressed bundle
+ * would be served instead of the new one. Deliberately not `output.clean`, which would also delete the assets and favicons
+ * other tasks copy in.
+ */
+private class DeleteStaleClientOutputs(
+    private val bundleDir: File,
+) : Action<Task> {
+    override fun execute(task: Task) {
+        bundleDir.resolve("chunks").deleteRecursively()
+        bundleDir.resolve("main.bundle.js.br").delete()
+        bundleDir.resolve("main.bundle.js.gz").delete()
+    }
+}
+
+/**
+ * Guard for the chunk naming of `webpack.config.d/output-chunks.js`: every chunk is `chunks/<id>.<contenthash>.js`, its hash
+ * occurs in the main bundle (so the client build id, a hash of the main bundle, covers the chunks) and no other script lies
+ * next to the main bundle. The name pattern is the server's `CLIENT_CHUNK_NAME`.
+ */
+private class VerifyClientChunkLayout(
+    private val taskName: String,
+    private val bundleDir: File,
+    private val mainBundleName: String,
+) : Action<Task> {
+    override fun execute(task: Task) {
+        val main = bundleDir.resolve(mainBundleName)
+        if (!main.isFile || main.length() == 0L) {
+            println("$taskName: skipped -- ${main.path} is missing or empty (the Webpack task failed or did not run)")
+            return
+        }
+        val chunks = bundleDir.resolve("chunks").listFiles { f -> f.isFile && f.name.endsWith(".js") }.orEmpty()
+        check(chunks.isNotEmpty()) { "$taskName: no chunk under chunks/ -- is webpack.config.d/output-chunks.js applied?" }
+        val namePattern = Regex("^[0-9a-z_-]{1,64}\\.([0-9a-f]{20})\\.js$")
+        val mainText = main.readText()
+        chunks.forEach { chunk ->
+            val match = namePattern.matchEntire(chunk.name)
+            checkNotNull(match) { "$taskName: chunk name '${chunk.name}' does not match <id>.<contenthash>.js" }
+            check(mainText.contains(match.groupValues[1])) {
+                "$taskName: the hash of ${chunk.name} is not in $mainBundleName -- the client build id would not cover this chunk"
+            }
+        }
+        val strays =
+            bundleDir
+                .listFiles { f -> f.isFile && f.name.endsWith(".js") && f.name != mainBundleName }
+                .orEmpty()
+                .map { it.name }
+        check(strays.isEmpty()) { "$taskName: unexpected script(s) next to $mainBundleName: ${strays.joinToString()}" }
+        println("$taskName: ${chunks.size} chunks, all hashed and covered by $mainBundleName")
+    }
+}
+
+/**
+ * Guard that the translation catalogues are lazy: none in the main bundle, exactly one chunk per language. The marker is the
+ * po2json header, which only the catalogues contain.
+ */
+private class VerifyI18nLazyCatalogs(
+    private val taskName: String,
+    private val bundleDir: File,
+    private val mainBundleName: String,
+    private val languages: List<String>,
+) : Action<Task> {
+    override fun execute(task: Task) {
+        val main = bundleDir.resolve(mainBundleName)
+        if (!main.isFile || main.length() == 0L) {
+            println("$taskName: skipped -- ${main.path} is missing or empty (the Webpack task failed or did not run)")
+            return
+        }
+        val marker = "\"plural-forms\":\"nplurals="
+        check(!main.readText().contains(marker)) { "$taskName: a translation catalogue is IN the main bundle" }
+        val catalogChunks =
+            bundleDir
+                .resolve("chunks")
+                .listFiles { f -> f.isFile && f.name.endsWith(".js") }
+                .orEmpty()
+                .associateWith { it.readText() }
+                .filterValues { it.contains(marker) }
+        check(catalogChunks.size == languages.size) {
+            "$taskName: expected ${languages.size} catalogue chunks, found ${catalogChunks.size} -- recalibrate or check the imports"
+        }
+        val sizes =
+            languages.map { code ->
+                val own = catalogChunks.filterValues { it.contains("\"language\":\"$code\"") }.keys
+                check(own.size == 1) { "$taskName: language '$code' is in ${own.size} catalogue chunks, expected exactly 1" }
+                "$code ${own.single().name} ${own.single().length()} bytes"
+            }
+        println("$taskName: catalogue chunks: ${sizes.joinToString()}")
+    }
+}
+
+/** Runs `build-tools/precompress.mjs` with the Node of the Kotlin Gradle plugin. No declared outputs: it always runs. */
+abstract class PrecompressClientBundle
+    @Inject
+    constructor(
+        private val execOperations: ExecOperations,
+    ) : DefaultTask() {
+        @get:Input
+        abstract val nodeExecutable: Property<String>
+
+        @get:InputFile
+        @get:PathSensitive(PathSensitivity.RELATIVE)
+        abstract val script: RegularFileProperty
+
+        @get:Internal
+        abstract val bundleDir: DirectoryProperty
+
+        @TaskAction
+        fun precompress() {
+            execOperations.exec {
+                commandLine(nodeExecutable.get(), script.get().asFile.absolutePath, bundleDir.get().asFile.absolutePath)
+            }
+        }
+    }
+
+val clientWebpackDir = layout.buildDirectory.dir("kotlin-webpack/js/productionExecutable")
+
+val verifyClientChunkLayout by tasks.registering {
+    group = "verification"
+    description = "Checks the hashed chunk layout of the production bundle (run after jsBrowserProductionWebpack)."
+    doLast(
+        VerifyClientChunkLayout(
+            taskName = "verifyClientChunkLayout",
+            bundleDir = clientWebpackDir.get().asFile,
+            mainBundleName = "main.bundle.js",
+        ),
+    )
+}
+
+val verifyI18nLazyCatalogs by tasks.registering {
+    group = "verification"
+    description = "Checks that the translation catalogues are lazy chunks (run after jsBrowserProductionWebpack)."
+    doLast(
+        VerifyI18nLazyCatalogs(
+            taskName = "verifyI18nLazyCatalogs",
+            bundleDir = clientWebpackDir.get().asFile,
+            mainBundleName = "main.bundle.js",
+            languages = listOf("en", "fr", "es", "it", "nl", "pl", "ru"),
+        ),
+    )
+}
+
+val precompressClientBundle by tasks.registering(PrecompressClientBundle::class) {
+    description = "Writes .br and .gz variants of the large client files."
+    dependsOn("jsBrowserProductionWebpack")
+    mustRunAfter(copyVideoEffectAssetsToWebpack, copyFaviconsToWebpack, verifyClientChunkLayout)
+    nodeExecutable.set(project.the<org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec>().executable)
+    script.set(layout.projectDirectory.file("build-tools/precompress.mjs"))
+    bundleDir.set(clientWebpackDir)
+}
+
+tasks.named("jsBrowserProductionWebpack") {
+    doFirst(DeleteStaleClientOutputs(clientWebpackDir.get().asFile))
+    finalizedBy(verifyClientChunkLayout, verifyI18nLazyCatalogs, precompressClientBundle)
+}
+tasks.named("jsBrowserDistribution") { dependsOn(precompressClientBundle) }
 
 tasks.named("jsBrowserDistribution") {
     dependsOn(copyFaviconsToWebpack)

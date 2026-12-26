@@ -6,6 +6,18 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.394 Client delivery
+
+No migration. Closes PERF-01, PERF-12 and PERF-02 of the Fable audit of 2026-12-24. Details: `docs/architecture/client-delivery.adoc`.
+
+- Caching: `/main.bundle.js?v=<current build id>` is `immutable`; without the current id it is `no-cache` with a weak `ETag` and answers `304`. Lazy chunks are now `chunks/<id>.<contenthash>.js`, `immutable`; an unknown chunk name (old tab after a deploy) is a `no-store` 404.
+- Precompression: the client build writes `.br` (quality 11) and `.gz` (level 9) variants of the bundle, the chunks and the MediaPipe/RNNoise files (`precompressClientBundle`, Node built-ins only); the server sends them according to `Accept-Encoding`. On-the-fly compression stays as the fallback. The variants add about 21 MB to the build output.
+- Translations: only the catalogue of the active language is loaded (seven lazy chunks, German needs none). The app starts when it is there; after 10 s or on failure it starts in German and keeps the stored choice. A failed switch keeps the old language and shows the existing "page could not be loaded" message. The language is switched (and a running call asked about) only after the catalogue has arrived.
+- Main bundle, bytes before → after: raw 33,013,387 → 26,663,360; gzip -9 6,001,860 → 4,130,941; brotli 11 3,582,990 → 2,614,972. One catalogue: 0.82 to 1.15 MB raw, 194 to 218 KB brotli. MediaPipe WASM (SIMD): 9,423,986 raw, 2,005,451 brotli.
+- Build guards: `verifyClientChunkLayout`, `verifyI18nLazyCatalogs`; `verifyPixiLazyChunk` now looks under `chunks/`.
+- Tests: `ClientBundleRoutesTest`, extended `ClientAssetRoutesTest` and `ReleaseImageWorkflowTripwireTest`, `I18nCatalogLoaderTest`, `LanguageSwitchLoadingDomTest`.
+- Not verified: not measured on staging (no access); old tabs across a real deploy not checked in a browser; behaviour behind the real proxy (Caddy) not checked; Docker image not built, so its size growth is not measured; handbook and website not checked.
+
 ### V1.9.393 Bounded lists
 
 Migration V199 (indexes only). Closes PERF-04, PERF-07, PERF-08, PERF-09, PERF-10 and PERF-11 of the Fable audit of 2026-12-24. Details: `docs/architecture/bounded-lists.adoc`.

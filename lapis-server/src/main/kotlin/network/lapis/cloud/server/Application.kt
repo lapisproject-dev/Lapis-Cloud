@@ -18,6 +18,7 @@ import io.ktor.server.http.content.staticFiles
 import io.ktor.server.plugins.autohead.AutoHeadResponse
 import io.ktor.server.plugins.calllogging.CallLogging
 import io.ktor.server.plugins.compression.Compression
+import io.ktor.server.plugins.compression.CompressionConfig
 import io.ktor.server.plugins.compression.excludeContentType
 import io.ktor.server.plugins.forwardedheaders.XForwardedHeaders
 import io.ktor.server.plugins.partialcontent.PartialContent
@@ -343,6 +344,7 @@ import network.lapis.cloud.server.routes.registerBackupRoutes
 import network.lapis.cloud.server.routes.registerBankStatementRoutes
 import network.lapis.cloud.server.routes.registerChapterCrestRoutes
 import network.lapis.cloud.server.routes.registerClientAssetRoutes
+import network.lapis.cloud.server.routes.registerClientBundleRoutes
 import network.lapis.cloud.server.routes.registerClientVersionRoutes
 import network.lapis.cloud.server.routes.registerConferenceBackgroundRoutes
 import network.lapis.cloud.server.routes.registerConferenceRecordingRoutes
@@ -2880,29 +2882,10 @@ internal fun Application.module(
     // bringt praktisch nichts -- relevant, weil die sechs Hintergrundbilder ueber `/assets` OHNE
     // Authentisierung erreichbar sind. Bewusst NICHT ausgeschlossen ist `application/wasm`: dort waere der
     // Tausch schlecht, weil die 9,4-MB-Datei gzip-komprimiert auf etwa ein Drittel schrumpft -- ohne
-    // Kompression wuerde der Erstaufruf (besonders ueber Mobilfunk) dreimal so teuer. Dass diese grossen
-    // Dateien unauthentisiert und pro Anfrage neu komprimiert werden, bleibt als bekannte Luecke in
-    // `docs/architecture/video-background-effects.adoc` vermerkt.
-    install(Compression) {
-        excludeContentType(ContentType.Image.WEBP)
-        // Welle V1.9.4: the conference-background image/thumbnail routes always serve an already
-        // JPEG-compressed body (ConferenceBackgroundImageProcessor re-encodes every upload to
-        // JPEG) -- gzip on top costs CPU per request for no size benefit, same reasoning as the
-        // WEBP exclusion above. This is a small, global change that also affects
-        // TravelExpenseReceiptRoutes' own JPEG/PNG receipt downloads, which is harmless (the same
-        // "already compressed" argument applies there too).
-        excludeContentType(ContentType.Image.JPEG)
-        // V1.9.216: theme fonts are WOFF2, already compressed (the route also calls suppressCompression()).
-        excludeContentType(WOFF2_CONTENT_TYPE)
-        // V1.9.382: the live-signal stream must reach the browser frame by frame, never buffered or gzipped (the route also calls suppressCompression()).
-        excludeContentType(ContentType.Text.EventStream)
-        // Welle V1.9.5 "Vorstands-Karte": the PMTiles basemap route (registerMemberMapRoutes) calls
-        // `call.suppressCompression()` itself, on every response, before this route needed a
-        // global exclusion here -- see that function's own KDoc for why a 206 partial-content
-        // response must never be gzip-wrapped (it would corrupt PMTiles' internal byte-offset
-        // directory) and for the bytecode-verified proof that `suppressCompression()` exists in
-        // `ktor-server-core-jvm` and is honored by this plugin.
-    }
+    // Kompression wuerde der Erstaufruf (besonders ueber Mobilfunk) dreimal so teuer. V1.9.394: die grossen
+    // Client-Dateien (Bundle, Chunks, WASM) kommen aus dem Build vorkomprimiert (.br/.gz, siehe
+    // `docs/architecture/client-delivery.adoc`); dieses Plugin bleibt der Rueckfall, wenn die Variante fehlt.
+    install(Compression) { lapisDefaults() }
     // V0.7.3 Basis-Mehrseiten-UI: PartialContent (HTTP Range, for large JS/asset bundles) and
     // AutoHeadResponse (HEAD for the same GET routes) back the staticFiles() registration below --
     // both dependencies were already declared (see gradle/libs.versions.toml) but unused until now.
@@ -4150,8 +4133,8 @@ internal fun Application.module(
         // the same "literal beats catch-all" reasoning as registerSocialPublicRoutes' own routes.
         // "/app" and "/index.html" replace staticFiles' own handling of the SPA shell so the
         // branding-injected index.html (clientShell above) is served instead of the raw file on
-        // disk -- every OTHER asset (main.bundle.js, theme.css, ...) still falls through to
-        // staticFiles unchanged.
+        // disk -- every OTHER asset (favicons, fonts, ...) still falls through to staticFiles
+        // unchanged (main.bundle.js and the chunks have their own routes since V1.9.394).
         //
         // Welle V1.4.6 "Öffentliche Startseite": "/" itself is no longer the SPA shell -- it is now
         // registerPublicLandingRoutes' server-rendered landing page (registered above, before this
@@ -4183,12 +4166,42 @@ internal fun Application.module(
         // V1.9.216: /theme.css + /theme-fonts/{file} -- literal routes, registered before the staticFiles catch-all below.
         registerThemeRoutes(theme = resolvedTheme)
         registerClientAssetRoutes(clientDistRoot = clientDistRoot)
+        // V1.9.394: /main.bundle.js and /chunks/ with caching and precompressed variants; literal routes beat the catch-all.
+        registerClientBundleRoutes(clientDistRoot = clientDistRoot, buildIdProvider = { clientShell.buildId })
         registerMemberMapRoutes(basemap = memberMapBasemap)
         // Registered last: literal routes above (/api/..., RPC service paths) always win over this
         // catch-all in Ktor's routing trie regardless of registration order, but keeping it last
         // documents the intent -- this is the fallback for everything not already handled above.
-        staticFiles("/", clientDistRoot)
+        staticFiles("/", clientDistRoot) {
+            // V1.9.394: precompressed siblings are only ever sent as the encoding of their original, never under their own name.
+            exclude { it.extension == "br" || it.extension == "gz" }
+        }
     }
+}
+
+/**
+ * The `Compression` configuration of this application, shared with the route tests so both stay identical. A block that
+ * registers no encoder keeps Ktor's defaults (gzip/deflate/identity); only exclusions are added.
+ */
+internal fun CompressionConfig.lapisDefaults() {
+    excludeContentType(ContentType.Image.WEBP)
+    // Welle V1.9.4: the conference-background image/thumbnail routes always serve an already
+    // JPEG-compressed body (ConferenceBackgroundImageProcessor re-encodes every upload to
+    // JPEG) -- gzip on top costs CPU per request for no size benefit, same reasoning as the
+    // WEBP exclusion above. This is a small, global change that also affects
+    // TravelExpenseReceiptRoutes' own JPEG/PNG receipt downloads, which is harmless (the same
+    // "already compressed" argument applies there too).
+    excludeContentType(ContentType.Image.JPEG)
+    // V1.9.216: theme fonts are WOFF2, already compressed (the route also calls suppressCompression()).
+    excludeContentType(WOFF2_CONTENT_TYPE)
+    // V1.9.382: the live-signal stream must reach the browser frame by frame, never buffered or gzipped (the route also calls suppressCompression()).
+    excludeContentType(ContentType.Text.EventStream)
+    // Welle V1.9.5 "Vorstands-Karte": the PMTiles basemap route (registerMemberMapRoutes) calls
+    // `call.suppressCompression()` itself, on every response, before this route needed a
+    // global exclusion here -- see that function's own KDoc for why a 206 partial-content
+    // response must never be gzip-wrapped (it would corrupt PMTiles' internal byte-offset
+    // directory) and for the bytecode-verified proof that `suppressCompression()` exists in
+    // `ktor-server-core-jvm` and is honored by this plugin.
 }
 
 /**

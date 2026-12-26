@@ -297,12 +297,11 @@ user agent or a JS bridge in `Lapis-Cloud-Mobile`), which is a change to that re
   to a `SupervisorJob` changes the failure behaviour of every screen at once and belongs in its own change with its
   own review.
 * **The assets are served without authentication and are large.** `/assets/...` is public, and a first load pulls
-  9.4 MB of WASM. `image/webp` is excluded from the global Compression plugin (already compressed, so gzip only
-  burns CPU), but `application/wasm` is not: gzip shrinks it to roughly a third, and dropping that would make a
-  first load three times as expensive over mobile data. The result is that a caller can repeatedly make the server
-  gzip a large file. Mitigated in practice by the one-year `immutable` policy (browsers and any intermediate cache
-  fetch it once), not by a limit. If this ever needs a real fix, pre-compressed files on disk
-  (`preCompressed(CompressedFileType.GZIP)`) or a rate limit on the asset prefix are the options.
+  9.4 MB of WASM. Since V1.9.394 the client build writes brotli and gzip variants of the MediaPipe and RNNoise
+  files, and the server sends them as they are (about 2.0 MB with brotli), so there is no per-request compression
+  of these files any more (see xref:client-delivery.adoc[Client delivery]). The global Compression plugin remains
+  the fallback when a variant is missing. `image/webp` stays excluded from it (already compressed). There is still
+  no rate limit on the asset prefix.
 * **No server-side background composition** -- segmentation and compositing always run in the browser, for both
   built-in and (since V1.9.4) custom images. See xref:custom-backgrounds[Custom backgrounds] for what V1.9.4
   added and its own known gaps (Android-app upload untested on a device, operator has filesystem access to the

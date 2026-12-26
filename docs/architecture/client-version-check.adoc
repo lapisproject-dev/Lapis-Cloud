@@ -64,7 +64,9 @@ classDiagram(name = "Client version hint") {
 
 | `?v=` cache buster
 | Load-bearing. Without it a browser can combine a NEW `index.html` with an OLD cached bundle; the
-  old bundle would read the new id as its own and never notice it is stale.
+  old bundle would read the new id as its own and never notice it is stale. Since V1.9.394 `?v=<current
+  id>` is also the switch that makes the bundle `immutable` (see xref:client-delivery.adoc[Client delivery]).
+  The id covers the lazy chunks as well: their names carry content hashes that the main bundle holds.
 
 | `Cache-Control: no-cache` on `/app` and `/index.html`
 | Load-bearing. Without any header the shell is cached heuristically and a reload could be answered
@@ -101,8 +103,9 @@ classDiagram(name = "Client version hint") {
 
 == Operational preconditions and known limits
 
-* **`?v=` keys the cache, it does not pin content.** The static route ignores the query string, so
-  `main.bundle.js?v=<any id>` always returns the bytes currently on disk. A cache layer that ignores
+* **`?v=` keys the cache, it does not pin content.** `main.bundle.js?v=<any id>` always returns the
+  bytes currently on disk; only the current id is answered `immutable`, everything else `no-cache`
+  with an `ETag` (V1.9.394). A cache layer that ignores
   the shell's `Cache-Control: no-cache` (a CDN with a forced TTL, an offline cache) can therefore serve
   an OLD shell whose `?v=OLD` request receives the NEW bundle; the tab then runs new code but reads
   the old id and shows a permanently wrong "older version" hint that a reload cannot clear (the

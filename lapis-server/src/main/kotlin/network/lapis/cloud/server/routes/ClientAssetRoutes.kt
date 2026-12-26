@@ -3,6 +3,8 @@ package network.lapis.cloud.server.routes
 import io.ktor.http.CacheControl
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.server.http.content.CompressedFileType
+import io.ktor.server.http.content.StaticContentConfig
 import io.ktor.server.http.content.staticFiles
 import io.ktor.server.response.header
 import io.ktor.server.routing.Route
@@ -60,6 +62,7 @@ internal const val CLIENT_ASSETS_IMMUTABLE_CACHE_CONTROL = "public, max-age=$CLI
  * JEDEM Prozessor-Restart erneut angefordert (Kamera aus/an, Geraetewechsel, Reconnect -- livekit-client's
  * `setMediaStreamTrack` ruft `processor.restart()`, das den ImageSegmenter samt Fileset neu aufbaut). Der
  * Catch-all `staticFiles("/")` in `Application.kt` setzt WEDER `Cache-Control` NOCH `ETag`/`Last-Modified`
+ * (`main.bundle.js` und die Chunks haben seit V1.9.394 eigene Routen, [registerClientBundleRoutes])
  * (Ktor-Defaults: `cacheControl = { emptyList() }`, `etagExtractor = { null }`), und weder ConditionalHeaders noch
  * CachingHeaders sind installiert -- ohne diese zwei Routen laedt jeder Kamera-Toggle 19 MB neu.
  *
@@ -91,6 +94,7 @@ internal fun Route.registerClientAssetRoutes(clientDistRoot: File) {
         // CLIENT_ASSETS_IMMUTABLE_CACHE_CONTROL). Ktors Default fuer `cacheControl` ist `{ emptyList() }`,
         // deshalb entsteht hier genau EIN Cache-Control-Header, kein doppelter.
         modify { _, call -> call.response.header(HttpHeaders.CacheControl, CLIENT_ASSETS_IMMUTABLE_CACHE_CONTROL) }
+        servePrecompressed()
     }
     // V1.9.97: the two recorded bells. Versioned path -> immutable, like the WASM; explicit `audio/mpeg` (not left to Ktor's table), no listing.
     // Registered before the generic `/assets` prefix. No logging here (the access path is the only trace, see dsgvo.adoc).
@@ -110,6 +114,7 @@ internal fun Route.registerClientAssetRoutes(clientDistRoot: File) {
                 else -> ContentType.Text.Plain
             }
         }
+        servePrecompressed()
     }
     // V1.9.121: the country flags. Versioned path -> immutable. SVG is active content when somebody opens the URL directly, so the
     // response says exactly what it is (`image/svg+xml`, `nosniff`) and a restrictive CSP that blocks scripts and every subresource. In the
@@ -129,4 +134,13 @@ internal fun Route.registerClientAssetRoutes(clientDistRoot: File) {
         // falsch (ein Austausch der Datei muesste sichtbar werden), deshalb nur ein Tag und ohne `immutable`.
         cacheControl { listOf(CacheControl.MaxAge(maxAgeSeconds = CLIENT_ASSETS_ONE_DAY_SECONDS)) }
     }
+}
+
+/**
+ * V1.9.394 -- sends the `.br`/`.gz` sibling written by the client build (`precompress.mjs`) when the browser accepts it, and
+ * never serves a sibling under its own name. The content type stays that of the original file.
+ */
+private fun StaticContentConfig<File>.servePrecompressed() {
+    preCompressed(CompressedFileType.BROTLI, CompressedFileType.GZIP)
+    exclude { it.extension == "br" || it.extension == "gz" }
 }

@@ -53,8 +53,18 @@ import kotlin.js.jsTypeOf
  * exactly the case [I18nManager.ngettext] exists for.
  */
 class I18nCatalogManager(
-    private val catalogs: Map<String, dynamic>,
+    catalogs: Map<String, dynamic>,
 ) : I18nManager {
+    private val catalogs: MutableMap<String, dynamic> = catalogs.toMutableMap()
+
+    /** V1.9.394: catalogues arrive one by one, see [I18nCatalogLoader]. */
+    internal fun install(
+        code: String,
+        catalog: dynamic,
+    ) {
+        catalogs[code] = catalog
+    }
+
     override fun gettext(
         key: String,
         vararg args: Any?,

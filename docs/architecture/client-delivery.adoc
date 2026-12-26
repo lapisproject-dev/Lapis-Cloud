@@ -1,0 +1,94 @@
+= Client Delivery (caching, precompression, lazy translations)
+:description: How the server delivers the Kotlin/JS client: cache rules, hashed lazy chunks, build-time brotli/gzip variants and translation catalogues that are loaded per language.
+:toc:
+:toc-placement: preamble
+:icons: font
+
+== Context
+
+Wave V1.9.394 (audit findings PERF-01, PERF-12, PERF-02). Before it, the main bundle had no caching
+headers (every page load transferred it again), large files were gzipped per request, and all seven
+translation catalogues were part of the main bundle.
+
+== Cache matrix
+
+[cols="2,2,3",options="header"]
+|===
+| Path | `Cache-Control` | Notes
+
+| `/app`, `/index.html` (shell) | `no-cache` | unchanged
+| `/main.bundle.js?v=<current build id>` | `public, max-age=31536000, immutable` | weak `ETag`, `Vary: Accept-Encoding`
+| `/main.bundle.js` with no, an old or a malformed `v` | `no-cache` | revalidated, `304` on a matching `ETag`
+| `/chunks/<id>.<contenthash>.js` | `public, max-age=31536000, immutable` | the name pins the content
+| anything else under `/chunks/` | `no-store` (404) | source maps and variants are never served by name
+| `/assets/mediapipe/tasks-vision-<v>/...`, `/assets/rnnoise-v1/...` | `immutable` | unchanged, now precompressed
+| other `/assets/...` | one day | unchanged
+|===
+
+The build id is a hash over `main.bundle.js`, computed once per server process. The `ETag` is weak
+because the brotli, gzip and identity representations share it.
+
+== Chunk names and old tabs
+
+`lapis-client/webpack.config.d/output-chunks.js` sets `chunkFilename` to
+`chunks/[id].[contenthash:20].js` for production builds only. The main bundle holds the hash map, so
+a changed chunk changes the build id (`verifyClientChunkLayout` checks this).
+
+The image holds only the chunks of its own build. A tab opened before a deploy that asks for a chunk
+later gets a 404: the graphic map keeps the DOM board, a language switch keeps the current language
+and says that the page could not be loaded. The "new version" hint does the rest.
+
+== Precompression
+
+The Gradle task `precompressClientBundle` runs `lapis-client/build-tools/precompress.mjs` with the
+Node of the Kotlin Gradle plugin, after the production webpack. It writes `.br` (quality 11) and
+`.gz` (level 9) next to the main bundle, the chunks and the MediaPipe and RNNoise files, skips files
+under 1 KiB and variants that save less than 5 %, and checks every variant by decompressing it. The
+Dockerfile runs it explicitly. The step took 52 s for 26 files on the development machine.
+
+The server sends a variant when `Accept-Encoding` allows it (brotli before gzip). Without a variant
+the global `Compression` plugin compresses on the fly, as before.
+
+NOTE: A reverse proxy in front of the server must pass `Accept-Encoding`, `Content-Encoding` and
+`Vary` through and must not compress an encoded response a second time.
+
+== Lazy translation catalogues
+
+German is the source text and needs no catalogue. The other seven are separate chunks
+(`I18nCatalogLoader`, checked by `verifyI18nLazyCatalogs`).
+
+* Start: the app is started when the catalogue of the stored language is installed, so nothing is
+  rendered untranslated. After 10 s or on failure it starts in German; the stored choice stays.
+* Switch: the catalogue is fetched first, then the language changes (and a running video call is asked
+  about). Further choices are ignored while a fetch runs.
+
+== Measured sizes
+
+Local production build, bytes. "Before" is `master` at V1.9.393; gzip is level 9, brotli quality 11.
+Before this wave the server compressed with gzip on the fly.
+
+[cols="3,2,2,2",options="header"]
+|===
+| File | raw | gzip | brotli
+
+| `main.bundle.js` before | 33,013,387 | 6,001,860 | 3,582,990
+| `main.bundle.js` after | 26,663,360 | 4,130,941 | 2,614,972
+| catalogue en | 823,887 | 251,166 | 194,424
+| catalogue fr | 907,707 | 269,651 | 206,391
+| catalogue es | 875,203 | 263,886 | 202,386
+| catalogue it | 872,723 | 262,506 | 203,623
+| catalogue nl | 856,097 | 257,172 | 201,004
+| catalogue pl | 871,914 | 271,473 | 209,276
+| catalogue ru | 1,147,036 | 301,197 | 218,088
+| `vision_wasm_internal.wasm` | 9,423,986 | 2,876,020 | 2,005,451
+| `vision_wasm_nosimd_internal.wasm` | 9,294,247 | 2,872,780 | 2,000,015
+| `rnnoise.wasm` | 152,656 | 113,864 | 109,111
+| `rnnoise_simd.wasm` | 157,234 | 115,636 | 110,685
+|===
+
+The seven catalogues were about 6.35 MB raw (19 %) of the old main bundle.
+
+== Not covered
+
+The sizes were measured on a local build, not on a running deployment. The Docker image was not built
+for this wave; the variants add about 21 MB of files.

@@ -51,34 +51,6 @@ import org.w3c.dom.events.Event
 import org.w3c.dom.get
 import org.w3c.dom.set
 
-@JsModule("./modules/i18n/messages-en.json")
-@JsNonModule
-external val messagesEn: dynamic
-
-@JsModule("./modules/i18n/messages-fr.json")
-@JsNonModule
-external val messagesFr: dynamic
-
-@JsModule("./modules/i18n/messages-es.json")
-@JsNonModule
-external val messagesEs: dynamic
-
-@JsModule("./modules/i18n/messages-it.json")
-@JsNonModule
-external val messagesIt: dynamic
-
-@JsModule("./modules/i18n/messages-nl.json")
-@JsNonModule
-external val messagesNl: dynamic
-
-@JsModule("./modules/i18n/messages-pl.json")
-@JsNonModule
-external val messagesPl: dynamic
-
-@JsModule("./modules/i18n/messages-ru.json")
-@JsNonModule
-external val messagesRu: dynamic
-
 /**
  * Application-wide coroutine scope tied to the browser's event loop. **[SupervisorJob]** (V1.4.28 audit): without it one
  * exception escaping ANY `AppScope.launch` cancelled the scope for every later launch until the next page reload -- every
@@ -163,7 +135,7 @@ internal const val LAPIS_CLOUD_MARK_SMALL_SVG = """<svg class="lapis-brand-mark-
  * Sprachumschalter-Feature 2026-08-14: supported UI languages, in the order shown in the
  * dropdown. Each language's own name is shown in ITS OWN language (standard language-picker
  * convention -- a German speaker looking for "Polski" doesn't know to look under "Polnisch"),
- * never translated via [tr]. German has no translation catalog (see [initI18n]) -- its entry
+ * never translated via [tr]. German has no translation catalog (see [main]) -- its entry
  * here exists only so it appears as a selectable item in the switcher.
  */
 internal val SUPPORTED_LANGUAGES =
@@ -764,17 +736,82 @@ private fun addLanguageSwitcher(
                     link.addCssClass("active")
                 }
                 // Audit fix B2: while a video conference is live the switch asks first (it would end the call) -- see LanguageChange.kt.
-                link.onClick {
-                    requestLanguageChange(code) {
-                        setLanguage(code)
-                        PageTitle.apply() // `document.title` is outside the KVision tree: the root restart does not translate it
-                        onLanguageChange()
-                    }
-                }
+                link.onClick { switchLanguage(code = code, loader = appCatalogLoader, onSwitched = onLanguageChange) }
             }
         }
     // V1.9.17: the language code stays readable on narrow widths (see the `theme.css` navbar rule) -- it is two letters.
     languageMenu.button.addCssClass("lapis-language-toggle")
+}
+
+/** V1.9.394: the loader of the translation catalogues, set once by [main] before the app starts. */
+private lateinit var appCatalogLoader: I18nCatalogLoader
+
+/** A catalogue is being fetched for the switcher: further choices are ignored until it is there (or has failed). */
+private var languageLoadRunning = false
+
+/**
+ * V1.9.394: fetches the catalogue of [code] FIRST and switches only when it is there, so there is no half-translated screen
+ * and a failed fetch never ends a running video conference ([requestLanguageChange] asks only after the load). On failure the
+ * current language stays.
+ */
+internal fun switchLanguage(
+    code: String,
+    loader: I18nCatalogLoader,
+    onSwitched: () -> Unit,
+) {
+    if (languageLoadRunning) return
+    val apply = {
+        requestLanguageChange(code) {
+            setLanguage(code)
+            PageTitle.apply() // `document.title` is outside the KVision tree: the root restart does not translate it
+            onSwitched()
+        }
+    }
+    if (loader.isLoaded(code)) {
+        apply()
+        return
+    }
+    languageLoadRunning = true
+    loader.ensure(code).then { loaded ->
+        languageLoadRunning = false
+        if (loaded) {
+            apply()
+        } else {
+            // An existing message on purpose: after a deploy the old tab asks for a chunk that is gone, and reloading helps.
+            notifyError(tr("Diese Seite konnte nicht geladen werden -- bitte laden Sie die Seite neu."))
+        }
+    }
+}
+
+/**
+ * V1.9.394: sets the start language and calls [start]. German (and an unknown code) needs no catalogue and goes on at once;
+ * any other language waits for its catalogue, so the first render is already translated. If it cannot be had, the app starts
+ * in German; the stored choice stays and the next load tries again.
+ */
+internal fun bootLanguage(
+    wanted: String,
+    loader: I18nCatalogLoader,
+    start: () -> Unit,
+) {
+    if (loader.isLoaded(wanted)) {
+        I18n.language = wanted
+        start()
+        return
+    }
+    loader.ensure(wanted).then { loaded ->
+        if (!loaded) console.warn("The translation catalogue could not be loaded; starting in German.")
+        I18n.language = if (loaded) wanted else "de"
+        start()
+    }
+}
+
+/** The bundle runs from `<head>`: after a catalogue fetch the document may still be parsing, then wait for it. */
+private fun whenDocumentReady(action: () -> Unit) {
+    if (document.asDynamic().readyState == "loading" && document.body != null) {
+        document.addEventListener("DOMContentLoaded", { action() })
+    } else {
+        action()
+    }
 }
 
 fun main() {
@@ -796,28 +833,13 @@ fun main() {
     // than threading `dataNavigo = true` through every individual `navLink`/`link`/`navTile` call
     // site across every screen file.
     Link.useDataNavigoForLinks = true
-    // Sprachumschalter-Feature 2026-08-14: sets the active language BEFORE the first render (a
-    // post-render set would flash German content, then immediately re-render in the saved
-    // language). `I18n.manager` uses `I18nCatalogManager` -- see that class's own KDoc for why
-    // it exists instead of KVision's own `kvision-i18n` module (`DefaultI18nManager` crashes the
-    // app on load, an upstream `gettext.js` interop bug, not something to route around here).
-    // The catalogs below are AI-translated (2026-08-15, all 1491 extracted strings) from the
-    // compiled `messages-<lang>.json` resources (`generatePotFile` -> translated `.po` ->
-    // `convertPoToJson`); German itself needs no catalog since it's the source language baked
-    // directly into every `tr()`/`gettext()` call's own argument.
-    I18n.language = initialLanguage()
-    I18n.manager =
-        I18nCatalogManager(
-            mapOf(
-                "en" to messagesEn,
-                "fr" to messagesFr,
-                "es" to messagesEs,
-                "it" to messagesIt,
-                "nl" to messagesNl,
-                "pl" to messagesPl,
-                "ru" to messagesRu,
-            ),
-        )
+    // Sprachumschalter-Feature 2026-08-14: the active language is set BEFORE the first render (a post-render set would flash
+    // German content, then re-render). `I18n.manager` uses `I18nCatalogManager` -- see that class's own KDoc for why it exists
+    // instead of KVision's own `kvision-i18n` module. German needs no catalogue (it is the source text); since V1.9.394 the
+    // other catalogues are lazy chunks and only the active one is fetched (see [bootLanguage] below).
+    val catalogManager = I18nCatalogManager(emptyMap())
+    I18n.manager = catalogManager
+    appCatalogLoader = I18nCatalogLoader(manager = catalogManager)
     // UI/UX-Design-Team-Review 2026-08-14, revised 2026-08-20 (theme redesign wave): loads
     // theme.css into the webpack bundle -- white ground + near-black navbar + a more saturated
     // lapis blue, a deliberate divergence from cloud.lapisproject.dev's own papyrus/cream palette
@@ -847,5 +869,7 @@ fun main() {
     // name being present in the DOM -- found live on the first real deployment (2026-08-14), where
     // it had gone unnoticed because prior verification only checked RPC/functional behavior, never
     // a visual screenshot of the production bundle.
-    startApplication(::App, null, CoreModule, BootstrapModule, BootstrapCssModule, FontAwesomeModule)
+    bootLanguage(wanted = initialLanguage(), loader = appCatalogLoader) {
+        whenDocumentReady { startApplication(::App, null, CoreModule, BootstrapModule, BootstrapCssModule, FontAwesomeModule) }
+    }
 }

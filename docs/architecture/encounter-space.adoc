@@ -1360,7 +1360,7 @@ stateDiagram(name = "Canvas renderer of the map") {
 * *Fails quietly, once.* Load error, 8 s timeout, init error, lost context or an exception while drawing: the renderer frees itself, the room returns to the DOM board, the switch becomes `aria-disabled` with a sentence, and nothing is retried in this room. Nothing is logged or stored. The choice and the failure are fields of the room object only.
 * *Frames only on change.* No ticker. A step glides 160 ms (ease-out), a jump of more than two tiles fades in over 120 ms; a hidden tab or a closed layer draws nothing; reduced motion switches the canvas off.
 * *Colours* come from the `--lapis-encounter-*` tokens (same as the DOM board, light and dark); the figure of the own person is told apart by a ring, never by colour alone.
-* *Bundle.* Pixi ends up in lazy chunks (about 1 MB minified in total); the Dockerfile removes `*.js.map` and `*.js.LICENSE.txt` for every chunk. The chunk names are numeric and unhashed like `main.bundle.js`; after a deploy a stale page that asks for a chunk that is gone fails the import and keeps the DOM board.
+* *Bundle.* Pixi ends up in lazy chunks (about 1 MB minified in total); the Dockerfile removes `*.js.map` and `*.js.LICENSE.txt` for every chunk. Since V1.9.394 the chunks are `chunks/<id>.<contenthash>.js` (`verifyPixiLazyChunk` searches that directory); after a deploy a stale page that asks for a chunk that is gone gets a 404, fails the import and keeps the DOM board.
 * *CSP.* The server sets no global SPA policy. An operator who adds one needs `script-src 'self'` for the chunk and does *not* need `'unsafe-eval'`; without `'self'` the import fails and the DOM board stays.
 
 === Licences of the new dependency

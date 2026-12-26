@@ -5,6 +5,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.statement.readRawBytes
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -272,6 +273,40 @@ class ClientAssetRoutesTest :
                 }
             } finally {
                 root.deleteRecursively()
+            }
+        }
+
+        // ── V1.9.394: precompressed WASM and worklet ─────────────────────────────────────────────────────────────
+
+        test("V1.9.394: WASM and RNNoise are sent as br or gzip variant with the original content type and one immutable header") {
+            withAssetTree { root ->
+                val wasm = "assets/mediapipe/tasks-vision-$MEDIAPIPE_TASKS_VISION_VERSION/wasm/vision_wasm_internal.wasm"
+                val targets = listOf(wasm, "assets/$RNNOISE_ASSET_DIR/rnnoise.wasm")
+                targets.forEach { path ->
+                    File(root, "$path.br").writeBytes("BR".toByteArray())
+                    File(root, "$path.gz").writeBytes("GZ".toByteArray())
+                }
+                testApplication {
+                    application { routing { registerClientAssetRoutes(clientDistRoot = root) } }
+                    targets.forEach { path ->
+                        listOf("br" to "BR", "gzip" to "GZ").forEach { (encoding, bytes) ->
+                            val response = client.get("/$path") { header(HttpHeaders.AcceptEncoding, encoding) }
+                            response.status shouldBe HttpStatusCode.OK
+                            response.headers[HttpHeaders.ContentEncoding] shouldBe encoding
+                            (response.headers[HttpHeaders.ContentType] ?: "") shouldContain "application/wasm"
+                            response.headers.getAll(HttpHeaders.CacheControl) shouldBe listOf(CLIENT_ASSETS_IMMUTABLE_CACHE_CONTROL)
+                            response.headers.getAll(HttpHeaders.Vary)?.size shouldBe 1
+                            response.headers["Content-Security-Policy"] shouldBe null
+                            String(response.readRawBytes()) shouldBe bytes
+                        }
+                        val identity = client.get("/$path")
+                        identity.headers[HttpHeaders.ContentEncoding] shouldBe null
+                        identity.readRawBytes().toList() shouldBe File(root, path).readBytes().toList()
+                        listOf("br", "gz").forEach { suffix ->
+                            (client.get("/$path.$suffix").status == HttpStatusCode.OK) shouldBe false
+                        }
+                    }
+                }
             }
         }
     })

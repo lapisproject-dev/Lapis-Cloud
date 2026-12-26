@@ -280,6 +280,14 @@ class ReleaseImageWorkflowTripwireTest :
                 }
         }
 
+        test("V1.9.394: the image build precompresses the client and ships no chunk source maps") {
+            val dockerfile = readCode("Dockerfile")
+            dockerfile shouldContain ":lapis-client:precompressClientBundle"
+            val removal = dockerfile.lines().single { it.trim().startsWith("RUN rm -f ./client/") }
+            removal shouldContain "./client/chunks/*.js.map"
+            removal shouldContain "./client/chunks/*.js.LICENSE.txt"
+        }
+
         test("Dockerfile: digest-pinned bases, no blanket COPY, no ADD, no secret-looking ARG/ENV") {
             val dockerfile = readCode("Dockerfile")
             val lines = dockerfile.lines().map { it.trim() }.filter { it.isNotEmpty() }

@@ -67,7 +67,8 @@ RUN ./gradlew --no-daemon :lapis-client:jsProductionExecutableCompileSync
 
 # Step 2b: webpack only. The ARG sits here so a changed Node heap does not invalidate the 2a layer.
 ARG NODE_MAX_OLD_SPACE_MB=6144
-RUN NODE_OPTIONS=--max-old-space-size=${NODE_MAX_OLD_SPACE_MB} ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx1g :lapis-client:jsBrowserProductionWebpack
+# V1.9.394: precompressClientBundle also writes .br/.gz next to the bundle, the chunks and the WASM (brotli q11, slow on purpose).
+RUN NODE_OPTIONS=--max-old-space-size=${NODE_MAX_OLD_SPACE_MB} ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx1g :lapis-client:jsBrowserProductionWebpack :lapis-client:precompressClientBundle
 
 FROM ${BASE_REGISTRY}/eclipse-temurin:25-jre@sha256:fcd7fd7b387f94bb2ac461478a7436ad8e349924c374ea8313919624dceae636 AS runtime
 
@@ -98,8 +99,8 @@ COPY --from=build /workspace/lapis-client/build/processedResources/js/main/index
 # (~9.5MB) and main.bundle.js.LICENSE.txt. The Ktor server's staticFiles("/", clientDistRoot) would
 # happily serve both to anyone -- unnecessary attack surface (reveals internal Kotlin/JS module/file
 # structure via the source map) and image bloat, not a secrets leak but no reason to ship it either.
-# V1.9.360: the lazy Pixi chunk (and any other chunk) has the same two files, so the glob covers every .js file of the client root.
-RUN rm -f ./client/*.js.map ./client/*.js.LICENSE.txt
+# V1.9.360: the lazy chunks have the same two files. V1.9.394: they live under chunks/, so both directories are covered.
+RUN rm -f ./client/*.js.map ./client/*.js.LICENSE.txt ./client/chunks/*.js.map ./client/chunks/*.js.LICENSE.txt
 
 # LAPIS_DOCUMENT_STORAGE_ROOT / LAPIS_EGRESS_OUTPUT_HOST_DIR targets -- named volumes are mounted
 # here in production compose so uploaded documents / raw Egress recordings survive container
