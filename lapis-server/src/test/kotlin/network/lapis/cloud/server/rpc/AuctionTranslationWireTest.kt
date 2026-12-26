@@ -38,14 +38,17 @@ class AuctionTranslationWireTest :
         }
 
         test("updateAuctionTranslationEnabled is appended at the END of IOrganizationSettingsService") {
-            // V1.9.357 appended updateOrganizationCountryCode after it, V1.9.372 updateMeetingSeriesEnabled, V1.9.379 updatePushEnabled, V1.9.380 updateGroupChatEnabled.
-            methods("IOrganizationSettingsService.kt").takeLast(5) shouldBe
+            // V1.9.357 appended updateOrganizationCountryCode after it, V1.9.372 updateMeetingSeriesEnabled, V1.9.379 updatePushEnabled, V1.9.380 updateGroupChatEnabled,
+            // V1.9.396 updateDecisionNoticesEnabled and updateAppointmentRemindersEnabled.
+            methods("IOrganizationSettingsService.kt").takeLast(7) shouldBe
                 listOf(
                     "updateAuctionTranslationEnabled",
                     "updateOrganizationCountryCode",
                     "updateMeetingSeriesEnabled",
                     "updatePushEnabled",
                     "updateGroupChatEnabled",
+                    "updateDecisionNoticesEnabled",
+                    "updateAppointmentRemindersEnabled",
                 )
         }
 

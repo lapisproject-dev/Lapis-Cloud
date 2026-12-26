@@ -354,6 +354,7 @@ class LegalHtmlTest :
                     "contributionRelief" to "Beitragsvergünstigungen",
                     "travelExpenses" to "Reisekostenabrechnungen",
                     "volunteerAllowances" to "Ehrenamts- und Übungsleiterpauschalen",
+                    "notifications" to "Benachrichtigungen und Zusagen",
                     "vat" to "Umsatzsteuer-Voranmeldung",
                     "bank-account-fints" to "FinTS/HBCI-Live-Kontoabruf",
                     "openItems" to "Kreditoren-/Debitorenbuchhaltung",

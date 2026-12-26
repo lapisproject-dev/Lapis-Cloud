@@ -117,13 +117,13 @@ internal class NotificationSettingsSection(
     ) {
         val label = cell.tag(TAG.LABEL, className = "lapis-notification-target")
         label.setAttribute("for", id)
-        val box = label.tag(TAG.INPUT, className = "form-check-input")
+        val box = Tag(TAG.INPUT, className = "form-check-input")
         box.setAttribute("type", "checkbox")
         box.setAttribute("id", id)
         box.setAttribute("aria-label", name)
         if (checked) box.setAttribute("checked", "checked")
-        box.addAfterInsertHook {
-            val element = box.getElement() as? HTMLInputElement ?: return@addAfterInsertHook
+        label.addWithLifecycle(box, onInsert = {
+            val element = box.getElement() as? HTMLInputElement ?: return@addWithLifecycle
             element.checked = checked
             element.onchange = {
                 val wanted = element.checked
@@ -137,7 +137,7 @@ internal class NotificationSettingsSection(
                     }
                 }
             }
-        }
+        })
     }
 }
 

@@ -30,6 +30,7 @@ Security:
 
 Operator notes:
 
+- The privacy page (`/datenschutz`) has a new purpose entry "Benachrichtigungen und Zusagen"; the wording has not been legally reviewed.
 - Both switches are off after the update; an administrator switches them on. This needs a configured mail provider with the durable outbox.
 - Mail notices go only to verified e-mail addresses; members whose address was never verified receive none.
 - If a guard blocks the automatic close (for example a pending amendment), close the decision by hand once the guard is satisfied; ballots stay refused meanwhile.
