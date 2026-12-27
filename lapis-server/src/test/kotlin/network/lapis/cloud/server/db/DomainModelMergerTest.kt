@@ -644,7 +644,9 @@ class DomainModelMergerTest :
             // 311 -> 312.
             // 90-notifications.kuml.kts (V1.9.396) adds THREE real tables (notice_delivery, member_notification_setting, meeting_rsvp); its
             // Member, Meeting and EventRegistration stubs dedup, 312 -> 315.
-            val distinctTableNames = 315
+            // 05-governance.kuml.kts (V1.9.402) adds FOUR real tables (voting_proxy, written_resolution, written_resolution_eligible_voter,
+            // written_resolution_ballot), 315 -> 319.
+            val distinctTableNames = 319
 
             val result =
                 UmlToExposedViaErmScriptTransformer().transform(
@@ -681,6 +683,11 @@ class DomainModelMergerTest :
                     "NoticeDeliveryTable.kt",
                     "MemberNotificationSettingTable.kt",
                     "MeetingRsvpTable.kt",
+                    // V1.9.402
+                    "VotingProxyTable.kt",
+                    "WrittenResolutionTable.kt",
+                    "WrittenResolutionEligibleVoterTable.kt",
+                    "WrittenResolutionBallotTable.kt",
                     "AccountTable.kt",
                     "MembershipTierTable.kt",
                     "ContributionTable.kt",

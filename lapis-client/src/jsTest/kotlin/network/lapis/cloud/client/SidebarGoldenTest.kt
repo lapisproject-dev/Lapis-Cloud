@@ -128,6 +128,7 @@ class SidebarGoldenTest {
                       /elections|Wahlen|fas fa-check-to-slot
                       /consensus|Konsensieren|fas fa-scale-balanced
                       /polls|Umfragen|fas fa-square-poll-horizontal
+                      /written-resolutions|Umlaufbeschlüsse|fas fa-envelope-open-text
                       /activism|Aktionen|fas fa-bullhorn
                     # Wirtschaft
                       /ltr-ledger|LTR-Konto|fas fa-wallet
@@ -167,6 +168,7 @@ class SidebarGoldenTest {
                       /elections|Wahlen|fas fa-check-to-slot
                       /consensus|Konsensieren|fas fa-scale-balanced
                       /polls|Umfragen|fas fa-square-poll-horizontal
+                      /written-resolutions|Umlaufbeschlüsse|fas fa-envelope-open-text
                       /activism|Aktionen|fas fa-bullhorn
                     # Wirtschaft
                       /ltr-ledger|LTR-Konto|fas fa-wallet
@@ -204,6 +206,7 @@ class SidebarGoldenTest {
                       /elections|Wahlen|fas fa-check-to-slot
                       /consensus|Konsensieren|fas fa-scale-balanced
                       /polls|Umfragen|fas fa-square-poll-horizontal
+                      /written-resolutions|Umlaufbeschlüsse|fas fa-envelope-open-text
                       /activism|Aktionen|fas fa-bullhorn
                     # Wirtschaft
                       /ltr-ledger|LTR-Konto|fas fa-wallet
@@ -241,6 +244,7 @@ class SidebarGoldenTest {
                       /elections|Wahlen|fas fa-check-to-slot
                       /consensus|Konsensieren|fas fa-scale-balanced
                       /polls|Umfragen|fas fa-square-poll-horizontal
+                      /written-resolutions|Umlaufbeschlüsse|fas fa-envelope-open-text
                       /activism|Aktionen|fas fa-bullhorn
                     # Wirtschaft
                       /ltr-ledger|LTR-Konto|fas fa-wallet
@@ -298,6 +302,7 @@ class SidebarGoldenTest {
                       /elections|Wahlen|fas fa-check-to-slot
                       /consensus|Konsensieren|fas fa-scale-balanced
                       /polls|Umfragen|fas fa-square-poll-horizontal
+                      /written-resolutions|Umlaufbeschlüsse|fas fa-envelope-open-text
                       /activism|Aktionen|fas fa-bullhorn
                     # Wirtschaft
                       /ltr-ledger|LTR-Konto|fas fa-wallet
@@ -373,6 +378,7 @@ class SidebarGoldenTest {
                       /elections|Wahlen|fas fa-check-to-slot
                       /consensus|Konsensieren|fas fa-scale-balanced
                       /polls|Umfragen|fas fa-square-poll-horizontal
+                      /written-resolutions|Umlaufbeschlüsse|fas fa-envelope-open-text
                       /activism|Aktionen|fas fa-bullhorn
                     # Wirtschaft
                       /ltr-ledger|LTR-Konto|fas fa-wallet

@@ -159,13 +159,13 @@ internal object NavRegistry {
             add(entry(Routes.MEETINGS, tr("Sitzungen"), "fas fa-calendar-days", s))
             add(entry(Routes.MOTIONS, tr("Anträge"), "fas fa-file-signature", s))
             add(entry(Routes.ELECTIONS, tr("Wahlen"), "fas fa-check-to-slot", s) { NavVisibility.showsElections(it.session.status) })
+            add(entry(Routes.CONSENSUS, tr("Konsensieren"), "fas fa-scale-balanced", s) { NavVisibility.showsConsensus(it.session.status) })
+            add(entry(Routes.POLLS, tr("Umfragen"), "fas fa-square-poll-horizontal", s) { NavVisibility.showsPolls(it.session.status) })
             add(
                 entry(Routes.WRITTEN_RESOLUTIONS, tr("Umlaufbeschlüsse"), "fas fa-envelope-open-text", s) {
                     NavVisibility.showsSelfGovernance(it.session.status)
                 },
             )
-            add(entry(Routes.CONSENSUS, tr("Konsensieren"), "fas fa-scale-balanced", s) { NavVisibility.showsConsensus(it.session.status) })
-            add(entry(Routes.POLLS, tr("Umfragen"), "fas fa-square-poll-horizontal", s) { NavVisibility.showsPolls(it.session.status) })
             add(entry(Routes.ACTIVISM, tr("Aktionen"), "fas fa-bullhorn", s) { NavVisibility.showsActivism(it.session.status) })
 
             // ── Wirtschaft ───
