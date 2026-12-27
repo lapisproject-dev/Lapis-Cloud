@@ -37053,3 +37053,63 @@ msgstr "Ce membre n'est pas autorisé à participer à cette réunion."
 #: src/jsMain/kotlin/network/lapis/cloud/client/FormRefusalTexts.kt:1
 msgid "Als Gast können nur aktive Mitglieder erfasst werden."
 msgstr "Seuls les membres actifs peuvent être enregistrés comme invités."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Das Geschäftsjahr wurde inzwischen geändert. Bitte laden Sie die Ansicht neu."
+msgstr "L'exercice a été modifié entre-temps. Veuillez recharger la vue."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Über diesen Antrag muss eine zweite Person entscheiden."
+msgstr "Une deuxième personne doit statuer sur cette demande."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Dieses Geschäftsjahr kann gerade nicht geändert werden."
+msgstr "Cet exercice ne peut pas être modifié pour le moment."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Diese Buchung wurde bereits mit anderen Angaben übermittelt. Bitte laden Sie die Seite neu und prüfen Sie das Journal."
+msgstr "Cette écriture a déjà été transmise avec d'autres données. Veuillez recharger la page et vérifier le journal."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Diese Buchung wurde inzwischen bereits storniert."
+msgstr "Cette écriture a déjà été contrepassée entre-temps."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Ein Storno kann nicht storniert werden. Ist das Storno falsch, buchen Sie den Vorgang neu."
+msgstr "Une contrepassation ne peut pas être contrepassée (contrepasser). Si elle est erronée, saisissez de nouveau l'opération."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Diese Buchung gehört zu einem anderen Vorgang. Stornieren Sie sie dort."
+msgstr "Cette écriture appartient à une autre opération. Vous devez la contrepasser (Contrepasser) à cet endroit."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Diese Buchung gehört zu einem anderen Vorgang und kann hier nicht storniert werden."
+msgstr "Cette écriture appartient à une autre opération ; impossible de la contrepasser (contrepasser) ici."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Das Stornodatum darf nicht vor der ursprünglichen Buchung liegen."
+msgstr "La date de contrepassation ne peut pas précéder l'écriture d'origine."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Das Stornodatum darf nicht in der Zukunft liegen."
+msgstr "La date de contrepassation ne peut pas être dans le futur."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Eine Spende kann nur im selben Kalenderjahr storniert werden."
+msgstr "Un don ne peut être contrepassé (contrepasser) que la même année civile."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Dieser Entwurf liegt im abgeschlossenen Geschäftsjahr bis %1 und kann nicht mehr gebucht werden. Duplizieren Sie ihn mit einem späteren Datum, falls er noch gebucht werden soll."
+msgstr "Ce brouillon se situe dans l'exercice clôturé jusqu'au %1 et ne peut plus être validé. Dupliquez-le avec une date ultérieure s'il doit encore être validé."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Das Geschäftsjahr ist bis einschließlich %1 abgeschlossen. Buchungen mit diesem Datum sind nicht möglich."
+msgstr "L'exercice est clôturé jusqu'au %1 inclus. Aucune écriture n'est possible à cette date."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt:1
+msgid "Geschäftsjahresabschluss"
+msgstr "Clôture de l'exercice"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt:1
+msgid "Buchung wegen Geschäftsjahresabschluss abgelehnt"
+msgstr "Écriture refusée en raison de la clôture de l'exercice"

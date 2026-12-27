@@ -3,6 +3,9 @@ package network.lapis.cloud.server.dsgvo
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import network.lapis.cloud.server.accounting.fiscal.FiscalYearCloseEventTable
+import network.lapis.cloud.server.accounting.fiscal.FiscalYearCloseTable
+import network.lapis.cloud.server.accounting.journal.JournalEntryReversalTable
 import network.lapis.cloud.server.db.generated.JournalEntryTable
 import network.lapis.cloud.shared.domain.ErasureMode
 import org.jetbrains.exposed.v1.core.eq
@@ -37,7 +40,10 @@ import kotlin.uuid.Uuid
 object AccountingPersonalData : MemberPersonalDataContributor {
     override val sectionKey = "accounting"
     override val displayName = "Buchhaltung"
-    override val coveredTables = setOf(JournalEntryTable)
+
+    // V1.9.399: the reversal links and the fiscal-year close history name the acting members; retained like the journal itself.
+    override val coveredTables =
+        setOf(JournalEntryTable, JournalEntryReversalTable, FiscalYearCloseTable, FiscalYearCloseEventTable)
 
     override fun exportMember(memberId: Uuid) =
         buildJsonArray {
@@ -57,6 +63,34 @@ object AccountingPersonalData : MemberPersonalDataContributor {
                         },
                     )
                 }
+            JournalEntryReversalTable
+                .selectAll()
+                .where { JournalEntryReversalTable.createdBy eq memberId }
+                .forEach { row ->
+                    add(
+                        buildJsonObject {
+                            put("reversalEntryId", row[JournalEntryReversalTable.reversalEntryId].toString())
+                            put("reversedEntryId", row[JournalEntryReversalTable.reversedEntryId].toString())
+                            put("reason", row[JournalEntryReversalTable.reason])
+                            put("createdAt", row[JournalEntryReversalTable.createdAt].toString())
+                            put("role", "reversalCreatedBy")
+                        },
+                    )
+                }
+            FiscalYearCloseEventTable
+                .selectAll()
+                .where { FiscalYearCloseEventTable.actorMemberId eq memberId }
+                .forEach { row ->
+                    add(
+                        buildJsonObject {
+                            put("fiscalYear", row[FiscalYearCloseEventTable.fiscalYear])
+                            put("event", row[FiscalYearCloseEventTable.event])
+                            put("occurredAt", row[FiscalYearCloseEventTable.occurredAt].toString())
+                            put("note", row[FiscalYearCloseEventTable.note])
+                            put("role", "fiscalYearCloseActor")
+                        },
+                    )
+                }
         }
 
     override fun eraseMember(
@@ -68,7 +102,24 @@ object AccountingPersonalData : MemberPersonalDataContributor {
                 .selectAll()
                 .where { (JournalEntryTable.createdBy eq memberId) or (JournalEntryTable.donorMemberId eq memberId) }
                 .count()
-        return listOf(
+        val reason =
+            "GoBD/§257 HGB/§147 AO: Storno und Geschaeftsjahresabschluss sind Teil der Buchfuehrung und werden 10 Jahre aufbewahrt."
+        val others =
+            listOf(
+                "journal_entry_reversal" to
+                    JournalEntryReversalTable.selectAll().where { JournalEntryReversalTable.createdBy eq memberId }.count(),
+                "fiscal_year_close" to
+                    FiscalYearCloseTable
+                        .selectAll()
+                        .where {
+                            (FiscalYearCloseTable.requestedBy eq memberId) or
+                                (FiscalYearCloseTable.confirmedBy eq memberId) or
+                                (FiscalYearCloseTable.reopenedBy eq memberId)
+                        }.count(),
+                "fiscal_year_close_event" to
+                    FiscalYearCloseEventTable.selectAll().where { FiscalYearCloseEventTable.actorMemberId eq memberId }.count(),
+            ).map { (table, count) -> TableErasureOutcome(table = table, rowsRetained = count.toInt(), retentionReason = reason) }
+        return others +
             TableErasureOutcome(
                 table = "journal_entry",
                 rowsRetained = total.toInt(),
@@ -76,7 +127,6 @@ object AccountingPersonalData : MemberPersonalDataContributor {
                     "GoBD/§257 HGB/§147 AO handelsrechtliche Aufbewahrungspflicht (10 Jahre) -- " +
                         "Buchungssaetze sind der materielle Rechnungslegungsnachweis selbst, kein Feld " +
                         "wird geloescht oder anonymisiert.",
-            ),
-        )
+            )
     }
 }

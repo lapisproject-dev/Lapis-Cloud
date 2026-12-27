@@ -1,6 +1,7 @@
 package network.lapis.cloud.server.partg
 
 import kotlinx.datetime.LocalDate
+import network.lapis.cloud.server.accounting.journal.ReversedPairs
 import network.lapis.cloud.server.db.generated.JournalEntryTable
 import network.lapis.cloud.server.db.generated.LedgerAccountTable
 import network.lapis.cloud.server.db.generated.PostingTable
@@ -184,7 +185,12 @@ internal object PartgLedgerReader {
                         JournalEntryTable.regionalChapterId.isNull()
                 }.limit(maxEntries + 1)
                 .toList()
-        if (entries.size > maxEntries) throw PartyReportInvalidInputException("TOO_MANY_BOOKINGS")
+                .let { rows ->
+                    if (rows.size > maxEntries) throw PartyReportInvalidInputException("TOO_MANY_BOOKINGS")
+                    // V1.9.399: a reversed donation and its reversal are no donations.
+                    val excluded = ReversedPairs.excludedEntryIds(rows.map { it[JournalEntryTable.id] })
+                    rows.filterNot { it[JournalEntryTable.id] in excluded }
+                }
         if (entries.isEmpty()) return PartgDonationYear(totals = emptyList(), withoutDonorCount = 0)
         val incomeByEntry = HashMap<Uuid, BigDecimal>()
         entries.map { it[JournalEntryTable.id] }.chunked(ID_CHUNK).forEach { ids ->

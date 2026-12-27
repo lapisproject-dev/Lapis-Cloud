@@ -2013,7 +2013,12 @@ internal fun renderNewEntryForm(
         )
     }
 
+    // V1.9.399: the idempotency key of "Direkt buchen". It stays while the content is unchanged (cancel, timeout, retry), so the server
+    // books the entry only once; it changes with the content and after a success.
+    val requestIds = JournalRequestIds()
+
     fun resetForm() {
+        requestIds.reset()
         dateField.reset()
         dateField.setDate(organizationToday())
         descriptionField.reset()
@@ -2049,7 +2054,8 @@ internal fun renderNewEntryForm(
 
     postDirectButton.onClick {
         if (!form.validateAndReport()) return@onClick
-        val input = buildInput() ?: return@onClick
+        val built = buildInput() ?: return@onClick
+        val input = built.copy(requestId = requestIds.forContent(built))
         // Die drei Serverbedingungen, die `saveDraftEntry` nicht prüft, VOR dem Bestätigungsdialog: kein Dialog, kein RPC.
         val problem = journalPostingBalanceProblem(input.postings)
         if (problem != null) {
@@ -2058,9 +2064,7 @@ internal fun renderNewEntryForm(
         }
         val lines = postingInputsToDisplay(input.postings, accounts, costCenters)
         postingConfirmDialog(input.entryDate, input.description, input.voucherReference, lines) {
-            // Unlike `postDraftEntry` (status-checked against an existing row -- a second concurrent
-            // call is safely rejected server-side), `postJournalEntry` unconditionally inserts a brand-new POSTED, immutable entry
-            // on every call with no idempotency key. The confirm modal hides on the first click of "Endgültig buchen" (removing
+            // `postJournalEntry` answers a repeated request id with the entry booked first. The confirm modal hides on the first click of "Endgültig buchen" (removing
             // its backdrop) while this RPC call is still in flight -- `runBusy` locks the button for the round trip (an impatient
             // double-click would otherwise open a second confirm dialog for the identical input and create a genuine duplicate).
             form.runBusy(postDirectButton) {

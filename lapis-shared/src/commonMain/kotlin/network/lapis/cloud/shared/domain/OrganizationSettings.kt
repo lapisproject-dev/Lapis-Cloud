@@ -311,6 +311,8 @@ data class OrganizationSettingsDto(
     val decisionNoticesEnabled: Boolean = false,
     /** V1.9.396 -- reminders of meetings, events and shifts; changed only through `updateAppointmentRemindersEnabled`. */
     val appointmentRemindersEnabled: Boolean = false,
+    /** V1.9.399: last day of the closed fiscal years. Read only; written by the fiscal-year close workflow. */
+    val fiscalLockedThrough: LocalDate? = null,
 )
 
 /** Replaces every field of the single [OrganizationSettingsDto] row wholesale (no partial update). */

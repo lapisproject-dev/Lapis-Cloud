@@ -5,6 +5,7 @@ import ch.qos.logback.core.read.ListAppender
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -49,6 +50,7 @@ import network.lapis.cloud.server.payment.sepa.SepaConfig
 import network.lapis.cloud.server.testdb.legacyAccountRole
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.shared.domain.AccountRole
+import network.lapis.cloud.shared.domain.AuditEntityType
 import network.lapis.cloud.shared.domain.BillingInterval
 import network.lapis.cloud.shared.domain.ContributionStatus
 import network.lapis.cloud.shared.domain.DocumentAccessLevel
@@ -786,6 +788,120 @@ class SepaServiceTest :
                 second.status shouldBe HttpStatusCode.Conflict
                 val journalEntryCountAfterSecond = transaction { JournalEntryTable.selectAll().count() }
                 journalEntryCountAfterSecond shouldBe journalEntryCountAfterFirst
+            }
+        }
+
+        test("settleBatch: a position dated in a closed fiscal year is not booked and audited, the rest of the run books (V1.9.399)") {
+            testApplication {
+                application {
+                    install(StatusPages) { installSepaExceptionHandlers() }
+                    routing { registerSepaTestRoutes(sepaConfig = testSepaConfig) }
+                }
+                val treasurer = createTestMember("sepa-locked-treasurer-${Uuid.random()}@example.org", role = AccountRole.TREASURER)
+                val memberLocked = createTestMember("sepa-locked-a-${Uuid.random()}@example.org", role = AccountRole.MEMBER)
+                val memberOpen = createTestMember("sepa-locked-b-${Uuid.random()}@example.org", role = AccountRole.MEMBER)
+                val tier = createTier()
+                val bankAccountId = createLedgerAccount("SE7${Uuid.random().toString().take(5)}", LedgerAccountType.ASSET)
+                val incomeAccountId = createLedgerAccount("SE8${Uuid.random().toString().take(5)}", LedgerAccountType.INCOME)
+                enableSepaForOrg(
+                    ackByMemberId = treasurer,
+                    paymentBankAccountId = bankAccountId,
+                    contributionIncomeAccountId = incomeAccountId,
+                )
+                val contributionLocked = createOpenContribution(memberId = memberLocked, tierId = tier)
+                val contributionOpen = createOpenContribution(memberId = memberOpen, tierId = tier)
+                val batchId = Uuid.random()
+                val lockedItemId = Uuid.random()
+                val openItemId = Uuid.random()
+                val today = OrganizationTimeZone.today()
+                val closedDay = LocalDate(2019, 6, 15)
+                transaction {
+                    SepaDebitBatchTable.insert {
+                        it[id] = batchId
+                        it[messageId] = "LC-DD-LOCK-${batchId.toString().take(8)}"
+                        it[paymentInfoId] = "LC-DD-LOCK-${batchId.toString().take(8)}-P1"
+                        it[requestedCollectionDate] = today
+                        it[sequenceType] = network.lapis.cloud.shared.domain.SepaSequenceType.RCUR
+                        it[status] = SepaDebitBatchStatus.SUBMITTED
+                        it[itemCount] = 2
+                        it[totalAmount] = BigDecimal("100.00")
+                        it[createdBy] = treasurer
+                        it[createdAt] = DbClock.nowLocalDateTime()
+                        it[notifiedAt] = DbClock.nowLocalDateTime()
+                        it[requiredNoticeDays] = 14
+                        it[generatedAt] = DbClock.nowLocalDateTime()
+                        it[generatedDocumentId] = null
+                        it[prenotificationDocumentId] = null
+                        it[submittedAt] = DbClock.nowLocalDateTime()
+                        it[submittedNote] = null
+                        it[settledAt] = null
+                        it[cancelledAt] = null
+                        it[cancellationReason] = null
+                    }
+                }
+                createdBatchIds += batchId
+                listOf(
+                    Triple(lockedItemId, contributionLocked, memberLocked) to closedDay,
+                    Triple(openItemId, contributionOpen, memberOpen) to today,
+                ).forEach { (ids, settleableOn) ->
+                    val (itemId, contributionId, member) = ids
+                    val mandateId = grantMandateRow(memberId = member, createdBy = member)
+                    transaction {
+                        SepaDebitItemTable.insert {
+                            it[id] = itemId
+                            it[SepaDebitItemTable.batchId] = batchId
+                            it[SepaDebitItemTable.contributionId] = contributionId
+                            it[SepaDebitItemTable.mandateId] = mandateId
+                            it[endToEndId] = contributionId.toString().replace("-", "").uppercase()
+                            it[amount] = BigDecimal("50.00")
+                            it[remittanceInformation] = "Testbeitrag"
+                            it[status] = SepaDebitItemStatus.SETTLEABLE
+                            it[settleableAt] = settleableOn
+                            it[journalEntryId] = null
+                        }
+                    }
+                }
+
+                fun setLock(date: LocalDate?) =
+                    transaction {
+                        OrganizationSettingsTable.update({ OrganizationSettingsTable.id eq ORGANIZATION_SETTINGS_ID }) {
+                            it[fiscalLockedThrough] = date
+                        }
+                    }
+                setLock(LocalDate(2019, 12, 31))
+                try {
+                    val response = client.post("/test/sepa/settle?batchId=$batchId") { header("X-Member-Id", treasurer.toString()) }
+                    response.status shouldBe HttpStatusCode.OK
+                    // the batch stays SUBMITTED, only the refused position is reported
+                    response.bodyAsText() shouldBe "SUBMITTED|$lockedItemId"
+                } finally {
+                    setLock(null)
+                }
+
+                transaction {
+                    fun item(id: Uuid) = SepaDebitItemTable.selectAll().where { SepaDebitItemTable.id eq id }.single()
+
+                    fun contributionStatus(id: Uuid) =
+                        ContributionTable.selectAll().where { ContributionTable.id eq id }.single()[ContributionTable.status]
+
+                    item(lockedItemId)[SepaDebitItemTable.status] shouldBe SepaDebitItemStatus.SETTLEABLE
+                    item(lockedItemId)[SepaDebitItemTable.journalEntryId] shouldBe null
+                    contributionStatus(contributionLocked) shouldNotBe ContributionStatus.PAID
+                    item(openItemId)[SepaDebitItemTable.status] shouldBe SepaDebitItemStatus.SETTLED
+                    item(openItemId)[SepaDebitItemTable.journalEntryId] shouldNotBe null
+                    contributionStatus(contributionOpen) shouldBe ContributionStatus.PAID
+
+                    val rejection =
+                        AuditLogEntryTable
+                            .selectAll()
+                            .where {
+                                (AuditLogEntryTable.entityType eq AuditEntityType.JOURNAL_POSTING_REJECTION) and
+                                    (AuditLogEntryTable.entityId eq lockedItemId)
+                            }.single()
+                    val snapshot = requireNotNull(rejection[AuditLogEntryTable.afterSnapshot])
+                    snapshot shouldContain "SEPA_DEBIT_ITEM"
+                    snapshot shouldContain "2019-06-15"
+                }
             }
         }
 

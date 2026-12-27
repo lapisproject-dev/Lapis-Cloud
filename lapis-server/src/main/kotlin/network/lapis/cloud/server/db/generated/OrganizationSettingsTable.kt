@@ -182,5 +182,8 @@ public object OrganizationSettingsTable : Table("organization_settings") {
     public val decisionNoticesEnabled: Column<Boolean> = bool("decision_notices_enabled").default(false)
     public val appointmentRemindersEnabled: Column<Boolean> = bool("appointment_reminders_enabled").default(false)
 
+    // Welle V1.9.399 -- hand-edited (V204). Written ONLY by the fiscal-year close workflow; NOT part of the generic update write-set.
+    public val fiscalLockedThrough: Column<LocalDate?> = date("fiscal_locked_through").nullable()
+
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 }

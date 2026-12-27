@@ -199,6 +199,8 @@ class AuditLogSchemaDriftTest :
                             "ACTIVISM_SETTINGS",
                             "PARTG_REPORT_EXPORT",
                             "DECISION",
+                            "FISCAL_YEAR_CLOSE",
+                            "JOURNAL_POSTING_REJECTION",
                         ),
                     externalFqName = "network.lapis.cloud.shared.domain.AuditEntityType",
                 )

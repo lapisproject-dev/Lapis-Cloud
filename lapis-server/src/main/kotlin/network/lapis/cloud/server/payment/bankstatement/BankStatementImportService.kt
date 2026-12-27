@@ -4,6 +4,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.json.Json
+import network.lapis.cloud.server.accounting.fiscal.LockedPostingRejections
 import network.lapis.cloud.server.audit.AuditLogRecorder
 import network.lapis.cloud.server.crypto.SecretBox
 import network.lapis.cloud.server.db.DbClock
@@ -34,6 +35,7 @@ import network.lapis.cloud.shared.domain.PaymentIntent
 import network.lapis.cloud.shared.domain.PaymentProvider
 import network.lapis.cloud.shared.domain.PaymentTransactionStatus
 import network.lapis.cloud.shared.rpc.ConflictException
+import network.lapis.cloud.shared.rpc.FiscalPeriodLockedException
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -622,6 +624,7 @@ internal class BankStatementImportService(
         // [postOneLine] outcome so the returned summary always matches what actually ended up in the
         // database -- never "0 unmatched" while a line silently needs manual attention.
         var autoPostedCount = 0
+        var lockedPeriodCount = 0
         val finalStatusCounts = phase1.statusCounts.toMutableMap()
 
         fun moveCount(
@@ -649,6 +652,8 @@ internal class BankStatementImportService(
                 PostOutcome.ContributionAlreadySettled -> moveCount(BankStatementLineStatus.SUGGESTED, BankStatementLineStatus.AMBIGUOUS)
                 PostOutcome.BookingIncomplete -> moveCount(BankStatementLineStatus.SUGGESTED, BankStatementLineStatus.UNMATCHED)
                 PostOutcome.BookingConflict -> moveCount(BankStatementLineStatus.SUGGESTED, BankStatementLineStatus.AMBIGUOUS)
+                // The line stays SUGGESTED (already counted by the Phase 1 snapshot).
+                is PostOutcome.LockedPeriod -> lockedPeriodCount++
             }
         }
 
@@ -695,6 +700,7 @@ internal class BankStatementImportService(
             lineCount = parsed.lines.size,
             duplicateCount = phase1.duplicateCount,
             autoPostedCount = autoPostedCount,
+            lockedPeriodCount = lockedPeriodCount,
             ambiguousCount = ambiguous,
             unmatchedCount = unmatched,
             ignoredCount = ignored,
@@ -753,6 +759,11 @@ internal class BankStatementImportService(
 
         /** [ContributionPostingBridge.postContributionPayment] threw [ConflictException] (unbalanced postings / GoBD cash-register guard). Line -> `AMBIGUOUS`. */
         data object BookingConflict : PostOutcome
+
+        /** V1.9.399: the booking date lies in a closed fiscal year; nothing is booked, the line stays SUGGESTED and assignable. */
+        data class LockedPeriod(
+            val lockedThrough: String,
+        ) : PostOutcome
 
         /** The journal entry was booked and the contribution is `PAID`. Line -> `POSTED`. */
         data object Posted : PostOutcome
@@ -912,6 +923,10 @@ internal class BankStatementImportService(
                 }
             } catch (e: PostOneLineHalt) {
                 e.outcome
+            } catch (e: FiscalPeriodLockedException) {
+                // Thrown by the journal writer: the attempt transaction above has rolled back completely.
+                logger.warn { "BankStatementImportService: line ${candidate.lineId} (import $importId) is dated in a closed fiscal year" }
+                PostOutcome.LockedPeriod(lockedThrough = e.lockedThrough)
             } catch (e: ConflictException) {
                 // See class KDoc "Phase 2" -- a single line's imbalance/guard failure must not stop
                 // the rest of the file. Only the line id is logged, never any content. The `transaction
@@ -929,6 +944,23 @@ internal class BankStatementImportService(
         // (PostgreSQL 25P02, see PostOneLineHalt/AlreadyBooked KDoc above).
         when (outcome) {
             PostOutcome.Posted -> Unit
+            is PostOutcome.LockedPeriod -> {
+                transaction {
+                    BankStatementLineTable.update({
+                        (BankStatementLineTable.id eq candidate.lineId) and (bankStatementLineIsStillSuggested)
+                    }) {
+                        it[resolutionNote] = "Datum liegt im abgeschlossenen Geschäftsjahr -- nicht gebucht"
+                    }
+                }
+                LockedPostingRejections.recordAfterRollback(
+                    origin = "BANK_STATEMENT_LINE",
+                    sourceId = candidate.lineId,
+                    entryDate = candidate.bookingDate,
+                    lockedThrough = outcome.lockedThrough,
+                    actorMemberId = uploadedBy,
+                    actorRole = uploaderRole,
+                )
+            }
             PostOutcome.AlreadyBooked ->
                 transaction {
                     BankStatementLineTable.update({

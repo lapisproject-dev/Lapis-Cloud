@@ -37179,3 +37179,63 @@ msgstr "Dit lid mag niet deelnemen aan deze vergadering."
 #: src/jsMain/kotlin/network/lapis/cloud/client/FormRefusalTexts.kt:1
 msgid "Als Gast können nur aktive Mitglieder erfasst werden."
 msgstr "Alleen actieve leden kunnen als gast worden geregistreerd."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Das Geschäftsjahr wurde inzwischen geändert. Bitte laden Sie die Ansicht neu."
+msgstr "Het boekjaar is intussen gewijzigd. Laad de weergave opnieuw."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Über diesen Antrag muss eine zweite Person entscheiden."
+msgstr "Over deze aanvraag moet een tweede persoon beslissen."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Dieses Geschäftsjahr kann gerade nicht geändert werden."
+msgstr "Dit boekjaar kan nu niet worden gewijzigd."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Diese Buchung wurde bereits mit anderen Angaben übermittelt. Bitte laden Sie die Seite neu und prüfen Sie das Journal."
+msgstr "Deze boeking is al met andere gegevens verzonden. Laad de pagina opnieuw en controleer het journaal."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Diese Buchung wurde inzwischen bereits storniert."
+msgstr "Deze boeking is intussen al teruggedraaid."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Ein Storno kann nicht storniert werden. Ist das Storno falsch, buchen Sie den Vorgang neu."
+msgstr "Een terugboeking kan niet worden teruggedraaid (terugdraaien). Is de terugboeking fout, boek de verrichting dan opnieuw."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Diese Buchung gehört zu einem anderen Vorgang. Stornieren Sie sie dort."
+msgstr "Deze boeking hoort bij een andere verrichting. Gebruik daar Terugdraaien."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Diese Buchung gehört zu einem anderen Vorgang und kann hier nicht storniert werden."
+msgstr "Deze boeking hoort bij een andere verrichting; Terugdraaien kan hier niet."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Das Stornodatum darf nicht vor der ursprünglichen Buchung liegen."
+msgstr "De datum van de terugboeking mag niet vóór de oorspronkelijke boeking liggen."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Das Stornodatum darf nicht in der Zukunft liegen."
+msgstr "De datum van de terugboeking mag niet in de toekomst liggen."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Eine Spende kann nur im selben Kalenderjahr storniert werden."
+msgstr "Een donatie kan alleen in hetzelfde kalenderjaar worden teruggedraaid (terugdraaien)."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Dieser Entwurf liegt im abgeschlossenen Geschäftsjahr bis %1 und kann nicht mehr gebucht werden. Duplizieren Sie ihn mit einem späteren Datum, falls er noch gebucht werden soll."
+msgstr "Dit concept valt in het afgesloten boekjaar tot en met %1 en kan niet meer worden geboekt. Dupliceer het met een latere datum als het nog geboekt moet worden."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Das Geschäftsjahr ist bis einschließlich %1 abgeschlossen. Buchungen mit diesem Datum sind nicht möglich."
+msgstr "Het boekjaar is afgesloten tot en met %1. Boekingen met deze datum zijn niet mogelijk."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt:1
+msgid "Geschäftsjahresabschluss"
+msgstr "Afsluiting van het boekjaar"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt:1
+msgid "Buchung wegen Geschäftsjahresabschluss abgelehnt"
+msgstr "Boeking geweigerd wegens afsluiting van het boekjaar"

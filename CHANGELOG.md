@@ -6,6 +6,34 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.399 Fiscal-year close and reversal
+
+Audit wave 12 part A (F06, REL-10). Migrations V201 to V204. Server side only: the fiscal-years screen and the reversal dialog are not
+built yet (they wait for owner decisions), so nobody can close a year or reverse an entry from the web client.
+
+Added:
+
+* Closing a calendar year with a second person, oldest year first; reopening by ADMIN with a reason (`IFiscalYearCloseService`).
+* No booking or draft can be dated in a closed year, on any path (manual, bank import, SEPA, payments, open items, expenses).
+* `reverseJournalEntry`: a linked counter entry; the original is never changed.
+* `postJournalEntry` accepts a request id and books a repeated request only once; the web form sends one.
+* One insert site for journal entries (`JournalEntryWriter`); database rule `posting.amount > 0`; a report-only consistency check.
+
+Changed:
+
+* Reversals made by the open-item workflows now copy cost center, VAT and regional chapter of the original.
+* A reversed donation and its reversal no longer appear in single-donation lists.
+* Bank import results carry `lockedPeriodCount`; a donation receipt is refused for a reversal entry.
+
+Operator notes:
+
+* V201 on PostgreSQL adds the amount rule `NOT VALID` if old rows with `amount <= 0` exist and logs their number; no booked row is
+  changed.
+* The backup schema checksum changes: take a new backup right after updating. No deployment step is needed.
+
+Not verified: production data, the screens (not built), tax-law assumptions (see `docs/architecture/fiscal-year-close.adoc`), no daily
+consistency job, no balance carry-forward.
+
 ### V1.9.398 Accessibility and contrast
 
 Audit wave 11. No migration, no configuration.

@@ -2,6 +2,7 @@ package network.lapis.cloud.server.rpc
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.server.application.ApplicationCall
+import network.lapis.cloud.server.accounting.journal.ReversedPairs
 import network.lapis.cloud.server.db.generated.ContributionTable
 import network.lapis.cloud.server.db.generated.JournalEntryTable
 import network.lapis.cloud.server.db.generated.LedgerAccountTable
@@ -250,10 +251,14 @@ class MemberFinancialHistoryService(
                         JournalEntryTable.donorCategory.isNotNull() and
                         (LedgerAccountTable.type eq LedgerAccountType.INCOME)
                 }.groupBy(JournalEntryTable.id, JournalEntryTable.entryDate, JournalEntryTable.description)
+                .toList()
+        // V1.9.399: a reversed donation and its reversal are neither shown nor summed (they are in the same calendar year).
+        val reversed = ReversedPairs.excludedEntryIds(rows.map { it[JournalEntryTable.id] })
 
         val totalsByYear = mutableMapOf<Int, BigDecimal>()
         val displayEntries = mutableListOf<FinancialHistoryEntryDto>()
         for (row in rows) {
+            if (row[JournalEntryTable.id] in reversed) continue
             val sum = row[donationTotal]?.setScale(2) ?: continue
             val entryDate = row[JournalEntryTable.entryDate]
             totalsByYear.merge(entryDate.year, sum, BigDecimal::add)

@@ -21,6 +21,7 @@ import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
+import network.lapis.cloud.server.accounting.journal.JournalEntryReversalTable
 import network.lapis.cloud.server.db.DatabaseConfig
 import network.lapis.cloud.server.db.generated.AccountTable
 import network.lapis.cloud.server.db.generated.AuditLogEntryTable
@@ -52,6 +53,7 @@ import network.lapis.cloud.shared.rpc.PaymentAccountNotPaymentCapableException
 import network.lapis.cloud.shared.rpc.PaymentBankAccountNotConfiguredException
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.jdbc.deleteAll
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -71,6 +73,7 @@ class OpenItemServiceTest :
     FunSpec({
         val createdMemberIds = mutableListOf<Uuid>()
         val createdLedgerAccountIds = mutableListOf<Uuid>()
+        val mirror = ReversalMirrorFixture()
 
         beforeSpec { DatabaseConfig.connect() }
 
@@ -89,6 +92,7 @@ class OpenItemServiceTest :
                     OpenItemNettingTable.deleteWhere { OpenItemNettingTable.id inList nettingIds }
                     OpenItemTable.deleteWhere { OpenItemTable.id inList itemIds }
                     val journalEntryIds = JournalEntryTable.selectAll().map { it[JournalEntryTable.id] }
+                    JournalEntryReversalTable.deleteAll()
                     PostingTable.deleteWhere { PostingTable.journalEntryId inList journalEntryIds }
                     JournalEntryTable.deleteWhere { JournalEntryTable.id inList journalEntryIds }
                 }
@@ -108,6 +112,7 @@ class OpenItemServiceTest :
                     MemberTable.deleteWhere { MemberTable.id inList createdMemberIds }
                 }
             }
+            mirror.cleanUp()
             createdMemberIds.clear()
             createdLedgerAccountIds.clear()
         }
@@ -324,6 +329,14 @@ class OpenItemServiceTest :
                         .settlements
                         .single()
                         .id
+                val settlementEntryId =
+                    transaction {
+                        OpenItemSettlementTable
+                            .selectAll()
+                            .where { OpenItemSettlementTable.id eq Uuid.parse(settlementId) }
+                            .single()[OpenItemSettlementTable.journalEntryId]
+                    }.let { requireNotNull(it) }
+                mirror.decorate(settlementEntryId)
 
                 val reversed =
                     client.post("/test/openitem/settlement/$settlementId/reverse?reason=Falschbuchung") {
@@ -332,6 +345,7 @@ class OpenItemServiceTest :
                 val reversedDto = Json.decodeFromString(OpenItemDetailDto.serializer(), reversed.bodyAsText())
                 reversedDto.item.status shouldBe OpenItemStatus.OPEN
                 reversedDto.item.openAmount.shouldBeAmount(240.0)
+                mirror.assertMirrored(settlementEntryId)
 
                 val secondReversal =
                     client.post("/test/openitem/settlement/$settlementId/reverse?reason=Nochmal") {
@@ -422,6 +436,9 @@ class OpenItemServiceTest :
                 setMapping(receivablesAccountId = null, payablesAccountId = payables, bankAccountId = bank)
                 val detail = client.createItem(treasurer, OpenItemDirection.PAYABLE, expense)
 
+                val creationEntryId = Uuid.parse(requireNotNull(detail.item.creationJournalEntryId))
+                mirror.decorate(creationEntryId)
+
                 val cancelled =
                     client.post("/test/openitem/${detail.item.id}/cancel?reason=Doppelt+erfasst") {
                         header("X-Member-Id", treasurer.toString())
@@ -429,6 +446,7 @@ class OpenItemServiceTest :
                 val cancelledDto = Json.decodeFromString(OpenItemDetailDto.serializer(), cancelled.bodyAsText())
                 cancelledDto.item.status shouldBe OpenItemStatus.CANCELLED
                 cancelledDto.item.cancellationReason shouldBe "Doppelt erfasst"
+                mirror.assertMirrored(creationEntryId)
 
                 val detail2 = client.createItem(treasurer, OpenItemDirection.PAYABLE, expense)
                 client.post("/test/openitem/${detail2.item.id}/settle?amount=240.00&settledOn=2026-01-15") {

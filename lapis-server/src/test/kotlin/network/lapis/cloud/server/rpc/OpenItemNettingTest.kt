@@ -18,6 +18,7 @@ import io.ktor.server.testing.testApplication
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import network.lapis.cloud.server.accounting.journal.JournalEntryReversalTable
 import network.lapis.cloud.server.db.DatabaseConfig
 import network.lapis.cloud.server.db.generated.AccountTable
 import network.lapis.cloud.server.db.generated.AuditLogEntryTable
@@ -48,6 +49,7 @@ import network.lapis.cloud.shared.rpc.ForbiddenException
 import network.lapis.cloud.shared.rpc.NotFoundException
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.jdbc.deleteAll
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -66,6 +68,7 @@ class OpenItemNettingTest :
     FunSpec({
         val createdMemberIds = mutableListOf<Uuid>()
         val createdLedgerAccountIds = mutableListOf<Uuid>()
+        val mirror = ReversalMirrorFixture()
 
         beforeSpec { DatabaseConfig.connect() }
 
@@ -78,6 +81,7 @@ class OpenItemNettingTest :
                 val itemIds = OpenItemTable.selectAll().map { it[OpenItemTable.id] }
                 OpenItemTable.deleteWhere { OpenItemTable.id inList itemIds }
                 val journalEntryIds = JournalEntryTable.selectAll().map { it[JournalEntryTable.id] }
+                JournalEntryReversalTable.deleteAll()
                 PostingTable.deleteWhere { PostingTable.journalEntryId inList journalEntryIds }
                 JournalEntryTable.deleteWhere { JournalEntryTable.id inList journalEntryIds }
                 OrganizationSettingsTable.update({ OrganizationSettingsTable.id eq ORGANIZATION_SETTINGS_ID }) {
@@ -93,6 +97,7 @@ class OpenItemNettingTest :
                     MemberTable.deleteWhere { MemberTable.id inList createdMemberIds }
                 }
             }
+            mirror.cleanUp()
             createdMemberIds.clear()
             createdLedgerAccountIds.clear()
         }
@@ -374,12 +379,15 @@ class OpenItemNettingTest :
                         "/test/netting/execute?payableItemId=${payable.item.id}&receivableItemId=${receivable.item.id}&amount=240.00",
                     ) { header("X-Member-Id", treasurer.toString()) }
                 val netting = Json.decodeFromString(OpenItemNettingDto.serializer(), executeResponse.bodyAsText())
+                val nettingEntryId = Uuid.parse(requireNotNull(netting.journalEntryId))
+                mirror.decorate(nettingEntryId)
 
                 val reversed =
                     client.post(
                         "/test/netting/${netting.id}/reverse?reason=Falsch+verrechnet",
                     ) { header("X-Member-Id", treasurer.toString()) }
                 reversed.status shouldBe HttpStatusCode.OK
+                mirror.assertMirrored(nettingEntryId)
 
                 val payableAfter =
                     Json.decodeFromString(

@@ -41,7 +41,8 @@ class TravelExpenseLtrLedgerTripwireTest :
         test("the payout table is used only by the payout file, the service mapper path and the data-subject contributor") {
             filesNaming(
                 Regex("""\bTravelExpenseLtrPayoutTable\b"""),
-                setOf("TravelExpenseLtrPayout.kt", "TravelExpensePersonalData.kt"),
+                // V1.9.399: the origin resolver reads (only) which journal entries a payout booked.
+                setOf("TravelExpenseLtrPayout.kt", "TravelExpensePersonalData.kt", "JournalEntryOriginResolver.kt"),
             ) shouldBe emptyList()
         }
 

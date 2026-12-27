@@ -474,6 +474,9 @@ fun decodeAuditSnapshot(
             AuditEntityType.CONFERENCE_RECORDING -> null
             // V1.9.396 -- deadline changes and automatic closes: the raw JSON (kind and instant) is readable as it is.
             AuditEntityType.DECISION -> null
+            // V1.9.399 -- ids, years and dates; the raw JSON is readable as it is.
+            AuditEntityType.FISCAL_YEAR_CLOSE -> null
+            AuditEntityType.JOURNAL_POSTING_REJECTION -> null
             // V1.0 Videokonferenzen, Wave 3 "Externes Streaming" -- same "no dedicated snapshot
             // type yet" reasoning as CONFERENCE_RECORDING above; the streaming RPC/audit-write
             // step (a later wave step) may introduce one.

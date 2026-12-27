@@ -25,6 +25,7 @@ import network.lapis.cloud.server.rpc.ORGANIZATION_SETTINGS_ID
 import network.lapis.cloud.server.testdb.legacyAccountRole
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.shared.domain.AccountRole
+import network.lapis.cloud.shared.domain.AuditEntityType
 import network.lapis.cloud.shared.domain.BankAccountInput
 import network.lapis.cloud.shared.domain.BankStatementFormat
 import network.lapis.cloud.shared.domain.BankStatementImportWarningCode
@@ -1315,6 +1316,64 @@ class BankStatementImportServiceTest :
                 // 1 (fee, from the first import) + 1 (interest, from the second) -- the fee line is
                 // NOT stored a second time.
                 totalLinesAcrossBothImports shouldBe 2L
+            }
+        }
+
+        test("V1.9.399: a line dated in a closed fiscal year is not booked, stays assignable and the refusal is audited") {
+            val bankAccountId = createLedgerAccount(LedgerAccountType.ASSET)
+            val incomeAccountId = createLedgerAccount(LedgerAccountType.INCOME)
+            setAccountMapping(bankAccountId = bankAccountId, incomeAccountId = incomeAccountId)
+            val reference = PaymentReferenceCode.PREFIX + PaymentReferenceCode.encode(555777)
+            createMemberWithContribution(reference = reference, amountDue = BigDecimal("49.00"))
+            val contributionId = createdContributionIds.last()
+            val uploader = uploaderId()
+
+            fun setLock(date: LocalDate?) =
+                transaction {
+                    OrganizationSettingsTable.update({ OrganizationSettingsTable.id eq ORGANIZATION_SETTINGS_ID }) {
+                        it[fiscalLockedThrough] = date
+                    }
+                }
+            setLock(LocalDate(2026, 3, 31))
+            try {
+                val csv =
+                    (
+                        listOf(SPARKASSE_HEADER) +
+                            listOf("DE00;16.03.2026;16.03.2026;Gutschrift;Beitrag $reference;Ueberweiser;;;49,00;EUR;")
+                    ).joinToString("\r\n")
+                val result =
+                    BankStatementImportService(secretBox = null).import(
+                        bytes = csv.toByteArray(),
+                        fileName = "gesperrt.csv",
+                        uploadedBy = uploader,
+                        uploaderRole = AccountRole.TREASURER,
+                    )
+                createdImportIds += Uuid.parse(result.importId)
+
+                result.autoPostedCount shouldBe 0
+                result.lockedPeriodCount shouldBe 1
+                result.suggestedCount shouldBe 1
+                transaction {
+                    val line =
+                        BankStatementLineTable
+                            .selectAll()
+                            .where { BankStatementLineTable.importId eq Uuid.parse(result.importId) }
+                            .single()
+                    line[BankStatementLineTable.status] shouldBe BankStatementLineStatus.SUGGESTED
+                    line[BankStatementLineTable.paymentTransactionId] shouldBe null
+                    ContributionTable
+                        .selectAll()
+                        .where { ContributionTable.id eq contributionId }
+                        .single()[ContributionTable.status] shouldNotBe ContributionStatus.PAID
+                    AuditLogEntryTable
+                        .selectAll()
+                        .where {
+                            (AuditLogEntryTable.entityType eq AuditEntityType.JOURNAL_POSTING_REJECTION) and
+                                (AuditLogEntryTable.entityId eq line[BankStatementLineTable.id])
+                        }.count() shouldBe 1L
+                }
+            } finally {
+                setLock(null)
             }
         }
     })

@@ -616,6 +616,11 @@ classDiagram(name = "OrganizationSettings") {
             defaultValue = "FALSE"
             stereotype("Column") { "columnName" to "appointment_reminders_enabled" }
         }
+        // Welle V1.9.399 (V204): last day of the closed fiscal years (NULL = none closed). Written ONLY by the fiscal-year close workflow.
+        attribute(name = "fiscalLockedThrough", type = "LocalDate") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "fiscal_locked_through" }
+        }
         attribute(name = "pushEnabled", type = "Boolean") {
             defaultValue = "FALSE"
             stereotype("Column") { "columnName" to "push_enabled" }

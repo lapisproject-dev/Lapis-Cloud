@@ -29,25 +29,43 @@ class PostgresMigrationTest :
         lateinit var pg: PgSpecDatabase
         val flyway by lazy { DatabaseConfig.flywayFor(pg.dataSource) }
 
+        // V1.9.399: a migration may also be a Kotlin class (db/migration/V201__...class), and "db/migration" then exists in several
+        // classpath roots (resources and compiled classes), so all of them are listed.
         fun migrationFileVersions(): List<Int> {
-            val url =
-                requireNotNull(Thread.currentThread().contextClassLoader.getResource("db/migration")) { "db/migration not on classpath" }
+            val urls =
+                Thread
+                    .currentThread()
+                    .contextClassLoader
+                    .getResources("db/migration")
+                    .toList()
+            check(urls.isNotEmpty()) { "db/migration not on classpath" }
             val names =
-                if (url.protocol == "file") {
-                    File(url.toURI()).list().orEmpty().toList()
-                } else {
-                    val jarPath = url.path.substringAfter("file:").substringBefore("!")
-                    JarFile(jarPath).use { jar ->
-                        jar
-                            .entries()
-                            .asSequence()
-                            .map { it.name }
-                            .filter { it.startsWith("db/migration/") }
-                            .map { it.substringAfterLast('/') }
-                            .toList()
+                urls.flatMap { url ->
+                    if (url.protocol == "file") {
+                        File(url.toURI()).list().orEmpty().toList()
+                    } else {
+                        val jarPath = url.path.substringAfter("file:").substringBefore("!")
+                        JarFile(jarPath).use { jar ->
+                            jar
+                                .entries()
+                                .asSequence()
+                                .map { it.name }
+                                .filter { it.startsWith("db/migration/") }
+                                .map { it.substringAfterLast('/') }
+                                .toList()
+                        }
                     }
                 }
-            return names.filter { it.endsWith(".sql") }.map { it.removePrefix("V").substringBefore("__").toInt() }.sorted()
+            val migration = Regex("""^V(\d+)__[^$]*\.(sql|class)$""")
+            return names
+                .mapNotNull {
+                    migration
+                        .find(it)
+                        ?.groupValues
+                        ?.get(1)
+                        ?.toInt()
+                }.distinct()
+                .sorted()
         }
 
         // V1.9.55: the spec's own pool carries no session timeouts; the migration itself runs through the production

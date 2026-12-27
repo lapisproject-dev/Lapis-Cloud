@@ -2,24 +2,18 @@ package network.lapis.cloud.server.rpc
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.datetime.LocalDateTime
-import kotlinx.serialization.json.Json
-import network.lapis.cloud.server.audit.AuditLogRecorder
-import network.lapis.cloud.server.db.DbClock
-import network.lapis.cloud.server.db.generated.JournalEntryTable
+import network.lapis.cloud.server.accounting.journal.JournalEntryWrite
+import network.lapis.cloud.server.accounting.journal.JournalEntryWriter
+import network.lapis.cloud.server.accounting.journal.JournalOrigin
+import network.lapis.cloud.server.accounting.journal.PostingWrite
 import network.lapis.cloud.server.db.generated.LedgerAccountTable
 import network.lapis.cloud.server.db.generated.OrganizationSettingsTable
-import network.lapis.cloud.server.db.generated.PostingTable
 import network.lapis.cloud.shared.domain.AccountRole
-import network.lapis.cloud.shared.domain.AuditAction
-import network.lapis.cloud.shared.domain.AuditEntityType
 import network.lapis.cloud.shared.domain.ContributionPaymentMethod
 import network.lapis.cloud.shared.domain.GemeinnuetzigkeitSphere
-import network.lapis.cloud.shared.domain.JournalEntrySnapshot
 import network.lapis.cloud.shared.domain.JournalEntryStatus
 import network.lapis.cloud.shared.domain.PostingInput
 import network.lapis.cloud.shared.domain.PostingSide
-import network.lapis.cloud.shared.domain.PostingSnapshot
-import network.lapis.cloud.shared.rpc.ConflictException
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -227,8 +221,6 @@ object ContributionPostingBridge {
         // JournalEntryBalance.validateBalanced (internal, same package) rather than duplicating its
         // logic also re-establishes the scale<=2 guard for free, matching PostingTable's
         // DECIMAL(15,2) column exactly -- see that object's KDoc "Sub-cent rounding guard".
-        requireBalanced(postingInputs)
-
         // resolvedVoucherReference computed here (rather than immediately before the
         // JournalEntryTable.insert below, where it used to live) so requireVoucherForCashPostings
         // checks the SAME value that actually gets persisted -- never blank by construction (falls
@@ -248,98 +240,46 @@ object ContributionPostingBridge {
             regionalChapterId = null,
         )
 
-        val journalEntryId = Uuid.random()
         val entryDate = paidAt.date
         val description = "Mitgliedsbeitrag $contributionId (${source.name.lowercase()})"
 
-        JournalEntryTable.insert {
-            it[id] = journalEntryId
-            it[JournalEntryTable.entryDate] = entryDate
-            it[JournalEntryTable.description] = description
-            it[JournalEntryTable.voucherReference] = resolvedVoucherReference
-            it[createdBy] = actorMemberId
-            it[status] = JournalEntryStatus.POSTED
-            it[postedAt] = paidAt
-            // createdAt is the real Erfassungszeitpunkt (system "now"), NOT the caller-supplied,
-            // unvalidated business date paidAt -- Review Round 1 (2026-08-19, MAJOR-4). Matches
-            // AccountingService.insertJournalEntry's own createdAt = nowLocalDateTime() exactly.
-            it[createdAt] = DbClock.nowLocalDateTime()
-            it[donorMemberId] = null
-            it[externalDonorId] = null
-            it[donorCategory] = null
-        }
-
-        val postingSnapshots = mutableListOf<PostingSnapshot>()
-
-        fun insertPosting(
-            ledgerAccountId: Uuid,
-            side: PostingSide,
-            amount: BigDecimal,
-        ) {
-            PostingTable.insert {
-                it[id] = Uuid.random()
-                it[PostingTable.journalEntryId] = journalEntryId
-                it[PostingTable.ledgerAccountId] = ledgerAccountId
-                it[PostingTable.side] = side
-                it[PostingTable.amount] = amount
-                it[sphere] = GemeinnuetzigkeitSphere.IDEELLER_BEREICH
-                it[costCenterId] = null
-            }
-            postingSnapshots +=
-                PostingSnapshot(
-                    ledgerAccountId = ledgerAccountId.toString(),
-                    side = side,
-                    amount = amount,
-                    sphere = GemeinnuetzigkeitSphere.IDEELLER_BEREICH,
-                    costCenterId = null,
-                )
-        }
-
-        insertPosting(ledgerAccountId = bankAccountId, side = PostingSide.DEBIT, amount = netAmount)
-        if (providerFee != null && providerFee > BigDecimal.ZERO) {
-            insertPosting(ledgerAccountId = requireNotNull(feeAccountId), side = PostingSide.DEBIT, amount = providerFee)
-        }
-        insertPosting(ledgerAccountId = incomeAccountId, side = PostingSide.CREDIT, amount = paidAmount)
-
-        // Last locking operation, see class KDoc -- mirrors AccountingService.insertJournalEntry's
-        // own "always audit a freshly created JournalEntry" behaviour exactly. entityType stays the
-        // EXISTING AuditEntityType.JOURNAL_ENTRY (no new literal, no audit_log_entry CHECK widening
-        // needed this wave) -- the general ledger's audit trail must not distinguish "booked via
-        // AccountingService.postJournalEntry" from "booked via this bridge".
-        AuditLogRecorder.record(
-            actorMemberId = actorMemberId,
-            actorRole = actorRole,
-            entityType = AuditEntityType.JOURNAL_ENTRY,
-            entityId = journalEntryId,
-            action = AuditAction.CREATE,
-            before = null,
-            after =
-                Json.encodeToString(
-                    JournalEntrySnapshot.serializer(),
-                    JournalEntrySnapshot(
-                        entryDate = entryDate,
-                        description = description,
-                        voucherReference = resolvedVoucherReference,
-                        status = JournalEntryStatus.POSTED,
-                        postedAt = paidAt,
-                        createdBy = actorMemberId.toString(),
-                        donorMemberId = null,
-                        externalDonorId = null,
-                        donorCategory = null,
-                        postings = postingSnapshots,
+        return JournalEntryWriter.insert(
+            JournalEntryWrite(
+                entryDate = entryDate,
+                description = description,
+                voucherReference = resolvedVoucherReference,
+                createdBy = actorMemberId,
+                actorRole = actorRole,
+                status = JournalEntryStatus.POSTED,
+                postedAt = paidAt,
+                origin = JournalOrigin.CONTRIBUTION,
+                postings =
+                    listOfNotNull(
+                        PostingWrite(
+                            ledgerAccountId = bankAccountId,
+                            side = PostingSide.DEBIT,
+                            amount = netAmount,
+                            sphere = GemeinnuetzigkeitSphere.IDEELLER_BEREICH,
+                        ),
+                        if (providerFee != null && providerFee > BigDecimal.ZERO) {
+                            PostingWrite(
+                                ledgerAccountId = requireNotNull(feeAccountId),
+                                side = PostingSide.DEBIT,
+                                amount = providerFee,
+                                sphere = GemeinnuetzigkeitSphere.IDEELLER_BEREICH,
+                            )
+                        } else {
+                            null
+                        },
+                        PostingWrite(
+                            ledgerAccountId = incomeAccountId,
+                            side = PostingSide.CREDIT,
+                            amount = paidAmount,
+                            sphere = GemeinnuetzigkeitSphere.IDEELLER_BEREICH,
+                        ),
                     ),
-                ),
-            // occurredAt deliberately omitted -- defaults to AuditLogRecorder.record's own
-            // nowLocalDateTime(), the real Erfassungszeitpunkt. NOT paidAt (caller-supplied,
-            // unvalidated business date) -- Review Round 1 (2026-08-19, MAJOR-4). Every other
-            // occurredAt= call site in this codebase (StreamPoller, SecretBallotStreamGuard,
-            // RecordingPoller, ConferenceStreamingService, recordPartyDonationVerdictAudit) passes
-            // the real current time, never a caller-supplied value -- a backdated/postdated paidAt
-            // must never be able to claim it was also the moment the immutable, hash-chained audit
-            // log recorded this action.
+            ),
         )
-
-        return journalEntryId
     }
 
     /**
@@ -351,8 +291,4 @@ object ContributionPostingBridge {
      * [AccountingService] itself, for the same reason this whole bridge exists standalone -- see
      * class KDoc "Bewusst KEIN Aufruf von [AccountingService.postJournalEntry]".
      */
-    private fun requireBalanced(postings: List<PostingInput>) {
-        val result = JournalEntryBalance.validateBalanced(postings)
-        if (!result.balanced) throw ConflictException(result.reason ?: "Journal entry not balanced")
-    }
 }

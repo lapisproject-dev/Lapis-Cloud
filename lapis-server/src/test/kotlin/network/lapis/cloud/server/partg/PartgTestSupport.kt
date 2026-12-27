@@ -14,6 +14,7 @@ import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import network.lapis.cloud.server.accounting.journal.JournalEntryReversalTable
 import network.lapis.cloud.server.db.generated.AccountTable
 import network.lapis.cloud.server.db.generated.AuditLogEntryTable
 import network.lapis.cloud.server.db.generated.DsgvoAuditLogTable
@@ -285,6 +286,7 @@ internal class PartgFixtures(
                     .where {
                         JournalEntryTable.createdBy inList memberIds
                     }.map { it[JournalEntryTable.id] }
+            JournalEntryReversalTable.deleteWhere { JournalEntryReversalTable.reversalEntryId inList entryIds }
             PostingTable.deleteWhere { PostingTable.journalEntryId inList entryIds }
             JournalEntryTable.deleteWhere { JournalEntryTable.id inList entryIds }
             PartgAccountMappingTable.deleteWhere { (ledgerAccountId inList accountIds) or (updatedBy inList memberIds) }

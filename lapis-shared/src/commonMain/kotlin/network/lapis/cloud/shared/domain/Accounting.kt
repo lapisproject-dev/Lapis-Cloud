@@ -248,6 +248,20 @@ data class JournalEntryDto(
     /** V1.9.289 (R4a): the reporting chapter of the booking, `null` = federal level. */
     val regionalChapterId: String? = null,
     val regionalChapterName: String? = null,
+    /** V1.9.399: set on an entry that has been reversed (read by join, the original row is never written). */
+    val reversedByEntryId: String? = null,
+    val reversedByEntryDate: LocalDate? = null,
+    val reversedAt: LocalDateTime? = null,
+    val reversedByDisplayName: String? = null,
+    /** V1.9.399: set on a reversal entry. */
+    val reversalOfEntryId: String? = null,
+    val reversalOfEntryDate: LocalDate? = null,
+    val reversalReason: String? = null,
+    /** V1.9.399: the server's origin name (MANUAL, CONTRIBUTION, ..., REVERSAL). */
+    val origin: String? = null,
+    /** V1.9.399: whether a manual reversal is possible; otherwise [notReversibleReason] is DRAFT, ALREADY_REVERSED, IS_REVERSAL or SOURCE_OWNED. */
+    val reversible: Boolean = false,
+    val notReversibleReason: String? = null,
 )
 
 /**
@@ -282,6 +296,33 @@ data class JournalEntryInput(
      * must set one of the chapters granted to them). It is set on creation and never changed afterwards.
      */
     val regionalChapterId: String? = null,
+    /**
+     * V1.9.399: idempotency key (UUID) of `postJournalEntry`. The same key with the same content returns the same entry; with other
+     * content it is refused. Optional for API clients.
+     */
+    val requestId: String? = null,
+)
+
+/** V1.9.399: see [network.lapis.cloud.shared.rpc.IAccountingService.reverseJournalEntry]. */
+@Serializable
+data class JournalEntryReversalInput(
+    val entryId: String,
+    val reversalDate: LocalDate,
+    /** 10 to 1000 characters. */
+    val reason: String,
+    val requestId: String? = null,
+)
+
+@Serializable
+data class JournalEntryReversalResultDto(
+    val original: JournalEntryDto,
+    val reversal: JournalEntryDto,
+)
+
+/** V1.9.399: the last day of the closed fiscal years, null = nothing closed. */
+@Serializable
+data class FiscalLockDto(
+    val lockedThrough: LocalDate? = null,
 )
 
 /** One row of the Hauptbuch (general ledger) for a single [GeneralLedgerDto.ledgerAccountId]. */
@@ -381,6 +422,8 @@ data class JournalPageQuery(
     val oldestFirst: Boolean = false,
     val limit: Int = 100,
     val offset: Int = 0,
+    /** V1.9.399: leaves out reversed entries and their reversals, before paging and counting. */
+    val hideReversed: Boolean = false,
 )
 
 /** V1.9.393: one page of the journal. [totalCount] is the number of entries that match the filter and the caller's scope. */

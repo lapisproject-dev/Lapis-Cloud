@@ -265,6 +265,8 @@ fun auditEntityTypeLabel(entityType: AuditEntityType): String =
         // V1.9.380 -- reuses the existing catalog entry "Chat" (the catalogs follow with the UI, part 1b).
         AuditEntityType.CHAT_GROUP -> gettext("Chat")
         AuditEntityType.DECISION -> gettext("Frist einer Entscheidung")
+        AuditEntityType.FISCAL_YEAR_CLOSE -> gettext("Geschäftsjahresabschluss")
+        AuditEntityType.JOURNAL_POSTING_REJECTION -> gettext("Buchung wegen Geschäftsjahresabschluss abgelehnt")
     }
 
 fun auditEntityTypeColor(entityType: AuditEntityType): String =
@@ -444,6 +446,8 @@ fun auditEntityTypeColor(entityType: AuditEntityType): String =
         AuditEntityType.MEMBER_INVITATION_CONSENT -> "secondary"
         AuditEntityType.CHAT_GROUP -> "secondary"
         AuditEntityType.DECISION -> "secondary"
+        AuditEntityType.FISCAL_YEAR_CLOSE -> "primary"
+        AuditEntityType.JOURNAL_POSTING_REJECTION -> "warning"
     }
 
 // ------------------------------------------------------------------------------------------------

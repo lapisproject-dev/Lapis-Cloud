@@ -63,6 +63,8 @@ data class BankStatementImportResultDto(
     /** Welle V1.4.14 "Mehrere Bankkonten". `null` when no `bank_account` row exists yet (legacy single-account behaviour) or none could be attributed. Default value keeps this additive to existing serialization. */
     val bankAccountId: String? = null,
     val bankAccountLabel: String? = null,
+    /** V1.9.399: lines not booked because their booking date lies in a closed fiscal year; they stay open. */
+    val lockedPeriodCount: Int = 0,
 )
 
 /**

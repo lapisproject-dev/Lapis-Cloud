@@ -1536,3 +1536,64 @@ class FormRefusalException(
     val field: String? = null,
     val row: Int? = null,
 ) : AbstractServiceException()
+
+/**
+ * V1.9.399 -- the booking date lies in a closed fiscal year. [lockedThrough] is the ISO date of the last closed day; [draft] marks the
+ * attempt to post a stored draft (other sentence on the client). Not a subtype of `ConflictException`, so no `catch` swallows it.
+ */
+@RpcServiceException
+class FiscalPeriodLockedException(
+    override val message: String = "The fiscal year is closed",
+    val lockedThrough: String = "",
+    val draft: Boolean = false,
+) : AbstractServiceException()
+
+/** V1.9.399 -- the fiscal year changed since the caller loaded it (another confirm, reject, withdraw or request won). */
+@RpcServiceException
+class FiscalYearStateChangedException(
+    override val message: String = "The fiscal year changed, please reload",
+) : AbstractServiceException()
+
+/** V1.9.399 -- the person who requested the close may not confirm or reject it. */
+@RpcServiceException
+class FiscalYearFourEyesException(
+    override val message: String = "A second person must decide on this request",
+) : AbstractServiceException()
+
+/** V1.9.399 -- [reason] is NOT_OLDEST_OPEN, YEAR_NOT_ENDED, NOTHING_TO_CLOSE or NOT_LATEST_CLOSED. */
+@RpcServiceException
+class FiscalYearNotClosableException(
+    override val message: String = "This fiscal year cannot be changed now",
+    val reason: String = "",
+) : AbstractServiceException()
+
+/** V1.9.399 -- the request id was already used with other content (or by another person). */
+@RpcServiceException
+class JournalRequestIdConflictException(
+    override val message: String = "This booking was already submitted with different data",
+) : AbstractServiceException()
+
+@RpcServiceException
+class JournalEntryAlreadyReversedException(
+    override val message: String = "This booking is already reversed",
+) : AbstractServiceException()
+
+@RpcServiceException
+class ReversalOfReversalException(
+    override val message: String = "A reversal cannot be reversed",
+) : AbstractServiceException()
+
+/** V1.9.399 -- the entry belongs to another workflow and cannot be reversed by hand. [origin] is the server's origin name. */
+@RpcServiceException
+class SourceOwnedJournalEntryException(
+    override val message: String = "This booking belongs to another workflow",
+    val origin: String = "",
+    val hasSourceWorkflow: Boolean = false,
+) : AbstractServiceException()
+
+/** V1.9.399 -- [reason] is BEFORE_ORIGINAL, IN_FUTURE or OTHER_YEAR_FOR_DONATION. */
+@RpcServiceException
+class ReversalDateInvalidException(
+    override val message: String = "Invalid reversal date",
+    val reason: String = "",
+) : AbstractServiceException()

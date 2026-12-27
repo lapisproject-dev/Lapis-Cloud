@@ -47,12 +47,16 @@ class BookingScopeAllowlistScanTest :
                     "saveDraftEntry",
                     "postJournalEntry",
                     "postDraftEntry",
+                    // V1.9.399: storno of an own-chapter entry, never a donation
+                    "reverseJournalEntry",
                     // reading the books of the granted chapters
                     "getJournalEntry",
                     "listJournal",
                     "listJournalPage",
                     "getGeneralLedgerAccount",
                     "getKassenbuch",
+                    // V1.9.399: the last closed day, read only, no amounts
+                    "getFiscalLock",
                 )
         }
 

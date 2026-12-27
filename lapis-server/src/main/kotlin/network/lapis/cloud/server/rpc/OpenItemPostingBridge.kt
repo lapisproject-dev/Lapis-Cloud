@@ -2,24 +2,21 @@ package network.lapis.cloud.server.rpc
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.datetime.LocalDate
-import kotlinx.serialization.json.Json
-import network.lapis.cloud.server.audit.AuditLogRecorder
+import network.lapis.cloud.server.accounting.journal.JournalEntryWrite
+import network.lapis.cloud.server.accounting.journal.JournalEntryWriter
+import network.lapis.cloud.server.accounting.journal.JournalOrigin
+import network.lapis.cloud.server.accounting.journal.JournalReversal
+import network.lapis.cloud.server.accounting.journal.PostingWrite
 import network.lapis.cloud.server.db.DbClock
-import network.lapis.cloud.server.db.generated.JournalEntryTable
 import network.lapis.cloud.server.db.generated.LedgerAccountTable
 import network.lapis.cloud.server.db.generated.OrganizationSettingsTable
-import network.lapis.cloud.server.db.generated.PostingTable
 import network.lapis.cloud.shared.domain.AccountRole
-import network.lapis.cloud.shared.domain.AuditAction
-import network.lapis.cloud.shared.domain.AuditEntityType
 import network.lapis.cloud.shared.domain.GemeinnuetzigkeitSphere
-import network.lapis.cloud.shared.domain.JournalEntrySnapshot
 import network.lapis.cloud.shared.domain.JournalEntryStatus
 import network.lapis.cloud.shared.domain.LedgerAccountType
 import network.lapis.cloud.shared.domain.OpenItemDirection
 import network.lapis.cloud.shared.domain.PostingInput
 import network.lapis.cloud.shared.domain.PostingSide
-import network.lapis.cloud.shared.domain.PostingSnapshot
 import network.lapis.cloud.shared.rpc.ConflictException
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.insert
@@ -29,6 +26,7 @@ import kotlin.uuid.Uuid
 
 private val logger = KotlinLogging.logger {}
 private const val JOURNAL_ENTRY_DESCRIPTION_MAX_LENGTH = 500
+private const val REVERSAL_REASON_MAX_LENGTH = 1000
 
 internal sealed interface OpenItemPostingOutcome {
     data class Posted(
@@ -336,6 +334,7 @@ internal object OpenItemPostingBridge {
             actorMemberId = actorMemberId,
             actorRole = actorRole,
             failureContext = "dunning fee $noticeId",
+            origin = JournalOrigin.DUNNING_FEE,
         )
     }
 
@@ -356,78 +355,17 @@ internal object OpenItemPostingBridge {
         actorMemberId: Uuid,
         actorRole: AccountRole,
     ): OpenItemPostingOutcome {
-        val originalPostings = PostingTable.selectAll().where { PostingTable.journalEntryId eq originalJournalEntryId }.toList()
-        if (originalPostings.isEmpty()) {
-            throw ConflictException("OpenItemPostingBridge.postReversal: original journal entry $originalJournalEntryId has no postings")
-        }
-
-        val journalEntryId = Uuid.random()
-        val fullDescription = "$description ($reason)".take(JOURNAL_ENTRY_DESCRIPTION_MAX_LENGTH)
-        JournalEntryTable.insert {
-            it[id] = journalEntryId
-            it[JournalEntryTable.entryDate] = on
-            it[JournalEntryTable.description] = fullDescription
-            it[JournalEntryTable.voucherReference] = "REVERSAL-$originalJournalEntryId"
-            it[createdBy] = actorMemberId
-            it[status] = JournalEntryStatus.POSTED
-            it[postedAt] = DbClock.nowLocalDateTime()
-            it[createdAt] = DbClock.nowLocalDateTime()
-            it[JournalEntryTable.donorMemberId] = null
-            it[JournalEntryTable.externalDonorId] = null
-            it[JournalEntryTable.donorCategory] = null
-        }
-
-        val postingSnapshots = mutableListOf<PostingSnapshot>()
-        originalPostings.forEach { original ->
-            val swappedSide = if (original[PostingTable.side] == PostingSide.DEBIT) PostingSide.CREDIT else PostingSide.DEBIT
-            val ledgerAccountId = original[PostingTable.ledgerAccountId]
-            val amount = original[PostingTable.amount]
-            val sphere = original[PostingTable.sphere]
-            PostingTable.insert {
-                it[id] = Uuid.random()
-                it[PostingTable.journalEntryId] = journalEntryId
-                it[PostingTable.ledgerAccountId] = ledgerAccountId
-                it[PostingTable.side] = swappedSide
-                it[PostingTable.amount] = amount
-                it[PostingTable.sphere] = sphere
-                it[costCenterId] = null
-            }
-            postingSnapshots +=
-                PostingSnapshot(
-                    ledgerAccountId = ledgerAccountId.toString(),
-                    side = swappedSide,
-                    amount = amount,
-                    sphere = sphere,
-                    costCenterId = null,
-                )
-        }
-
-        AuditLogRecorder.record(
-            actorMemberId = actorMemberId,
-            actorRole = actorRole,
-            entityType = AuditEntityType.JOURNAL_ENTRY,
-            entityId = journalEntryId,
-            action = AuditAction.CREATE,
-            before = null,
-            after =
-                Json.encodeToString(
-                    JournalEntrySnapshot.serializer(),
-                    JournalEntrySnapshot(
-                        entryDate = on,
-                        description = fullDescription,
-                        voucherReference = "REVERSAL-$originalJournalEntryId",
-                        status = JournalEntryStatus.POSTED,
-                        postedAt = DbClock.nowLocalDateTime(),
-                        createdBy = actorMemberId.toString(),
-                        donorMemberId = null,
-                        externalDonorId = null,
-                        donorCategory = null,
-                        postings = postingSnapshots,
-                    ),
-                ),
-        )
-
-        return OpenItemPostingOutcome.Posted(journalEntryId)
+        val write =
+            JournalReversal.mirror(
+                originalId = originalJournalEntryId,
+                on = on,
+                description = "$description ($reason)",
+                reason = reason.take(REVERSAL_REASON_MAX_LENGTH),
+                actor = actorMemberId,
+                role = actorRole,
+                voucherReference = "REVERSAL-$originalJournalEntryId",
+            )
+        return OpenItemPostingOutcome.Posted(JournalEntryWriter.insert(write))
     }
 
     private fun degraded(
@@ -449,6 +387,7 @@ internal object OpenItemPostingBridge {
         actorMemberId: Uuid,
         actorRole: AccountRole,
         failureContext: String,
+        origin: JournalOrigin = JournalOrigin.OPEN_ITEM,
     ): OpenItemPostingOutcome {
         // Welle V1.4.22 Audit-Nachtrag (MINOR-d): debit == credit is a balanced entry that moves
         // nothing and silently closes whatever it was booked for -- exactly the staging finding
@@ -494,74 +433,24 @@ internal object OpenItemPostingBridge {
             return OpenItemPostingOutcome.Failed(reason)
         }
 
-        val journalEntryId = Uuid.random()
-        val now = DbClock.nowLocalDateTime()
-        JournalEntryTable.insert {
-            it[id] = journalEntryId
-            it[JournalEntryTable.entryDate] = on
-            it[JournalEntryTable.description] = description
-            it[JournalEntryTable.voucherReference] = voucherReference
-            it[createdBy] = actorMemberId
-            it[status] = JournalEntryStatus.POSTED
-            it[postedAt] = now
-            it[createdAt] = now
-            it[JournalEntryTable.donorMemberId] = null
-            it[JournalEntryTable.externalDonorId] = null
-            it[JournalEntryTable.donorCategory] = null
-        }
-
-        val postingSnapshots = mutableListOf<PostingSnapshot>()
-
-        fun insertPosting(
-            ledgerAccountId: Uuid,
-            side: PostingSide,
-        ) {
-            PostingTable.insert {
-                it[id] = Uuid.random()
-                it[PostingTable.journalEntryId] = journalEntryId
-                it[PostingTable.ledgerAccountId] = ledgerAccountId
-                it[PostingTable.side] = side
-                it[PostingTable.amount] = amount
-                it[PostingTable.sphere] = sphere
-                it[costCenterId] = null
-            }
-            postingSnapshots +=
-                PostingSnapshot(
-                    ledgerAccountId = ledgerAccountId.toString(),
-                    side = side,
-                    amount = amount,
-                    sphere = sphere,
-                    costCenterId = null,
-                )
-        }
-        insertPosting(debitAccountId, PostingSide.DEBIT)
-        insertPosting(creditAccountId, PostingSide.CREDIT)
-
-        // Last locking operation, see class KDoc.
-        AuditLogRecorder.record(
-            actorMemberId = actorMemberId,
-            actorRole = actorRole,
-            entityType = AuditEntityType.JOURNAL_ENTRY,
-            entityId = journalEntryId,
-            action = AuditAction.CREATE,
-            before = null,
-            after =
-                Json.encodeToString(
-                    JournalEntrySnapshot.serializer(),
-                    JournalEntrySnapshot(
-                        entryDate = on,
-                        description = description,
-                        voucherReference = voucherReference,
-                        status = JournalEntryStatus.POSTED,
-                        postedAt = now,
-                        createdBy = actorMemberId.toString(),
-                        donorMemberId = null,
-                        externalDonorId = null,
-                        donorCategory = null,
-                        postings = postingSnapshots,
-                    ),
+        val journalEntryId =
+            JournalEntryWriter.insert(
+                JournalEntryWrite(
+                    entryDate = on,
+                    description = description,
+                    voucherReference = voucherReference,
+                    createdBy = actorMemberId,
+                    actorRole = actorRole,
+                    status = JournalEntryStatus.POSTED,
+                    postedAt = DbClock.nowLocalDateTime(),
+                    origin = origin,
+                    postings =
+                        listOf(
+                            PostingWrite(ledgerAccountId = debitAccountId, side = PostingSide.DEBIT, amount = amount, sphere = sphere),
+                            PostingWrite(ledgerAccountId = creditAccountId, side = PostingSide.CREDIT, amount = amount, sphere = sphere),
+                        ),
                 ),
-        )
+            )
 
         return OpenItemPostingOutcome.Posted(journalEntryId)
     }

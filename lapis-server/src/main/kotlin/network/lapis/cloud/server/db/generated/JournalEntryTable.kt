@@ -29,6 +29,11 @@ public object JournalEntryTable : Table("journal_entry") {
     // level. Set only on insert and never changed afterwards.
     public val regionalChapterId: Column<Uuid?> = optReference("regional_chapter_id", RegionalChapterTable.id)
 
+    // V1.9.399 -- hand-edited (V202). Set only on insert. origin NULL = booked before V1.9.399.
+    public val clientRequestId: Column<Uuid?> = uuid("client_request_id").nullable()
+    public val clientRequestFingerprint: Column<String?> = varchar("client_request_fingerprint", 64).nullable()
+    public val origin: Column<String?> = varchar("origin", 24).nullable()
+
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 
     // Note: 2 index(es) declared on this entity are not emitted —

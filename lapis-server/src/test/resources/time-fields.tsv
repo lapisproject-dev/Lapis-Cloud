@@ -1397,3 +1397,19 @@ col:NoticeDeliveryTable.createdAt	A	V1.9.396: stamped by DbClock or derived from
 col:NoticeDeliveryTable.finishedAt	A	V1.9.396: stamped by DbClock or derived from it; stored as UTC
 col:MemberNotificationSettingTable.updatedAt	A	V1.9.396: stamped by DbClock or derived from it; stored as UTC
 col:MeetingRsvpTable.updatedAt	A	V1.9.396: stamped by DbClock or derived from it; stored as UTC
+dto:JournalEntryDto.reversedByEntryDate	D	calendar date (LocalDate); never converted
+dto:JournalEntryDto.reversedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:JournalEntryDto.reversalOfEntryDate	D	calendar date (LocalDate); never converted
+dto:JournalEntryReversalInput.reversalDate	D	calendar date (LocalDate); never converted
+dto:FiscalLockDto.lockedThrough	D	calendar date (LocalDate); never converted
+dto:FiscalYearRowDto.requestedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:FiscalYearRowDto.confirmedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:FiscalYearRowDto.reopenedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:FiscalYearOverviewDto.lockedThrough	D	calendar date (LocalDate); never converted
+dto:OrganizationSettingsDto.fiscalLockedThrough	D	calendar date (LocalDate); never converted
+col:OrganizationSettingsTable.fiscalLockedThrough	D	calendar date (LocalDate); never converted
+col:FiscalYearCloseTable.requestedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+col:FiscalYearCloseTable.confirmedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+col:FiscalYearCloseTable.reopenedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+col:FiscalYearCloseEventTable.occurredAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+col:JournalEntryReversalTable.createdAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC

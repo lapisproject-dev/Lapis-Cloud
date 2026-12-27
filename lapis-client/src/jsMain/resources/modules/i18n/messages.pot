@@ -36551,3 +36551,63 @@ msgstr ""
 #: src/jsMain/kotlin/network/lapis/cloud/client/FormRefusalTexts.kt:1
 msgid "Als Gast können nur aktive Mitglieder erfasst werden."
 msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Das Geschäftsjahr wurde inzwischen geändert. Bitte laden Sie die Ansicht neu."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Über diesen Antrag muss eine zweite Person entscheiden."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Dieses Geschäftsjahr kann gerade nicht geändert werden."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Diese Buchung wurde bereits mit anderen Angaben übermittelt. Bitte laden Sie die Seite neu und prüfen Sie das Journal."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Diese Buchung wurde inzwischen bereits storniert."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Ein Storno kann nicht storniert werden. Ist das Storno falsch, buchen Sie den Vorgang neu."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Diese Buchung gehört zu einem anderen Vorgang. Stornieren Sie sie dort."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Diese Buchung gehört zu einem anderen Vorgang und kann hier nicht storniert werden."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Das Stornodatum darf nicht vor der ursprünglichen Buchung liegen."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Das Stornodatum darf nicht in der Zukunft liegen."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Eine Spende kann nur im selben Kalenderjahr storniert werden."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Dieser Entwurf liegt im abgeschlossenen Geschäftsjahr bis %1 und kann nicht mehr gebucht werden. Duplizieren Sie ihn mit einem späteren Datum, falls er noch gebucht werden soll."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Das Geschäftsjahr ist bis einschließlich %1 abgeschlossen. Buchungen mit diesem Datum sind nicht möglich."
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt:1
+msgid "Geschäftsjahresabschluss"
+msgstr ""
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt:1
+msgid "Buchung wegen Geschäftsjahresabschluss abgelehnt"
+msgstr ""

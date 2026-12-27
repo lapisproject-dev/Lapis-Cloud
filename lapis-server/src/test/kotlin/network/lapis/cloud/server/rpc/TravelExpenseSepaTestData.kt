@@ -2,6 +2,7 @@ package network.lapis.cloud.server.rpc
 
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import network.lapis.cloud.server.accounting.journal.JournalEntryReversalTable
 import network.lapis.cloud.server.crypto.SecretBox
 import network.lapis.cloud.server.db.generated.AuditLogEntryTable
 import network.lapis.cloud.server.db.generated.BankAccountTable
@@ -25,6 +26,7 @@ import network.lapis.cloud.shared.domain.TravelExpenseReportStatus
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.jdbc.deleteAll
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -299,6 +301,7 @@ internal class TravelExpenseSepaTestData(
             TravelExpenseSepaBatchTable.deleteWhere { TravelExpenseSepaBatchTable.id inList batchIds }
             TravelExpenseLineTable.deleteWhere { TravelExpenseLineTable.reportId inList reportIds }
             TravelExpenseReportTable.deleteWhere { TravelExpenseReportTable.id inList reportIds }
+            JournalEntryReversalTable.deleteAll()
             PostingTable.deleteWhere { PostingTable.journalEntryId inList journalEntryIds }
             JournalEntryTable.deleteWhere { JournalEntryTable.id inList journalEntryIds }
             originalSettings?.let { (bank, creditor, name) ->

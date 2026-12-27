@@ -1,0 +1,150 @@
+= Fiscal-year close and reversal (V1.9.399)
+:toc:
+
+Audit findings F06 (no close, no reversal) and REL-10 (no database rule for amounts, no idempotent posting).
+
+[IMPORTANT]
+====
+Status of this document: the server side is implemented. The screens (fiscal years tab, reversal dialog, "hide reversed" box) are not
+built yet; they wait for the owner decisions listed under <<assumptions>>. Until then nobody can close a year from the web client.
+====
+
+== Lock date
+
+`organization_settings.fiscal_locked_through` is the last day of the closed calendar years. It is written only by the close workflow,
+never by the settings form. `JournalEntryWriter` (the only insert site of `journal_entry` and `posting`) and `postDraftEntry` refuse a
+date on or before it with `FiscalPeriodLockedException`.
+
+Concurrency: every booking reads the settings row `FOR SHARE` (PostgreSQL; `FOR UPDATE` on H2), confirming, reopening, requesting,
+rejecting and withdrawing lock the same row `FOR NO KEY UPDATE` before they count and write. No booking can therefore commit against
+the old date after a close committed.
+
+== States of one year
+
+[source,kuml,name="fiscal-year-states"]
+----
+stateDiagram(name = "Fiscal year") {
+    val open = state(name = "OPEN")
+    val requested = state(name = "CLOSE_REQUESTED")
+    val closed = state(name = "CLOSED")
+    val reopened = state(name = "REOPENED")
+    transition(source = open, target = requested) { guard = "request (oldest open year, year ended)" }
+    transition(source = requested, target = open) { guard = "withdraw (requester or ADMIN) / reject (second person)" }
+    transition(source = requested, target = closed) { guard = "confirm (second person)" }
+    transition(source = closed, target = reopened) { guard = "reopen (ADMIN, latest closed year, reason)" }
+    transition(source = reopened, target = requested) { guard = "request again" }
+}
+----
+
+Roles: TREASURER and ADMIN on the organisation level; reopening ADMIN only. Every change is guarded by the row's `version`, written to
+`fiscal_year_close_event` and to the audit chain (`FISCAL_YEAR_CLOSE`).
+
+== Tables
+
+[source,kuml,name="fiscal-year-tables"]
+----
+classDiagram(name = "New tables of V1.9.399") {
+    classOf(name = "journal_entry") {
+        attribute(name = "client_request_id", type = "UUID")
+        attribute(name = "client_request_fingerprint", type = "String")
+        attribute(name = "origin", type = "String")
+    }
+    classOf(name = "journal_entry_reversal") {
+        attribute(name = "reversal_entry_id", type = "UUID")
+        attribute(name = "reversed_entry_id", type = "UUID")
+        attribute(name = "reason", type = "String")
+    }
+    classOf(name = "fiscal_year_close") {
+        attribute(name = "fiscal_year", type = "Int")
+        attribute(name = "state", type = "String")
+        attribute(name = "version", type = "Int")
+    }
+    classOf(name = "fiscal_year_close_event") {
+        attribute(name = "fiscal_year", type = "Int")
+        attribute(name = "event", type = "String")
+    }
+}
+----
+
+== Write paths and the lock
+
+[cols="2,1,3"]
+|===
+| Path | Booking date | Behaviour when the date is closed
+
+| `postJournalEntry`, `saveDraftEntry`, `reverseJournalEntry` | input | typed error to the caller
+| `postDraftEntry` | stored draft date | error with `draft = true`, the draft stays
+| Bank statement import | booking date of the line | line rolls back, stays SUGGESTED, note on the line, `lockedPeriodCount`, audit `JOURNAL_POSTING_REJECTION`
+| Manual bank assignment, `markContributionPaid` | line / form date | typed error, nothing changes
+| SEPA `settleBatch` | settleable day | the item rolls back and is reported in the failed items, audit `JOURNAL_POSTING_REJECTION`
+| Open items (create, settle, netting), travel expenses, allowances, LTR payout | input or "now" | typed error, the caller's transaction rolls back
+| PSP webhooks, dunning fees, internal reversals | "today" | cannot hit the lock: only years that ended before today can be closed
+|===
+
+== Reversal
+
+`reverseJournalEntry` books the mirrored entry (sides swapped; account, amount, sphere, cost center, VAT, donor and chapter copied) and
+links it in `journal_entry_reversal`. The original row is never written. A table of its own instead of a self reference: the organization
+restore orders the rows of a table by primary key, so a self reference could fail there. `UNIQUE(reversed_entry_id)` is the database
+guarantee of at most one reversal.
+
+Rules: POSTED entries only; no reversal of a reversal; date not before the original, not after today, in an open year; a donation only
+within the same calendar year (year totals under section 25 PartG); reason 10 to 1000 characters; cash register rules apply; a
+deactivated account is allowed (a reversal is no new use).
+
+Entries of other workflows are refused. `journal_entry.origin` decides; rows from before V1.9.399 are resolved from the tables that point
+at them and, as a last resort, from the voucher a bridge generates (`CONTRIB-`, `DONATION-`, `EVENT-FEE-`, `TRAVEL-`, `VOLALLOW-`,
+`KA-`). Known limit: a manual booking with such a hand-typed voucher cannot be reversed by hand.
+
+[cols="1,3"]
+|===
+| Origin | Manual reversal
+
+| MANUAL | allowed
+| OPEN_ITEM, TRAVEL_LTR | refused; reverse in the source workflow
+| CONTRIBUTION, DONATION, EVENT_FEE, DUNNING_FEE, TRAVEL_EXPENSE, VOLUNTEER_ALLOWANCE | refused; no source workflow exists yet
+| REVERSAL | refused
+|===
+
+The internal reversals of open items now mirror cost center, VAT and chapter of the original too (before, they were lost).
+
+== Readers
+
+Single-donation lists leave out both halves of a pair (donation duty report, federal donation totals of the party report, member
+financial history); sums net to zero anyway. General ledger, income statement, balance sheet, cash book, cost centers and the PartG
+journal CSV keep both entries: a journal must be complete. A donation receipt cannot be created for a reversal entry.
+
+== Request id
+
+`postJournalEntry` accepts `requestId`. Same id, same person, same content (SHA-256 fingerprint): the entry booked first is returned.
+Anything else: `JournalRequestIdConflictException`. The web form keeps the id while its content is unchanged. Two browser tabs are two
+forms with two ids; a double booking across tabs stays possible.
+
+== Consistency check
+
+At start-up the number of unbalanced POSTED entries and of postings with `amount <= 0` is logged (counts only); the close preview shows
+the unbalanced count of its year. Nothing is changed. There is no daily job.
+
+== Migrations
+
+* V201 (Kotlin): `posting.amount > 0`. PostgreSQL adds it `NOT VALID` and validates only when no old row violates it; old rows are never
+  changed. H2 adds it only when no row violates it.
+* V202: `client_request_id` (unique), `client_request_fingerprint`, `origin`.
+* V203: `journal_entry_reversal`, backfilled from the foreign keys of open-item and LTR reversals (reason NULL).
+* V204: lock date, `fiscal_year_close`, `fiscal_year_close_event`, two audit entity types.
+
+The schema checksum changes: backups taken before this update cannot be restored afterwards. Take a new backup right after updating.
+
+[[assumptions]]
+== Assumptions and open decisions
+
+Assumed, to be confirmed by a tax adviser: calendar year = fiscal year; the lock date is a sufficient lock for bookkeeping; a later
+reversal is a valid correction of a closed year; effects on donation receipts, the party report and donation disclosure; reopening after
+discharge of the board; DATEV field 114 stays empty.
+
+Open with the owner (server behaves as proposed): who confirms; whether drafts in closed years are refused; late automatic payments are
+refused (not moved to the first open day); receipts for reversed donations (today only the reversal entry itself is refused, the reversed
+original can still get one); reopening year by year only; export sends the reversal as a new entry; no dashboard signal; double booking
+across two tabs accepted.
+
+No balance carried forward is booked: balance sheet and annual statement are cumulative from the first booking.

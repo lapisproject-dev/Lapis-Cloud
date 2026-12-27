@@ -25,3 +25,10 @@ import org.jetbrains.exposed.v1.jdbc.Query
  */
 internal fun Query.forMemberUpdate(): Query =
     if (currentDialect is PostgreSQLDialect) forUpdate(ForUpdateOption.PostgreSQL.ForNoKeyUpdate) else forUpdate()
+
+/**
+ * V1.9.399 -- the same `FOR NO KEY UPDATE` (PostgreSQL) / `FOR UPDATE` (H2) lock for rows of other tables: the organization settings
+ * singleton (conflicts with the `FOR SHARE` of every booking) and a journal entry about to be reversed (foreign keys of link and
+ * payment rows must not be blocked).
+ */
+internal fun Query.forNonKeyUpdate(): Query = forMemberUpdate()

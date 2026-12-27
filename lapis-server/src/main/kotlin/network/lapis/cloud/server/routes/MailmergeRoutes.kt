@@ -17,6 +17,8 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.number
+import network.lapis.cloud.server.accounting.journal.JournalEntryOriginResolver
+import network.lapis.cloud.server.accounting.journal.JournalOrigin
 import network.lapis.cloud.server.db.generated.AccountTable
 import network.lapis.cloud.server.db.generated.CommitteeTable
 import network.lapis.cloud.server.db.generated.ContributionTable
@@ -421,6 +423,10 @@ internal fun generateSpendenbescheinigung(
                 .singleOrNull() ?: throw NotFoundException("JournalEntry $journalEntryId not found")
         if (entryRow[JournalEntryTable.status] != JournalEntryStatus.POSTED) {
             throw ConflictException("JournalEntry $journalEntryId is not POSTED")
+        }
+        // V1.9.399: a reversal carries the donor of the original but is no donation.
+        if (JournalEntryOriginResolver.resolve(journalEntryId) == JournalOrigin.REVERSAL) {
+            throw ConflictException("JournalEntry $journalEntryId is a reversal")
         }
         val donorMemberId =
             entryRow[JournalEntryTable.donorMemberId]

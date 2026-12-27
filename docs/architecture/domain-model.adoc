@@ -507,8 +507,8 @@ full donation-management module (no campaigns/pledges/recurring-donation schedul
 
 Explicit non-goals for V0.3.1 (see `lapis-server/src/main/kuml/10-accounting.kuml.kts`'s header
 comment for the full list): P&L/balance-sheet derivation, §55 AO Mittelverwendungsrechnung,
-Kassenbuch, Kostenstellen, fiscal-year close, USt/VAT handling, Storno/reversal postings,
-multi-currency, Beleg/attachment storage, automatic `Contribution`↔`JournalEntry` reconciliation,
+Kassenbuch, Kostenstellen, fiscal-year close, USt/VAT handling, Storno/reversal postings (fiscal-year close and reversal arrived in
+V1.9.399, see `fiscal-year-close.adoc`), multi-currency, Beleg/attachment storage, automatic `Contribution`↔`JournalEntry` reconciliation,
 bank import, DATEV/ELSTER export. (The four-sphere Gemeinnützigkeit separation, originally listed
 here as a V0.3.1 non-goal, shipped in V0.3.3 -- see below.)
 

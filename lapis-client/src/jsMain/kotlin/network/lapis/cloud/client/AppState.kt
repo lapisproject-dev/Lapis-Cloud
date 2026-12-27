@@ -4,6 +4,7 @@ import dev.kilua.rpc.getService
 import io.kvision.i18n.gettext
 import io.kvision.i18n.tr
 import kotlinx.coroutines.CancellationException
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.AuctionOfferRules
@@ -90,6 +91,10 @@ import network.lapis.cloud.shared.rpc.EventRoomCaptureConsentMissingException
 import network.lapis.cloud.shared.rpc.EventRoomRecordingAccessLevelNotAllowedException
 import network.lapis.cloud.shared.rpc.ExternalMemberIdSourceNotConfiguredException
 import network.lapis.cloud.shared.rpc.ExternalMemberIdTakenException
+import network.lapis.cloud.shared.rpc.FiscalPeriodLockedException
+import network.lapis.cloud.shared.rpc.FiscalYearFourEyesException
+import network.lapis.cloud.shared.rpc.FiscalYearNotClosableException
+import network.lapis.cloud.shared.rpc.FiscalYearStateChangedException
 import network.lapis.cloud.shared.rpc.ForbiddenException
 import network.lapis.cloud.shared.rpc.FormRefusalException
 import network.lapis.cloud.shared.rpc.FoundingMemberNotEligibleException
@@ -104,6 +109,8 @@ import network.lapis.cloud.shared.rpc.GroupChatMembershipLimitException
 import network.lapis.cloud.shared.rpc.GroupChatOwnedLimitException
 import network.lapis.cloud.shared.rpc.GroupChatUnavailableException
 import network.lapis.cloud.shared.rpc.InvalidPasswordException
+import network.lapis.cloud.shared.rpc.JournalEntryAlreadyReversedException
+import network.lapis.cloud.shared.rpc.JournalRequestIdConflictException
 import network.lapis.cloud.shared.rpc.LupaBbAuthRejectedException
 import network.lapis.cloud.shared.rpc.LupaBbCredentialsMissingException
 import network.lapis.cloud.shared.rpc.LupaBbEncryptionKeyMissingException
@@ -156,8 +163,11 @@ import network.lapis.cloud.shared.rpc.RecordingRecomputeRateLimitedException
 import network.lapis.cloud.shared.rpc.RecordingRetryNotAllowedException
 import network.lapis.cloud.shared.rpc.RecordingRetryRateLimitedException
 import network.lapis.cloud.shared.rpc.RegionalChapterHasPartyReportValuesException
+import network.lapis.cloud.shared.rpc.ReversalDateInvalidException
+import network.lapis.cloud.shared.rpc.ReversalOfReversalException
 import network.lapis.cloud.shared.rpc.SearchRateLimitedException
 import network.lapis.cloud.shared.rpc.ServiceBusyException
+import network.lapis.cloud.shared.rpc.SourceOwnedJournalEntryException
 import network.lapis.cloud.shared.rpc.UnauthenticatedException
 import network.lapis.cloud.shared.rpc.WeakPasswordException
 
@@ -366,6 +376,28 @@ internal fun typedRefusalText(e: Throwable): String? =
         is PartyReportVersionDeletionStaleException ->
             tr("Die Liste der zu löschenden Versionen hat sich geändert. Bitte öffnen Sie die Vorschau neu.")
         is ChapterDonationFederalOnlyException -> tr("Spenden können nur auf Bundesebene gebucht werden.")
+        // V1.9.399 fiscal year close and reversal: fixed texts of the typed refusals.
+        is FiscalPeriodLockedException -> fiscalPeriodLockedText(e)
+        is FiscalYearStateChangedException -> tr("Das Geschäftsjahr wurde inzwischen geändert. Bitte laden Sie die Ansicht neu.")
+        is FiscalYearFourEyesException -> tr("Über diesen Antrag muss eine zweite Person entscheiden.")
+        is FiscalYearNotClosableException -> tr("Dieses Geschäftsjahr kann gerade nicht geändert werden.")
+        is JournalRequestIdConflictException ->
+            tr("Diese Buchung wurde bereits mit anderen Angaben übermittelt. Bitte laden Sie die Seite neu und prüfen Sie das Journal.")
+        is JournalEntryAlreadyReversedException -> tr("Diese Buchung wurde inzwischen bereits storniert.")
+        is ReversalOfReversalException ->
+            tr("Ein Storno kann nicht storniert werden. Ist das Storno falsch, buchen Sie den Vorgang neu.")
+        is SourceOwnedJournalEntryException ->
+            if (e.hasSourceWorkflow) {
+                tr("Diese Buchung gehört zu einem anderen Vorgang. Stornieren Sie sie dort.")
+            } else {
+                tr("Diese Buchung gehört zu einem anderen Vorgang und kann hier nicht storniert werden.")
+            }
+        is ReversalDateInvalidException ->
+            when (e.reason) {
+                "BEFORE_ORIGINAL" -> tr("Das Stornodatum darf nicht vor der ursprünglichen Buchung liegen.")
+                "IN_FUTURE" -> tr("Das Stornodatum darf nicht in der Zukunft liegen.")
+                else -> tr("Eine Spende kann nur im selben Kalenderjahr storniert werden.")
+            }
         is RegionalChapterHasPartyReportValuesException ->
             tr("Für diesen Landesverband sind Werte im Rechenschaftsbericht erfasst. Er kann nicht gelöscht werden.")
         // V1.9.226 LupaBB sync: the fixed texts of its typed refusals.
@@ -440,6 +472,19 @@ internal fun typedRefusalText(e: Throwable): String? =
             tr("Das Ziel konnte nicht neu verbunden werden. Bitte versuchen Sie es in einer Minute erneut.")
         else -> null
     }
+
+/** V1.9.399 -- a booking or draft dated in a closed fiscal year. */
+internal fun fiscalPeriodLockedText(e: FiscalPeriodLockedException): String {
+    val until = runCatching { LocalDate.parse(e.lockedThrough) }.getOrNull()?.let { formatDate(it) } ?: e.lockedThrough
+    return if (e.draft) {
+        gettext(
+            "Dieser Entwurf liegt im abgeschlossenen Geschäftsjahr bis %1 und kann nicht mehr gebucht werden. Duplizieren Sie ihn mit einem späteren Datum, falls er noch gebucht werden soll.",
+            until,
+        )
+    } else {
+        gettext("Das Geschäftsjahr ist bis einschließlich %1 abgeschlossen. Buchungen mit diesem Datum sind nicht möglich.", until)
+    }
+}
 
 /**
  * V1.9.323 -- the refusal of a new price proposal: with a date ("until ...") while the decline block runs, else the plain limit text. The date is

@@ -37039,3 +37039,63 @@ msgstr "Questo membro non ha diritto a partecipare a questa riunione."
 #: src/jsMain/kotlin/network/lapis/cloud/client/FormRefusalTexts.kt:1
 msgid "Als Gast können nur aktive Mitglieder erfasst werden."
 msgstr "Come ospiti possono essere registrati solo membri attivi."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Das Geschäftsjahr wurde inzwischen geändert. Bitte laden Sie die Ansicht neu."
+msgstr "L'esercizio è stato modificato nel frattempo. Ricarichi la vista."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Über diesen Antrag muss eine zweite Person entscheiden."
+msgstr "Su questa richiesta deve decidere una seconda persona."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Dieses Geschäftsjahr kann gerade nicht geändert werden."
+msgstr "Al momento questo esercizio non può essere modificato."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Diese Buchung wurde bereits mit anderen Angaben übermittelt. Bitte laden Sie die Seite neu und prüfen Sie das Journal."
+msgstr "Questa scrittura è già stata inviata con dati diversi. Ricarichi la pagina e controlli il giornale."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Diese Buchung wurde inzwischen bereits storniert."
+msgstr "Nel frattempo questa scrittura è già stata stornata."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Ein Storno kann nicht storniert werden. Ist das Storno falsch, buchen Sie den Vorgang neu."
+msgstr "Non si può stornare uno storno (storna). Se lo storno è errato, registri di nuovo l'operazione."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Diese Buchung gehört zu einem anderen Vorgang. Stornieren Sie sie dort."
+msgstr "Questa scrittura appartiene a un'altra operazione. La storna da lì."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Diese Buchung gehört zu einem anderen Vorgang und kann hier nicht storniert werden."
+msgstr "Questa scrittura appartiene a un'altra operazione; qui non si storna."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Das Stornodatum darf nicht vor der ursprünglichen Buchung liegen."
+msgstr "La data di storno non può precedere la scrittura originale."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Das Stornodatum darf nicht in der Zukunft liegen."
+msgstr "La data di storno non può essere nel futuro."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Eine Spende kann nur im selben Kalenderjahr storniert werden."
+msgstr "Una donazione si storna solo nello stesso anno solare."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Dieser Entwurf liegt im abgeschlossenen Geschäftsjahr bis %1 und kann nicht mehr gebucht werden. Duplizieren Sie ihn mit einem späteren Datum, falls er noch gebucht werden soll."
+msgstr "Questa bozza ricade nell'esercizio chiuso fino al %1 e non può più essere registrata. La duplichi con una data successiva se va ancora registrata."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/AppState.kt:1
+msgid "Das Geschäftsjahr ist bis einschließlich %1 abgeschlossen. Buchungen mit diesem Datum sind nicht möglich."
+msgstr "L'esercizio è chiuso fino al %1 compreso. Non sono possibili scritture con questa data."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt:1
+msgid "Geschäftsjahresabschluss"
+msgstr "Chiusura dell'esercizio"
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt:1
+msgid "Buchung wegen Geschäftsjahresabschluss abgelehnt"
+msgstr "Scrittura rifiutata per chiusura dell'esercizio"

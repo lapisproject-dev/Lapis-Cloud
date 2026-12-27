@@ -769,6 +769,12 @@ enum class AuditEntityType {
 
     /** V1.9.396 -- a vote, election or consensus round: deadline changes and automatic closes (entityId = its id). */
     DECISION,
+
+    /** V1.9.399 -- the close workflow of a fiscal year (request, confirm, reject, withdraw, reopen). entityId = the fiscal_year_close row. */
+    FISCAL_YEAR_CLOSE,
+
+    /** V1.9.399 -- an automatic payment posting was refused because its date lies in a closed year. entityId = the source id. */
+    JOURNAL_POSTING_REJECTION,
 }
 
 /** V1.9.322 -- after-snapshot of an [AuditEntityType.AUCTION_FEDERATION_FEED] entry: numbers only, never a title, price or id. */
@@ -955,6 +961,11 @@ data class JournalEntrySnapshot(
      * so the payload of a federal entry stays BYTE-IDENTICAL to the one written before this field existed.
      */
     val regionalChapterId: String? = null,
+    /** V1.9.399: where the entry comes from (name of the server's origin enum); null on snapshots written before. */
+    val origin: String? = null,
+    /** V1.9.399: set on a reversal entry only. */
+    val reversalOfEntryId: String? = null,
+    val reversalReason: String? = null,
 )
 
 /** One Soll/Haben line within a [JournalEntrySnapshot] -- mirrors [PostingDto]'s own shape, id-only.
@@ -1975,4 +1986,25 @@ data class MeetingSeriesAuditSnapshot(
     val motionDeadlineDays: Int? = null,
     val autoInvitationEnabled: Boolean = false,
     val autoInvitationBufferDays: Int = 2,
+)
+
+/** V1.9.399 -- after-snapshot of an [AuditEntityType.FISCAL_YEAR_CLOSE] entry: ids, counts, years and the length-limited note. */
+@Serializable
+data class FiscalYearCloseAuditSnapshot(
+    val fiscalYear: Int,
+    val event: String,
+    val state: String,
+    val lockedThrough: String?,
+    val postedCount: Int? = null,
+    val draftCount: Int? = null,
+    val note: String? = null,
+)
+
+/** V1.9.399 -- after-snapshot of an [AuditEntityType.JOURNAL_POSTING_REJECTION] entry: ids and dates only, never an amount or a name. */
+@Serializable
+data class JournalPostingRejectionSnapshot(
+    val origin: String,
+    val sourceId: String,
+    val entryDate: String,
+    val lockedThrough: String,
 )

@@ -1,24 +1,21 @@
 package network.lapis.cloud.server.rpc
 
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.serialization.json.Json
-import network.lapis.cloud.server.audit.AuditLogRecorder
+import network.lapis.cloud.server.accounting.journal.JournalEntryWrite
+import network.lapis.cloud.server.accounting.journal.JournalEntryWriter
+import network.lapis.cloud.server.accounting.journal.JournalOrigin
+import network.lapis.cloud.server.accounting.journal.JournalReversal
+import network.lapis.cloud.server.accounting.journal.PostingWrite
 import network.lapis.cloud.server.db.DbClock
-import network.lapis.cloud.server.db.generated.JournalEntryTable
 import network.lapis.cloud.server.db.generated.LedgerAccountTable
 import network.lapis.cloud.server.db.generated.OrganizationSettingsTable
 import network.lapis.cloud.server.db.generated.PostingTable
 import network.lapis.cloud.shared.domain.AccountRole
-import network.lapis.cloud.shared.domain.AuditAction
-import network.lapis.cloud.shared.domain.AuditEntityType
 import network.lapis.cloud.shared.domain.GemeinnuetzigkeitSphere
-import network.lapis.cloud.shared.domain.JournalEntrySnapshot
 import network.lapis.cloud.shared.domain.JournalEntryStatus
 import network.lapis.cloud.shared.domain.LedgerAccountType
 import network.lapis.cloud.shared.domain.PostingInput
 import network.lapis.cloud.shared.domain.PostingSide
-import network.lapis.cloud.shared.domain.PostingSnapshot
 import network.lapis.cloud.shared.domain.TravelExpenseSepaReference
 import network.lapis.cloud.shared.rpc.ConflictException
 import org.jetbrains.exposed.v1.core.eq
@@ -162,27 +159,17 @@ internal object TravelExpenseLtrPostingBridge {
         actorMemberId: Uuid,
         actorRole: AccountRole,
     ): Uuid {
-        val original = PostingTable.selectAll().where { PostingTable.journalEntryId eq originalJournalEntryId }.toList()
-        if (original.isEmpty()) {
-            throw ConflictException(
-                "TravelExpenseLtrPostingBridge: journal entry $originalJournalEntryId has no postings",
-            )
-        }
         val reference = TravelExpenseSepaReference.of(reportId.toString())
-        return insertEntry(
-            description = "Storno Reisekostenerstattung in LTR $reference",
-            voucherReference = "LTR-REV-$reference",
-            on = on,
-            actorMemberId = actorMemberId,
-            actorRole = actorRole,
-            postings =
-                original.map {
-                    Triple(
-                        it[PostingTable.ledgerAccountId],
-                        if (it[PostingTable.side] == PostingSide.DEBIT) PostingSide.CREDIT else PostingSide.DEBIT,
-                        it[PostingTable.amount],
-                    )
-                },
+        return JournalEntryWriter.insert(
+            JournalReversal.mirror(
+                originalId = originalJournalEntryId,
+                on = on,
+                description = "Storno Reisekostenerstattung in LTR $reference",
+                reason = null,
+                actor = actorMemberId,
+                role = actorRole,
+                voucherReference = "LTR-REV-$reference",
+            ),
         )
     }
 
@@ -193,66 +180,26 @@ internal object TravelExpenseLtrPostingBridge {
         actorMemberId: Uuid,
         actorRole: AccountRole,
         postings: List<Triple<Uuid, PostingSide, BigDecimal>>,
-    ): Uuid {
-        val journalEntryId = Uuid.random()
-        val now: LocalDateTime = DbClock.nowLocalDateTime()
-        JournalEntryTable.insert {
-            it[id] = journalEntryId
-            it[entryDate] = on
-            it[JournalEntryTable.description] = description
-            it[JournalEntryTable.voucherReference] = voucherReference
-            it[createdBy] = actorMemberId
-            it[status] = JournalEntryStatus.POSTED
-            it[postedAt] = now
-            it[createdAt] = now
-            it[donorMemberId] = null
-            it[externalDonorId] = null
-            it[donorCategory] = null
-        }
-        val snapshots = mutableListOf<PostingSnapshot>()
-        for ((accountId, side, amount) in postings) {
-            PostingTable.insert {
-                it[id] = Uuid.random()
-                it[PostingTable.journalEntryId] = journalEntryId
-                it[ledgerAccountId] = accountId
-                it[PostingTable.side] = side
-                it[PostingTable.amount] = amount
-                it[sphere] = GemeinnuetzigkeitSphere.IDEELLER_BEREICH
-                it[costCenterId] = null
-            }
-            snapshots +=
-                PostingSnapshot(
-                    ledgerAccountId = accountId.toString(),
-                    side = side,
-                    amount = amount,
-                    sphere = GemeinnuetzigkeitSphere.IDEELLER_BEREICH,
-                    costCenterId = null,
-                )
-        }
-        AuditLogRecorder.record(
-            actorMemberId = actorMemberId,
-            actorRole = actorRole,
-            entityType = AuditEntityType.JOURNAL_ENTRY,
-            entityId = journalEntryId,
-            action = AuditAction.CREATE,
-            before = null,
-            after =
-                Json.encodeToString(
-                    JournalEntrySnapshot.serializer(),
-                    JournalEntrySnapshot(
-                        entryDate = on,
-                        description = description,
-                        voucherReference = voucherReference,
-                        status = JournalEntryStatus.POSTED,
-                        postedAt = now,
-                        createdBy = actorMemberId.toString(),
-                        donorMemberId = null,
-                        externalDonorId = null,
-                        donorCategory = null,
-                        postings = snapshots,
-                    ),
-                ),
+    ): Uuid =
+        JournalEntryWriter.insert(
+            JournalEntryWrite(
+                entryDate = on,
+                description = description,
+                voucherReference = voucherReference,
+                createdBy = actorMemberId,
+                actorRole = actorRole,
+                status = JournalEntryStatus.POSTED,
+                postedAt = DbClock.nowLocalDateTime(),
+                origin = JournalOrigin.TRAVEL_LTR,
+                postings =
+                    postings.map { (accountId, side, amount) ->
+                        PostingWrite(
+                            ledgerAccountId = accountId,
+                            side = side,
+                            amount = amount,
+                            sphere = GemeinnuetzigkeitSphere.IDEELLER_BEREICH,
+                        )
+                    },
+            ),
         )
-        return journalEntryId
-    }
 }

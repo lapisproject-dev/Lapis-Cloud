@@ -8,6 +8,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.serialization.json.Json
+import network.lapis.cloud.server.accounting.fiscal.LockedPostingRejections
 import network.lapis.cloud.server.audit.AuditLogRecorder
 import network.lapis.cloud.server.config.SecretEnv
 import network.lapis.cloud.server.crypto.SecretBox
@@ -74,6 +75,7 @@ import network.lapis.cloud.shared.domain.SepaSequenceType
 import network.lapis.cloud.shared.domain.SepaSettingsDto
 import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.ConflictException
+import network.lapis.cloud.shared.rpc.FiscalPeriodLockedException
 import network.lapis.cloud.shared.rpc.ISepaService
 import network.lapis.cloud.shared.rpc.NotFoundException
 import org.jetbrains.exposed.v1.core.JoinType
@@ -1471,6 +1473,28 @@ class SepaService(
                 )
             }
             return true
+        } catch (e: FiscalPeriodLockedException) {
+            // V1.9.399: the payment date lies in a closed year. This one position rolls back and stays not booked.
+            logger.warn { "settleBatch: item $itemId is dated in a closed fiscal year, not posted" }
+            val settleableOn =
+                transaction {
+                    SepaDebitItemTable
+                        .selectAll()
+                        .where { SepaDebitItemTable.id eq itemId }
+                        .singleOrNull()
+                        ?.get(SepaDebitItemTable.settleableAt)
+                }
+            if (settleableOn != null) {
+                LockedPostingRejections.recordAfterRollback(
+                    origin = "SEPA_DEBIT_ITEM",
+                    sourceId = itemId,
+                    entryDate = settleableOn,
+                    lockedThrough = e.lockedThrough,
+                    actorMemberId = current.memberId,
+                    actorRole = current.role,
+                )
+            }
+            return false
         } catch (e: ConflictException) {
             // requireBalanced/CashRegisterGuard can throw -- this ONE position rolls back, the rest
             // continue (settleBatch iterates the whole settleableItemIds list regardless). M-4

@@ -40,6 +40,7 @@ import network.lapis.cloud.server.accounting.export.lexoffice.LexofficeRateLimit
 import network.lapis.cloud.server.accounting.export.sevdesk.SevDeskAdapter
 import network.lapis.cloud.server.accounting.export.sevdesk.SevDeskApiClient
 import network.lapis.cloud.server.accounting.export.sevdesk.SevDeskRateLimiter
+import network.lapis.cloud.server.accounting.journal.JournalConsistency
 import network.lapis.cloud.server.activism.ActivismRateLimiter
 import network.lapis.cloud.server.ai.audit.DbAiCallAuditRecorder
 import network.lapis.cloud.server.ai.config.AiConfig
@@ -456,6 +457,7 @@ import network.lapis.cloud.server.rpc.EventRoomService
 import network.lapis.cloud.server.rpc.EventService
 import network.lapis.cloud.server.rpc.EventVolunteerService
 import network.lapis.cloud.server.rpc.FederationService
+import network.lapis.cloud.server.rpc.FiscalYearCloseService
 import network.lapis.cloud.server.rpc.GovernanceService
 import network.lapis.cloud.server.rpc.GroupChatService
 import network.lapis.cloud.server.rpc.InvitationConsentService
@@ -596,6 +598,7 @@ import network.lapis.cloud.shared.rpc.IEventRoomService
 import network.lapis.cloud.shared.rpc.IEventService
 import network.lapis.cloud.shared.rpc.IEventVolunteerService
 import network.lapis.cloud.shared.rpc.IFederationService
+import network.lapis.cloud.shared.rpc.IFiscalYearCloseService
 import network.lapis.cloud.shared.rpc.IGovernanceService
 import network.lapis.cloud.shared.rpc.IGroupChatService
 import network.lapis.cloud.shared.rpc.IInvitationConsentService
@@ -704,6 +707,15 @@ fun main() {
     // Welle V1.9.59 -- operations signal only (the NUMBER of members whose status history disagrees with member.status, never an id);
     // never blocks the start. Deliberately ONLY here: it reads the whole member table.
     runCatching { MemberStatusHistoryConsistency.warnIfInconsistent(transaction { MemberStatusHistoryConsistency.countMismatches() }) }
+    // V1.9.399 (REL-10) -- report-only journal checks (counts, never ids); never blocks the start.
+    runCatching {
+        transaction {
+            JournalConsistency.warnIfInconsistent(
+                unbalanced = JournalConsistency.countUnbalancedPostedEntries(),
+                nonPositive = JournalConsistency.countNonPositivePostings(),
+            )
+        }
+    }
     val server = lapisEmbeddedServer(module = Application::module)
     // V1.9.390 (REL-08): the pool is closed here, after the application (and every poller) has stopped -- never in module(), whose pool is a
     // JVM singleton shared by thousands of test applications.
@@ -3090,6 +3102,7 @@ internal fun Application.module(
             SystemicConsensusService(call = call, streamGuard = secretBallotStreamGuard, votingRightPolicy = votingRightPolicy)
         }
         registerService(IAccountingService::class) { call -> AccountingService(call) }
+        registerService(IFiscalYearCloseService::class) { call -> FiscalYearCloseService(call) }
         registerService(IAccountingExportService::class) { call ->
             AccountingExportService(
                 call = call,

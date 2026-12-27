@@ -12,12 +12,15 @@ import network.lapis.cloud.shared.domain.DonationDutyReportDto
 import network.lapis.cloud.shared.domain.ExternalDonorDto
 import network.lapis.cloud.shared.domain.ExternalDonorInput
 import network.lapis.cloud.shared.domain.FinanceSetupStatusDto
+import network.lapis.cloud.shared.domain.FiscalLockDto
 import network.lapis.cloud.shared.domain.FourSphereIncomeStatementDto
 import network.lapis.cloud.shared.domain.GeneralLedgerDto
 import network.lapis.cloud.shared.domain.IncomeStatementDto
 import network.lapis.cloud.shared.domain.JournalEntryDto
 import network.lapis.cloud.shared.domain.JournalEntryInput
 import network.lapis.cloud.shared.domain.JournalEntryPageDto
+import network.lapis.cloud.shared.domain.JournalEntryReversalInput
+import network.lapis.cloud.shared.domain.JournalEntryReversalResultDto
 import network.lapis.cloud.shared.domain.JournalEntryStatus
 import network.lapis.cloud.shared.domain.JournalPageQuery
 import network.lapis.cloud.shared.domain.KassenbuchDto
@@ -328,4 +331,14 @@ interface IAccountingService {
      * [JournalPageQuery.limit] is clamped to 1..200, a negative [JournalPageQuery.offset] counts as 0. [JournalEntryPageDto.totalCount] is the size of the whole filtered list.
      */
     suspend fun listJournalPage(query: JournalPageQuery = JournalPageQuery()): JournalEntryPageDto
+
+    /**
+     * V1.9.399. TREASURER/ADMIN (a chapter treasurer inside their chapters, never donations). Books the mirrored entry of a POSTED, manually
+     * booked entry; the original stays unchanged. The date must not lie before the original, after today or in a closed year, and a
+     * donation can only be reversed in the same calendar year. Entries of other workflows, reversals and reversed entries are refused.
+     */
+    suspend fun reverseJournalEntry(input: JournalEntryReversalInput): JournalEntryReversalResultDto
+
+    /** V1.9.399. TREASURER/BOARD/ADMIN and chapter treasurers: the last closed day, for the hint above the journal and date rules. */
+    suspend fun getFiscalLock(): FiscalLockDto
 }

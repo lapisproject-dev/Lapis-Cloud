@@ -6,8 +6,19 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.json.Json
 import network.lapis.cloud.server.accounting.datev.DatevBuchungsstapelWriter
 import network.lapis.cloud.server.accounting.export.buildJournalExportRequest
+import network.lapis.cloud.server.accounting.fiscal.FiscalPeriodLock
+import network.lapis.cloud.server.accounting.journal.JournalEntryOriginResolver
+import network.lapis.cloud.server.accounting.journal.JournalEntryReversalTable
+import network.lapis.cloud.server.accounting.journal.JournalEntryWrite
+import network.lapis.cloud.server.accounting.journal.JournalEntryWriter
+import network.lapis.cloud.server.accounting.journal.JournalOrigin
+import network.lapis.cloud.server.accounting.journal.JournalRequestFingerprint
+import network.lapis.cloud.server.accounting.journal.JournalReversal
+import network.lapis.cloud.server.accounting.journal.PostingWrite
+import network.lapis.cloud.server.accounting.journal.ReversedPairs
 import network.lapis.cloud.server.audit.AuditLogRecorder
 import network.lapis.cloud.server.db.DbClock
+import network.lapis.cloud.server.db.forNonKeyUpdate
 import network.lapis.cloud.server.db.generated.CostCenterTable
 import network.lapis.cloud.server.db.generated.ExternalDonorTable
 import network.lapis.cloud.server.db.generated.JournalEntryTable
@@ -25,6 +36,7 @@ import network.lapis.cloud.server.security.covers
 import network.lapis.cloud.server.security.journalCondition
 import network.lapis.cloud.server.security.requireRole
 import network.lapis.cloud.server.security.resolveCurrentMember
+import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.AnnualFinancialStatementDto
 import network.lapis.cloud.shared.domain.AnonymousDonationDutyDto
@@ -43,6 +55,7 @@ import network.lapis.cloud.shared.domain.DonorType
 import network.lapis.cloud.shared.domain.ExternalDonorDto
 import network.lapis.cloud.shared.domain.ExternalDonorInput
 import network.lapis.cloud.shared.domain.FinanceSetupStatusDto
+import network.lapis.cloud.shared.domain.FiscalLockDto
 import network.lapis.cloud.shared.domain.FourSphereIncomeStatementDto
 import network.lapis.cloud.shared.domain.GemeinnuetzigkeitSphere
 import network.lapis.cloud.shared.domain.GeneralLedgerDto
@@ -50,6 +63,8 @@ import network.lapis.cloud.shared.domain.IncomeStatementDto
 import network.lapis.cloud.shared.domain.JournalEntryDto
 import network.lapis.cloud.shared.domain.JournalEntryInput
 import network.lapis.cloud.shared.domain.JournalEntryPageDto
+import network.lapis.cloud.shared.domain.JournalEntryReversalInput
+import network.lapis.cloud.shared.domain.JournalEntryReversalResultDto
 import network.lapis.cloud.shared.domain.JournalEntrySnapshot
 import network.lapis.cloud.shared.domain.JournalEntryStatus
 import network.lapis.cloud.shared.domain.JournalPageQuery
@@ -77,7 +92,12 @@ import network.lapis.cloud.shared.rpc.ChapterDonationFederalOnlyException
 import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.ForbiddenException
 import network.lapis.cloud.shared.rpc.IAccountingService
+import network.lapis.cloud.shared.rpc.JournalEntryAlreadyReversedException
+import network.lapis.cloud.shared.rpc.JournalRequestIdConflictException
 import network.lapis.cloud.shared.rpc.NotFoundException
+import network.lapis.cloud.shared.rpc.ReversalDateInvalidException
+import network.lapis.cloud.shared.rpc.ReversalOfReversalException
+import network.lapis.cloud.shared.rpc.SourceOwnedJournalEntryException
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -88,6 +108,8 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.notInSubQuery
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
 import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.insert
@@ -106,6 +128,9 @@ private val ACCOUNTING_READ_ROLES = arrayOf(AccountRole.TREASURER, AccountRole.B
 
 /** V1.9.393: page size cap of [AccountingService.listJournalPage]. */
 private const val MAX_LIST_RESULTS = 200
+
+/** V1.9.399: allowed length of the trimmed reason of a reversal (column `journal_entry_reversal.reason`). */
+private val REVERSAL_REASON_LENGTH = 10..1000
 
 /** V1.9.393: size of the `inList` chunks of the bulk journal reads. */
 private const val JOURNAL_CHUNK_SIZE = 1_000
@@ -556,7 +581,37 @@ class AccountingService(
 
     override suspend fun postJournalEntry(input: JournalEntryInput): JournalEntryDto {
         val current = resolveCurrentMember(call)
-        return transaction {
+        val requestId = input.requestId?.let { parseRequestId(it) }
+        val fingerprint = requestId?.let { JournalRequestFingerprint.of(input) }
+
+        fun replay(): JournalEntryDto? {
+            if (requestId == null) return null
+            return transaction {
+                val scope = current.bookingScope(TREASURY_ROLES)
+                findByRequestId(requestId = requestId, fingerprint = requireNotNull(fingerprint), current = current, scope = scope)
+                    ?.let { loadJournalEntry(it).forScope(scope) }
+            }
+        }
+        replay()?.let { return it }
+        return try {
+            postJournalEntryOnce(current = current, input = input, requestId = requestId, fingerprint = fingerprint)
+        } catch (e: ExposedSQLException) {
+            // Two calls with the same request id ran in parallel: the loser's transaction is aborted, so the winner is read in a new one.
+            if (!e.isUniqueViolation()) throw e
+            replay() ?: throw e
+        } catch (e: ConflictException) {
+            // The winner of a parallel call may already have used up the cash balance this call was checked against.
+            replay() ?: throw e
+        }
+    }
+
+    private fun postJournalEntryOnce(
+        current: CurrentMember,
+        input: JournalEntryInput,
+        requestId: Uuid?,
+        fingerprint: String?,
+    ): JournalEntryDto =
+        transaction {
             val scope = current.bookingScope(TREASURY_ROLES)
             val chapterId = resolveEntryChapter(scope = scope, input = input)
             requireValidTextLengths(input)
@@ -618,6 +673,8 @@ class AccountingService(
                     externalDonorId = externalDonorId,
                     donorCategory = effectiveDonorCategory,
                     regionalChapterId = chapterId,
+                    requestId = requestId,
+                    fingerprint = fingerprint,
                 )
             // V0.5.3 GoBD audit log: only ever reached for an ALLOWED verdict -- a PROHIBITED
             // attempt throws inside requirePartyDonationAllowed above and rolls the whole
@@ -637,7 +694,27 @@ class AccountingService(
             }
             dto
         }
+
+    /** The entry already booked under [requestId], null if none. Refused if another person or other content used the id. */
+    private fun findByRequestId(
+        requestId: Uuid,
+        fingerprint: String,
+        current: CurrentMember,
+        scope: BookingScope,
+    ): Uuid? {
+        val row =
+            JournalEntryTable.selectAll().where { JournalEntryTable.clientRequestId eq requestId }.singleOrNull() ?: return null
+        if (row[JournalEntryTable.createdBy] != current.memberId ||
+            row[JournalEntryTable.clientRequestFingerprint] != fingerprint ||
+            !scope.covers(row[JournalEntryTable.regionalChapterId])
+        ) {
+            throw JournalRequestIdConflictException()
+        }
+        return row[JournalEntryTable.id]
     }
+
+    private fun parseRequestId(value: String): Uuid =
+        runCatching { Uuid.parse(value) }.getOrNull() ?: throw BadRequestException("requestId must be a UUID")
 
     override suspend fun postDraftEntry(id: String): JournalEntryDto {
         val current = resolveCurrentMember(call)
@@ -660,6 +737,8 @@ class AccountingService(
             if (entryRow[JournalEntryTable.status] != JournalEntryStatus.DRAFT) {
                 throw ConflictException("JournalEntry $id is ${entryRow[JournalEntryTable.status]}, expected DRAFT")
             }
+            // V1.9.399: a draft dated in a closed year stays a draft.
+            FiscalPeriodLock.requireOpen(entryDate = entryRow[JournalEntryTable.entryDate], draft = true)
             // Welle V1.4.13: the ResultRows themselves are kept (not just mapped away into
             // PostingInput) -- postDraftEntry does NOT re-insert postings (unlike postJournalEntry/
             // saveDraftEntry via insertJournalEntry), so `vat_amount` must be re-frozen on these
@@ -830,6 +909,150 @@ class AccountingService(
         }
     }
 
+    override suspend fun getFiscalLock(): FiscalLockDto {
+        val current = resolveCurrentMember(call)
+        return transaction {
+            current.bookingScope(ACCOUNTING_READ_ROLES)
+            FiscalLockDto(lockedThrough = FiscalPeriodLock.lockedThroughForRead())
+        }
+    }
+
+    override suspend fun reverseJournalEntry(input: JournalEntryReversalInput): JournalEntryReversalResultDto {
+        val current = resolveCurrentMember(call)
+        val originalId = input.entryId.toAccountingUuid("JournalEntry")
+        val requestId = input.requestId?.let { parseRequestId(it) }
+        val fingerprint = requestId?.let { JournalRequestFingerprint.of(input) }
+
+        fun result(
+            reversalId: Uuid,
+            scope: BookingScope,
+        ) = JournalEntryReversalResultDto(
+            original = loadJournalEntry(originalId).forScope(scope),
+            reversal = loadJournalEntry(reversalId).forScope(scope),
+        )
+
+        fun replay(): JournalEntryReversalResultDto? {
+            if (requestId == null) return null
+            return transaction {
+                val scope = current.bookingScope(TREASURY_ROLES)
+                findByRequestId(requestId = requestId, fingerprint = requireNotNull(fingerprint), current = current, scope = scope)
+                    ?.let { result(it, scope) }
+            }
+        }
+        replay()?.let { return it }
+        return try {
+            transaction {
+                val scope = current.bookingScope(TREASURY_ROLES)
+                val reversalId =
+                    reverseInTx(
+                        current = current,
+                        scope = scope,
+                        input = input,
+                        originalId = originalId,
+                        requestId = requestId,
+                        fingerprint = fingerprint,
+                    )
+                result(reversalId, scope)
+            }
+        } catch (e: ExposedSQLException) {
+            if (!e.isUniqueViolation()) throw e
+            replay() ?: throw JournalEntryAlreadyReversedException()
+        } catch (e: JournalEntryAlreadyReversedException) {
+            replay() ?: throw e
+        }
+    }
+
+    private fun reverseInTx(
+        current: CurrentMember,
+        scope: BookingScope,
+        input: JournalEntryReversalInput,
+        originalId: Uuid,
+        requestId: Uuid?,
+        fingerprint: String?,
+    ): Uuid {
+        // The lock serialises concurrent reversals of one entry. NO KEY UPDATE on PostgreSQL: foreign keys of the new link row and of
+        // payment rows only need FOR KEY SHARE on this row and must not be blocked (row-locks.adoc). UNIQUE(reversed_entry_id) backs it up.
+        val original =
+            JournalEntryTable
+                .selectAll()
+                .where { JournalEntryTable.id eq originalId }
+                .forNonKeyUpdate()
+                .singleOrNull()
+        if (original == null || !scope.covers(original[JournalEntryTable.regionalChapterId])) {
+            throw NotFoundException("JournalEntry $originalId not found")
+        }
+        val donorCategory = original[JournalEntryTable.donorCategory]
+        if (scope is BookingScope.Chapters &&
+            (
+                donorCategory != null ||
+                    original[JournalEntryTable.donorMemberId] != null ||
+                    original[JournalEntryTable.externalDonorId] != null
+            )
+        ) {
+            throw ChapterDonationFederalOnlyException()
+        }
+        if (original[JournalEntryTable.status] != JournalEntryStatus.POSTED) {
+            throw ConflictException("JournalEntry $originalId is ${original[JournalEntryTable.status]}, expected POSTED")
+        }
+        val links =
+            JournalEntryReversalTable
+                .selectAll()
+                .where {
+                    (JournalEntryReversalTable.reversalEntryId eq originalId) or (JournalEntryReversalTable.reversedEntryId eq originalId)
+                }.toList()
+        if (links.any { it[JournalEntryReversalTable.reversalEntryId] == originalId }) throw ReversalOfReversalException()
+        if (links.isNotEmpty()) throw JournalEntryAlreadyReversedException()
+        val origin = JournalEntryOriginResolver.resolve(originalId)
+        if (origin == JournalOrigin.REVERSAL) throw ReversalOfReversalException()
+        if (origin != JournalOrigin.MANUAL) {
+            throw SourceOwnedJournalEntryException(
+                origin = origin.name,
+                hasSourceWorkflow = origin == JournalOrigin.OPEN_ITEM || origin == JournalOrigin.TRAVEL_LTR,
+            )
+        }
+
+        val date = input.reversalDate
+        val originalDate = original[JournalEntryTable.entryDate]
+        if (date < originalDate) throw ReversalDateInvalidException(reason = "BEFORE_ORIGINAL")
+        if (date > OrganizationTimeZone.today()) throw ReversalDateInvalidException(reason = "IN_FUTURE")
+        FiscalPeriodLock.requireOpen(entryDate = date)
+        // Donor year totals (§ 25 PartG) are per calendar year: a reversal in another year would leave the old year unchanged.
+        if (donorCategory != null && date.year != originalDate.year) {
+            throw ReversalDateInvalidException(reason = "OTHER_YEAR_FOR_DONATION")
+        }
+        val reason = input.reason.trim()
+        if (reason.length !in REVERSAL_REASON_LENGTH || reason.any { it.isISOControl() && it != '\n' }) {
+            throw BadRequestException("reason must be 10 to 1000 characters without control characters")
+        }
+
+        val write =
+            JournalReversal.mirror(
+                originalId = originalId,
+                on = date,
+                description = "Storno: ${original[JournalEntryTable.description]}",
+                reason = reason,
+                actor = current.memberId,
+                role = current.role,
+            )
+        // A deactivated account is deliberately allowed: a reversal is no new use of it. The cash register rules apply.
+        val cashAccountIds = CashRegisterGuard.loadCashRegisterAccountIds(write.postings.map { it.ledgerAccountId })
+        CashRegisterGuard.requireVoucherForCashPostings(voucherReference = write.voucherReference, cashAccountIds = cashAccountIds)
+        CashRegisterGuard.requireNonNegativeCashBalances(
+            postings =
+                write.postings.map {
+                    PostingInput(
+                        ledgerAccountId = it.ledgerAccountId.toString(),
+                        side = it.side,
+                        amount = it.amount,
+                        sphere = it.sphere,
+                    )
+                },
+            cashAccountIds = cashAccountIds,
+            regionalChapterId = write.regionalChapterId,
+        )
+        return JournalEntryWriter.insert(write.copy(clientRequestId = requestId, clientRequestFingerprint = fingerprint))
+    }
+
     override suspend fun getJournalEntry(id: String): JournalEntryDto {
         val current = resolveCurrentMember(call)
         val entryId = id.toAccountingUuid("JournalEntry")
@@ -881,7 +1104,7 @@ class AccountingService(
                     status = query.status,
                     donorId = donorId,
                     unitFilter = query.unitFilter,
-                )
+                ) + if (query.hideReversed) hideReversedConditions() else emptyList()
             val totalCount = journalQuery(conditions).count()
             val direction = if (query.oldestFirst) SortOrder.ASC else SortOrder.DESC
             val rows =
@@ -920,6 +1143,13 @@ class AccountingService(
         return conditions
     }
 
+    /** V1.9.399: neither reversed entries nor reversals; part of the WHERE clause, so paging and the total stay exact. */
+    private fun hideReversedConditions(): List<Op<Boolean>> =
+        listOf(
+            JournalEntryTable.id notInSubQuery JournalEntryReversalTable.select(JournalEntryReversalTable.reversedEntryId),
+            JournalEntryTable.id notInSubQuery JournalEntryReversalTable.select(JournalEntryReversalTable.reversalEntryId),
+        )
+
     private fun journalQuery(conditions: List<Op<Boolean>>): Query {
         val baseQuery = JournalEntryTable.selectAll()
         return if (conditions.isEmpty()) baseQuery else baseQuery.where { conditions.reduce { a, b -> a and b } }
@@ -932,7 +1162,11 @@ class AccountingService(
     ): List<JournalEntryDto> {
         val postings = loadPostingsFor(rows.map { it[JournalEntryTable.id] })
         val names = loadJournalNames(rows)
-        return rows.map { it.toJournalEntryDto(postings = postings[it[JournalEntryTable.id]].orEmpty(), names = names).forScope(scope) }
+        val extras = loadJournalExtras(rows)
+        return rows.map {
+            val id = it[JournalEntryTable.id]
+            it.toJournalEntryDto(postings = postings[id].orEmpty(), names = names).withReversalState(extras.getValue(id)).forScope(scope)
+        }
     }
 
     override suspend fun getGeneralLedgerAccount(
@@ -1524,22 +1758,9 @@ class AccountingService(
         externalDonorId: Uuid? = null,
         donorCategory: DonorCategory? = null,
         regionalChapterId: Uuid? = null,
+        requestId: Uuid? = null,
+        fingerprint: String? = null,
     ): JournalEntryDto {
-        val id = Uuid.random()
-        JournalEntryTable.insert {
-            it[JournalEntryTable.id] = id
-            it[entryDate] = input.entryDate
-            it[description] = input.description
-            it[voucherReference] = input.voucherReference
-            it[JournalEntryTable.createdBy] = createdBy
-            it[JournalEntryTable.status] = status
-            it[JournalEntryTable.postedAt] = postedAt
-            it[createdAt] = nowLocalDateTime()
-            it[JournalEntryTable.donorMemberId] = donorMemberId
-            it[JournalEntryTable.externalDonorId] = externalDonorId
-            it[JournalEntryTable.donorCategory] = donorCategory
-            it[JournalEntryTable.regionalChapterId] = regionalChapterId
-        }
         // Welle V1.4.13: while VAT is not active for this organization (feature disabled OR
         // Kleinunternehmer), EVERY posting is normalized to UNCLASSIFIED/0.00, unconditionally --
         // no BadRequestException, a silent normalization, because the field has a default and an
@@ -1548,80 +1769,41 @@ class AccountingService(
         // the feature (see VatRateSphereIndependenceTest's sibling AccountingServiceVatTest for the
         // regression guard).
         val vatActive = vatActive()
-        val effectivePostings =
+        val lines =
             input.postings.map { posting ->
                 val effectiveRate = if (vatActive) posting.vatRate else VatRate.UNCLASSIFIED
-                EffectivePosting(
-                    posting = posting,
+                PostingWrite(
+                    ledgerAccountId = posting.ledgerAccountId.toAccountingUuid("LedgerAccount"),
+                    side = posting.side,
+                    amount = posting.amount,
+                    sphere = posting.sphere,
+                    costCenterId = posting.costCenterId?.toAccountingUuid("CostCenter"),
                     vatRate = effectiveRate,
                     vatAmount = VatCalculator.vatAmountOf(gross = posting.amount, rate = effectiveRate),
                 )
             }
-        effectivePostings.forEach { effective ->
-            val posting = effective.posting
-            PostingTable.insert {
-                it[PostingTable.id] = Uuid.random()
-                it[journalEntryId] = id
-                it[ledgerAccountId] = posting.ledgerAccountId.toAccountingUuid("LedgerAccount")
-                it[side] = posting.side
-                it[amount] = posting.amount
-                it[sphere] = posting.sphere
-                it[costCenterId] = posting.costCenterId?.toAccountingUuid("CostCenter")
-                it[vatRate] = effective.vatRate
-                it[vatAmount] = effective.vatAmount
-            }
-        }
-        val dto = loadJournalEntry(id)
-        AuditLogRecorder.record(
-            actorMemberId = createdBy,
-            actorRole = actorRole,
-            entityType = AuditEntityType.JOURNAL_ENTRY,
-            entityId = id,
-            action = AuditAction.CREATE,
-            before = null,
-            after =
-                Json.encodeToString(
-                    JournalEntrySnapshot.serializer(),
-                    JournalEntrySnapshot(
-                        entryDate = input.entryDate,
-                        description = input.description,
-                        voucherReference = input.voucherReference,
-                        status = status,
-                        postedAt = postedAt,
-                        createdBy = createdBy.toString(),
-                        donorMemberId = donorMemberId?.toString(),
-                        externalDonorId = externalDonorId?.toString(),
-                        donorCategory = donorCategory,
-                        postings = effectivePostings.map { it.toAuditSnapshot() },
-                        regionalChapterId = regionalChapterId?.toString(),
-                    ),
+        val id =
+            JournalEntryWriter.insert(
+                JournalEntryWrite(
+                    entryDate = input.entryDate,
+                    description = input.description,
+                    voucherReference = input.voucherReference,
+                    createdBy = createdBy,
+                    actorRole = actorRole,
+                    status = status,
+                    postedAt = postedAt,
+                    origin = JournalOrigin.MANUAL,
+                    postings = lines,
+                    donorMemberId = donorMemberId,
+                    externalDonorId = externalDonorId,
+                    donorCategory = donorCategory,
+                    regionalChapterId = regionalChapterId,
+                    clientRequestId = requestId,
+                    clientRequestFingerprint = fingerprint,
                 ),
-        )
-        return dto
+            )
+        return loadJournalEntry(id)
     }
-
-    /** Welle V1.4.13: `posting.vatRate`/`vatAmount` AFTER the [vatActive] server-side normalization
-     *  -- see [insertJournalEntry]. Carried alongside the original [PostingInput] rather than
-     *  mutating a copy of it, so every downstream reader (the insert itself, the audit snapshot)
-     *  reads the SAME already-normalized pair. */
-    private data class EffectivePosting(
-        val posting: PostingInput,
-        val vatRate: VatRate,
-        val vatAmount: BigDecimal,
-    )
-
-    /** [EffectivePosting] -> [PostingSnapshot], id-only for referenced entities (PII minimization,
-     *  see [JournalEntrySnapshot] KDoc). */
-    private fun EffectivePosting.toAuditSnapshot(): PostingSnapshot =
-        PostingSnapshot(
-            ledgerAccountId = posting.ledgerAccountId,
-            side = posting.side,
-            amount = posting.amount,
-            sphere = posting.sphere,
-            costCenterId = posting.costCenterId,
-            vatRate = vatRate,
-            vatAmount = vatAmount,
-        )
 
     /**
      * V0.5.3 GoBD audit log: records a `PARTY_DONATION_VERDICT` `CREATE` entry pointing at
@@ -1978,6 +2160,11 @@ class AccountingService(
                         (JournalEntryTable.entryDate lessEq yearEnd) and
                         (JournalEntryTable.donorCategory.isNotNull())
                 }.toList()
+                .let { rows ->
+                    // V1.9.399: a reversed donation and its reversal are no single donations of this year.
+                    val excluded = ReversedPairs.excludedEntryIds(rows.map { it[JournalEntryTable.id] })
+                    rows.filterNot { it[JournalEntryTable.id] in excluded }
+                }
         if (entryRows.isEmpty()) return emptyList()
 
         val entryIds = entryRows.map { it[JournalEntryTable.id] }
@@ -2151,7 +2338,124 @@ class AccountingService(
     private fun loadJournalEntry(id: Uuid): JournalEntryDto {
         val entryRow = requireJournalEntryRow(id)
         val postings = loadPostingsFor(listOf(id))[id].orEmpty()
-        return entryRow.toJournalEntryDto(postings = postings, names = loadJournalNames(listOf(entryRow)))
+        return entryRow
+            .toJournalEntryDto(postings = postings, names = loadJournalNames(listOf(entryRow)))
+            .withReversalState(loadJournalExtras(listOf(entryRow)).getValue(id))
+    }
+
+    /** V1.9.399: the reversal link and origin of one entry, loaded in bulk. */
+    private data class JournalExtras(
+        val status: JournalEntryStatus,
+        val origin: JournalOrigin,
+        val reversedBy: ReversalSide? = null,
+        val reversalOf: ReversalSide? = null,
+    )
+
+    /** The other entry of a pair plus who booked the reversal, when and why. */
+    private data class ReversalSide(
+        val entryId: Uuid,
+        val entryDate: LocalDate,
+        val reason: String?,
+        val bookedAt: LocalDateTime,
+        val bookedBy: String?,
+    )
+
+    private fun loadJournalExtras(rows: List<ResultRow>): Map<Uuid, JournalExtras> {
+        val ids = rows.map { it[JournalEntryTable.id] }
+        val origins =
+            JournalEntryOriginResolver.resolve(
+                stored = rows.associate { it[JournalEntryTable.id] to it[JournalEntryTable.origin] },
+                vouchers = rows.associate { it[JournalEntryTable.id] to it[JournalEntryTable.voucherReference] },
+            )
+        val links =
+            ids.chunked(JOURNAL_CHUNK_SIZE).flatMap { chunk ->
+                JournalEntryReversalTable
+                    .selectAll()
+                    .where {
+                        (JournalEntryReversalTable.reversedEntryId inList chunk) or
+                            (JournalEntryReversalTable.reversalEntryId inList chunk)
+                    }.toList()
+            }
+        val linkedIds =
+            links
+                .flatMap {
+                    listOf(
+                        it[JournalEntryReversalTable.reversedEntryId],
+                        it[JournalEntryReversalTable.reversalEntryId],
+                    )
+                }.distinct()
+        val dates =
+            linkedIds
+                .chunked(JOURNAL_CHUNK_SIZE)
+                .flatMap { chunk ->
+                    JournalEntryTable
+                        .select(JournalEntryTable.id, JournalEntryTable.entryDate)
+                        .where { JournalEntryTable.id inList chunk }
+                        .map { it[JournalEntryTable.id] to it[JournalEntryTable.entryDate] }
+                }.toMap()
+        val actors =
+            links
+                .mapNotNull { it[JournalEntryReversalTable.createdBy] }
+                .distinct()
+                .chunked(JOURNAL_CHUNK_SIZE)
+                .flatMap { chunk ->
+                    MemberTable
+                        .select(MemberTable.id, MemberTable.displayName)
+                        .where { MemberTable.id inList chunk }
+                        .map { it[MemberTable.id] to it[MemberTable.displayName] }
+                }.toMap()
+
+        fun side(
+            link: ResultRow,
+            other: Uuid,
+        ) = ReversalSide(
+            entryId = other,
+            entryDate = dates.getValue(other),
+            reason = link[JournalEntryReversalTable.reason],
+            bookedAt = link[JournalEntryReversalTable.createdAt],
+            bookedBy = link[JournalEntryReversalTable.createdBy]?.let { actors[it] },
+        )
+        val reversedBy =
+            links.associate {
+                it[JournalEntryReversalTable.reversedEntryId] to side(it, it[JournalEntryReversalTable.reversalEntryId])
+            }
+        val reversalOf =
+            links.associate {
+                it[JournalEntryReversalTable.reversalEntryId] to side(it, it[JournalEntryReversalTable.reversedEntryId])
+            }
+        return rows.associate {
+            val id = it[JournalEntryTable.id]
+            id to
+                JournalExtras(
+                    status = it[JournalEntryTable.status],
+                    origin = origins.getValue(id),
+                    reversedBy = reversedBy[id],
+                    reversalOf = reversalOf[id],
+                )
+        }
+    }
+
+    private fun JournalEntryDto.withReversalState(extras: JournalExtras): JournalEntryDto {
+        val refusal =
+            when {
+                extras.status != JournalEntryStatus.POSTED -> "DRAFT"
+                extras.reversalOf != null || extras.origin == JournalOrigin.REVERSAL -> "IS_REVERSAL"
+                extras.reversedBy != null -> "ALREADY_REVERSED"
+                extras.origin != JournalOrigin.MANUAL -> "SOURCE_OWNED"
+                else -> null
+            }
+        return copy(
+            reversedByEntryId = extras.reversedBy?.entryId?.toString(),
+            reversedByEntryDate = extras.reversedBy?.entryDate,
+            reversedAt = extras.reversedBy?.bookedAt,
+            reversedByDisplayName = extras.reversedBy?.bookedBy,
+            reversalOfEntryId = extras.reversalOf?.entryId?.toString(),
+            reversalOfEntryDate = extras.reversalOf?.entryDate,
+            reversalReason = extras.reversalOf?.reason ?: extras.reversedBy?.reason,
+            origin = extras.origin.name,
+            reversible = refusal == null,
+            notReversibleReason = refusal,
+        )
     }
 
     /**

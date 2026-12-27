@@ -254,6 +254,8 @@ classDiagram(name = "AuditLog") {
         literal(name = "ACTIVISM_SETTINGS")
         literal(name = "PARTG_REPORT_EXPORT")
         literal(name = "DECISION") // V1.9.396 (V200)
+        literal(name = "FISCAL_YEAR_CLOSE") // V1.9.399 (V204)
+        literal(name = "JOURNAL_POSTING_REJECTION") // V1.9.399 (V204)
     }
 
     // Genesis-singleton row (see file header) -- gapless sequence_number + hash-chain

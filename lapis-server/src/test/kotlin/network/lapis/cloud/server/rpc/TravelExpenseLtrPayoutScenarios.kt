@@ -8,6 +8,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import network.lapis.cloud.server.accounting.journal.JournalEntryReversalTable
 import network.lapis.cloud.server.db.generated.AuditLogEntryTable
 import network.lapis.cloud.server.db.generated.JournalEntryTable
 import network.lapis.cloud.server.db.generated.LtrLedgerEntryTable
@@ -233,6 +234,7 @@ abstract class TravelExpenseLtrPayoutScenarios(
                 TravelExpenseLtrPayoutTable.deleteWhere { TravelExpenseLtrPayoutTable.reportId inList reports }
                 LtrLedgerEntryTable.deleteWhere { LtrLedgerEntryTable.id inList ledgers }
                 LtrLedgerEntryTable.deleteWhere { LtrLedgerEntryTable.memberId inList data.memberIds }
+                JournalEntryReversalTable.deleteAll()
                 PostingTable.deleteWhere { PostingTable.journalEntryId inList journals }
                 JournalEntryTable.deleteWhere { JournalEntryTable.id inList journals }
                 PriceOracleReferenceRateTable.deleteAll()

@@ -15,6 +15,7 @@ import network.lapis.cloud.server.rpc.DsgvoService
 import network.lapis.cloud.server.security.activeChapterTreasurerIds
 import network.lapis.cloud.server.testdb.TestDatabase
 import network.lapis.cloud.server.testdb.installLaneGuards
+import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.AuditAction
 import network.lapis.cloud.shared.domain.AuditEntityType
@@ -23,6 +24,7 @@ import network.lapis.cloud.shared.domain.ErasureStatus
 import network.lapis.cloud.shared.domain.GemeinnuetzigkeitSphere
 import network.lapis.cloud.shared.domain.JournalEntryDto
 import network.lapis.cloud.shared.domain.JournalEntryInput
+import network.lapis.cloud.shared.domain.JournalEntryReversalInput
 import network.lapis.cloud.shared.domain.JournalEntryStatus
 import network.lapis.cloud.shared.domain.LedgerAccountInput
 import network.lapis.cloud.shared.domain.LedgerAccountType
@@ -308,6 +310,37 @@ abstract class ChapterTreasurerScopeScenarios(
                             }.toList()
                     entries.size shouldBe 1
                 }
+            }
+        }
+
+        test("a chapter treasurer reverses only entries of the granted chapters and reads the fiscal lock (V1.9.399)") {
+            val w = World()
+            partgTestApplication(fixtures = fx) {
+                fun reversal(id: String) =
+                    JournalEntryReversalInput(
+                        entryId = id,
+                        reversalDate = OrganizationTimeZone.today(),
+                        reason = "Falsch gebucht, Korrektur",
+                    )
+                val own = call(member = w.admin) { fx.accounting(it).postJournalEntry(input(w.bank, w.income, w.g1, "rev-own")) }
+                val foreign = call(member = w.admin) { fx.accounting(it).postJournalEntry(input(w.bank, w.income, w.g2, "rev-foreign")) }
+                val federal = call(member = w.treasurer) { fx.accounting(it).postJournalEntry(input(w.bank, w.income, null, "rev-fed")) }
+
+                listOf(foreign.id, federal.id).forEach { id ->
+                    attempt(member = w.kw1) { fx.accounting(it).reverseJournalEntry(reversal(id)) }
+                        .exceptionOrNull()
+                        .shouldBeInstanceOf<NotFoundException>()
+                }
+                attempt(member = w.plain) { fx.accounting(it).reverseJournalEntry(reversal(own.id)) }
+                    .exceptionOrNull()
+                    .shouldBeInstanceOf<ForbiddenException>()
+                val result = call(member = w.kw1) { fx.accounting(it).reverseJournalEntry(reversal(own.id)) }
+                result.reversal.regionalChapterId shouldBe w.g1.toString()
+
+                call(member = w.kw1) { fx.accounting(it).getFiscalLock() }
+                attempt(member = w.plain) { fx.accounting(it).getFiscalLock() }
+                    .exceptionOrNull()
+                    .shouldBeInstanceOf<ForbiddenException>()
             }
         }
 

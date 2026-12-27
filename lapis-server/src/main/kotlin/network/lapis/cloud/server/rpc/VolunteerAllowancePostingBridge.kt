@@ -2,23 +2,18 @@ package network.lapis.cloud.server.rpc
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.datetime.LocalDateTime
-import kotlinx.serialization.json.Json
-import network.lapis.cloud.server.audit.AuditLogRecorder
-import network.lapis.cloud.server.db.DbClock
-import network.lapis.cloud.server.db.generated.JournalEntryTable
+import network.lapis.cloud.server.accounting.journal.JournalEntryWrite
+import network.lapis.cloud.server.accounting.journal.JournalEntryWriter
+import network.lapis.cloud.server.accounting.journal.JournalOrigin
+import network.lapis.cloud.server.accounting.journal.PostingWrite
 import network.lapis.cloud.server.db.generated.LedgerAccountTable
 import network.lapis.cloud.server.db.generated.OrganizationSettingsTable
-import network.lapis.cloud.server.db.generated.PostingTable
 import network.lapis.cloud.shared.domain.AccountRole
-import network.lapis.cloud.shared.domain.AuditAction
-import network.lapis.cloud.shared.domain.AuditEntityType
 import network.lapis.cloud.shared.domain.GemeinnuetzigkeitSphere
-import network.lapis.cloud.shared.domain.JournalEntrySnapshot
 import network.lapis.cloud.shared.domain.JournalEntryStatus
 import network.lapis.cloud.shared.domain.LedgerAccountType
 import network.lapis.cloud.shared.domain.PostingInput
 import network.lapis.cloud.shared.domain.PostingSide
-import network.lapis.cloud.shared.domain.PostingSnapshot
 import network.lapis.cloud.shared.domain.VolunteerAllowanceCategory
 import network.lapis.cloud.shared.rpc.ConflictException
 import org.jetbrains.exposed.v1.core.eq
@@ -145,8 +140,6 @@ internal object VolunteerAllowancePostingBridge {
                     sphere = GemeinnuetzigkeitSphere.IDEELLER_BEREICH,
                 ),
             )
-        requireBalanced(postingInputs)
-
         val resolvedVoucherReference = voucherReference ?: "VOLALLOW-$paymentId"
 
         val cashAccountIds = CashRegisterGuard.loadCashRegisterAccountIds(referencedAccountIds)
@@ -171,7 +164,6 @@ internal object VolunteerAllowancePostingBridge {
             return VolunteerAllowancePostingOutcome.Failed(reason)
         }
 
-        val journalEntryId = Uuid.random()
         val entryDate = decidedAt.date
         val categoryLabel =
             when (category) {
@@ -182,84 +174,39 @@ internal object VolunteerAllowancePostingBridge {
             "Ehrenamtspauschale $categoryLabel $activityDigest (frei $freeAmount / steuerpflichtig $exceedingAmount) Zahlung $paymentId"
                 .take(JOURNAL_ENTRY_DESCRIPTION_MAX_LENGTH)
 
-        JournalEntryTable.insert {
-            it[id] = journalEntryId
-            it[JournalEntryTable.entryDate] = entryDate
-            it[JournalEntryTable.description] = description
-            it[JournalEntryTable.voucherReference] = resolvedVoucherReference
-            it[createdBy] = actorMemberId
-            it[status] = JournalEntryStatus.POSTED
-            it[postedAt] = decidedAt
-            it[createdAt] = DbClock.nowLocalDateTime()
-            // An allowance payment is not a donation -- same reasoning TravelExpensePostingBridge already gives.
-            it[JournalEntryTable.donorMemberId] = null
-            it[JournalEntryTable.externalDonorId] = null
-            it[JournalEntryTable.donorCategory] = null
-        }
-
-        val postingSnapshots = mutableListOf<PostingSnapshot>()
-
-        fun insertPosting(
-            ledgerAccountId: Uuid,
-            side: PostingSide,
-            postingAmount: BigDecimal,
-        ) {
-            PostingTable.insert {
-                it[id] = Uuid.random()
-                it[PostingTable.journalEntryId] = journalEntryId
-                it[PostingTable.ledgerAccountId] = ledgerAccountId
-                it[PostingTable.side] = side
-                it[PostingTable.amount] = postingAmount
-                it[PostingTable.sphere] = GemeinnuetzigkeitSphere.IDEELLER_BEREICH
-                it[costCenterId] = null
-            }
-            postingSnapshots +=
-                PostingSnapshot(
-                    ledgerAccountId = ledgerAccountId.toString(),
-                    side = side,
-                    amount = postingAmount,
-                    sphere = GemeinnuetzigkeitSphere.IDEELLER_BEREICH,
-                    costCenterId = null,
-                )
-        }
-
-        insertPosting(ledgerAccountId = expenseAccountId, side = PostingSide.DEBIT, postingAmount = amount)
-        insertPosting(ledgerAccountId = bankAccountId, side = PostingSide.CREDIT, postingAmount = amount)
-
-        // Last locking operation, see class KDoc.
-        AuditLogRecorder.record(
-            actorMemberId = actorMemberId,
-            actorRole = actorRole,
-            entityType = AuditEntityType.JOURNAL_ENTRY,
-            entityId = journalEntryId,
-            action = AuditAction.CREATE,
-            before = null,
-            after =
-                Json.encodeToString(
-                    JournalEntrySnapshot.serializer(),
-                    JournalEntrySnapshot(
-                        entryDate = entryDate,
-                        description = description,
-                        voucherReference = resolvedVoucherReference,
-                        status = JournalEntryStatus.POSTED,
-                        postedAt = decidedAt,
-                        createdBy = actorMemberId.toString(),
-                        donorMemberId = null,
-                        externalDonorId = null,
-                        donorCategory = null,
-                        postings = postingSnapshots,
-                    ),
+        val journalEntryId =
+            JournalEntryWriter.insert(
+                JournalEntryWrite(
+                    entryDate = entryDate,
+                    description = description,
+                    voucherReference = resolvedVoucherReference,
+                    createdBy = actorMemberId,
+                    actorRole = actorRole,
+                    status = JournalEntryStatus.POSTED,
+                    postedAt = decidedAt,
+                    origin = JournalOrigin.VOLUNTEER_ALLOWANCE,
+                    postings =
+                        listOf(
+                            PostingWrite(
+                                ledgerAccountId = expenseAccountId,
+                                side = PostingSide.DEBIT,
+                                amount = amount,
+                                sphere = GemeinnuetzigkeitSphere.IDEELLER_BEREICH,
+                            ),
+                            PostingWrite(
+                                ledgerAccountId = bankAccountId,
+                                side = PostingSide.CREDIT,
+                                amount = amount,
+                                sphere = GemeinnuetzigkeitSphere.IDEELLER_BEREICH,
+                            ),
+                        ),
                 ),
-        )
+            )
 
         return VolunteerAllowancePostingOutcome.Posted(journalEntryId)
     }
 
     /** Reuses [JournalEntryBalance.validateBalanced] -- see [DonationPostingBridge.requireBalanced] KDoc for why this call-site wrapper exists. */
-    private fun requireBalanced(postings: List<PostingInput>) {
-        val result = JournalEntryBalance.validateBalanced(postings)
-        if (!result.balanced) throw ConflictException(result.reason ?: "Journal entry not balanced")
-    }
 }
 
 private const val JOURNAL_ENTRY_DESCRIPTION_MAX_LENGTH = 500

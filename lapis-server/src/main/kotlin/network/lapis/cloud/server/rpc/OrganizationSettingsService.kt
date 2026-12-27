@@ -1298,6 +1298,7 @@ fun ResultRow.toOrganizationSettingsDto(): OrganizationSettingsDto =
         groupChatEnabled = this[OrganizationSettingsTable.groupChatEnabled],
         decisionNoticesEnabled = this[OrganizationSettingsTable.decisionNoticesEnabled],
         appointmentRemindersEnabled = this[OrganizationSettingsTable.appointmentRemindersEnabled],
+        fiscalLockedThrough = this[OrganizationSettingsTable.fiscalLockedThrough],
         // V1.9.348 -- read-only here, set only through updateAuctionTranslationEnabled.
         auctionTranslationEnabled = this[OrganizationSettingsTable.auctionTranslationEnabled],
         // V1.9.357 -- read-only here, set only through updateOrganizationCountryCode.

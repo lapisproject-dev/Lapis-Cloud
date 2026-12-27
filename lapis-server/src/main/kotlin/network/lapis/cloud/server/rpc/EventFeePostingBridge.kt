@@ -2,23 +2,17 @@ package network.lapis.cloud.server.rpc
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.datetime.LocalDateTime
-import kotlinx.serialization.json.Json
-import network.lapis.cloud.server.audit.AuditLogRecorder
-import network.lapis.cloud.server.db.DbClock
-import network.lapis.cloud.server.db.generated.JournalEntryTable
+import network.lapis.cloud.server.accounting.journal.JournalEntryWrite
+import network.lapis.cloud.server.accounting.journal.JournalEntryWriter
+import network.lapis.cloud.server.accounting.journal.JournalOrigin
+import network.lapis.cloud.server.accounting.journal.PostingWrite
 import network.lapis.cloud.server.db.generated.LedgerAccountTable
 import network.lapis.cloud.server.db.generated.OrganizationSettingsTable
-import network.lapis.cloud.server.db.generated.PostingTable
 import network.lapis.cloud.shared.domain.AccountRole
-import network.lapis.cloud.shared.domain.AuditAction
-import network.lapis.cloud.shared.domain.AuditEntityType
 import network.lapis.cloud.shared.domain.GemeinnuetzigkeitSphere
-import network.lapis.cloud.shared.domain.JournalEntrySnapshot
 import network.lapis.cloud.shared.domain.JournalEntryStatus
 import network.lapis.cloud.shared.domain.PostingInput
 import network.lapis.cloud.shared.domain.PostingSide
-import network.lapis.cloud.shared.domain.PostingSnapshot
-import network.lapis.cloud.shared.rpc.ConflictException
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -133,8 +127,6 @@ object EventFeePostingBridge {
                 PostingInput(ledgerAccountId = incomeAccountId.toString(), side = PostingSide.CREDIT, amount = paidAmount, sphere = sphere),
             )
 
-        requireBalanced(postingInputs)
-
         val resolvedVoucherReference = voucherReference ?: "EVENT-FEE-$paymentTransactionId"
 
         val cashAccountIds = CashRegisterGuard.loadCashRegisterAccountIds(referencedAccountIds)
@@ -145,88 +137,37 @@ object EventFeePostingBridge {
             regionalChapterId = null,
         )
 
-        val journalEntryId = Uuid.random()
         val entryDate = paidAt.date
         val description = "Anmeldegebühr $paymentTransactionId (GATEWAY)"
 
-        JournalEntryTable.insert {
-            it[id] = journalEntryId
-            it[JournalEntryTable.entryDate] = entryDate
-            it[JournalEntryTable.description] = description
-            it[JournalEntryTable.voucherReference] = resolvedVoucherReference
-            it[createdBy] = actorMemberId
-            it[status] = JournalEntryStatus.POSTED
-            it[postedAt] = paidAt
-            it[createdAt] = DbClock.nowLocalDateTime()
-            it[JournalEntryTable.donorMemberId] = null
-            it[JournalEntryTable.externalDonorId] = null
-            it[JournalEntryTable.donorCategory] = null
-        }
-
-        val postingSnapshots = mutableListOf<PostingSnapshot>()
-
-        fun insertPosting(
-            ledgerAccountId: Uuid,
-            side: PostingSide,
-            amount: BigDecimal,
-        ) {
-            PostingTable.insert {
-                it[id] = Uuid.random()
-                it[PostingTable.journalEntryId] = journalEntryId
-                it[PostingTable.ledgerAccountId] = ledgerAccountId
-                it[PostingTable.side] = side
-                it[PostingTable.amount] = amount
-                it[PostingTable.sphere] = sphere
-                it[costCenterId] = null
-            }
-            postingSnapshots +=
-                PostingSnapshot(
-                    ledgerAccountId = ledgerAccountId.toString(),
-                    side = side,
-                    amount = amount,
-                    sphere = sphere,
-                    costCenterId = null,
-                )
-        }
-
-        insertPosting(ledgerAccountId = bankAccountId, side = PostingSide.DEBIT, amount = netAmount)
-        if (providerFee != null && providerFee > BigDecimal.ZERO) {
-            insertPosting(ledgerAccountId = requireNotNull(feeAccountId), side = PostingSide.DEBIT, amount = providerFee)
-        }
-        insertPosting(ledgerAccountId = incomeAccountId, side = PostingSide.CREDIT, amount = paidAmount)
-
-        // Last locking operation, see class KDoc.
-        AuditLogRecorder.record(
-            actorMemberId = actorMemberId,
-            actorRole = actorRole,
-            entityType = AuditEntityType.JOURNAL_ENTRY,
-            entityId = journalEntryId,
-            action = AuditAction.CREATE,
-            before = null,
-            after =
-                Json.encodeToString(
-                    JournalEntrySnapshot.serializer(),
-                    JournalEntrySnapshot(
-                        entryDate = entryDate,
-                        description = description,
-                        voucherReference = resolvedVoucherReference,
-                        status = JournalEntryStatus.POSTED,
-                        postedAt = paidAt,
-                        createdBy = actorMemberId.toString(),
-                        donorMemberId = null,
-                        externalDonorId = null,
-                        donorCategory = null,
-                        postings = postingSnapshots,
+        return JournalEntryWriter.insert(
+            JournalEntryWrite(
+                entryDate = entryDate,
+                description = description,
+                voucherReference = resolvedVoucherReference,
+                createdBy = actorMemberId,
+                actorRole = actorRole,
+                status = JournalEntryStatus.POSTED,
+                postedAt = paidAt,
+                origin = JournalOrigin.EVENT_FEE,
+                postings =
+                    listOfNotNull(
+                        PostingWrite(ledgerAccountId = bankAccountId, side = PostingSide.DEBIT, amount = netAmount, sphere = sphere),
+                        if (providerFee != null && providerFee > BigDecimal.ZERO) {
+                            PostingWrite(
+                                ledgerAccountId = requireNotNull(feeAccountId),
+                                side = PostingSide.DEBIT,
+                                amount = providerFee,
+                                sphere = sphere,
+                            )
+                        } else {
+                            null
+                        },
+                        PostingWrite(ledgerAccountId = incomeAccountId, side = PostingSide.CREDIT, amount = paidAmount, sphere = sphere),
                     ),
-                ),
+            ),
         )
-
-        return journalEntryId
     }
 
     /** Reuses [JournalEntryBalance.validateBalanced] -- see [DonationPostingBridge.requireBalanced] KDoc for why this call-site wrapper exists rather than calling into [AccountingService] itself. */
-    private fun requireBalanced(postings: List<PostingInput>) {
-        val result = JournalEntryBalance.validateBalanced(postings)
-        if (!result.balanced) throw ConflictException(result.reason ?: "Journal entry not balanced")
-    }
 }

@@ -102,6 +102,13 @@ deleted or a key column changed; does another transaction insert children withou
 . *Escalation inside one transaction.* No path that holds `forMemberUpdate()` calls the card issuance or the number allocator afterwards
   (verified by reading the callers); that would raise the lock to `FOR UPDATE`.
 
+== Fiscal-year lock (V1.9.399)
+
+Every booking reads the `organization_settings` singleton `FOR SHARE` (`FiscalPeriodLock`); the close workflow takes
+`FOR NO KEY UPDATE` on it (`Query.forNonKeyUpdate`) before counting and writing, then the year's row, then the audit chain.
+`reverseJournalEntry` locks the original `journal_entry` row `FOR NO KEY UPDATE`, so the foreign-key checks of link and payment rows
+are not blocked. See `fiscal-year-close.adoc`.
+
 == Mail pipeline locks (V1.9.81)
 
 Two locks of the mail pipeline, neither on `member` (details in link:mail-delivery-budget-and-outbox.adoc[mail-delivery-budget-and-outbox.adoc]):

@@ -562,6 +562,21 @@ classDiagram(name = "Accounting") {
             multiplicity = Multiplicity(0, 1)
             stereotype("Column") { "columnName" to "regional_chapter_id"; "fkEntity" to "RegionalChapter" }
         }
+        // V1.9.399 (V202, hand-edited table): request id of an idempotent manual posting, its content fingerprint, and the origin of the
+        // entry (NULL = booked before V1.9.399). The reversal link (journal_entry_reversal, V203) and the fiscal-year close tables (V204)
+        // are hand-written Exposed tables outside db/generated.
+        attribute(name = "clientRequestId", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "client_request_id" }
+        }
+        attribute(name = "clientRequestFingerprint", type = "String") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "client_request_fingerprint"; "sqlType" to "VARCHAR(64)" }
+        }
+        attribute(name = "origin", type = "String") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "origin"; "sqlType" to "VARCHAR(24)" }
+        }
     }
 
     val posting = classOf(name = "Posting") {
