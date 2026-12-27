@@ -106,6 +106,8 @@ private fun renderSelfServiceSection(root: SimplePanel) {
     // nor politician and has no stored text.
     renderMemberPublicProfileSection(root)
     renderMcpAccessSection(root)
+    // V1.9.400: the member's own collective donation receipts.
+    renderCollectiveReceiptsCard(root)
     renderMemberEmailSection(root)
     renderInvitationConsentSection(root)
     renderPushNotificationSection(root)

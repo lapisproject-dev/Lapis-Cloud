@@ -42,6 +42,7 @@ internal val ORGANIZATION_SECTION_KEYS =
         "mitglieder-finder",
         "ausschreibungen",
         "sitzungsreihen",
+        "spendenbescheinigungen",
         "partnerserver",
         "aktionen",
     )
@@ -192,6 +193,16 @@ private fun organizationSections(): List<OrganizationSection> =
             title = tr("Sitzungsreihen"),
             summary = { state -> state.settings?.let { gettext("Sitzungsreihen: %1", onOff(it.meetingSeriesEnabled)) } ?: "" },
             build = { panel, refresh -> renderMeetingSeriesSettings(panel) { refresh() } },
+        ),
+        // V1.9.400: the switch of the annual collective donation receipts.
+        OrganizationSection(
+            key = "spendenbescheinigungen",
+            icon = "fas fa-file-invoice",
+            title = tr("Spendenbescheinigungen"),
+            summary = { state ->
+                state.settings?.let { gettext("Sammelbestätigungen: %1", onOff(it.collectiveReceiptsEnabled)) } ?: ""
+            },
+            build = { panel, refresh -> renderCollectiveReceiptSettings(panel) { refresh() } },
         ),
         // V1.9.376: the instance switch of the invitation by e-mail (static summary: the state is read by the section itself).
         OrganizationSection(

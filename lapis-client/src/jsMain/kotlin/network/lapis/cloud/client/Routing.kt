@@ -144,6 +144,13 @@ object Routes {
     // role first and the organisation switch second on every call. The page itself says "nicht verfügbar" for a direct link on a non-party.
     const val PARTY_REPORT = "/rechenschaftsbericht"
 
+    /** V1.9.400: the read-only workspace of a cash auditor. No role gate here: the screen and the server check the grant itself. */
+    const val CASH_AUDIT = "/cash-audit"
+    const val CASH_AUDIT_JOURNAL_DETAIL = "/cash-audit/:grant/journal/:id"
+
+    /** V1.9.400: annual collective donation receipts (TREASURER/BOARD/ADMIN). */
+    const val COLLECTIVE_RECEIPTS = "/collective-receipts"
+
     // Screen 4 of 5 -- Kostenstellen CRUD (`createCostCenter`/`deactivateCostCenter`, both
     // `TREASURY_ROLES`) + report (`listCostCenters`/`getCostCenterReport`, both
     // `ACCOUNTING_READ_ROLES`) -- same route-level TREASURER/BOARD/ADMIN guard as [LEDGER], with
@@ -874,6 +881,8 @@ private val MASTER_DETAIL_ROUTES =
         Routes.BANK_IMPORT_LINE,
         Routes.MAILING_LISTS,
         Routes.MAILING_LIST_DETAIL,
+        Routes.CASH_AUDIT,
+        Routes.CASH_AUDIT_JOURNAL_DETAIL,
     )
 
 /** V1.9.355: words that are never a record id of a master-detail route. */
@@ -1237,6 +1246,21 @@ fun initRouting(pageContainer: SimplePanel) {
     routing.kvOn(Routes.COMPLIANCE_REPORTS) {
         requireRole(routing, AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) {
             show(Routes.COMPLIANCE_REPORTS, ::renderNonprofitComplianceReportsScreen)
+        }
+    }
+    routing.kvOn(Routes.CASH_AUDIT) {
+        requireAuth(routing) { show(Routes.CASH_AUDIT, ::renderCashAuditScreen) }
+    }
+    routing.kvOn(Routes.CASH_AUDIT_JOURNAL_DETAIL) { params ->
+        val grant = params.asDynamic().data.grant as? String
+        val id = params.asDynamic().data.id as? String
+        requireAuth(routing) {
+            show(Routes.CASH_AUDIT) { container -> renderCashAuditEntryScreen(container, grant.orEmpty(), id.orEmpty()) }
+        }
+    }
+    routing.kvOn(Routes.COLLECTIVE_RECEIPTS) {
+        requireRole(routing, AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) {
+            show(Routes.COLLECTIVE_RECEIPTS, ::renderCollectiveReceiptsScreen)
         }
     }
     routing.kvOn(Routes.PARTY_REPORT) { params ->

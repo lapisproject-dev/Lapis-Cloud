@@ -1,13 +1,16 @@
 package network.lapis.cloud.server.accounting.journal
 
 import kotlinx.datetime.LocalDate
+import network.lapis.cloud.server.accounting.receipts.DonationReceiptRegister
 import network.lapis.cloud.server.db.DbClock
+import network.lapis.cloud.server.db.forNonKeyUpdate
 import network.lapis.cloud.server.db.generated.JournalEntryTable
 import network.lapis.cloud.server.db.generated.PostingTable
 import network.lapis.cloud.server.rpc.JournalEntryBalance
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.JournalEntryStatus
 import network.lapis.cloud.shared.domain.PostingSide
+import network.lapis.cloud.shared.rpc.CertifiedDonationReversalException
 import network.lapis.cloud.shared.rpc.ConflictException
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -28,9 +31,15 @@ internal object JournalReversal {
         role: AccountRole,
         voucherReference: String? = null,
     ): JournalEntryWrite {
+        // V1.9.400: the row lock serialises a reversal with the donation receipts (which lock the same row); every reversal goes through here.
         val original =
-            JournalEntryTable.selectAll().where { JournalEntryTable.id eq originalId }.singleOrNull()
+            JournalEntryTable
+                .selectAll()
+                .where { JournalEntryTable.id eq originalId }
+                .forNonKeyUpdate()
+                .singleOrNull()
                 ?: throw ConflictException("JournalEntry $originalId does not exist")
+        if (DonationReceiptRegister.isCertified(originalId)) throw CertifiedDonationReversalException()
         val postings = PostingTable.selectAll().where { PostingTable.journalEntryId eq originalId }.toList()
         if (postings.isEmpty()) throw ConflictException("JournalEntry $originalId has no postings")
         val voucher =

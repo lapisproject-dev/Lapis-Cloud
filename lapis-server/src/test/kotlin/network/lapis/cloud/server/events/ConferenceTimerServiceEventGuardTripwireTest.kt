@@ -124,31 +124,34 @@ class ConferenceTimerServiceEventGuardTripwireTest :
             // last, the online counts eighth to last, the image gallery seventh to last, the dashboard sixth to last, the party report fifth
             // to last, the LupaBB sync fourth to last, the Protokoll draft third to last, the Protokoll finalising second to last, the
             // partner servers, V1.9.246: the activism module, V1.9.297: the bulletin board last
-            registrations[registrations.size - 23] shouldBe timer
-            registrations[registrations.size - 22] shouldBe agreementTexts
-            registrations[registrations.size - 21] shouldBe pulpitRecording
-            registrations[registrations.size - 20] shouldBe memberFinder
-            registrations[registrations.size - 19] shouldBe tenders
-            registrations[registrations.size - 18] shouldBe onlineCounts
-            registrations[registrations.size - 17] shouldBe attachedImages
-            registrations[registrations.size - 16] shouldBe dashboard
-            registrations[registrations.size - 15] shouldBe partyReport
-            registrations[registrations.size - 14] shouldBe lupaBbSync
-            registrations[registrations.size - 13] shouldBe protocolDraft
-            registrations[registrations.size - 12] shouldBe meetingProtocol
-            registrations[registrations.size - 11] shouldBe partnerServers
-            registrations[registrations.size - 10] shouldBe activism
-            registrations[registrations.size - 9] shouldBe noticeBoard
-            registrations[registrations.size - 8] shouldBe roomPoll
-            registrations[registrations.size - 7] shouldBe meetingReward
-            registrations[registrations.size - 6] shouldBe code.indexOf("registerService(IMeetingSeriesService::class)")
-            registrations[registrations.size - 5] shouldBe code.indexOf("registerService(IMeetingInvitationMailService::class)")
-            registrations[registrations.size - 4] shouldBe code.indexOf("registerService(IInvitationConsentService::class)")
+            registrations[registrations.size - 25] shouldBe timer
+            registrations[registrations.size - 24] shouldBe agreementTexts
+            registrations[registrations.size - 23] shouldBe pulpitRecording
+            registrations[registrations.size - 22] shouldBe memberFinder
+            registrations[registrations.size - 21] shouldBe tenders
+            registrations[registrations.size - 20] shouldBe onlineCounts
+            registrations[registrations.size - 19] shouldBe attachedImages
+            registrations[registrations.size - 18] shouldBe dashboard
+            registrations[registrations.size - 17] shouldBe partyReport
+            registrations[registrations.size - 16] shouldBe lupaBbSync
+            registrations[registrations.size - 15] shouldBe protocolDraft
+            registrations[registrations.size - 14] shouldBe meetingProtocol
+            registrations[registrations.size - 13] shouldBe partnerServers
+            registrations[registrations.size - 12] shouldBe activism
+            registrations[registrations.size - 11] shouldBe noticeBoard
+            registrations[registrations.size - 10] shouldBe roomPoll
+            registrations[registrations.size - 9] shouldBe meetingReward
+            registrations[registrations.size - 8] shouldBe code.indexOf("registerService(IMeetingSeriesService::class)")
+            registrations[registrations.size - 7] shouldBe code.indexOf("registerService(IMeetingInvitationMailService::class)")
+            registrations[registrations.size - 6] shouldBe code.indexOf("registerService(IInvitationConsentService::class)")
             // V1.9.379: the push service is appended after it.
             // V1.9.380: the group chat service is appended after the push service.
-            registrations[registrations.size - 3] shouldBe code.indexOf("registerService(IPushService::class)")
-            registrations[registrations.size - 2] shouldBe code.indexOf("registerService(IGroupChatService::class)")
+            registrations[registrations.size - 5] shouldBe code.indexOf("registerService(IPushService::class)")
+            registrations[registrations.size - 4] shouldBe code.indexOf("registerService(IGroupChatService::class)")
             // V1.9.396: the notification settings are registered LAST.
-            registrations.last() shouldBe code.indexOf("registerService(INotificationSettingsService::class)")
+            registrations[registrations.size - 3] shouldBe code.indexOf("registerService(INotificationSettingsService::class)")
+            // V1.9.400: the cash audit and the donation receipt services follow.
+            registrations[registrations.size - 2] shouldBe code.indexOf("registerService(ICashAuditService::class)")
+            registrations.last() shouldBe code.indexOf("registerService(IDonationReceiptService::class)")
         }
     })

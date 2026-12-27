@@ -1413,3 +1413,42 @@ col:FiscalYearCloseTable.confirmedAt	A	stamped by the server clock (DbClock/Serv
 col:FiscalYearCloseTable.reopenedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
 col:FiscalYearCloseEventTable.occurredAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
 col:JournalEntryReversalTable.createdAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+col:CashAuditGrantTable.grantedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+col:CashAuditGrantTable.revokedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+col:CashAuditGrantTable.signedOffAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+col:CashAuditGrantTable.validFrom	D	calendar date (LocalDate); never converted
+col:CashAuditGrantTable.validUntil	D	calendar date (LocalDate); never converted
+col:CollectiveReceiptEntryTable.entryDate	D	calendar date (LocalDate); never converted
+col:CollectiveReceiptRunTable.finishedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+col:CollectiveReceiptRunTable.startedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+col:CollectiveReceiptTable.issuedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+col:CollectiveReceiptTable.mailQueuedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+col:CollectiveReceiptTable.postalDispatchStartedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+col:DonationReceiptRegisterTable.issuedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:CashAuditBankLineDto.bookingDate	D	calendar date (LocalDate); never converted
+dto:CashAuditBankLinePageDto.nextAfterDate	D	calendar date (LocalDate); never converted
+dto:CashAuditGrantDto.grantedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:CashAuditGrantDto.revokedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:CashAuditGrantDto.signedOffAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:CashAuditGrantDto.validFrom	D	calendar date (LocalDate); never converted
+dto:CashAuditGrantDto.validUntil	D	calendar date (LocalDate); never converted
+dto:CashAuditGrantInput.validUntil	D	calendar date (LocalDate); never converted
+dto:CashAuditGrantRefDto.validUntil	D	calendar date (LocalDate); never converted
+dto:CashAuditJournalEntryDto.entryDate	D	calendar date (LocalDate); never converted
+dto:CashAuditJournalPageDto.nextAfterDate	D	calendar date (LocalDate); never converted
+dto:CashAuditJournalQuery.afterDate	D	calendar date (LocalDate); never converted
+dto:CashAuditLogEntryDto.occurredAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:CashAuditOpenItemDto.documentDate	D	calendar date (LocalDate); never converted
+dto:CashAuditOpenItemDto.dueDate	D	calendar date (LocalDate); never converted
+dto:CashAuditOpenItemPageDto.nextAfterDate	D	calendar date (LocalDate); never converted
+dto:CashAuditPageQuery.afterDate	D	calendar date (LocalDate); never converted
+dto:CollectiveReceiptPreviewDto.computedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:CollectiveReceiptRowDto.issuedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:CollectiveReceiptRowDto.mailQueuedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:CollectiveReceiptRunDto.finishedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:CollectiveReceiptRunDto.startedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:DonationReceiptStatusDto.date	D	calendar date (LocalDate); never converted
+dto:MyCashAuditGrantDto.signedOffAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:MyCashAuditGrantDto.validFrom	D	calendar date (LocalDate); never converted
+dto:MyCashAuditGrantDto.validUntil	D	calendar date (LocalDate); never converted
+dto:MyCollectiveReceiptDto.issuedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC

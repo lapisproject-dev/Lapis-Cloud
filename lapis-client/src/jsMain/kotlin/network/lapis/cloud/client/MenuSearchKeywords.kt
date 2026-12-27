@@ -64,6 +64,8 @@ object MenuSearchKeywords {
             Routes.OPEN_ITEMS to listOf("forderung", "verbindlichkeit", "verrechnung", "ausgleich", "zahlungsabgleich"),
             Routes.FINANCIAL_REPORTS to listOf("bilanz", "jahresabschluss", "auswertung", "bericht", "einnahmen", "ausgaben"),
             Routes.COMPLIANCE_REPORTS to listOf("gemeinnützig", "steuer", "spendenbescheinigung", "finanzamt"),
+            Routes.CASH_AUDIT to listOf("kassenprüfer", "rechnungsprüfer", "revision", "prüfvermerk"),
+            Routes.COLLECTIVE_RECEIPTS to listOf("sammelbestätigung", "spendenbescheinigung", "zuwendungsbestätigung", "spender"),
             Routes.PARTY_REPORT to listOf("parteiengesetz", "rechenschaft", "partg", "bundestag", "partei"),
             Routes.COST_CENTERS to listOf("kostenträger", "budget", "projektkosten"),
             Routes.DONORS to listOf("spende", "zuwendungsbestätigung", "bescheinigung", "förderer"),

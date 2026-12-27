@@ -109,7 +109,8 @@ class PushTripwireTest :
             Regex("""registerService\((I\w+)::class\)""")
                 .findAll(application)
                 .toList()
-                .let { it[it.size - 3] }
+                // V1.9.400: ICashAuditService and IDonationReceiptService follow.
+                .let { it[it.size - 5] }
                 .groupValues[1] shouldBe "IPushService"
         }
 

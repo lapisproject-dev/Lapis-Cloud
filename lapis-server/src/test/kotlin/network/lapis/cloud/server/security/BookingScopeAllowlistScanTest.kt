@@ -72,7 +72,8 @@ class BookingScopeAllowlistScanTest :
                 .filter { Regex("""\bactiveChapterTreasurerIds\(""").containsMatchIn(SourceScan.blank(it.readText())) }
                 .map { it.name }
                 .toSet()
-                .minus(setOf("BookingScope.kt", "AuthService.kt", "PartgReportAccess.kt"))
+                // V1.9.400: a cash auditor must NOT hold a chapter treasurer grant.
+                .minus(setOf("BookingScope.kt", "AuthService.kt", "PartgReportAccess.kt", "CashAuditAccess.kt"))
                 .shouldBeEmpty()
         }
 

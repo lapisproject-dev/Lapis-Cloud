@@ -1,6 +1,7 @@
 package network.lapis.cloud.server.rpc
 
 import io.ktor.server.application.ApplicationCall
+import network.lapis.cloud.server.accounting.audit.CashAuditAccess
 import network.lapis.cloud.server.dashboard.DashboardCacheKey
 import network.lapis.cloud.server.dashboard.DashboardCaches
 import network.lapis.cloud.server.dashboard.DashboardSignalCollector
@@ -98,7 +99,10 @@ class DashboardService internal constructor(
             )
         val counts =
             transaction {
-                NavCountsQuery.count(status = status, conferenceEnabled = conferenceEnabled, spacesAllowed = spacesAllowed)
+                NavCountsQuery
+                    .count(status = status, conferenceEnabled = conferenceEnabled, spacesAllowed = spacesAllowed)
+                    // V1.9.400: per member, like the cache key.
+                    .copy(cashAuditYears = CashAuditAccess.activeGrantRefs(current).map { it.fiscalYear }.distinct())
             }
         caches.navCounts.put(key = key, value = counts)
         return counts

@@ -907,3 +907,14 @@ Details: Abschnitt "Stage 3 wave 7" in `docs/architecture/encounter-space.adoc`.
 - Recipients of a decision notice: `frozenOrLiveElectorate` cut to voting members, never `eligibleMemberIds`. No options, candidates or interim results in any notice.
 - A push carries no content and no category; a new category needs a bit in `NotificationCategory.pushBit`.
 
+
+## Cash audit and collective receipts (V1.9.400, V205)
+
+- Single writers: `CashAuditGrantStore` (`cash_audit_grant`), `DonationReceiptRegister` (`donation_receipt_register`), `CollectiveReceiptSwitch`
+  (`collective_receipts_enabled`). Tripwires pin it.
+- `CashAuditAccess` / `requireActiveCashAuditGrant` is the only gate of the cash auditor; every auditor method calls it in the transaction of
+  its query. The auditor stays `MEMBER`; no other service changes its role gate. No auditor data through API keys, MCP or `/api/v1`.
+- Register writers and reversals lock the journal row (`forNonKeyUpdate()`) first; the audit chain lock comes last.
+- `ICashAuditService` and then `IDonationReceiptService` are registered LAST (Kilua route ids); new methods go to the end of the interface.
+- After the release, V205 changes only through a new migration.
+- Design: `docs/architecture/cash-audit-and-collective-receipts.adoc`.

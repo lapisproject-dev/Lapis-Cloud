@@ -37084,3 +37084,408 @@ msgstr "Zamknięcie roku obrotowego"
 #: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt:1
 msgid "Buchung wegen Geschäftsjahresabschluss abgelehnt"
 msgstr "Księgowanie odrzucone z powodu zamknięcia roku obrotowego"
+
+msgid "Hier prüfen Sie die Kasse eines Geschäftsjahres: nur lesend und für begrenzte Zeit. Am Ende geben Sie Ihren Prüfvermerk ab."
+msgstr "Tutaj sprawdzasz kasę jednego roku obrotowego: tylko do odczytu i przez ograniczony czas. Na koniec przekazujesz swoją notę z kontroli."
+
+msgid "Hier erstellen Sie für ein abgelaufenes Kalenderjahr je Spender eine Sammelbestätigung über Geldzuwendungen und versenden sie per E-Mail oder Post."
+msgstr "Tutaj tworzysz dla każdego darczyńcy zbiorcze potwierdzenie darowizn pieniężnych za zakończony rok kalendarzowy i wysyłasz je e-mailem lub pocztą."
+
+msgid "Kassenprüfung"
+msgstr "Kontrola kasy"
+
+msgid "Sammelbestätigungen"
+msgstr "Zbiorcze potwierdzenia"
+
+msgid "Prüfvermerk für %1 offen"
+msgstr "Nota z kontroli za %1 do wystawienia"
+
+msgid "Prüfvermerk für %1 offen (Zugang bis %2)"
+msgstr "Nota z kontroli za %1 do wystawienia (dostęp do %2)"
+
+msgid "Spendenbescheinigungen"
+msgstr "Potwierdzenia darowizn"
+
+msgid "Sammelbestätigungen: %1"
+msgstr "Zbiorcze potwierdzenia: %1"
+
+msgid "Das Ende des Zugangs darf nicht vor dem Beginn liegen."
+msgstr "Koniec dostępu nie może być wcześniejszy niż początek."
+
+msgid "Ein Zugang gilt höchstens zwölf Monate."
+msgstr "Dostęp obowiązuje najwyżej dwanaście miesięcy."
+
+msgid "Das Ende des Zugangs muss in der Zukunft liegen."
+msgstr "Koniec dostępu musi przypadać w przyszłości."
+
+msgid "Bitte entscheiden Sie bei jedem markierten Spender."
+msgstr "Podejmij decyzję dla każdego oznaczonego darczyńcy."
+
+msgid "Die Auswahl ist zu groß."
+msgstr "Wybór jest zbyt duży."
+
+msgid "Ihr Zugang zur Kassenprüfung ist abgelaufen."
+msgstr "Twój dostęp do kontroli kasy wygasł."
+
+msgid "Ihr Zugang zur Kassenprüfung wurde widerrufen."
+msgstr "Twój dostęp do kontroli kasy został cofnięty."
+
+msgid "Ihr Zugang zur Kassenprüfung ist derzeit nicht nutzbar."
+msgstr "Twój dostęp do kontroli kasy jest obecnie niedostępny."
+
+msgid "Dieses Mitglied kann nicht Kassenprüfer sein: Nötig ist ein aktives Mitglied ohne Amt."
+msgstr "Ten członek nie może być rewidentem kasy: potrzebny jest aktywny członek bez funkcji."
+
+msgid "Für dieses Jahr besteht bereits ein wirksamer Zugang."
+msgstr "Na ten rok istnieje już ważny dostęp."
+
+msgid "Der Zugang wurde inzwischen geändert. Bitte laden Sie die Ansicht neu."
+msgstr "Dostęp został w międzyczasie zmieniony. Załaduj widok ponownie."
+
+msgid "Diese Spende ist bereits in einer Sammelbestätigung bescheinigt."
+msgstr "Ta darowizna jest już potwierdzona w zbiorczym potwierdzeniu."
+
+msgid "Diese Spende ist bereits bescheinigt und kann nicht storniert werden."
+msgstr "Ta darowizna jest już potwierdzona i nie można jej wystornować."
+
+msgid "Sammelbestätigungen sind ausgeschaltet."
+msgstr "Zbiorcze potwierdzenia są wyłączone."
+
+msgid "Sammelbestätigungen gibt es erst nach Ende des Kalenderjahres."
+msgstr "Zbiorcze potwierdzenia są dostępne dopiero po zakończeniu roku kalendarzowego."
+
+msgid "Die Daten haben sich geändert. Bitte öffnen Sie die Vorschau neu."
+msgstr "Dane uległy zmianie. Otwórz podgląd ponownie."
+
+msgid "Für dieses Jahr läuft bereits ein Lauf."
+msgstr "Dla tego roku przetwarzanie już trwa."
+
+msgid "Kassenprüfungs-Zugang"
+msgstr "Dostęp do kontroli kasy"
+
+msgid "Prüfung der Protokollkette"
+msgstr "Sprawdzenie łańcucha dziennika"
+
+msgid "Spendenbescheinigung"
+msgstr "Potwierdzenie darowizny"
+
+msgid "Lauf der Sammelbestätigungen"
+msgstr "Przetwarzanie zbiorczych potwierdzeń"
+
+msgid "Sammelbestätigung"
+msgstr "Zbiorcze potwierdzenie"
+
+msgid "Storno einer bescheinigten Spende abgelehnt"
+msgstr "Odrzucono storno potwierdzonej darowizny"
+
+msgid "In der Sammelbestätigung %1 vom %2 bescheinigt."
+msgstr "Potwierdzone w zbiorczym potwierdzeniu %1 z dnia %2."
+
+msgid "Wirksam"
+msgstr "Ważny"
+
+msgid "Noch nicht wirksam"
+msgstr "Jeszcze nieważny"
+
+msgid "Keine Einwände"
+msgstr "Bez zastrzeżeń"
+
+msgid "Mit Einwänden"
+msgstr "Z zastrzeżeniami"
+
+msgid "Ein Kassenprüfer sieht die Finanzen eines Geschäftsjahres nur lesend und für begrenzte Zeit. Er erhält dadurch kein Amt. API-Schlüssel und KI-Agenten (MCP) haben keinen Zugriff auf die Kassenprüfung."
+msgstr "Rewident kasy widzi finanse jednego roku obrotowego tylko do odczytu i przez ograniczony czas. Nie otrzymuje przez to żadnej funkcji. Klucze API i agenci AI (MCP) nie mają dostępu do kontroli kasy."
+
+msgid "Es gibt noch keinen Zugang zur Kassenprüfung."
+msgstr "Nie ma jeszcze żadnego dostępu do kontroli kasy."
+
+msgid "Zugänge zur Kassenprüfung"
+msgstr "Dostępy do kontroli kasy"
+
+msgid "Gültig bis"
+msgstr "Ważny do"
+
+msgid "Prüfvermerk"
+msgstr "Nota z kontroli"
+
+msgid "%1 am %2"
+msgstr "%1, dnia %2"
+
+msgid "Zugang widerrufen"
+msgstr "Cofnij dostęp"
+
+msgid "Der Zugriff endet sofort. Ein abgegebener Prüfvermerk bleibt erhalten."
+msgstr "Dostęp kończy się natychmiast. Przekazana nota z kontroli zostaje zachowana."
+
+msgid "Der Zugang ist widerrufen."
+msgstr "Dostęp został cofnięty."
+
+msgid "Gültig ab: heute"
+msgstr "Ważny od: dzisiaj"
+
+msgid "Höchstens zwölf Monate."
+msgstr "Najwyżej dwanaście miesięcy."
+
+msgid "Der Zugang ist erteilt."
+msgstr "Dostęp został przyznany."
+
+msgid "Sie haben keinen Zugang zur Kassenprüfung."
+msgstr "Nie masz dostępu do kontroli kasy."
+
+msgid "Geschäftsjahr wählen"
+msgstr "Wybierz rok obrotowy"
+
+msgid "Geschäftsjahr %1"
+msgstr "Rok obrotowy %1"
+
+msgid "Dieser Zugang wurde widerrufen."
+msgstr "Ten dostęp został cofnięty."
+
+msgid "Dieser Zugang ist noch nicht wirksam."
+msgstr "Ten dostęp nie jest jeszcze ważny."
+
+msgid "Dieser Zugang ist abgelaufen."
+msgstr "Ten dostęp wygasł."
+
+msgid "Zugang bis %1. Sie sehen die Finanzen nur lesend."
+msgstr "Dostęp do %1. Finanse widzisz tylko do odczytu."
+
+msgid "Bereiche der Kassenprüfung"
+msgstr "Obszary kontroli kasy"
+
+msgid "Journal als CSV herunterladen"
+msgstr "Pobierz dziennik jako CSV"
+
+msgid "Buchungstext"
+msgstr "Treść księgowania"
+
+msgid "Keine Buchungen in diesem Jahr."
+msgstr "Brak księgowań w tym roku."
+
+msgid "Storno"
+msgstr "Storno księgowe"
+
+msgid "Stand 01.01."
+msgstr "Stan na 01.01"
+
+msgid "Stand 31.12."
+msgstr "Stan na 31.12"
+
+msgid "Keine Konten."
+msgstr "Brak kont."
+
+msgid "Kürzel"
+msgstr "Skrót"
+
+msgid "Keine Kostenstellen."
+msgstr "Brak miejsc powstawania kosztów."
+
+msgid "Name und Verwendungszweck der Gegenpartei werden nicht angezeigt."
+msgstr "Nazwa i tytuł płatności kontrahenta nie są wyświetlane."
+
+msgid "Zuordnung"
+msgstr "Przypisanie"
+
+msgid "Keine Kontobewegungen in diesem Jahr."
+msgstr "Brak operacji na koncie w tym roku."
+
+msgid "Fällig"
+msgstr "Termin"
+
+msgid "Restbetrag"
+msgstr "Pozostała kwota"
+
+msgid "Keine offenen Posten."
+msgstr "Brak otwartych pozycji."
+
+msgid "Bezug"
+msgstr "Odniesienie"
+
+msgid "Keine Einträge."
+msgstr "Brak wpisów."
+
+msgid "Protokollkette prüfen"
+msgstr "Sprawdź łańcuch dziennika"
+
+msgid "%1 von %2 Einträgen geprüft"
+msgstr "Sprawdzono %1 z %2 wpisów"
+
+msgid "Die Protokollkette ist in diesem Jahr unversehrt."
+msgstr "Łańcuch dziennika w tym roku jest nienaruszony."
+
+msgid "Die Protokollkette ist beschädigt. Bitte informieren Sie den Vorstand."
+msgstr "Łańcuch dziennika jest uszkodzony. Poinformuj zarząd."
+
+msgid "Ihr Prüfvermerk vom %1: %2"
+msgstr "Twoja nota z kontroli z dnia %1: %2"
+
+msgid "Den Prüfvermerk können Sie genau einmal abgeben. Danach ist er nicht mehr änderbar."
+msgstr "Notę z kontroli możesz przekazać dokładnie raz. Potem nie można jej zmienić."
+
+msgid "Ergebnis der Prüfung"
+msgstr "Wynik kontroli"
+
+msgid "Bitte beschreiben Sie Ihr Prüfergebnis."
+msgstr "Opisz wynik swojej kontroli."
+
+msgid "Prüfvermerk abgeben …"
+msgstr "Przekaż notę z kontroli …"
+
+msgid "Der Vermerk ist endgültig."
+msgstr "Nota jest ostateczna."
+
+msgid "Prüfvermerk endgültig abgeben"
+msgstr "Przekaż notę z kontroli ostatecznie"
+
+msgid "Der Prüfvermerk ist gespeichert."
+msgstr "Nota z kontroli została zapisana."
+
+msgid "Ausgeschlossen"
+msgstr "Wykluczone"
+
+msgid "Die Buchungen haben sich geändert."
+msgstr "Księgowania uległy zmianie."
+
+msgid "Es fehlt die Anschrift."
+msgstr "Brakuje adresu."
+
+msgid "Die Angaben zur Steuerbefreiung fehlen."
+msgstr "Brakuje danych o zwolnieniu podatkowym."
+
+msgid "Es ist nichts mehr zu bescheinigen."
+msgstr "Nie ma już nic do potwierdzenia."
+
+msgid "Bereits einzeln bescheinigt"
+msgstr "Już potwierdzone pojedynczo"
+
+msgid "Bereits in einer Sammelbestätigung"
+msgstr "Już w zbiorczym potwierdzeniu"
+
+msgid "Storniert oder Storno"
+msgstr "Wystornowane lub storno"
+
+msgid "Ohne Spendenbetrag"
+msgstr "Bez kwoty darowizny"
+
+msgid "Sammelbestätigungen erstellen"
+msgstr "Twórz zbiorcze potwierdzenia"
+
+msgid "Der Wortlaut der Sammelbestätigung ist nicht steuerberaterlich geprüft. Bitte lassen Sie ihn prüfen, bevor Sie die Funktion einschalten."
+msgstr "Treść zbiorczego potwierdzenia nie została sprawdzona przez doradcę podatkowego. Zleć jej sprawdzenie przed włączeniem funkcji."
+
+msgid "Die Sammelbestätigungen sind eingeschaltet."
+msgstr "Zbiorcze potwierdzenia są włączone."
+
+msgid "Die Sammelbestätigungen sind ausgeschaltet."
+msgstr "Zbiorcze potwierdzenia zostały wyłączone."
+
+msgid "Meine Spendenbescheinigungen"
+msgstr "Moje potwierdzenia darowizn"
+
+msgid "Sie haben noch keine Sammelbestätigungen."
+msgstr "Nie masz jeszcze zbiorczych potwierdzeń."
+
+msgid "Sammelbestätigung %1"
+msgstr "Zbiorcze potwierdzenie %1"
+
+msgid "Herunterladen (PDF)"
+msgstr "Pobierz (PDF)"
+
+msgid "Sammelbestätigungen sind ausgeschaltet. Eine Vorschau ist möglich, das Ausstellen und Versenden nicht."
+msgstr "Zbiorcze potwierdzenia są wyłączone. Podgląd jest możliwy, wystawianie i wysyłka nie."
+
+msgid "Zur Einstellung"
+msgstr "Przejdź do ustawienia"
+
+msgid "Für abgelaufene Jahre gibt es keine Spenden, die noch zu bescheinigen wären."
+msgstr "Nie ma darowizn z minionych lat do potwierdzenia."
+
+msgid "Vorschau anzeigen"
+msgstr "Pokaż podgląd"
+
+msgid "Gestartet"
+msgstr "Rozpoczęto"
+
+msgid "%1 Spender, %2 Buchungen"
+msgstr "Darczyńcy: %1, księgowania: %2"
+
+msgid "%1: %2 Buchungen nicht enthalten"
+msgstr "%1: nieujęte księgowania: %2"
+
+msgid "Buchungen"
+msgstr "Księgowania"
+
+msgid "Möglicherweise schon einzeln bescheinigt"
+msgstr "Prawdopodobnie już potwierdzone pojedynczo"
+
+msgid "Lauf starten"
+msgstr "Rozpocznij przetwarzanie"
+
+msgid "Es gibt nichts zu bescheinigen."
+msgstr "Nie ma nic do potwierdzenia."
+
+msgid "Für diese Spender liegt bereits ein archivierter Einzelbeleg mit gleichem Namen und Datum vor. Bitte entscheiden Sie für jeden Spender."
+msgstr "Dla tych darczyńców istnieje już zarchiwizowane pojedyncze potwierdzenie z tą samą nazwą i datą. Zdecyduj dla każdego darczyńcy."
+
+msgid "Trotzdem bescheinigen"
+msgstr "Potwierdź mimo to"
+
+msgid "Nicht aufnehmen"
+msgstr "Nie uwzględniaj"
+
+msgid "Entscheidung zum Altbeleg"
+msgstr "Decyzja w sprawie wcześniejszego potwierdzenia"
+
+msgid "Lauf %1: %2 ausgestellt, %3 ausstehend, %4 übersprungen"
+msgstr "Przetwarzanie %1: wystawiono %2, oczekuje %3, pominięto %4"
+
+msgid "Sammelbestätigungen dieses Laufs"
+msgstr "Zbiorcze potwierdzenia z tego przetwarzania"
+
+msgid "Versand"
+msgstr "Wysyłka"
+
+msgid "E-Mail am %1"
+msgstr "E-mail dnia %1"
+
+msgid "Brief versendet"
+msgstr "List wysłany"
+
+msgid "Brief fehlgeschlagen"
+msgstr "Wysyłka listu nieudana"
+
+msgid "Ohne E-Mail-Adresse"
+msgstr "Brak adresu e-mail"
+
+msgid "Per E-Mail benachrichtigen"
+msgstr "Powiadom e-mailem"
+
+msgid "E-Mails versenden?"
+msgstr "Wysłać e-maile?"
+
+msgid "Die ausgewählten Spender erhalten eine E-Mail mit einem Link auf „Meine Daten“."
+msgstr "Wybrani darczyńcy otrzymają e-mail z linkiem do „Moich danych”."
+
+msgid "Versenden"
+msgstr "Wyślij"
+
+msgid "%1 E-Mails vorgemerkt, %2 nicht versendet."
+msgstr "Zakolejkowane e-maile: %1, niewysłane: %2."
+
+msgid "Höchstens %1 Briefe je Versand."
+msgstr "Najwyżej %1 listów na jedną wysyłkę."
+
+msgid "Briefe versenden?"
+msgstr "Wysłać listy?"
+
+msgid "%1 Briefe werden über Letterxpress verschickt. Das verursacht Kosten und ist endgültig."
+msgstr "Listy (%1) zostaną wysłane przez Letterxpress. To kosztuje i jest nieodwracalne."
+
+msgid "%1 Bestätigung ausgewählt"
+msgid_plural "%1 Bestätigungen ausgewählt"
+msgstr[0] "Wybrano %1 potwierdzenie"
+msgstr[1] "Wybrano %1 potwierdzenia"
+msgstr[2] "Wybrano %1 potwierdzeń"
+
+msgid "Ein Prüfvermerk ist noch offen"
+msgstr "Nota z kontroli czeka na wystawienie"

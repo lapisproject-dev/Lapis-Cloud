@@ -262,6 +262,8 @@ data class JournalEntryDto(
     /** V1.9.399: whether a manual reversal is possible; otherwise [notReversibleReason] is DRAFT, ALREADY_REVERSED, IS_REVERSAL or SOURCE_OWNED. */
     val reversible: Boolean = false,
     val notReversibleReason: String? = null,
+    /** V1.9.400: set when a donation receipt exists for this entry; `null` also for chapter treasurers. Defaulted for compatibility. */
+    val receiptStatus: DonationReceiptStatusDto? = null,
 )
 
 /**

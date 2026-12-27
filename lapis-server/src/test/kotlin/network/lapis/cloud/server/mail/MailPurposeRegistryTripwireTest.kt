@@ -91,6 +91,7 @@ class MailPurposeRegistryTripwireTest :
                     "meeting-reminder",
                     "event-reminder",
                     "shift-reminder",
+                    "collective-receipt",
                 )
             MailPurpose.policyFor("article-review-approved").let {
                 it.priority shouldBe 1

@@ -36611,3 +36611,407 @@ msgstr ""
 #: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt:1
 msgid "Buchung wegen Geschäftsjahresabschluss abgelehnt"
 msgstr ""
+
+msgid "Hier prüfen Sie die Kasse eines Geschäftsjahres: nur lesend und für begrenzte Zeit. Am Ende geben Sie Ihren Prüfvermerk ab."
+msgstr ""
+
+msgid "Hier erstellen Sie für ein abgelaufenes Kalenderjahr je Spender eine Sammelbestätigung über Geldzuwendungen und versenden sie per E-Mail oder Post."
+msgstr ""
+
+msgid "Kassenprüfung"
+msgstr ""
+
+msgid "Sammelbestätigungen"
+msgstr ""
+
+msgid "Prüfvermerk für %1 offen"
+msgstr ""
+
+msgid "Prüfvermerk für %1 offen (Zugang bis %2)"
+msgstr ""
+
+msgid "Spendenbescheinigungen"
+msgstr ""
+
+msgid "Sammelbestätigungen: %1"
+msgstr ""
+
+msgid "Das Ende des Zugangs darf nicht vor dem Beginn liegen."
+msgstr ""
+
+msgid "Ein Zugang gilt höchstens zwölf Monate."
+msgstr ""
+
+msgid "Das Ende des Zugangs muss in der Zukunft liegen."
+msgstr ""
+
+msgid "Bitte entscheiden Sie bei jedem markierten Spender."
+msgstr ""
+
+msgid "Die Auswahl ist zu groß."
+msgstr ""
+
+msgid "Ihr Zugang zur Kassenprüfung ist abgelaufen."
+msgstr ""
+
+msgid "Ihr Zugang zur Kassenprüfung wurde widerrufen."
+msgstr ""
+
+msgid "Ihr Zugang zur Kassenprüfung ist derzeit nicht nutzbar."
+msgstr ""
+
+msgid "Dieses Mitglied kann nicht Kassenprüfer sein: Nötig ist ein aktives Mitglied ohne Amt."
+msgstr ""
+
+msgid "Für dieses Jahr besteht bereits ein wirksamer Zugang."
+msgstr ""
+
+msgid "Der Zugang wurde inzwischen geändert. Bitte laden Sie die Ansicht neu."
+msgstr ""
+
+msgid "Diese Spende ist bereits in einer Sammelbestätigung bescheinigt."
+msgstr ""
+
+msgid "Diese Spende ist bereits bescheinigt und kann nicht storniert werden."
+msgstr ""
+
+msgid "Sammelbestätigungen sind ausgeschaltet."
+msgstr ""
+
+msgid "Sammelbestätigungen gibt es erst nach Ende des Kalenderjahres."
+msgstr ""
+
+msgid "Die Daten haben sich geändert. Bitte öffnen Sie die Vorschau neu."
+msgstr ""
+
+msgid "Für dieses Jahr läuft bereits ein Lauf."
+msgstr ""
+
+msgid "Kassenprüfungs-Zugang"
+msgstr ""
+
+msgid "Prüfung der Protokollkette"
+msgstr ""
+
+msgid "Spendenbescheinigung"
+msgstr ""
+
+msgid "Lauf der Sammelbestätigungen"
+msgstr ""
+
+msgid "Sammelbestätigung"
+msgstr ""
+
+msgid "Storno einer bescheinigten Spende abgelehnt"
+msgstr ""
+
+msgid "In der Sammelbestätigung %1 vom %2 bescheinigt."
+msgstr ""
+
+msgid "Wirksam"
+msgstr ""
+
+msgid "Noch nicht wirksam"
+msgstr ""
+
+msgid "Keine Einwände"
+msgstr ""
+
+msgid "Mit Einwänden"
+msgstr ""
+
+msgid "Ein Kassenprüfer sieht die Finanzen eines Geschäftsjahres nur lesend und für begrenzte Zeit. Er erhält dadurch kein Amt. API-Schlüssel und KI-Agenten (MCP) haben keinen Zugriff auf die Kassenprüfung."
+msgstr ""
+
+msgid "Es gibt noch keinen Zugang zur Kassenprüfung."
+msgstr ""
+
+msgid "Zugänge zur Kassenprüfung"
+msgstr ""
+
+msgid "Gültig bis"
+msgstr ""
+
+msgid "Prüfvermerk"
+msgstr ""
+
+msgid "%1 am %2"
+msgstr ""
+
+msgid "Zugang widerrufen"
+msgstr ""
+
+msgid "Der Zugriff endet sofort. Ein abgegebener Prüfvermerk bleibt erhalten."
+msgstr ""
+
+msgid "Der Zugang ist widerrufen."
+msgstr ""
+
+msgid "Gültig ab: heute"
+msgstr ""
+
+msgid "Höchstens zwölf Monate."
+msgstr ""
+
+msgid "Der Zugang ist erteilt."
+msgstr ""
+
+msgid "Sie haben keinen Zugang zur Kassenprüfung."
+msgstr ""
+
+msgid "Geschäftsjahr wählen"
+msgstr ""
+
+msgid "Geschäftsjahr %1"
+msgstr ""
+
+msgid "Dieser Zugang wurde widerrufen."
+msgstr ""
+
+msgid "Dieser Zugang ist noch nicht wirksam."
+msgstr ""
+
+msgid "Dieser Zugang ist abgelaufen."
+msgstr ""
+
+msgid "Zugang bis %1. Sie sehen die Finanzen nur lesend."
+msgstr ""
+
+msgid "Bereiche der Kassenprüfung"
+msgstr ""
+
+msgid "Journal als CSV herunterladen"
+msgstr ""
+
+msgid "Buchungstext"
+msgstr ""
+
+msgid "Keine Buchungen in diesem Jahr."
+msgstr ""
+
+msgid "Storno"
+msgstr ""
+
+msgid "Stand 01.01."
+msgstr ""
+
+msgid "Stand 31.12."
+msgstr ""
+
+msgid "Keine Konten."
+msgstr ""
+
+msgid "Kürzel"
+msgstr ""
+
+msgid "Keine Kostenstellen."
+msgstr ""
+
+msgid "Name und Verwendungszweck der Gegenpartei werden nicht angezeigt."
+msgstr ""
+
+msgid "Zuordnung"
+msgstr ""
+
+msgid "Keine Kontobewegungen in diesem Jahr."
+msgstr ""
+
+msgid "Fällig"
+msgstr ""
+
+msgid "Restbetrag"
+msgstr ""
+
+msgid "Keine offenen Posten."
+msgstr ""
+
+msgid "Bezug"
+msgstr ""
+
+msgid "Keine Einträge."
+msgstr ""
+
+msgid "Protokollkette prüfen"
+msgstr ""
+
+msgid "%1 von %2 Einträgen geprüft"
+msgstr ""
+
+msgid "Die Protokollkette ist in diesem Jahr unversehrt."
+msgstr ""
+
+msgid "Die Protokollkette ist beschädigt. Bitte informieren Sie den Vorstand."
+msgstr ""
+
+msgid "Ihr Prüfvermerk vom %1: %2"
+msgstr ""
+
+msgid "Den Prüfvermerk können Sie genau einmal abgeben. Danach ist er nicht mehr änderbar."
+msgstr ""
+
+msgid "Ergebnis der Prüfung"
+msgstr ""
+
+msgid "Bitte beschreiben Sie Ihr Prüfergebnis."
+msgstr ""
+
+msgid "Prüfvermerk abgeben …"
+msgstr ""
+
+msgid "Der Vermerk ist endgültig."
+msgstr ""
+
+msgid "Prüfvermerk endgültig abgeben"
+msgstr ""
+
+msgid "Der Prüfvermerk ist gespeichert."
+msgstr ""
+
+msgid "Ausgeschlossen"
+msgstr ""
+
+msgid "Die Buchungen haben sich geändert."
+msgstr ""
+
+msgid "Es fehlt die Anschrift."
+msgstr ""
+
+msgid "Die Angaben zur Steuerbefreiung fehlen."
+msgstr ""
+
+msgid "Es ist nichts mehr zu bescheinigen."
+msgstr ""
+
+msgid "Bereits einzeln bescheinigt"
+msgstr ""
+
+msgid "Bereits in einer Sammelbestätigung"
+msgstr ""
+
+msgid "Storniert oder Storno"
+msgstr ""
+
+msgid "Ohne Spendenbetrag"
+msgstr ""
+
+msgid "Sammelbestätigungen erstellen"
+msgstr ""
+
+msgid "Der Wortlaut der Sammelbestätigung ist nicht steuerberaterlich geprüft. Bitte lassen Sie ihn prüfen, bevor Sie die Funktion einschalten."
+msgstr ""
+
+msgid "Die Sammelbestätigungen sind eingeschaltet."
+msgstr ""
+
+msgid "Die Sammelbestätigungen sind ausgeschaltet."
+msgstr ""
+
+msgid "Meine Spendenbescheinigungen"
+msgstr ""
+
+msgid "Sie haben noch keine Sammelbestätigungen."
+msgstr ""
+
+msgid "Sammelbestätigung %1"
+msgstr ""
+
+msgid "Herunterladen (PDF)"
+msgstr ""
+
+msgid "Sammelbestätigungen sind ausgeschaltet. Eine Vorschau ist möglich, das Ausstellen und Versenden nicht."
+msgstr ""
+
+msgid "Zur Einstellung"
+msgstr ""
+
+msgid "Für abgelaufene Jahre gibt es keine Spenden, die noch zu bescheinigen wären."
+msgstr ""
+
+msgid "Vorschau anzeigen"
+msgstr ""
+
+msgid "Gestartet"
+msgstr ""
+
+msgid "%1 Spender, %2 Buchungen"
+msgstr ""
+
+msgid "%1: %2 Buchungen nicht enthalten"
+msgstr ""
+
+msgid "Buchungen"
+msgstr ""
+
+msgid "Möglicherweise schon einzeln bescheinigt"
+msgstr ""
+
+msgid "Lauf starten"
+msgstr ""
+
+msgid "Es gibt nichts zu bescheinigen."
+msgstr ""
+
+msgid "Für diese Spender liegt bereits ein archivierter Einzelbeleg mit gleichem Namen und Datum vor. Bitte entscheiden Sie für jeden Spender."
+msgstr ""
+
+msgid "Trotzdem bescheinigen"
+msgstr ""
+
+msgid "Nicht aufnehmen"
+msgstr ""
+
+msgid "Entscheidung zum Altbeleg"
+msgstr ""
+
+msgid "Lauf %1: %2 ausgestellt, %3 ausstehend, %4 übersprungen"
+msgstr ""
+
+msgid "Sammelbestätigungen dieses Laufs"
+msgstr ""
+
+msgid "Versand"
+msgstr ""
+
+msgid "E-Mail am %1"
+msgstr ""
+
+msgid "Brief versendet"
+msgstr ""
+
+msgid "Brief fehlgeschlagen"
+msgstr ""
+
+msgid "Ohne E-Mail-Adresse"
+msgstr ""
+
+msgid "Per E-Mail benachrichtigen"
+msgstr ""
+
+msgid "E-Mails versenden?"
+msgstr ""
+
+msgid "Die ausgewählten Spender erhalten eine E-Mail mit einem Link auf „Meine Daten“."
+msgstr ""
+
+msgid "Versenden"
+msgstr ""
+
+msgid "%1 E-Mails vorgemerkt, %2 nicht versendet."
+msgstr ""
+
+msgid "Höchstens %1 Briefe je Versand."
+msgstr ""
+
+msgid "Briefe versenden?"
+msgstr ""
+
+msgid "%1 Briefe werden über Letterxpress verschickt. Das verursacht Kosten und ist endgültig."
+msgstr ""
+
+msgid "%1 Bestätigung ausgewählt"
+msgid_plural "%1 Bestätigungen ausgewählt"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Ein Prüfvermerk ist noch offen"
+msgstr ""

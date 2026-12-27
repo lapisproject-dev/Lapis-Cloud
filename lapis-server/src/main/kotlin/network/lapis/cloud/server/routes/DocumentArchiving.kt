@@ -185,6 +185,7 @@ fun archiveGeneratedFile(
     uploadedBy: Uuid,
     accessLevel: DocumentAccessLevel,
     folderAccessLevel: DocumentAccessLevel = DocumentAccessLevel.PUBLIC_MEMBERS,
+    changeNote: String = "Automatisch generiert (V1.0 Wave 2 Aufzeichnung)",
     onDocumentCreated: (documentId: Uuid) -> Unit = {},
 ): Uuid {
     val now = DbClock.nowLocalDateTime()
@@ -258,7 +259,7 @@ fun archiveGeneratedFile(
             it[checksumSha256] = checksum
             it[DocumentVersionTable.uploadedBy] = uploadedBy
             it[uploadedAt] = now
-            it[changeNote] = "Automatisch generiert (V1.0 Wave 2 Aufzeichnung)"
+            it[DocumentVersionTable.changeNote] = changeNote
         }
         DocumentTable.update({ DocumentTable.id eq documentId }) {
             it[currentVersionId] = versionId

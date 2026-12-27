@@ -37194,3 +37194,407 @@ msgstr "Fiscal year close"
 #: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt:1
 msgid "Buchung wegen Geschäftsjahresabschluss abgelehnt"
 msgstr "Entry refused because the fiscal year is closed"
+
+msgid "Hier prüfen Sie die Kasse eines Geschäftsjahres: nur lesend und für begrenzte Zeit. Am Ende geben Sie Ihren Prüfvermerk ab."
+msgstr "Here you audit the accounts of one fiscal year: read-only and for a limited time. At the end you submit your audit note."
+
+msgid "Hier erstellen Sie für ein abgelaufenes Kalenderjahr je Spender eine Sammelbestätigung über Geldzuwendungen und versenden sie per E-Mail oder Post."
+msgstr "Here you create one collective receipt for monetary donations per donor for a calendar year that has ended and send it by e-mail or post."
+
+msgid "Kassenprüfung"
+msgstr "Cash audit"
+
+msgid "Sammelbestätigungen"
+msgstr "Collective receipts"
+
+msgid "Prüfvermerk für %1 offen"
+msgstr "Audit note for %1 still open"
+
+msgid "Prüfvermerk für %1 offen (Zugang bis %2)"
+msgstr "Audit note for %1 still open (access until %2)"
+
+msgid "Spendenbescheinigungen"
+msgstr "Donation receipts"
+
+msgid "Sammelbestätigungen: %1"
+msgstr "Collective receipts: %1"
+
+msgid "Das Ende des Zugangs darf nicht vor dem Beginn liegen."
+msgstr "The end of the access must not be before its start."
+
+msgid "Ein Zugang gilt höchstens zwölf Monate."
+msgstr "An access is valid for at most twelve months."
+
+msgid "Das Ende des Zugangs muss in der Zukunft liegen."
+msgstr "The end of the access must be in the future."
+
+msgid "Bitte entscheiden Sie bei jedem markierten Spender."
+msgstr "Please decide for every marked donor."
+
+msgid "Die Auswahl ist zu groß."
+msgstr "The selection is too large."
+
+msgid "Ihr Zugang zur Kassenprüfung ist abgelaufen."
+msgstr "Your access to the cash audit has expired."
+
+msgid "Ihr Zugang zur Kassenprüfung wurde widerrufen."
+msgstr "Your access to the cash audit has been revoked."
+
+msgid "Ihr Zugang zur Kassenprüfung ist derzeit nicht nutzbar."
+msgstr "Your access to the cash audit cannot be used at the moment."
+
+msgid "Dieses Mitglied kann nicht Kassenprüfer sein: Nötig ist ein aktives Mitglied ohne Amt."
+msgstr "This member cannot be a cash auditor: an active member without an office is required."
+
+msgid "Für dieses Jahr besteht bereits ein wirksamer Zugang."
+msgstr "There is already a valid access for this year."
+
+msgid "Der Zugang wurde inzwischen geändert. Bitte laden Sie die Ansicht neu."
+msgstr "The access has been changed meanwhile. Please reload the view."
+
+msgid "Diese Spende ist bereits in einer Sammelbestätigung bescheinigt."
+msgstr "This donation is already certified in a collective receipt."
+
+msgid "Diese Spende ist bereits bescheinigt und kann nicht storniert werden."
+msgstr "This donation is already certified and cannot be reversed."
+
+msgid "Sammelbestätigungen sind ausgeschaltet."
+msgstr "Collective receipts are switched off."
+
+msgid "Sammelbestätigungen gibt es erst nach Ende des Kalenderjahres."
+msgstr "Collective receipts exist only after the end of the calendar year."
+
+msgid "Die Daten haben sich geändert. Bitte öffnen Sie die Vorschau neu."
+msgstr "The data has changed. Please open the preview again."
+
+msgid "Für dieses Jahr läuft bereits ein Lauf."
+msgstr "A run for this year is already in progress."
+
+msgid "Kassenprüfungs-Zugang"
+msgstr "Cash audit access"
+
+msgid "Prüfung der Protokollkette"
+msgstr "Audit chain check"
+
+msgid "Spendenbescheinigung"
+msgstr "Donation receipt"
+
+msgid "Lauf der Sammelbestätigungen"
+msgstr "Collective receipt run"
+
+msgid "Sammelbestätigung"
+msgstr "Collective receipt"
+
+msgid "Storno einer bescheinigten Spende abgelehnt"
+msgstr "Reversal of a certified donation refused"
+
+msgid "In der Sammelbestätigung %1 vom %2 bescheinigt."
+msgstr "Certified in the collective receipt %1 of %2."
+
+msgid "Wirksam"
+msgstr "Valid"
+
+msgid "Noch nicht wirksam"
+msgstr "Not yet valid"
+
+msgid "Keine Einwände"
+msgstr "No objections"
+
+msgid "Mit Einwänden"
+msgstr "With objections"
+
+msgid "Ein Kassenprüfer sieht die Finanzen eines Geschäftsjahres nur lesend und für begrenzte Zeit. Er erhält dadurch kein Amt. API-Schlüssel und KI-Agenten (MCP) haben keinen Zugriff auf die Kassenprüfung."
+msgstr "A cash auditor sees the finances of one fiscal year read-only and for a limited time. This gives them no office. API keys and AI agents (MCP) have no access to the cash audit."
+
+msgid "Es gibt noch keinen Zugang zur Kassenprüfung."
+msgstr "There is no cash audit access yet."
+
+msgid "Zugänge zur Kassenprüfung"
+msgstr "Cash audit accesses"
+
+msgid "Gültig bis"
+msgstr "Valid until"
+
+msgid "Prüfvermerk"
+msgstr "Audit note"
+
+msgid "%1 am %2"
+msgstr "%1 on %2"
+
+msgid "Zugang widerrufen"
+msgstr "Revoke access"
+
+msgid "Der Zugriff endet sofort. Ein abgegebener Prüfvermerk bleibt erhalten."
+msgstr "Access ends immediately. A submitted audit note is kept."
+
+msgid "Der Zugang ist widerrufen."
+msgstr "The access has been revoked."
+
+msgid "Gültig ab: heute"
+msgstr "Valid from: today"
+
+msgid "Höchstens zwölf Monate."
+msgstr "At most twelve months."
+
+msgid "Der Zugang ist erteilt."
+msgstr "The access has been granted."
+
+msgid "Sie haben keinen Zugang zur Kassenprüfung."
+msgstr "You have no cash audit access."
+
+msgid "Geschäftsjahr wählen"
+msgstr "Choose fiscal year"
+
+msgid "Geschäftsjahr %1"
+msgstr "Fiscal year %1"
+
+msgid "Dieser Zugang wurde widerrufen."
+msgstr "This access has been revoked."
+
+msgid "Dieser Zugang ist noch nicht wirksam."
+msgstr "This access is not yet valid."
+
+msgid "Dieser Zugang ist abgelaufen."
+msgstr "This access has expired."
+
+msgid "Zugang bis %1. Sie sehen die Finanzen nur lesend."
+msgstr "Access until %1. You see the finances read-only."
+
+msgid "Bereiche der Kassenprüfung"
+msgstr "Areas of the cash audit"
+
+msgid "Journal als CSV herunterladen"
+msgstr "Download journal as CSV"
+
+msgid "Buchungstext"
+msgstr "Booking text"
+
+msgid "Keine Buchungen in diesem Jahr."
+msgstr "No bookings in this year."
+
+msgid "Storno"
+msgstr "Reversal"
+
+msgid "Stand 01.01."
+msgstr "Balance on 1 January"
+
+msgid "Stand 31.12."
+msgstr "Balance on 31 December"
+
+msgid "Keine Konten."
+msgstr "No accounts."
+
+msgid "Kürzel"
+msgstr "Code"
+
+msgid "Keine Kostenstellen."
+msgstr "No cost centres."
+
+msgid "Name und Verwendungszweck der Gegenpartei werden nicht angezeigt."
+msgstr "The counterparty's name and payment reference are not shown."
+
+msgid "Zuordnung"
+msgstr "Assignment"
+
+msgid "Keine Kontobewegungen in diesem Jahr."
+msgstr "No account movements in this year."
+
+msgid "Fällig"
+msgstr "Due"
+
+msgid "Restbetrag"
+msgstr "Remaining amount"
+
+msgid "Keine offenen Posten."
+msgstr "No open items."
+
+msgid "Bezug"
+msgstr "Reference"
+
+msgid "Keine Einträge."
+msgstr "No entries."
+
+msgid "Protokollkette prüfen"
+msgstr "Check the audit chain"
+
+msgid "%1 von %2 Einträgen geprüft"
+msgstr "%1 of %2 entries checked"
+
+msgid "Die Protokollkette ist in diesem Jahr unversehrt."
+msgstr "The audit chain is intact in this year."
+
+msgid "Die Protokollkette ist beschädigt. Bitte informieren Sie den Vorstand."
+msgstr "The audit chain is damaged. Please inform the board."
+
+msgid "Ihr Prüfvermerk vom %1: %2"
+msgstr "Your audit note of %1: %2"
+
+msgid "Den Prüfvermerk können Sie genau einmal abgeben. Danach ist er nicht mehr änderbar."
+msgstr "You can submit the audit note exactly once. After that it cannot be changed."
+
+msgid "Ergebnis der Prüfung"
+msgstr "Result of the audit"
+
+msgid "Bitte beschreiben Sie Ihr Prüfergebnis."
+msgstr "Please describe the result of your audit."
+
+msgid "Prüfvermerk abgeben …"
+msgstr "Submit audit note …"
+
+msgid "Der Vermerk ist endgültig."
+msgstr "The note is final."
+
+msgid "Prüfvermerk endgültig abgeben"
+msgstr "Submit audit note permanently"
+
+msgid "Der Prüfvermerk ist gespeichert."
+msgstr "The audit note has been saved."
+
+msgid "Ausgeschlossen"
+msgstr "Excluded"
+
+msgid "Die Buchungen haben sich geändert."
+msgstr "The bookings have changed."
+
+msgid "Es fehlt die Anschrift."
+msgstr "The postal address is missing."
+
+msgid "Die Angaben zur Steuerbefreiung fehlen."
+msgstr "The tax exemption details are missing."
+
+msgid "Es ist nichts mehr zu bescheinigen."
+msgstr "There is nothing left to certify."
+
+msgid "Bereits einzeln bescheinigt"
+msgstr "Already certified individually"
+
+msgid "Bereits in einer Sammelbestätigung"
+msgstr "Already in a collective receipt"
+
+msgid "Storniert oder Storno"
+msgstr "Reversed or reversal"
+
+msgid "Ohne Spendenbetrag"
+msgstr "Without a donation amount"
+
+msgid "Sammelbestätigungen erstellen"
+msgstr "Create collective receipts"
+
+msgid "Der Wortlaut der Sammelbestätigung ist nicht steuerberaterlich geprüft. Bitte lassen Sie ihn prüfen, bevor Sie die Funktion einschalten."
+msgstr "The wording of the collective receipt has not been checked by a tax adviser. Please have it checked before you switch the function on."
+
+msgid "Die Sammelbestätigungen sind eingeschaltet."
+msgstr "Collective receipts are switched on."
+
+msgid "Die Sammelbestätigungen sind ausgeschaltet."
+msgstr "Collective receipts are now switched off."
+
+msgid "Meine Spendenbescheinigungen"
+msgstr "My donation receipts"
+
+msgid "Sie haben noch keine Sammelbestätigungen."
+msgstr "You have no collective receipts yet."
+
+msgid "Sammelbestätigung %1"
+msgstr "Collective receipt %1"
+
+msgid "Herunterladen (PDF)"
+msgstr "Download (PDF)"
+
+msgid "Sammelbestätigungen sind ausgeschaltet. Eine Vorschau ist möglich, das Ausstellen und Versenden nicht."
+msgstr "Collective receipts are switched off. A preview is possible, issuing and sending are not."
+
+msgid "Zur Einstellung"
+msgstr "Go to the setting"
+
+msgid "Für abgelaufene Jahre gibt es keine Spenden, die noch zu bescheinigen wären."
+msgstr "There are no donations of past years left to certify."
+
+msgid "Vorschau anzeigen"
+msgstr "Show preview"
+
+msgid "Gestartet"
+msgstr "Started"
+
+msgid "%1 Spender, %2 Buchungen"
+msgstr "%1 donors, %2 bookings"
+
+msgid "%1: %2 Buchungen nicht enthalten"
+msgstr "%1: %2 bookings not included"
+
+msgid "Buchungen"
+msgstr "Bookings"
+
+msgid "Möglicherweise schon einzeln bescheinigt"
+msgstr "Possibly already certified individually"
+
+msgid "Lauf starten"
+msgstr "Start run"
+
+msgid "Es gibt nichts zu bescheinigen."
+msgstr "There is nothing to certify."
+
+msgid "Für diese Spender liegt bereits ein archivierter Einzelbeleg mit gleichem Namen und Datum vor. Bitte entscheiden Sie für jeden Spender."
+msgstr "For these donors there is already an archived individual receipt with the same name and date. Please decide for each donor."
+
+msgid "Trotzdem bescheinigen"
+msgstr "Certify anyway"
+
+msgid "Nicht aufnehmen"
+msgstr "Do not include"
+
+msgid "Entscheidung zum Altbeleg"
+msgstr "Decision on the earlier receipt"
+
+msgid "Lauf %1: %2 ausgestellt, %3 ausstehend, %4 übersprungen"
+msgstr "Run %1: %2 issued, %3 pending, %4 skipped"
+
+msgid "Sammelbestätigungen dieses Laufs"
+msgstr "Collective receipts of this run"
+
+msgid "Versand"
+msgstr "Delivery"
+
+msgid "E-Mail am %1"
+msgstr "E-mail on %1"
+
+msgid "Brief versendet"
+msgstr "Letter sent"
+
+msgid "Brief fehlgeschlagen"
+msgstr "Letter failed"
+
+msgid "Ohne E-Mail-Adresse"
+msgstr "No e-mail address"
+
+msgid "Per E-Mail benachrichtigen"
+msgstr "Notify by e-mail"
+
+msgid "E-Mails versenden?"
+msgstr "Send e-mails?"
+
+msgid "Die ausgewählten Spender erhalten eine E-Mail mit einem Link auf „Meine Daten“."
+msgstr "The selected donors receive an e-mail with a link to \"My data\"."
+
+msgid "Versenden"
+msgstr "Send"
+
+msgid "%1 E-Mails vorgemerkt, %2 nicht versendet."
+msgstr "%1 e-mails queued, %2 not sent."
+
+msgid "Höchstens %1 Briefe je Versand."
+msgstr "At most %1 letters per dispatch."
+
+msgid "Briefe versenden?"
+msgstr "Send letters?"
+
+msgid "%1 Briefe werden über Letterxpress verschickt. Das verursacht Kosten und ist endgültig."
+msgstr "%1 letters are sent via Letterxpress. This costs money and is final."
+
+msgid "%1 Bestätigung ausgewählt"
+msgid_plural "%1 Bestätigungen ausgewählt"
+msgstr[0] "%1 receipt selected"
+msgstr[1] "%1 receipts selected"
+
+msgid "Ein Prüfvermerk ist noch offen"
+msgstr "An audit note is still open"

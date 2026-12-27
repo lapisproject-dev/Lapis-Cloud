@@ -477,6 +477,13 @@ fun decodeAuditSnapshot(
             // V1.9.399 -- ids, years and dates; the raw JSON is readable as it is.
             AuditEntityType.FISCAL_YEAR_CLOSE -> null
             AuditEntityType.JOURNAL_POSTING_REJECTION -> null
+            // V1.9.400 -- ids, years, dates and counts; the raw JSON is readable as it is.
+            AuditEntityType.CASH_AUDIT_GRANT -> null
+            AuditEntityType.CASH_AUDIT_CHAIN_CHECK -> null
+            AuditEntityType.DONATION_RECEIPT -> null
+            AuditEntityType.COLLECTIVE_RECEIPT_RUN -> null
+            AuditEntityType.COLLECTIVE_RECEIPT -> null
+            AuditEntityType.CERTIFIED_REVERSAL_REJECTION -> null
             // V1.0 Videokonferenzen, Wave 3 "Externes Streaming" -- same "no dedicated snapshot
             // type yet" reasoning as CONFERENCE_RECORDING above; the streaming RPC/audit-write
             // step (a later wave step) may introduce one.

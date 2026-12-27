@@ -16,6 +16,8 @@ import network.lapis.cloud.server.accounting.journal.JournalRequestFingerprint
 import network.lapis.cloud.server.accounting.journal.JournalReversal
 import network.lapis.cloud.server.accounting.journal.PostingWrite
 import network.lapis.cloud.server.accounting.journal.ReversedPairs
+import network.lapis.cloud.server.accounting.receipts.CertifiedReversalRejections
+import network.lapis.cloud.server.accounting.receipts.DonationReceiptStatusLoader
 import network.lapis.cloud.server.audit.AuditLogRecorder
 import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.forNonKeyUpdate
@@ -88,6 +90,7 @@ import network.lapis.cloud.shared.domain.VatNotApplicableReason
 import network.lapis.cloud.shared.domain.VatRate
 import network.lapis.cloud.shared.domain.VatReturnPreviewDto
 import network.lapis.cloud.shared.rpc.BadRequestException
+import network.lapis.cloud.shared.rpc.CertifiedDonationReversalException
 import network.lapis.cloud.shared.rpc.ChapterDonationFederalOnlyException
 import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.ForbiddenException
@@ -959,6 +962,9 @@ class AccountingService(
             replay() ?: throw JournalEntryAlreadyReversedException()
         } catch (e: JournalEntryAlreadyReversedException) {
             replay() ?: throw e
+        } catch (e: CertifiedDonationReversalException) {
+            CertifiedReversalRejections.recordAfterRollback(entryId = originalId, actor = current)
+            throw e
         }
     }
 
@@ -1163,9 +1169,14 @@ class AccountingService(
         val postings = loadPostingsFor(rows.map { it[JournalEntryTable.id] })
         val names = loadJournalNames(rows)
         val extras = loadJournalExtras(rows)
+        val receipts = DonationReceiptStatusLoader.load(rows.map { it[JournalEntryTable.id] })
         return rows.map {
             val id = it[JournalEntryTable.id]
-            it.toJournalEntryDto(postings = postings[id].orEmpty(), names = names).withReversalState(extras.getValue(id)).forScope(scope)
+            it
+                .toJournalEntryDto(postings = postings[id].orEmpty(), names = names)
+                .withReversalState(extras.getValue(id))
+                .copy(receiptStatus = receipts[id])
+                .forScope(scope)
         }
     }
 
@@ -2341,6 +2352,7 @@ class AccountingService(
         return entryRow
             .toJournalEntryDto(postings = postings, names = loadJournalNames(listOf(entryRow)))
             .withReversalState(loadJournalExtras(listOf(entryRow)).getValue(id))
+            .copy(receiptStatus = DonationReceiptStatusLoader.load(listOf(id))[id])
     }
 
     /** V1.9.399: the reversal link and origin of one entry, loaded in bulk. */
@@ -2554,7 +2566,13 @@ class AccountingService(
     /** V1.9.289 (R4a): a chapter treasurer never sees who donated (the category stays: it is not personal). */
     private fun JournalEntryDto.forScope(scope: BookingScope): JournalEntryDto =
         if (scope is BookingScope.Chapters) {
-            copy(donorMemberId = null, donorMemberDisplayName = null, externalDonorId = null, externalDonorDisplayName = null)
+            copy(
+                donorMemberId = null,
+                donorMemberDisplayName = null,
+                externalDonorId = null,
+                externalDonorDisplayName = null,
+                receiptStatus = null,
+            )
         } else {
             this
         }

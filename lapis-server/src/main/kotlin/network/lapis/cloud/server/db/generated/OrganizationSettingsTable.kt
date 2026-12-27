@@ -185,5 +185,8 @@ public object OrganizationSettingsTable : Table("organization_settings") {
     // Welle V1.9.399 -- hand-edited (V204). Written ONLY by the fiscal-year close workflow; NOT part of the generic update write-set.
     public val fiscalLockedThrough: Column<LocalDate?> = date("fiscal_locked_through").nullable()
 
+    // Welle V1.9.400 -- hand-edited (V205). Written ONLY by CollectiveReceiptSwitch; NOT part of the generic update write-set.
+    public val collectiveReceiptsEnabled: Column<Boolean> = bool("collective_receipts_enabled").default(false)
+
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 }

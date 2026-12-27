@@ -1597,3 +1597,70 @@ class ReversalDateInvalidException(
     override val message: String = "Invalid reversal date",
     val reason: String = "",
 ) : AbstractServiceException()
+
+/**
+ * V1.9.400 -- the caller's OWN cash audit grant cannot be used right now. [reason] is EXPIRED, REVOKED, NOT_YET_VALID or
+ * NO_LONGER_ELIGIBLE. It only ever describes the caller's own record; a foreign or unknown grant id answers like a missing one.
+ */
+@RpcServiceException
+class CashAuditGrantUnavailableException(
+    override val message: String = "This cash audit access is not available",
+    val reason: String = "",
+) : AbstractServiceException()
+
+/** V1.9.400 -- the chosen member cannot be a cash auditor. [reason] is NOT_ACTIVE_MEMBER, HAS_OFFICE or CHAPTER_TREASURER. */
+@RpcServiceException
+class CashAuditTargetNotEligibleException(
+    override val message: String = "This member cannot be a cash auditor",
+    val reason: String = "",
+) : AbstractServiceException()
+
+/** V1.9.400 -- the member already holds a valid grant for that fiscal year. */
+@RpcServiceException
+class CashAuditGrantExistsException(
+    override val message: String = "There is already a valid access for this year",
+) : AbstractServiceException()
+
+/** V1.9.400 -- the grant changed meanwhile (revoked or signed off), reload. */
+@RpcServiceException
+class CashAuditGrantChangedException(
+    override val message: String = "The access changed, please reload",
+) : AbstractServiceException()
+
+/** V1.9.400 -- a donation that is already part of a collective receipt may not get an individual receipt. [date] is the issue date. */
+@RpcServiceException
+class DonationAlreadyCollectivelyCertifiedException(
+    override val message: String = "This donation is already certified in a collective receipt",
+    val date: String = "",
+    val collectiveReceiptId: String = "",
+) : AbstractServiceException()
+
+/** V1.9.400 -- a certified donation may not be reversed. */
+@RpcServiceException
+class CertifiedDonationReversalException(
+    override val message: String = "This donation is already certified and cannot be reversed",
+) : AbstractServiceException()
+
+/** V1.9.400 -- the collective receipt switch of the organisation is off. */
+@RpcServiceException
+class CollectiveReceiptsDisabledException(
+    override val message: String = "Collective receipts are switched off",
+) : AbstractServiceException()
+
+/** V1.9.400 -- collective receipts exist only for calendar years that have ended. */
+@RpcServiceException
+class CollectiveReceiptYearNotEndedException(
+    override val message: String = "The calendar year has not ended yet",
+) : AbstractServiceException()
+
+/** V1.9.400 -- the data changed since the preview. */
+@RpcServiceException
+class CollectiveReceiptPreviewStaleException(
+    override val message: String = "The data changed since the preview, please preview again",
+) : AbstractServiceException()
+
+/** V1.9.400 -- a run of this year is still active. */
+@RpcServiceException
+class CollectiveReceiptRunActiveException(
+    override val message: String = "A run for this year is still active",
+) : AbstractServiceException()

@@ -257,6 +257,7 @@ class SidebarGoldenTest {
                       /compliance-reports|Gemeinnützigkeits-Berichte|fas fa-scale-balanced
                       /cost-centers|Kostenstellen|fas fa-tags
                       /donors|Spender|fas fa-heart
+                      /collective-receipts|Sammelbestätigungen|fas fa-file-invoice
                       /audit-log|Prüfprotokoll|fas fa-magnifying-glass
                       /postal-mail|Postversand|fas fa-envelope-open-text
                       /price-oracle|Price-Oracle|fas fa-chart-simple
@@ -313,6 +314,7 @@ class SidebarGoldenTest {
                       /compliance-reports|Gemeinnützigkeits-Berichte|fas fa-scale-balanced
                       /cost-centers|Kostenstellen|fas fa-tags
                       /donors|Spender|fas fa-heart
+                      /collective-receipts|Sammelbestätigungen|fas fa-file-invoice
                       /audit-log|Prüfprotokoll|fas fa-magnifying-glass
                       /postal-mail|Postversand|fas fa-envelope-open-text
                       /price-oracle|Price-Oracle|fas fa-chart-simple
@@ -387,6 +389,7 @@ class SidebarGoldenTest {
                       /compliance-reports|Gemeinnützigkeits-Berichte|fas fa-scale-balanced
                       /cost-centers|Kostenstellen|fas fa-tags
                       /donors|Spender|fas fa-heart
+                      /collective-receipts|Sammelbestätigungen|fas fa-file-invoice
                       /audit-log|Prüfprotokoll|fas fa-magnifying-glass
                       /postal-mail|Postversand|fas fa-envelope-open-text
                       /price-oracle|Price-Oracle|fas fa-chart-simple

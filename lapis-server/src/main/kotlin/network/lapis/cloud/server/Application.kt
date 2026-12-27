@@ -30,6 +30,7 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
 import kotlinx.coroutines.sync.Semaphore
+import network.lapis.cloud.server.accounting.audit.CashAuditChainProgress
 import network.lapis.cloud.server.accounting.export.AccountingExportConfig
 import network.lapis.cloud.server.accounting.export.AccountingExportPoller
 import network.lapis.cloud.server.accounting.export.AccountingExportProviderAdapter
@@ -41,6 +42,7 @@ import network.lapis.cloud.server.accounting.export.sevdesk.SevDeskAdapter
 import network.lapis.cloud.server.accounting.export.sevdesk.SevDeskApiClient
 import network.lapis.cloud.server.accounting.export.sevdesk.SevDeskRateLimiter
 import network.lapis.cloud.server.accounting.journal.JournalConsistency
+import network.lapis.cloud.server.accounting.receipts.CollectiveReceiptRunWorker
 import network.lapis.cloud.server.activism.ActivismRateLimiter
 import network.lapis.cloud.server.ai.audit.DbAiCallAuditRecorder
 import network.lapis.cloud.server.ai.config.AiConfig
@@ -222,6 +224,7 @@ import network.lapis.cloud.server.lupabb.LupaBbSuppression
 import network.lapis.cloud.server.lupabb.LupaBbSyncRuntime
 import network.lapis.cloud.server.mail.AdminPasswordResetNotificationMailer
 import network.lapis.cloud.server.mail.ArticleReviewNotificationMailer
+import network.lapis.cloud.server.mail.CollectiveReceiptMailer
 import network.lapis.cloud.server.mail.FriendVerificationMailer
 import network.lapis.cloud.server.mail.KeycloakLinkNotificationMailer
 import network.lapis.cloud.server.mail.MailBranding
@@ -239,6 +242,7 @@ import network.lapis.cloud.server.mail.PARTG_REVIEWER_CODE_PURPOSE
 import network.lapis.cloud.server.mail.PasswordResetMailer
 import network.lapis.cloud.server.mail.SmtpAdminPasswordResetNotificationMailer
 import network.lapis.cloud.server.mail.SmtpArticleReviewNotificationMailer
+import network.lapis.cloud.server.mail.SmtpCollectiveReceiptMailer
 import network.lapis.cloud.server.mail.SmtpEmailChangeMailer
 import network.lapis.cloud.server.mail.SmtpEncounterEntryNoticeMailer
 import network.lapis.cloud.server.mail.SmtpFinTsReauthNotificationMailer
@@ -357,6 +361,7 @@ import network.lapis.cloud.server.routes.registerCrmRoutes
 import network.lapis.cloud.server.routes.registerDatevRoutes
 import network.lapis.cloud.server.routes.registerDirectMessageAttachmentRoutes
 import network.lapis.cloud.server.routes.registerDocumentRoutes
+import network.lapis.cloud.server.routes.registerDonationReceiptRoutes
 import network.lapis.cloud.server.routes.registerDsgvoRoutes
 import network.lapis.cloud.server.routes.registerDunningRoutes
 import network.lapis.cloud.server.routes.registerEmailChangeRoutes
@@ -425,6 +430,7 @@ import network.lapis.cloud.server.rpc.BankStatementService
 import network.lapis.cloud.server.rpc.BoardMemberMapService
 import network.lapis.cloud.server.rpc.BoardMembershipService
 import network.lapis.cloud.server.rpc.CarpoolService
+import network.lapis.cloud.server.rpc.CashAuditService
 import network.lapis.cloud.server.rpc.CateringService
 import network.lapis.cloud.server.rpc.ConferenceBackgroundService
 import network.lapis.cloud.server.rpc.ConferenceBreakoutService
@@ -447,6 +453,7 @@ import network.lapis.cloud.server.rpc.DirectMessageService
 import network.lapis.cloud.server.rpc.DisabledAiAssistantService
 import network.lapis.cloud.server.rpc.DisabledMcpAccessService
 import network.lapis.cloud.server.rpc.DocumentService
+import network.lapis.cloud.server.rpc.DonationReceiptService
 import network.lapis.cloud.server.rpc.DsgvoComplianceService
 import network.lapis.cloud.server.rpc.DsgvoService
 import network.lapis.cloud.server.rpc.DunningService
@@ -569,6 +576,7 @@ import network.lapis.cloud.shared.rpc.IBankStatementService
 import network.lapis.cloud.shared.rpc.IBoardMemberMapService
 import network.lapis.cloud.shared.rpc.IBoardMembershipService
 import network.lapis.cloud.shared.rpc.ICarpoolService
+import network.lapis.cloud.shared.rpc.ICashAuditService
 import network.lapis.cloud.shared.rpc.ICateringService
 import network.lapis.cloud.shared.rpc.IConferenceBackgroundService
 import network.lapis.cloud.shared.rpc.IConferenceBreakoutService
@@ -588,6 +596,7 @@ import network.lapis.cloud.shared.rpc.ICrowdfundingService
 import network.lapis.cloud.shared.rpc.IDashboardService
 import network.lapis.cloud.shared.rpc.IDirectMessageService
 import network.lapis.cloud.shared.rpc.IDocumentService
+import network.lapis.cloud.shared.rpc.IDonationReceiptService
 import network.lapis.cloud.shared.rpc.IDsgvoComplianceService
 import network.lapis.cloud.shared.rpc.IDsgvoService
 import network.lapis.cloud.shared.rpc.IDunningService
@@ -1940,6 +1949,25 @@ internal fun Application.module(
 
     // Welle V1.4.10 "Beitragsvergünstigungen" -- immer aktiv (kein Feature-Flag, keine externen
     // Secrets), siehe ContributionReliefRedactionPoller KDoc.
+    // V1.9.400 -- collective receipt runs: issues what a person started; woken by signal(), otherwise once a minute (resumes after a restart).
+    val collectiveReceiptRunWorker = CollectiveReceiptRunWorker(documentStorageRoot = documentStorageRoot)
+    collectiveReceiptRunWorker.start()
+    backgroundTasks.register(collectiveReceiptRunWorker.managed)
+    val collectiveReceiptMailer: CollectiveReceiptMailer =
+        SmtpCollectiveReceiptMailer(
+            dispatcher = mailDispatcher,
+            branding = mailBranding,
+            mailConfigured = mailProviderState.isConfigured,
+            brandTitle = resolvedBranding.title,
+            mailLanguage = { MailLanguageStore.loadOrDefault() },
+        )
+    val collectiveReceiptRateLimiter = FederationInboxRateLimiter(maxRequests = 30, window = 1.minutes)
+    val cashAuditRateLimiter = FederationInboxRateLimiter(maxRequests = 30, window = 1.minutes)
+    val cashAuditChainRateLimiter = FederationInboxRateLimiter(maxRequests = 30, window = 1.minutes)
+    // Auditor reads (paging, detail clicks) get their own, wider budget; the CSV export loads a whole year and gets a narrow one.
+    val cashAuditReadRateLimiter = FederationInboxRateLimiter(maxRequests = 120, window = 1.minutes)
+    val cashAuditExportRateLimiter = FederationInboxRateLimiter(maxRequests = 5, window = 1.minutes)
+    val cashAuditChainProgress = CashAuditChainProgress()
     val contributionReliefRedactionPoller = ContributionReliefRedactionPoller()
     contributionReliefRedactionPoller.start()
     backgroundTasks.register(contributionReliefRedactionPoller.managed)
@@ -3713,6 +3741,26 @@ internal fun Application.module(
         registerService(INotificationSettingsService::class) { call ->
             NotificationSettingsService(call = call, writeLimiter = notificationSettingsRateLimiter)
         }
+        // V1.9.400: the two services below are registered LAST (Kilua-RPC route ids are positional); new methods go to their ends.
+        registerService(ICashAuditService::class) { call ->
+            CashAuditService(
+                call = call,
+                rateLimiter = cashAuditRateLimiter,
+                readRateLimiter = cashAuditReadRateLimiter,
+                chainRateLimiter = cashAuditChainRateLimiter,
+                chainProgress = cashAuditChainProgress,
+            )
+        }
+        registerService(IDonationReceiptService::class) { call ->
+            DonationReceiptService(
+                call = call,
+                storageRoot = documentStorageRoot,
+                postalMailProvider = postalMailProvider,
+                mailer = collectiveReceiptMailer,
+                rateLimiter = collectiveReceiptRateLimiter,
+                worker = collectiveReceiptRunWorker,
+            )
+        }
     }
 
     routing {
@@ -3812,6 +3860,7 @@ internal fun Application.module(
         registerDsgvoRoutes(exportLimiter = dsgvoExportRateLimits, notifier = privateDataAccessMailer)
         registerCrmRoutes()
         registerMailmergeRoutes(documentStorageRoot)
+        registerDonationReceiptRoutes(storageRoot = documentStorageRoot, exportRateLimiter = cashAuditExportRateLimiter)
         registerSepaRoutes(documentStorageRoot = documentStorageRoot, sepaConfig = sepaConfig)
         // Welle V1.4.5.1 "Kontoauszugs-Import (CSV/MT940)".
         registerBankStatementRoutes(secretBox = bankStatementSecretBox, rateLimiter = bankStatementUploadRateLimiter)

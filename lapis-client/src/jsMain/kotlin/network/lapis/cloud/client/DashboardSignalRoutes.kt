@@ -35,6 +35,7 @@ internal object DashboardSignalRoutes {
             DashboardModuleKeys.APPLICATIONS to Target(Routes.MEMBERS, null),
             DashboardModuleKeys.TREASURY to Target(Routes.DUNNING_CASES, null),
             DashboardModuleKeys.PARTG to Target(Routes.PARTY_REPORT, null, link = Routes.PARTY_REPORT + "?tab=FREIGABE"),
+            DashboardModuleKeys.CASH_AUDIT to Target(Routes.CASH_AUDIT, null),
         )
 
     /** The list route of [moduleKey], `null` for a module this client does not know. */

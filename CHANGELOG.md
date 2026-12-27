@@ -6,6 +6,39 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.400 Auditor grant and annual receipts
+
+Audit wave 12 part B (F07, F08). Migration V205.
+
+Added:
+
+* Time-limited, read-only cash audit access for one fiscal year (board and ADMIN grant and revoke, at most twelve months): journal with CSV,
+  accounts, cost centres, bank lines and open items without counterparty data, finance part of the audit log, chain check, one audit note.
+  Auditor reads are limited to 120 and the CSV export to 5 requests per minute and member.
+* A register of donation receipts and annual collective receipts per donor (switch, default off), with e-mail notice, letter dispatch and a
+  download under "Meine Daten".
+
+Changed:
+
+* A donation with a receipt (individual or collective) can no longer be reversed; the refusal is recorded.
+* A donation in a collective receipt no longer gets an individual receipt; the journal shows a sentence instead of the links.
+* Amounts in words now support millions (collective totals).
+
+Operator notes:
+
+* V205 adds empty tables, one column with a default and new audit entry types; existing data is not changed.
+* The schema checksum changes: take a new backup right after the update.
+* The collective receipts are switched off. Have the wording checked by a tax advisor before switching them on.
+* No extra deployment step.
+
+Not verified:
+
+* The wording and tax treatment of the collective receipt.
+* Behaviour with production data; a real e-mail or a real letter was never sent.
+* The six translations other than German and English are not reviewed by native speakers.
+* The detection of individual receipts issued before this version is approximate (archive title).
+* The new screens were not checked with assistive technology, and contrast and touch targets were not measured on rendered screens.
+
 ### V1.9.399 Fiscal-year close and reversal
 
 Audit wave 12 part A (F06, REL-10). Migrations V201 to V204. Server side only: the fiscal-years screen and the reversal dialog are not

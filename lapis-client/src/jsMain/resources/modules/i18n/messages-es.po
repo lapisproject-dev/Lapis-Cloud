@@ -36695,3 +36695,407 @@ msgstr "Cierre del ejercicio"
 #: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt:1
 msgid "Buchung wegen Geschäftsjahresabschluss abgelehnt"
 msgstr "Asiento rechazado por cierre del ejercicio"
+
+msgid "Hier prüfen Sie die Kasse eines Geschäftsjahres: nur lesend und für begrenzte Zeit. Am Ende geben Sie Ihren Prüfvermerk ab."
+msgstr "Aquí audita las cuentas de un ejercicio: solo lectura y por tiempo limitado. Al final entrega su nota de auditoría."
+
+msgid "Hier erstellen Sie für ein abgelaufenes Kalenderjahr je Spender eine Sammelbestätigung über Geldzuwendungen und versenden sie per E-Mail oder Post."
+msgstr "Aquí crea para cada donante un certificado colectivo de donaciones dinerarias de un año natural finalizado y lo envía por correo electrónico o postal."
+
+msgid "Kassenprüfung"
+msgstr "Auditoría de cuentas"
+
+msgid "Sammelbestätigungen"
+msgstr "Certificados colectivos"
+
+msgid "Prüfvermerk für %1 offen"
+msgstr "Nota de auditoría de %1 pendiente"
+
+msgid "Prüfvermerk für %1 offen (Zugang bis %2)"
+msgstr "Nota de auditoría de %1 pendiente (acceso hasta %2)"
+
+msgid "Spendenbescheinigungen"
+msgstr "Certificados de donación"
+
+msgid "Sammelbestätigungen: %1"
+msgstr "Certificados colectivos: %1"
+
+msgid "Das Ende des Zugangs darf nicht vor dem Beginn liegen."
+msgstr "El fin del acceso no puede ser anterior al inicio."
+
+msgid "Ein Zugang gilt höchstens zwölf Monate."
+msgstr "Un acceso es válido como máximo doce meses."
+
+msgid "Das Ende des Zugangs muss in der Zukunft liegen."
+msgstr "El fin del acceso debe estar en el futuro."
+
+msgid "Bitte entscheiden Sie bei jedem markierten Spender."
+msgstr "Decida para cada donante marcado."
+
+msgid "Die Auswahl ist zu groß."
+msgstr "La selección es demasiado grande."
+
+msgid "Ihr Zugang zur Kassenprüfung ist abgelaufen."
+msgstr "Su acceso a la auditoría de cuentas ha caducado."
+
+msgid "Ihr Zugang zur Kassenprüfung wurde widerrufen."
+msgstr "Su acceso a la auditoría de cuentas ha sido revocado."
+
+msgid "Ihr Zugang zur Kassenprüfung ist derzeit nicht nutzbar."
+msgstr "Su acceso a la auditoría de cuentas no se puede usar en este momento."
+
+msgid "Dieses Mitglied kann nicht Kassenprüfer sein: Nötig ist ein aktives Mitglied ohne Amt."
+msgstr "Este miembro no puede ser auditor de cuentas: se necesita un miembro activo sin cargo."
+
+msgid "Für dieses Jahr besteht bereits ein wirksamer Zugang."
+msgstr "Ya existe un acceso vigente para este año."
+
+msgid "Der Zugang wurde inzwischen geändert. Bitte laden Sie die Ansicht neu."
+msgstr "El acceso ha cambiado entretanto. Vuelva a cargar la vista."
+
+msgid "Diese Spende ist bereits in einer Sammelbestätigung bescheinigt."
+msgstr "Esta donación ya consta en un certificado colectivo."
+
+msgid "Diese Spende ist bereits bescheinigt und kann nicht storniert werden."
+msgstr "Esta donación ya está certificada y no se puede anular."
+
+msgid "Sammelbestätigungen sind ausgeschaltet."
+msgstr "Los certificados colectivos están desactivados."
+
+msgid "Sammelbestätigungen gibt es erst nach Ende des Kalenderjahres."
+msgstr "Los certificados colectivos solo existen una vez finalizado el año natural."
+
+msgid "Die Daten haben sich geändert. Bitte öffnen Sie die Vorschau neu."
+msgstr "Los datos han cambiado. Vuelva a abrir la vista previa."
+
+msgid "Für dieses Jahr läuft bereits ein Lauf."
+msgstr "Ya hay un proceso en marcha para este año."
+
+msgid "Kassenprüfungs-Zugang"
+msgstr "Acceso de auditoría de cuentas"
+
+msgid "Prüfung der Protokollkette"
+msgstr "Comprobación de la cadena de registro"
+
+msgid "Spendenbescheinigung"
+msgstr "Certificado de donación"
+
+msgid "Lauf der Sammelbestätigungen"
+msgstr "Proceso de certificados colectivos"
+
+msgid "Sammelbestätigung"
+msgstr "Certificado colectivo"
+
+msgid "Storno einer bescheinigten Spende abgelehnt"
+msgstr "Anulación de una donación certificada rechazada"
+
+msgid "In der Sammelbestätigung %1 vom %2 bescheinigt."
+msgstr "Certificado en el certificado colectivo %1 del %2."
+
+msgid "Wirksam"
+msgstr "Vigente"
+
+msgid "Noch nicht wirksam"
+msgstr "Aún no vigente"
+
+msgid "Keine Einwände"
+msgstr "Sin objeciones"
+
+msgid "Mit Einwänden"
+msgstr "Con objeciones"
+
+msgid "Ein Kassenprüfer sieht die Finanzen eines Geschäftsjahres nur lesend und für begrenzte Zeit. Er erhält dadurch kein Amt. API-Schlüssel und KI-Agenten (MCP) haben keinen Zugriff auf die Kassenprüfung."
+msgstr "Un auditor de cuentas ve las finanzas de un ejercicio solo en lectura y por tiempo limitado. No obtiene con ello ningún cargo. Las claves de API y los agentes de IA (MCP) no tienen acceso a la auditoría de cuentas."
+
+msgid "Es gibt noch keinen Zugang zur Kassenprüfung."
+msgstr "Todavía no hay ningún acceso de auditoría de cuentas."
+
+msgid "Zugänge zur Kassenprüfung"
+msgstr "Accesos a la auditoría de cuentas"
+
+msgid "Gültig bis"
+msgstr "Válido hasta"
+
+msgid "Prüfvermerk"
+msgstr "Nota de auditoría"
+
+msgid "%1 am %2"
+msgstr "%1 el %2"
+
+msgid "Zugang widerrufen"
+msgstr "Revocar el acceso"
+
+msgid "Der Zugriff endet sofort. Ein abgegebener Prüfvermerk bleibt erhalten."
+msgstr "El acceso termina de inmediato. La nota de auditoría entregada se conserva."
+
+msgid "Der Zugang ist widerrufen."
+msgstr "El acceso ha sido revocado."
+
+msgid "Gültig ab: heute"
+msgstr "Válido desde: hoy"
+
+msgid "Höchstens zwölf Monate."
+msgstr "Como máximo doce meses."
+
+msgid "Der Zugang ist erteilt."
+msgstr "El acceso ha sido concedido."
+
+msgid "Sie haben keinen Zugang zur Kassenprüfung."
+msgstr "No tiene acceso a la auditoría de cuentas."
+
+msgid "Geschäftsjahr wählen"
+msgstr "Elegir ejercicio"
+
+msgid "Geschäftsjahr %1"
+msgstr "Ejercicio %1"
+
+msgid "Dieser Zugang wurde widerrufen."
+msgstr "Este acceso ha sido revocado."
+
+msgid "Dieser Zugang ist noch nicht wirksam."
+msgstr "Este acceso aún no está vigente."
+
+msgid "Dieser Zugang ist abgelaufen."
+msgstr "Este acceso ha caducado."
+
+msgid "Zugang bis %1. Sie sehen die Finanzen nur lesend."
+msgstr "Acceso hasta %1. Ve las finanzas solo en lectura."
+
+msgid "Bereiche der Kassenprüfung"
+msgstr "Áreas de la auditoría de cuentas"
+
+msgid "Journal als CSV herunterladen"
+msgstr "Descargar el diario como CSV"
+
+msgid "Buchungstext"
+msgstr "Concepto del asiento"
+
+msgid "Keine Buchungen in diesem Jahr."
+msgstr "No hay asientos en este año."
+
+msgid "Storno"
+msgstr "Anulación"
+
+msgid "Stand 01.01."
+msgstr "Saldo a 1 de enero"
+
+msgid "Stand 31.12."
+msgstr "Saldo a 31 de diciembre"
+
+msgid "Keine Konten."
+msgstr "No hay cuentas."
+
+msgid "Kürzel"
+msgstr "Código"
+
+msgid "Keine Kostenstellen."
+msgstr "No hay centros de coste."
+
+msgid "Name und Verwendungszweck der Gegenpartei werden nicht angezeigt."
+msgstr "No se muestran el nombre ni el concepto de la contraparte."
+
+msgid "Zuordnung"
+msgstr "Asignación"
+
+msgid "Keine Kontobewegungen in diesem Jahr."
+msgstr "No hay movimientos en este año."
+
+msgid "Fällig"
+msgstr "Vence"
+
+msgid "Restbetrag"
+msgstr "Importe pendiente"
+
+msgid "Keine offenen Posten."
+msgstr "No hay partidas abiertas."
+
+msgid "Bezug"
+msgstr "Referencia"
+
+msgid "Keine Einträge."
+msgstr "No hay entradas."
+
+msgid "Protokollkette prüfen"
+msgstr "Comprobar la cadena de registro"
+
+msgid "%1 von %2 Einträgen geprüft"
+msgstr "%1 de %2 entradas comprobadas"
+
+msgid "Die Protokollkette ist in diesem Jahr unversehrt."
+msgstr "La cadena de registro está intacta en este año."
+
+msgid "Die Protokollkette ist beschädigt. Bitte informieren Sie den Vorstand."
+msgstr "La cadena de registro está dañada. Informe a la junta directiva."
+
+msgid "Ihr Prüfvermerk vom %1: %2"
+msgstr "Su nota de auditoría del %1: %2"
+
+msgid "Den Prüfvermerk können Sie genau einmal abgeben. Danach ist er nicht mehr änderbar."
+msgstr "Puede entregar la nota de auditoría exactamente una vez. Después ya no se puede modificar."
+
+msgid "Ergebnis der Prüfung"
+msgstr "Resultado de la auditoría"
+
+msgid "Bitte beschreiben Sie Ihr Prüfergebnis."
+msgstr "Describa el resultado de su auditoría."
+
+msgid "Prüfvermerk abgeben …"
+msgstr "Entregar la nota de auditoría …"
+
+msgid "Der Vermerk ist endgültig."
+msgstr "La nota es definitiva."
+
+msgid "Prüfvermerk endgültig abgeben"
+msgstr "Entregar definitivamente la nota de auditoría"
+
+msgid "Der Prüfvermerk ist gespeichert."
+msgstr "La nota de auditoría se ha guardado."
+
+msgid "Ausgeschlossen"
+msgstr "Excluido"
+
+msgid "Die Buchungen haben sich geändert."
+msgstr "Los asientos han cambiado."
+
+msgid "Es fehlt die Anschrift."
+msgstr "Falta la dirección postal."
+
+msgid "Die Angaben zur Steuerbefreiung fehlen."
+msgstr "Faltan los datos de exención fiscal."
+
+msgid "Es ist nichts mehr zu bescheinigen."
+msgstr "No queda nada por certificar."
+
+msgid "Bereits einzeln bescheinigt"
+msgstr "Ya certificado individualmente"
+
+msgid "Bereits in einer Sammelbestätigung"
+msgstr "Ya en un certificado colectivo"
+
+msgid "Storniert oder Storno"
+msgstr "Anulado o anulación"
+
+msgid "Ohne Spendenbetrag"
+msgstr "Sin importe de donación"
+
+msgid "Sammelbestätigungen erstellen"
+msgstr "Crear certificados colectivos"
+
+msgid "Der Wortlaut der Sammelbestätigung ist nicht steuerberaterlich geprüft. Bitte lassen Sie ihn prüfen, bevor Sie die Funktion einschalten."
+msgstr "El texto del certificado colectivo no ha sido revisado por un asesor fiscal. Hágalo revisar antes de activar la función."
+
+msgid "Die Sammelbestätigungen sind eingeschaltet."
+msgstr "Los certificados colectivos están activados."
+
+msgid "Die Sammelbestätigungen sind ausgeschaltet."
+msgstr "Los certificados colectivos se han desactivado."
+
+msgid "Meine Spendenbescheinigungen"
+msgstr "Mis certificados de donación"
+
+msgid "Sie haben noch keine Sammelbestätigungen."
+msgstr "Aún no tiene certificados colectivos."
+
+msgid "Sammelbestätigung %1"
+msgstr "Certificado colectivo %1"
+
+msgid "Herunterladen (PDF)"
+msgstr "Descargar (PDF)"
+
+msgid "Sammelbestätigungen sind ausgeschaltet. Eine Vorschau ist möglich, das Ausstellen und Versenden nicht."
+msgstr "Los certificados colectivos están desactivados. Es posible una vista previa, pero no emitirlos ni enviarlos."
+
+msgid "Zur Einstellung"
+msgstr "Ir al ajuste"
+
+msgid "Für abgelaufene Jahre gibt es keine Spenden, die noch zu bescheinigen wären."
+msgstr "No hay donaciones de años finalizados pendientes de certificar."
+
+msgid "Vorschau anzeigen"
+msgstr "Mostrar vista previa"
+
+msgid "Gestartet"
+msgstr "Iniciado"
+
+msgid "%1 Spender, %2 Buchungen"
+msgstr "%1 donantes, %2 asientos"
+
+msgid "%1: %2 Buchungen nicht enthalten"
+msgstr "%1: %2 asientos no incluidos"
+
+msgid "Buchungen"
+msgstr "Asientos"
+
+msgid "Möglicherweise schon einzeln bescheinigt"
+msgstr "Posiblemente ya certificado individualmente"
+
+msgid "Lauf starten"
+msgstr "Iniciar proceso"
+
+msgid "Es gibt nichts zu bescheinigen."
+msgstr "No hay nada que certificar."
+
+msgid "Für diese Spender liegt bereits ein archivierter Einzelbeleg mit gleichem Namen und Datum vor. Bitte entscheiden Sie für jeden Spender."
+msgstr "Para estos donantes ya existe un certificado individual archivado con el mismo nombre y fecha. Decida para cada donante."
+
+msgid "Trotzdem bescheinigen"
+msgstr "Certificar de todos modos"
+
+msgid "Nicht aufnehmen"
+msgstr "No incluir"
+
+msgid "Entscheidung zum Altbeleg"
+msgstr "Decisión sobre el certificado anterior"
+
+msgid "Lauf %1: %2 ausgestellt, %3 ausstehend, %4 übersprungen"
+msgstr "Proceso %1: %2 emitidos, %3 pendientes, %4 omitidos"
+
+msgid "Sammelbestätigungen dieses Laufs"
+msgstr "Certificados colectivos de este proceso"
+
+msgid "Versand"
+msgstr "Envío"
+
+msgid "E-Mail am %1"
+msgstr "Correo el %1"
+
+msgid "Brief versendet"
+msgstr "Carta enviada"
+
+msgid "Brief fehlgeschlagen"
+msgstr "Fallo al enviar la carta"
+
+msgid "Ohne E-Mail-Adresse"
+msgstr "Sin dirección de correo"
+
+msgid "Per E-Mail benachrichtigen"
+msgstr "Avisar por correo electrónico"
+
+msgid "E-Mails versenden?"
+msgstr "¿Enviar los correos?"
+
+msgid "Die ausgewählten Spender erhalten eine E-Mail mit einem Link auf „Meine Daten“."
+msgstr "Los donantes seleccionados reciben un correo con un enlace a «Mis datos»."
+
+msgid "Versenden"
+msgstr "Enviar"
+
+msgid "%1 E-Mails vorgemerkt, %2 nicht versendet."
+msgstr "%1 correos en cola, %2 no enviados."
+
+msgid "Höchstens %1 Briefe je Versand."
+msgstr "Como máximo %1 cartas por envío."
+
+msgid "Briefe versenden?"
+msgstr "¿Enviar las cartas?"
+
+msgid "%1 Briefe werden über Letterxpress verschickt. Das verursacht Kosten und ist endgültig."
+msgstr "Se envían %1 cartas a través de Letterxpress. Tiene coste y es definitivo."
+
+msgid "%1 Bestätigung ausgewählt"
+msgid_plural "%1 Bestätigungen ausgewählt"
+msgstr[0] "%1 certificado seleccionado"
+msgstr[1] "%1 certificados seleccionados"
+
+msgid "Ein Prüfvermerk ist noch offen"
+msgstr "Hay una nota de auditoría pendiente"

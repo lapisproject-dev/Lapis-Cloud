@@ -17,6 +17,9 @@ internal data class NavContext(
 
     /** V1.9.289 (R4a): a plain member with an active chapter-treasurer grant (the server refills this list on every session call). */
     val isChapterTreasurer: Boolean get() = session.chapterTreasurerScopes.isNotEmpty()
+
+    /** V1.9.400: a member with a currently usable cash audit grant (refilled on every session call). */
+    val isCashAuditor: Boolean get() = session.cashAuditGrants.isNotEmpty()
 }
 
 /** Label and icon of a sidebar group (shared by the sidebar header and the headings of the dashboard). */
@@ -72,7 +75,7 @@ internal object NavRegistry {
             SidebarGroupId.SELF_GOVERNANCE to { ctx -> NavVisibility.showsSelfGovernance(ctx.session.status) },
             SidebarGroupId.ECONOMY to { ctx -> NavVisibility.showsEconomySection(ctx.session.status) },
             SidebarGroupId.FINANCE to { ctx ->
-                ctx.hasRole(AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) || ctx.isChapterTreasurer
+                ctx.hasRole(AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) || ctx.isChapterTreasurer || ctx.isCashAuditor
             },
             SidebarGroupId.ADMINISTRATION to { ctx -> ctx.hasRole(AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) },
             SidebarGroupId.SYSTEM to { ctx -> ctx.hasRole(AccountRole.ADMIN) },
@@ -193,7 +196,13 @@ internal object NavRegistry {
 
             // ── Finanzen ───
             val f = SidebarGroupId.FINANCE
-            add(entry(Routes.LEDGER, tr("Kontenplan & Journal"), "fas fa-book", f))
+            add(
+                entry(Routes.LEDGER, tr("Kontenplan & Journal"), "fas fa-book", f) {
+                    // V1.9.400: a cash auditor sees the finance group too, but never the ledger.
+                    it.hasRole(AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) || it.isChapterTreasurer
+                },
+            )
+            add(entry(Routes.CASH_AUDIT, tr("Kassenprüfung"), "fas fa-user-check", f) { it.isCashAuditor })
             add(entry(Routes.OPEN_ITEMS, tr("Offene Posten"), "fas fa-right-left", f))
             add(entry(Routes.FINANCIAL_REPORTS, tr("Finanzberichte"), "fas fa-chart-pie", f))
             add(entry(Routes.COMPLIANCE_REPORTS, tr("Gemeinnützigkeits-Berichte"), "fas fa-scale-balanced", f))
@@ -204,6 +213,7 @@ internal object NavRegistry {
             )
             add(entry(Routes.COST_CENTERS, tr("Kostenstellen"), "fas fa-tags", f))
             add(entry(Routes.DONORS, tr("Spender"), "fas fa-heart", f))
+            add(entry(Routes.COLLECTIVE_RECEIPTS, tr("Sammelbestätigungen"), "fas fa-file-invoice", f))
             add(entry(Routes.AUDIT_LOG, tr("Prüfprotokoll"), "fas fa-magnifying-glass", f))
             add(entry(Routes.POSTAL_MAIL, tr("Postversand"), "fas fa-envelope-open-text", f))
             add(entry(Routes.PRICE_ORACLE, tr("Price-Oracle"), "fas fa-chart-simple", f))
@@ -264,7 +274,11 @@ internal object NavRegistry {
         }.map { navEntry ->
             // V1.9.289 (R4a): a chapter treasurer sees ONLY the journal and the party report in the finance group; every other finance entry keeps
             // its finance-role gate (the server refuses a chapter treasurer there anyway -- this only hides the door).
-            if (navEntry.group == SidebarGroupId.FINANCE && navEntry.route != Routes.LEDGER && navEntry.route != Routes.PARTY_REPORT) {
+            if (navEntry.group == SidebarGroupId.FINANCE &&
+                navEntry.route != Routes.LEDGER &&
+                navEntry.route != Routes.PARTY_REPORT &&
+                navEntry.route != Routes.CASH_AUDIT
+            ) {
                 val original = navEntry.visible
                 navEntry.copy(
                     visible = { ctx -> ctx.hasRole(AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) && original(ctx) },

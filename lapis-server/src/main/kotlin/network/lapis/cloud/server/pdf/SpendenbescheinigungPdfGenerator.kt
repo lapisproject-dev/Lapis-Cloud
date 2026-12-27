@@ -85,7 +85,7 @@ object SpendenbescheinigungPdfGenerator {
      * See class KDoc "Association vs. political party legal basis" -- both branches are
      * unverified approximations of the respective official BMF Muster wording.
      */
-    private fun legalBasisParagraph(isPoliticalParty: Boolean): String =
+    internal fun legalBasisParagraph(isPoliticalParty: Boolean): String =
         if (isPoliticalParty) {
             "im Sinne des § 34g des Einkommensteuergesetzes (Zuwendungsbestaetigung fuer " +
                 "Beitraege und Spenden an politische Parteien)."

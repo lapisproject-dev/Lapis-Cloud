@@ -267,6 +267,12 @@ fun auditEntityTypeLabel(entityType: AuditEntityType): String =
         AuditEntityType.DECISION -> gettext("Frist einer Entscheidung")
         AuditEntityType.FISCAL_YEAR_CLOSE -> gettext("Geschäftsjahresabschluss")
         AuditEntityType.JOURNAL_POSTING_REJECTION -> gettext("Buchung wegen Geschäftsjahresabschluss abgelehnt")
+        AuditEntityType.CASH_AUDIT_GRANT -> gettext("Kassenprüfungs-Zugang")
+        AuditEntityType.CASH_AUDIT_CHAIN_CHECK -> gettext("Prüfung der Protokollkette")
+        AuditEntityType.DONATION_RECEIPT -> gettext("Spendenbescheinigung")
+        AuditEntityType.COLLECTIVE_RECEIPT_RUN -> gettext("Lauf der Sammelbestätigungen")
+        AuditEntityType.COLLECTIVE_RECEIPT -> gettext("Sammelbestätigung")
+        AuditEntityType.CERTIFIED_REVERSAL_REJECTION -> gettext("Storno einer bescheinigten Spende abgelehnt")
     }
 
 fun auditEntityTypeColor(entityType: AuditEntityType): String =
@@ -448,6 +454,12 @@ fun auditEntityTypeColor(entityType: AuditEntityType): String =
         AuditEntityType.DECISION -> "secondary"
         AuditEntityType.FISCAL_YEAR_CLOSE -> "primary"
         AuditEntityType.JOURNAL_POSTING_REJECTION -> "warning"
+        AuditEntityType.CASH_AUDIT_GRANT -> "primary"
+        AuditEntityType.CASH_AUDIT_CHAIN_CHECK -> "info"
+        AuditEntityType.DONATION_RECEIPT -> "success"
+        AuditEntityType.COLLECTIVE_RECEIPT_RUN -> "primary"
+        AuditEntityType.COLLECTIVE_RECEIPT -> "success"
+        AuditEntityType.CERTIFIED_REVERSAL_REJECTION -> "warning"
     }
 
 // ------------------------------------------------------------------------------------------------

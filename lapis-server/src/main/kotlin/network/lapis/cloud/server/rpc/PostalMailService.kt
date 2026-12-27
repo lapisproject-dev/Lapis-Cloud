@@ -2,12 +2,11 @@ package network.lapis.cloud.server.rpc
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.server.application.ApplicationCall
 import kotlinx.datetime.LocalDateTime
-import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.generated.OrganizationSettingsTable
 import network.lapis.cloud.server.db.generated.PostalDeliveryLogTable
 import network.lapis.cloud.server.pdf.EinladungPdfGenerator
-import network.lapis.cloud.server.postal.PostalDispatchOutcome
+import network.lapis.cloud.server.postal.PostalDispatch
 import network.lapis.cloud.server.postal.PostalMailProvider
 import network.lapis.cloud.server.routes.GeneratedMailmergeDocument
 import network.lapis.cloud.server.routes.generateBeitragsrechnung
@@ -22,9 +21,7 @@ import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.InvitationAudience
 import network.lapis.cloud.shared.domain.MAX_POSTAL_INVITATION_RECIPIENTS
 import network.lapis.cloud.shared.domain.MemberDto
-import network.lapis.cloud.shared.domain.MemberNames
 import network.lapis.cloud.shared.domain.PostalDeliveryLogDto
-import network.lapis.cloud.shared.domain.PostalDeliveryStatus
 import network.lapis.cloud.shared.domain.PostalInvitationDispatchInput
 import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.ConflictException
@@ -36,7 +33,6 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.or
-import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.io.File
@@ -104,10 +100,10 @@ private const val MAX_LIST_RESULTS = 200
  *
  * ## Delivery status
  *
- * This wave's dispatch is synchronous request/response only -- [PostalDeliveryStatus.QUEUED] is
+ * This wave's dispatch is synchronous request/response only -- `PostalDeliveryStatus.QUEUED` is
  * reserved for a future async/webhook-based delivery-status-callback follow-up (out of scope this
  * wave, see [IPostalMailService] KDoc); every row written here is either
- * [PostalDeliveryStatus.SENT] or [PostalDeliveryStatus.FAILED]. A [PostalDispatchOutcome.Failed]
+ * `PostalDeliveryStatus.SENT` or `PostalDeliveryStatus.FAILED`. A `PostalDispatchOutcome.Failed`
  * outcome is a legitimate business outcome, not a precondition violation -- the RPC call still
  * returns normally (a [PostalDeliveryLogDto] with `status=FAILED`) rather than throwing.
  *
@@ -303,57 +299,13 @@ class PostalMailService(
         pdfBytes: ByteArray,
         recipient: MemberDto,
         documentReference: String,
-    ): PostalDeliveryLogDto {
-        val outcome =
-            postalMailProvider.dispatchLetter(
-                pdfBytes = pdfBytes,
-                recipientName = MemberNames.withTitle(title = recipient.title, displayName = recipient.displayName),
-                recipientStreet = recipient.street.orEmpty(),
-                recipientPostalCode = recipient.postalCode.orEmpty(),
-                recipientCity = recipient.city.orEmpty(),
-                recipientCountry = recipient.country.orEmpty(),
-            )
-        return transaction {
-            val id = Uuid.random()
-            val now = nowLocalDateTime()
-            val status: PostalDeliveryStatus
-            val providerReference: String?
-            val errorMessage: String?
-            when (outcome) {
-                is PostalDispatchOutcome.Dispatched -> {
-                    status = PostalDeliveryStatus.SENT
-                    providerReference = outcome.providerReference
-                    errorMessage = null
-                }
-                is PostalDispatchOutcome.Failed -> {
-                    status = PostalDeliveryStatus.FAILED
-                    providerReference = null
-                    errorMessage = outcome.sanitizedErrorMessage
-                }
-            }
-            PostalDeliveryLogTable.insert {
-                it[PostalDeliveryLogTable.id] = id
-                it[PostalDeliveryLogTable.recipientMemberId] = Uuid.parse(recipient.id)
-                it[PostalDeliveryLogTable.documentReference] = documentReference
-                it[PostalDeliveryLogTable.dispatchedAt] = now
-                it[PostalDeliveryLogTable.status] = status
-                it[PostalDeliveryLogTable.providerReference] = providerReference
-                it[PostalDeliveryLogTable.errorMessage] = errorMessage
-            }
-            PostalDeliveryLogDto(
-                id = id.toString(),
-                recipientMemberId = recipient.id,
-                recipientDisplayName = recipient.displayName,
-                documentReference = documentReference,
-                dispatchedAt = now,
-                status = status,
-                providerReference = providerReference,
-                errorMessage = errorMessage,
-            )
-        }
-    }
-
-    private fun nowLocalDateTime(): LocalDateTime = DbClock.nowLocalDateTime()
+    ): PostalDeliveryLogDto =
+        PostalDispatch.dispatchAndLog(
+            provider = postalMailProvider,
+            pdfBytes = pdfBytes,
+            recipient = recipient,
+            documentReference = documentReference,
+        )
 
     private fun String.toPostalUuid(kind: String): Uuid =
         runCatching { Uuid.parse(this) }.getOrElse { throw NotFoundException("Invalid $kind id: $this") }

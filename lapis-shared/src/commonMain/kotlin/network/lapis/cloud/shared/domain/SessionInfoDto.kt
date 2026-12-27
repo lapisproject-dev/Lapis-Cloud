@@ -131,4 +131,6 @@ data class SessionInfoDto(
     /** V1.9.396 -- the instance switches, only so that the client can explain why nothing arrives. Defaulted for old/new compatibility. */
     val decisionNoticesEnabled: Boolean = false,
     val appointmentRemindersEnabled: Boolean = false,
+    /** V1.9.400 -- the caller's usable cash audit grants; only decides what the client offers, the server checks every call. */
+    val cashAuditGrants: List<CashAuditGrantRefDto> = emptyList(),
 )

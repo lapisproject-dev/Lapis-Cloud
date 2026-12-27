@@ -1,7 +1,9 @@
 package network.lapis.cloud.client
 
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.shared.domain.AccountRole
+import network.lapis.cloud.shared.domain.CashAuditGrantRefDto
 import network.lapis.cloud.shared.domain.MemberStatus
 import network.lapis.cloud.shared.domain.SessionInfoDto
 import kotlin.test.Test
@@ -77,5 +79,15 @@ class NavRegistryTest {
         assertEquals(listOf(Routes.CONFERENCE, Routes.ENCOUNTER), withSuffix.map { it.route })
         assertEquals(NavLiveSuffix.CONFERENCE, withSuffix.first { it.route == Routes.CONFERENCE }.liveSuffix)
         assertEquals(NavLiveSuffix.ENCOUNTER, withSuffix.first { it.route == Routes.ENCOUNTER }.liveSuffix)
+    }
+
+    @Test
+    fun aCashAuditor_seesTheCashAuditEntryInFinance_andNeverTheLedger() {
+        val base = context(AccountRole.MEMBER, MemberStatus.ACTIVE, offered = null, mcp = false)
+        val grant = CashAuditGrantRefDto(grantId = "g", fiscalYear = 2025, validUntil = LocalDate(2099, 1, 1))
+        val auditor = base.copy(session = base.session.copy(cashAuditGrants = listOf(grant)))
+        assertTrue(SidebarGroupId.FINANCE in NavRegistry.visibleGroups(auditor))
+        assertEquals(listOf(Routes.CASH_AUDIT), NavRegistry.visibleInGroup(SidebarGroupId.FINANCE, auditor).map { it.route })
+        assertTrue(SidebarGroupId.FINANCE !in NavRegistry.visibleGroups(base))
     }
 }

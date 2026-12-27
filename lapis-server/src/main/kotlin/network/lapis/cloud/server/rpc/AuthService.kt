@@ -1,6 +1,7 @@
 package network.lapis.cloud.server.rpc
 
 import io.ktor.server.application.ApplicationCall
+import network.lapis.cloud.server.accounting.audit.CashAuditAccess
 import network.lapis.cloud.server.db.generated.AccountTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.generated.OidcGuestProfileTable
@@ -26,6 +27,7 @@ import network.lapis.cloud.server.security.resolveChapterTreasurerRefs
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.shared.domain.AccountRole
+import network.lapis.cloud.shared.domain.CashAuditGrantRefDto
 import network.lapis.cloud.shared.domain.RegionalChapterRefDto
 import network.lapis.cloud.shared.domain.SessionInfoDto
 import network.lapis.cloud.shared.rpc.ConflictException
@@ -167,6 +169,7 @@ class AuthService internal constructor(
                     ownRegionalChapter = ownChapter,
                     chapterScope = resolveChapterScopeRef(visibility),
                     chapterTreasurerScopes = resolveChapterTreasurerRefs(current.activeChapterTreasurerIds()),
+                    cashAuditGrants = CashAuditAccess.activeGrantRefs(current),
                     regionalChaptersExist = RegionalChapterTable.selectAll().count() > 0,
                     organizationCountryCode =
                         (
@@ -221,6 +224,7 @@ class AuthService internal constructor(
             ownRegionalChapter = sessionExtras.ownRegionalChapter,
             chapterScope = sessionExtras.chapterScope,
             chapterTreasurerScopes = sessionExtras.chapterTreasurerScopes,
+            cashAuditGrants = sessionExtras.cashAuditGrants,
             organizationTimeZone = OrganizationTimeZone.current().id,
             organizationCountryCode = sessionExtras.organizationCountryCode,
             politicalParty = sessionExtras.politicalParty,
@@ -242,6 +246,7 @@ private data class SessionExtras(
     val ownRegionalChapter: RegionalChapterRefDto?,
     val chapterScope: RegionalChapterRefDto?,
     val chapterTreasurerScopes: List<RegionalChapterRefDto>,
+    val cashAuditGrants: List<CashAuditGrantRefDto>,
     val regionalChaptersExist: Boolean,
     val organizationCountryCode: String?,
     val politicalParty: Boolean,

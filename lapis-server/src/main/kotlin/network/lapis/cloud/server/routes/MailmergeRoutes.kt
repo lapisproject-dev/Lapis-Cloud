@@ -6,31 +6,38 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.PartData
 import io.ktor.http.content.forEachPart
+import io.ktor.http.withCharset
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
 import io.ktor.server.request.receiveMultipart
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
+import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.number
+import kotlinx.serialization.json.Json
 import network.lapis.cloud.server.accounting.journal.JournalEntryOriginResolver
 import network.lapis.cloud.server.accounting.journal.JournalOrigin
+import network.lapis.cloud.server.accounting.receipts.DonationAmount
+import network.lapis.cloud.server.accounting.receipts.DonationReceiptRegister
+import network.lapis.cloud.server.accounting.receipts.SingleRegistration
+import network.lapis.cloud.server.audit.AuditLogRecorder
+import network.lapis.cloud.server.db.DbClock
+import network.lapis.cloud.server.db.forNonKeyUpdate
 import network.lapis.cloud.server.db.generated.AccountTable
 import network.lapis.cloud.server.db.generated.CommitteeTable
 import network.lapis.cloud.server.db.generated.ContributionTable
 import network.lapis.cloud.server.db.generated.EventRegistrationTable
 import network.lapis.cloud.server.db.generated.EventTable
 import network.lapis.cloud.server.db.generated.JournalEntryTable
-import network.lapis.cloud.server.db.generated.LedgerAccountTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.generated.MembershipTierTable
 import network.lapis.cloud.server.db.generated.OpenItemTable
 import network.lapis.cloud.server.db.generated.OrganizationSettingsTable
-import network.lapis.cloud.server.db.generated.PostingTable
 import network.lapis.cloud.server.events.EventStore
 import network.lapis.cloud.server.member.MemberCountryStore
 import network.lapis.cloud.server.payment.bankstatement.PaymentReferenceAllocator
@@ -48,18 +55,21 @@ import network.lapis.cloud.server.security.requireRole
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.shared.domain.AccountRole
+import network.lapis.cloud.shared.domain.AuditAction
+import network.lapis.cloud.shared.domain.AuditEntityType
 import network.lapis.cloud.shared.domain.CommitteeType
 import network.lapis.cloud.shared.domain.ContributionDto
 import network.lapis.cloud.shared.domain.DocumentAccessLevel
+import network.lapis.cloud.shared.domain.DonationReceiptAuditSnapshot
+import network.lapis.cloud.shared.domain.DonationReceiptKind
 import network.lapis.cloud.shared.domain.InvitationAudience
 import network.lapis.cloud.shared.domain.JournalEntryDto
 import network.lapis.cloud.shared.domain.JournalEntryStatus
-import network.lapis.cloud.shared.domain.LedgerAccountType
 import network.lapis.cloud.shared.domain.MemberDto
 import network.lapis.cloud.shared.domain.OrganizationSettingsDto
-import network.lapis.cloud.shared.domain.PostingSide
 import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.ConflictException
+import network.lapis.cloud.shared.rpc.DonationAlreadyCollectivelyCertifiedException
 import network.lapis.cloud.shared.rpc.NotFoundException
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -165,6 +175,13 @@ fun Route.registerMailmergeRoutes(storageRoot: File) {
             val doc =
                 generateSpendenbescheinigung(journalEntryId = journalEntryId, storageRoot = storageRoot, uploadedBy = current.memberId)
             call.respondPdf(bytes = doc.bytes, fileName = doc.fileName)
+        } catch (e: DonationAlreadyCollectivelyCertifiedException) {
+            call.response.header(HttpHeaders.CacheControl, "no-store")
+            call.respondText(
+                text = alreadyCollectivelyCertifiedHtml(),
+                contentType = ContentType.Text.Html.withCharset(Charsets.UTF_8),
+                status = HttpStatusCode.Conflict,
+            )
         } catch (e: NotFoundException) {
             call.respond(HttpStatusCode.NotFound, e.message)
         } catch (e: ConflictException) {
@@ -420,6 +437,8 @@ internal fun generateSpendenbescheinigung(
             JournalEntryTable
                 .selectAll()
                 .where { JournalEntryTable.id eq journalEntryId }
+                // V1.9.400: serialises with a reversal (which locks the same row) and with a parallel receipt of this entry.
+                .forNonKeyUpdate()
                 .singleOrNull() ?: throw NotFoundException("JournalEntry $journalEntryId not found")
         if (entryRow[JournalEntryTable.status] != JournalEntryStatus.POSTED) {
             throw ConflictException("JournalEntry $journalEntryId is not POSTED")
@@ -440,20 +459,8 @@ internal fun generateSpendenbescheinigung(
             throw ConflictException("OrganizationSettings tax-exemption fields (taxExemptionAuthority/taxExemptionDate) are not configured")
         }
 
-        // Net by side, not a raw sum: an INCOME ledger account's balance grows on the CREDIT side
-        // (double-entry convention), so a correction/reversal booked as a DEBIT against the same
-        // (or another) INCOME account within this entry must reduce the reported donation amount,
-        // not inflate it -- see the review finding that caught this over-/under-statement bug.
-        val donationAmount =
-            (PostingTable innerJoin LedgerAccountTable)
-                .selectAll()
-                .where { (PostingTable.journalEntryId eq journalEntryId) and (LedgerAccountTable.type eq LedgerAccountType.INCOME) }
-                .fold(BigDecimal.ZERO) { acc, postingRow ->
-                    when (postingRow[PostingTable.side]) {
-                        PostingSide.CREDIT -> acc + postingRow[PostingTable.amount]
-                        PostingSide.DEBIT -> acc - postingRow[PostingTable.amount]
-                    }
-                }
+        // Net by side, not a raw sum -- see DonationAmount (shared with the collective receipt).
+        val donationAmount = DonationAmount.netIncome(journalEntryId)
         if (donationAmount <= BigDecimal.ZERO) {
             throw ConflictException("JournalEntry $journalEntryId has no posting against an INCOME LedgerAccount")
         }
@@ -482,6 +489,13 @@ internal fun generateSpendenbescheinigung(
                 organization = organization,
             )
         val fileName = "Spendenbescheinigung-${sanitizeForFileName(donor.displayName)}-${entryRow[JournalEntryTable.entryDate]}.pdf"
+        // V1.9.400: registered BEFORE archiving -- a donation that is part of a collective receipt is refused here and nothing is written.
+        val registration =
+            DonationReceiptRegister.registerSingleLocked(
+                entryId = journalEntryId,
+                issuedBy = uploadedBy,
+                now = DbClock.nowLocalDateTime(),
+            )
         archiveGeneratedPdf(
             storageRoot = storageRoot,
             folderName = "Spendenbescheinigungen",
@@ -491,8 +505,29 @@ internal fun generateSpendenbescheinigung(
             uploadedBy = uploadedBy,
             accessLevel = DocumentAccessLevel.ADMIN_ONLY,
         )
+        // The audit entry takes the chain lock and therefore comes last.
+        if (registration == SingleRegistration.NEW) recordSingleReceiptAudit(journalEntryId = journalEntryId, actorMemberId = uploadedBy)
         GeneratedMailmergeDocument(bytes = bytes, fileName = fileName, recipient = donor)
     }
+
+private fun recordSingleReceiptAudit(
+    journalEntryId: Uuid,
+    actorMemberId: Uuid,
+) {
+    AuditLogRecorder.record(
+        actorMemberId = actorMemberId,
+        actorRole = null,
+        entityType = AuditEntityType.DONATION_RECEIPT,
+        entityId = journalEntryId,
+        action = AuditAction.CREATE,
+        before = null,
+        after =
+            Json.encodeToString(
+                DonationReceiptAuditSnapshot.serializer(),
+                DonationReceiptAuditSnapshot(journalEntryId = journalEntryId.toString(), kind = DonationReceiptKind.SINGLE.name),
+            ),
+    )
+}
 
 /**
  * V1.9.101 -- one slice of the "invite all active members" PDF. [partCount] is derived from the SAME N the
@@ -768,6 +803,11 @@ private fun memberDisplayNameOrEmpty(memberId: Uuid): String =
         .singleOrNull()
         ?.get(MemberTable.displayName)
         .orEmpty()
+
+/** V1.9.400: fixed German like the server PDFs; no value from the request is interpolated. */
+private fun alreadyCollectivelyCertifiedHtml(): String =
+    "<!doctype html><html lang=\"de\"><head><meta charset=\"utf-8\"><title>Spendenbescheinigung</title></head>" +
+        "<body><p>Diese Spende ist bereits in einer Sammelbest\u00e4tigung bescheinigt.</p></body></html>"
 
 private suspend fun ApplicationCall.respondPdf(
     bytes: ByteArray,

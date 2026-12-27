@@ -3,6 +3,7 @@ package network.lapis.cloud.server.dashboard
 import network.lapis.cloud.server.dashboard.sources.AiDraftSignals
 import network.lapis.cloud.server.dashboard.sources.ApplicationSignals
 import network.lapis.cloud.server.dashboard.sources.AuctionSignals
+import network.lapis.cloud.server.dashboard.sources.CashAuditSignals
 import network.lapis.cloud.server.dashboard.sources.ConsensusSignals
 import network.lapis.cloud.server.dashboard.sources.ContributionSignals
 import network.lapis.cloud.server.dashboard.sources.CrowdfundingSignals
@@ -35,5 +36,6 @@ internal object DashboardSources {
             ApplicationSignals,
             TreasurySignals,
             PartyReportSignals,
+            CashAuditSignals,
         )
 }

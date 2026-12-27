@@ -201,6 +201,13 @@ class AuditLogSchemaDriftTest :
                             "DECISION",
                             "FISCAL_YEAR_CLOSE",
                             "JOURNAL_POSTING_REJECTION",
+                            // V1.9.400 (V205)
+                            "CASH_AUDIT_GRANT",
+                            "CASH_AUDIT_CHAIN_CHECK",
+                            "DONATION_RECEIPT",
+                            "COLLECTIVE_RECEIPT_RUN",
+                            "COLLECTIVE_RECEIPT",
+                            "CERTIFIED_REVERSAL_REJECTION",
                         ),
                     externalFqName = "network.lapis.cloud.shared.domain.AuditEntityType",
                 )

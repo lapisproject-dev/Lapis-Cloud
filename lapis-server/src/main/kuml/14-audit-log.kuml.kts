@@ -256,6 +256,12 @@ classDiagram(name = "AuditLog") {
         literal(name = "DECISION") // V1.9.396 (V200)
         literal(name = "FISCAL_YEAR_CLOSE") // V1.9.399 (V204)
         literal(name = "JOURNAL_POSTING_REJECTION") // V1.9.399 (V204)
+        literal(name = "CASH_AUDIT_GRANT") // V1.9.400 (V205)
+        literal(name = "CASH_AUDIT_CHAIN_CHECK") // V1.9.400 (V205)
+        literal(name = "DONATION_RECEIPT") // V1.9.400 (V205)
+        literal(name = "COLLECTIVE_RECEIPT_RUN") // V1.9.400 (V205)
+        literal(name = "COLLECTIVE_RECEIPT") // V1.9.400 (V205)
+        literal(name = "CERTIFIED_REVERSAL_REJECTION") // V1.9.400 (V205)
     }
 
     // Genesis-singleton row (see file header) -- gapless sequence_number + hash-chain

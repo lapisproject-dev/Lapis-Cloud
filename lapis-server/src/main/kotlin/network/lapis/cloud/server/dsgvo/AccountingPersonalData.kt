@@ -3,9 +3,13 @@ package network.lapis.cloud.server.dsgvo
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import network.lapis.cloud.server.accounting.audit.CashAuditGrantTable
 import network.lapis.cloud.server.accounting.fiscal.FiscalYearCloseEventTable
 import network.lapis.cloud.server.accounting.fiscal.FiscalYearCloseTable
 import network.lapis.cloud.server.accounting.journal.JournalEntryReversalTable
+import network.lapis.cloud.server.accounting.receipts.CollectiveReceiptRunTable
+import network.lapis.cloud.server.accounting.receipts.CollectiveReceiptTable
+import network.lapis.cloud.server.accounting.receipts.DonationReceiptRegisterTable
 import network.lapis.cloud.server.db.generated.JournalEntryTable
 import network.lapis.cloud.shared.domain.ErasureMode
 import org.jetbrains.exposed.v1.core.eq
@@ -42,8 +46,18 @@ object AccountingPersonalData : MemberPersonalDataContributor {
     override val displayName = "Buchhaltung"
 
     // V1.9.399: the reversal links and the fiscal-year close history name the acting members; retained like the journal itself.
+    // V1.9.400: cash audit grants, the receipt register and the collective receipts (the audit note and receipt data stay as evidence).
     override val coveredTables =
-        setOf(JournalEntryTable, JournalEntryReversalTable, FiscalYearCloseTable, FiscalYearCloseEventTable)
+        setOf(
+            JournalEntryTable,
+            JournalEntryReversalTable,
+            FiscalYearCloseTable,
+            FiscalYearCloseEventTable,
+            CashAuditGrantTable,
+            DonationReceiptRegisterTable,
+            CollectiveReceiptRunTable,
+            CollectiveReceiptTable,
+        )
 
     override fun exportMember(memberId: Uuid) =
         buildJsonArray {
@@ -91,6 +105,35 @@ object AccountingPersonalData : MemberPersonalDataContributor {
                         },
                     )
                 }
+            CashAuditGrantTable
+                .selectAll()
+                .where { CashAuditGrantTable.memberId eq memberId }
+                .forEach { row ->
+                    add(
+                        buildJsonObject {
+                            put("fiscalYear", row[CashAuditGrantTable.fiscalYear])
+                            put("validFrom", row[CashAuditGrantTable.validFrom].toString())
+                            put("validUntil", row[CashAuditGrantTable.validUntil].toString())
+                            put("revokedAt", row[CashAuditGrantTable.revokedAt]?.toString())
+                            put("signedOffAt", row[CashAuditGrantTable.signedOffAt]?.toString())
+                            put("role", "cashAuditor")
+                        },
+                    )
+                }
+            CollectiveReceiptTable
+                .selectAll()
+                .where { CollectiveReceiptTable.donorMemberId eq memberId }
+                .forEach { row ->
+                    add(
+                        buildJsonObject {
+                            put("calendarYear", row[CollectiveReceiptTable.calendarYear])
+                            put("state", row[CollectiveReceiptTable.state])
+                            put("totalAmount", row[CollectiveReceiptTable.totalAmount].toPlainString())
+                            put("issuedAt", row[CollectiveReceiptTable.issuedAt]?.toString())
+                            put("role", "collectiveReceiptDonor")
+                        },
+                    )
+                }
         }
 
     override fun eraseMember(
@@ -119,7 +162,37 @@ object AccountingPersonalData : MemberPersonalDataContributor {
                 "fiscal_year_close_event" to
                     FiscalYearCloseEventTable.selectAll().where { FiscalYearCloseEventTable.actorMemberId eq memberId }.count(),
             ).map { (table, count) -> TableErasureOutcome(table = table, rowsRetained = count.toInt(), retentionReason = reason) }
-        return others +
+        val receiptReason = "GoBD/§147 AO: Nachweis ausgestellter Zuwendungsbestaetigungen, 10 Jahre."
+        val cashAuditReason = "Nachweis der Kassenpruefung, 10 Jahre."
+        val v1400 =
+            listOf(
+                Triple(
+                    "cash_audit_grant",
+                    CashAuditGrantTable
+                        .selectAll()
+                        .where {
+                            (CashAuditGrantTable.memberId eq memberId) or (CashAuditGrantTable.grantedBy eq memberId) or
+                                (CashAuditGrantTable.revokedBy eq memberId)
+                        }.count(),
+                    cashAuditReason,
+                ),
+                Triple(
+                    "donation_receipt_register",
+                    DonationReceiptRegisterTable.selectAll().where { DonationReceiptRegisterTable.issuedBy eq memberId }.count(),
+                    receiptReason,
+                ),
+                Triple(
+                    "collective_receipt_run",
+                    CollectiveReceiptRunTable.selectAll().where { CollectiveReceiptRunTable.startedBy eq memberId }.count(),
+                    receiptReason,
+                ),
+                Triple(
+                    "collective_receipt",
+                    CollectiveReceiptTable.selectAll().where { CollectiveReceiptTable.donorMemberId eq memberId }.count(),
+                    receiptReason,
+                ),
+            ).map { (table, count, why) -> TableErasureOutcome(table = table, rowsRetained = count.toInt(), retentionReason = why) }
+        return others + v1400 +
             TableErasureOutcome(
                 table = "journal_entry",
                 rowsRetained = total.toInt(),

@@ -13,7 +13,14 @@ enum class FormRefusalCode {
     VOTE_ALREADY_EXISTS,
     ATTENDANCE_NOT_ELIGIBLE,
     ATTENDANCE_GUEST_NOT_ACTIVE,
+
+    // V1.9.400 cash audit access and collective receipts
+    END_BEFORE_START,
+    TOO_LONG,
+    START_IN_PAST,
+    LEGACY_DECISION_MISSING,
+    TOO_LARGE,
 }
 
 /** V1.9.397 -- the form field a [FormRefusalException] belongs to. Append-only, see [FormRefusalCode]. */
-enum class FormRefusalField { PREVIOUS_MEETING, NEXT_MEETING, SUBSTITUTE }
+enum class FormRefusalField { PREVIOUS_MEETING, NEXT_MEETING, SUBSTITUTE, VALID_UNTIL }

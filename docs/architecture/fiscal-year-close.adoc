@@ -114,6 +114,9 @@ Single-donation lists leave out both halves of a pair (donation duty report, fed
 financial history); sums net to zero anyway. General ledger, income statement, balance sheet, cash book, cost centers and the PartG
 journal CSV keep both entries: a journal must be complete. A donation receipt cannot be created for a reversal entry.
 
+V1.9.400: a collective receipt never contains either half of a pair, and a donation that already has a receipt cannot be reversed
+(see link:cash-audit-and-collective-receipts.adoc[cash audit and collective receipts]).
+
 == Request id
 
 `postJournalEntry` accepts `requestId`. Same id, same person, same content (SHA-256 fingerprint): the entry booked first is returned.

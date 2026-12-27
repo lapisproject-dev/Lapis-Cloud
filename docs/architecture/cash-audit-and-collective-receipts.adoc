@@ -1,0 +1,114 @@
+= Cash audit access and collective donation receipts (V1.9.400)
+:toc:
+
+NOTE: The `[kuml]` blocks of this document are rendered and validated by the `:docs-render:renderDocs` Gradle task.
+
+Audit findings F07 (no read-only access for a cash auditor) and F08 (no annual collective receipt).
+
+== Tables
+
+Migration V205. Once V205 is part of a release, it changes only through a new migration.
+
+[kuml, cash-audit-tables, svg]
+----
+classDiagram(name = "Cash audit and receipts -- tables") {
+    val grant = classOf(name = "cash_audit_grant") {
+        attribute(name = "member_id", type = "UUID")
+        attribute(name = "fiscal_year", type = "Int")
+        attribute(name = "valid_from", type = "LocalDate")
+        attribute(name = "valid_until", type = "LocalDate")
+        attribute(name = "sign_off_verdict", type = "String")
+        attribute(name = "version", type = "Int")
+    }
+    val run = classOf(name = "collective_receipt_run") {
+        attribute(name = "calendar_year", type = "Int")
+        attribute(name = "state", type = "String")
+        attribute(name = "active_key", type = "String")
+        attribute(name = "fingerprint", type = "String")
+    }
+    val receipt = classOf(name = "collective_receipt") {
+        attribute(name = "donor_member_id", type = "UUID")
+        attribute(name = "state", type = "String")
+        attribute(name = "total_amount", type = "BigDecimal")
+        attribute(name = "document_id", type = "UUID")
+    }
+    val entry = classOf(name = "collective_receipt_entry") {
+        attribute(name = "journal_entry_id", type = "UUID")
+        attribute(name = "amount", type = "BigDecimal")
+    }
+    val register = classOf(name = "donation_receipt_register") {
+        attribute(name = "journal_entry_id", type = "UUID")
+        attribute(name = "kind", type = "String")
+    }
+    association(run, receipt)
+    association(receipt, entry)
+    association(receipt, register)
+}
+----
+
+== Cash audit access
+
+The board or an administrator grants one member read access to one fiscal (calendar) year, for at most twelve months. The member stays an
+ordinary `MEMBER`: no other service changes its role gate. `CashAuditAccess` is the only place that turns a grant into rights; it is read
+on every call inside the transaction of the query, so a revoke or an expiry is effective on the next call. The gate also refuses when the
+member holds an office (including a chapter treasurer grant) or is no organisation member any more. A foreign or unknown id answers like a
+missing one.
+
+Every auditor read is limited to 120 calls and the journal CSV to 5 downloads per minute and member; open items are filtered and paged
+in SQL, so one call never loads more than one page.
+
+[kuml, cash-audit-grant-states, svg]
+----
+stateDiagram(name = "Cash audit grant") {
+    val active = state(name = "ACTIVE")
+    val expired = state(name = "EXPIRED")
+    val revoked = state(name = "REVOKED")
+    transition(from = active, to = expired, label = "valid_until passed")
+    transition(from = active, to = revoked, label = "board or administrator, reason")
+}
+----
+
+Data minimisation: the auditor sees no acting person, no counterparty (only when its name already stands in the booking text of an open
+item), no IBAN, no payment reference and no audit snapshot. `CashAuditDtoFieldAllowlistTest` pins the field names. The only write of an
+auditor is the audit note, given exactly once; `CashAuditTripwireTest` pins the structure. API keys, MCP and `/api/v1` do not reach it.
+
+Chain check: the year's share of the global sequence is rehashed in windows of at most 10 000 entries. A break is recorded with its
+sequence number in an audit entry only the board sees; the auditor learns only that the chain is damaged.
+
+Reads are not logged.
+
+== Receipt register
+
+A donation is certified at most once: individually (`SINGLE`, a repeated download is allowed) or in one collective receipt. Every writer
+holds the row lock of the journal entry (`FOR NO KEY UPDATE`; a foreign key insert alone takes only `FOR KEY SHARE` and would not block a
+reversal). Reversals lock the same row and are refused for a certified donation (`CertifiedDonationReversalException`, recorded after the
+rollback). A reversed original can still get an individual receipt (unchanged behaviour, open question).
+
+Lock order: journal entries (by id), then register, the audit chain last.
+
+== Collective receipts
+
+Switch `collective_receipts_enabled`, default off. Candidates: posted entries of an ended calendar year with a member donor, not reversed,
+not certified, with a positive net income amount. Contributions carry no donor and external donors have no member record, so neither is
+certified. Individual receipts issued before the register existed are detected by the archive title only, so the person starting a run has
+to decide for every warned donor.
+
+[kuml, collective-receipt-run-states, svg]
+----
+stateDiagram(name = "Collective receipt run") {
+    val running = state(name = "RUNNING")
+    val completed = state(name = "COMPLETED")
+    val aborted = state(name = "ABORTED")
+    transition(from = running, to = completed, label = "no planned receipt left")
+    transition(from = running, to = aborted, label = "restored from backup")
+}
+----
+
+The start freezes the donations per donor. A background worker issues one donor per transaction; if anything changed, the donor is
+skipped. The PDF is written outside the transaction and removed again on a rollback. Downloads and letters use the archived bytes.
+E-mails carry only the year and a link, and are sent once, on an explicit action.
+
+== Open questions
+
+Wording of the collective receipt (not checked by a tax advisor), certifying contributions, marking a duplicate copy, waiver of expense
+reimbursement, retention against erasure requests, external donors.

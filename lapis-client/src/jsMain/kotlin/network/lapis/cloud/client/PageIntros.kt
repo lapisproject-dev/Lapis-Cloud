@@ -321,6 +321,22 @@ internal object PageIntros {
                             "Vorschau.",
                     ),
                 )
+            Routes.CASH_AUDIT ->
+                PageIntroDef(
+                    "cash-audit",
+                    tr(
+                        "Hier prüfen Sie die Kasse eines Geschäftsjahres: nur lesend und für begrenzte Zeit. Am Ende geben Sie " +
+                            "Ihren Prüfvermerk ab.",
+                    ),
+                )
+            Routes.COLLECTIVE_RECEIPTS ->
+                PageIntroDef(
+                    "collective-receipts",
+                    tr(
+                        "Hier erstellen Sie für ein abgelaufenes Kalenderjahr je Spender eine Sammelbestätigung über Geldzuwendungen " +
+                            "und versenden sie per E-Mail oder Post.",
+                    ),
+                )
             Routes.PARTY_REPORT ->
                 PageIntroDef(
                     "party-report",
@@ -703,6 +719,8 @@ internal object PageIntros {
             Routes.FINANCIAL_REPORTS,
             Routes.COMPLIANCE_REPORTS,
             Routes.PARTY_REPORT,
+            Routes.CASH_AUDIT,
+            Routes.COLLECTIVE_RECEIPTS,
             Routes.COST_CENTERS,
             Routes.DONORS,
             Routes.AUDIT_LOG,

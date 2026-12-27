@@ -3,6 +3,7 @@ package network.lapis.cloud.server.rpc
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.server.application.ApplicationCall
 import kotlinx.serialization.json.Json
+import network.lapis.cloud.server.accounting.receipts.CollectiveReceiptSwitch
 import network.lapis.cloud.server.agreementtexts.AgreementTextStore
 import network.lapis.cloud.server.audit.AuditLogRecorder
 import network.lapis.cloud.server.db.DbClock
@@ -573,6 +574,16 @@ class OrganizationSettingsService(
         if (enabled && !noticeMailAvailable) throw ConflictException("E-mail delivery is not configured on this server")
         return transaction {
             NotificationSwitch.setAppointmentRemindersInTx(enabled = enabled, actor = current, now = DbClock.nowLocalDateTime())
+            loadOrganizationSettings().withInfrastructure()
+        }
+    }
+
+    /** V1.9.400 -- the ONLY way to change [OrganizationSettingsDto.collectiveReceiptsEnabled] (ADMIN), audited on a real change. */
+    override suspend fun updateCollectiveReceiptsEnabled(enabled: Boolean): OrganizationSettingsDto {
+        val current = resolveCurrentMember(call)
+        current.requireRole(AccountRole.ADMIN)
+        return transaction {
+            CollectiveReceiptSwitch.setInTx(enabled = enabled, actor = current)
             loadOrganizationSettings().withInfrastructure()
         }
     }
@@ -1298,6 +1309,7 @@ fun ResultRow.toOrganizationSettingsDto(): OrganizationSettingsDto =
         groupChatEnabled = this[OrganizationSettingsTable.groupChatEnabled],
         decisionNoticesEnabled = this[OrganizationSettingsTable.decisionNoticesEnabled],
         appointmentRemindersEnabled = this[OrganizationSettingsTable.appointmentRemindersEnabled],
+        collectiveReceiptsEnabled = this[OrganizationSettingsTable.collectiveReceiptsEnabled],
         fiscalLockedThrough = this[OrganizationSettingsTable.fiscalLockedThrough],
         // V1.9.348 -- read-only here, set only through updateAuctionTranslationEnabled.
         auctionTranslationEnabled = this[OrganizationSettingsTable.auctionTranslationEnabled],

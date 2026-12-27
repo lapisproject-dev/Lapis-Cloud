@@ -37076,3 +37076,408 @@ msgstr "Закрытие финансового года"
 #: src/jsMain/kotlin/network/lapis/cloud/client/ComplianceLabels.kt:1
 msgid "Buchung wegen Geschäftsjahresabschluss abgelehnt"
 msgstr "Проводка отклонена из-за закрытия финансового года"
+
+msgid "Hier prüfen Sie die Kasse eines Geschäftsjahres: nur lesend und für begrenzte Zeit. Am Ende geben Sie Ihren Prüfvermerk ab."
+msgstr "Здесь вы проверяете кассу за один финансовый год: только чтение и на ограниченное время. В конце вы подаёте отметку о проверке."
+
+msgid "Hier erstellen Sie für ein abgelaufenes Kalenderjahr je Spender eine Sammelbestätigung über Geldzuwendungen und versenden sie per E-Mail oder Post."
+msgstr "Здесь вы создаёте для каждого жертвователя сводное подтверждение денежных пожертвований за прошедший календарный год и отправляете его по e-mail или почтой."
+
+msgid "Kassenprüfung"
+msgstr "Ревизия кассы"
+
+msgid "Sammelbestätigungen"
+msgstr "Сводные подтверждения"
+
+msgid "Prüfvermerk für %1 offen"
+msgstr "Отметка о проверке за %1 ещё не подана"
+
+msgid "Prüfvermerk für %1 offen (Zugang bis %2)"
+msgstr "Отметка о проверке за %1 ещё не подана (доступ до %2)"
+
+msgid "Spendenbescheinigungen"
+msgstr "Подтверждения пожертвований"
+
+msgid "Sammelbestätigungen: %1"
+msgstr "Сводные подтверждения: %1"
+
+msgid "Das Ende des Zugangs darf nicht vor dem Beginn liegen."
+msgstr "Конец доступа не может быть раньше его начала."
+
+msgid "Ein Zugang gilt höchstens zwölf Monate."
+msgstr "Доступ действует не более двенадцати месяцев."
+
+msgid "Das Ende des Zugangs muss in der Zukunft liegen."
+msgstr "Конец доступа должен быть в будущем."
+
+msgid "Bitte entscheiden Sie bei jedem markierten Spender."
+msgstr "Примите решение по каждому отмеченному жертвователю."
+
+msgid "Die Auswahl ist zu groß."
+msgstr "Выборка слишком велика."
+
+msgid "Ihr Zugang zur Kassenprüfung ist abgelaufen."
+msgstr "Ваш доступ к ревизии кассы истёк."
+
+msgid "Ihr Zugang zur Kassenprüfung wurde widerrufen."
+msgstr "Ваш доступ к ревизии кассы отозван."
+
+msgid "Ihr Zugang zur Kassenprüfung ist derzeit nicht nutzbar."
+msgstr "Ваш доступ к ревизии кассы сейчас нельзя использовать."
+
+msgid "Dieses Mitglied kann nicht Kassenprüfer sein: Nötig ist ein aktives Mitglied ohne Amt."
+msgstr "Этот участник не может быть ревизором кассы: нужен активный участник без должности."
+
+msgid "Für dieses Jahr besteht bereits ein wirksamer Zugang."
+msgstr "На этот год уже есть действующий доступ."
+
+msgid "Der Zugang wurde inzwischen geändert. Bitte laden Sie die Ansicht neu."
+msgstr "Доступ за это время изменён. Обновите страницу."
+
+msgid "Diese Spende ist bereits in einer Sammelbestätigung bescheinigt."
+msgstr "Это пожертвование уже подтверждено в сводном подтверждении."
+
+msgid "Diese Spende ist bereits bescheinigt und kann nicht storniert werden."
+msgstr "Это пожертвование уже подтверждено и не может быть сторнировано."
+
+msgid "Sammelbestätigungen sind ausgeschaltet."
+msgstr "Сводные подтверждения выключены."
+
+msgid "Sammelbestätigungen gibt es erst nach Ende des Kalenderjahres."
+msgstr "Сводные подтверждения возможны только после окончания календарного года."
+
+msgid "Die Daten haben sich geändert. Bitte öffnen Sie die Vorschau neu."
+msgstr "Данные изменились. Откройте предварительный просмотр заново."
+
+msgid "Für dieses Jahr läuft bereits ein Lauf."
+msgstr "Для этого года обработка уже выполняется."
+
+msgid "Kassenprüfungs-Zugang"
+msgstr "Доступ к ревизии кассы"
+
+msgid "Prüfung der Protokollkette"
+msgstr "Проверка цепочки журнала"
+
+msgid "Spendenbescheinigung"
+msgstr "Подтверждение пожертвования"
+
+msgid "Lauf der Sammelbestätigungen"
+msgstr "Обработка сводных подтверждений"
+
+msgid "Sammelbestätigung"
+msgstr "Сводное подтверждение"
+
+msgid "Storno einer bescheinigten Spende abgelehnt"
+msgstr "Сторнирование подтверждённого пожертвования отклонено"
+
+msgid "In der Sammelbestätigung %1 vom %2 bescheinigt."
+msgstr "Подтверждено в сводном подтверждении %1 от %2."
+
+msgid "Wirksam"
+msgstr "Действует"
+
+msgid "Noch nicht wirksam"
+msgstr "Ещё не действует"
+
+msgid "Keine Einwände"
+msgstr "Без замечаний"
+
+msgid "Mit Einwänden"
+msgstr "С замечаниями"
+
+msgid "Ein Kassenprüfer sieht die Finanzen eines Geschäftsjahres nur lesend und für begrenzte Zeit. Er erhält dadurch kein Amt. API-Schlüssel und KI-Agenten (MCP) haben keinen Zugriff auf die Kassenprüfung."
+msgstr "Ревизор кассы видит финансы одного финансового года только для чтения и ограниченное время. Должности он при этом не получает. У ключей API и ИИ-агентов (MCP) нет доступа к ревизии кассы."
+
+msgid "Es gibt noch keinen Zugang zur Kassenprüfung."
+msgstr "Пока нет ни одного доступа к ревизии кассы."
+
+msgid "Zugänge zur Kassenprüfung"
+msgstr "Доступы к ревизии кассы"
+
+msgid "Gültig bis"
+msgstr "Действует до"
+
+msgid "Prüfvermerk"
+msgstr "Отметка о проверке"
+
+msgid "%1 am %2"
+msgstr "%1, %2"
+
+msgid "Zugang widerrufen"
+msgstr "Отозвать доступ"
+
+msgid "Der Zugriff endet sofort. Ein abgegebener Prüfvermerk bleibt erhalten."
+msgstr "Доступ прекращается немедленно. Поданная отметка о проверке сохраняется."
+
+msgid "Der Zugang ist widerrufen."
+msgstr "Доступ отозван."
+
+msgid "Gültig ab: heute"
+msgstr "Действует с: сегодня"
+
+msgid "Höchstens zwölf Monate."
+msgstr "Не более двенадцати месяцев."
+
+msgid "Der Zugang ist erteilt."
+msgstr "Доступ предоставлен."
+
+msgid "Sie haben keinen Zugang zur Kassenprüfung."
+msgstr "У вас нет доступа к ревизии кассы."
+
+msgid "Geschäftsjahr wählen"
+msgstr "Выберите финансовый год"
+
+msgid "Geschäftsjahr %1"
+msgstr "Финансовый год %1"
+
+msgid "Dieser Zugang wurde widerrufen."
+msgstr "Этот доступ отозван."
+
+msgid "Dieser Zugang ist noch nicht wirksam."
+msgstr "Этот доступ ещё не действует."
+
+msgid "Dieser Zugang ist abgelaufen."
+msgstr "Этот доступ истёк."
+
+msgid "Zugang bis %1. Sie sehen die Finanzen nur lesend."
+msgstr "Доступ до %1. Финансы доступны только для чтения."
+
+msgid "Bereiche der Kassenprüfung"
+msgstr "Разделы ревизии кассы"
+
+msgid "Journal als CSV herunterladen"
+msgstr "Скачать журнал в формате CSV"
+
+msgid "Buchungstext"
+msgstr "Текст проводки"
+
+msgid "Keine Buchungen in diesem Jahr."
+msgstr "В этом году нет проводок."
+
+msgid "Storno"
+msgstr "Сторно"
+
+msgid "Stand 01.01."
+msgstr "Остаток на 01.01"
+
+msgid "Stand 31.12."
+msgstr "Остаток на 31.12"
+
+msgid "Keine Konten."
+msgstr "Нет счетов."
+
+msgid "Kürzel"
+msgstr "Код"
+
+msgid "Keine Kostenstellen."
+msgstr "Нет центров затрат."
+
+msgid "Name und Verwendungszweck der Gegenpartei werden nicht angezeigt."
+msgstr "Имя контрагента и назначение платежа не отображаются."
+
+msgid "Zuordnung"
+msgstr "Сопоставление"
+
+msgid "Keine Kontobewegungen in diesem Jahr."
+msgstr "В этом году нет движений по счёту."
+
+msgid "Fällig"
+msgstr "Срок"
+
+msgid "Restbetrag"
+msgstr "Остаток суммы"
+
+msgid "Keine offenen Posten."
+msgstr "Нет открытых позиций."
+
+msgid "Bezug"
+msgstr "Ссылка"
+
+msgid "Keine Einträge."
+msgstr "Нет записей."
+
+msgid "Protokollkette prüfen"
+msgstr "Проверить цепочку журнала"
+
+msgid "%1 von %2 Einträgen geprüft"
+msgstr "Проверено записей: %1 из %2"
+
+msgid "Die Protokollkette ist in diesem Jahr unversehrt."
+msgstr "Цепочка журнала за этот год не нарушена."
+
+msgid "Die Protokollkette ist beschädigt. Bitte informieren Sie den Vorstand."
+msgstr "Цепочка журнала повреждена. Сообщите правлению."
+
+msgid "Ihr Prüfvermerk vom %1: %2"
+msgstr "Ваша отметка о проверке от %1: %2"
+
+msgid "Den Prüfvermerk können Sie genau einmal abgeben. Danach ist er nicht mehr änderbar."
+msgstr "Отметку о проверке можно подать только один раз. После этого её нельзя изменить."
+
+msgid "Ergebnis der Prüfung"
+msgstr "Результат проверки"
+
+msgid "Bitte beschreiben Sie Ihr Prüfergebnis."
+msgstr "Опишите результат вашей проверки."
+
+msgid "Prüfvermerk abgeben …"
+msgstr "Подать отметку о проверке …"
+
+msgid "Der Vermerk ist endgültig."
+msgstr "Отметка окончательна."
+
+msgid "Prüfvermerk endgültig abgeben"
+msgstr "Подать отметку о проверке окончательно"
+
+msgid "Der Prüfvermerk ist gespeichert."
+msgstr "Отметка о проверке сохранена."
+
+msgid "Ausgeschlossen"
+msgstr "Исключено"
+
+msgid "Die Buchungen haben sich geändert."
+msgstr "Проводки изменились."
+
+msgid "Es fehlt die Anschrift."
+msgstr "Отсутствует почтовый адрес."
+
+msgid "Die Angaben zur Steuerbefreiung fehlen."
+msgstr "Отсутствуют сведения об освобождении от налогов."
+
+msgid "Es ist nichts mehr zu bescheinigen."
+msgstr "Подтверждать больше нечего."
+
+msgid "Bereits einzeln bescheinigt"
+msgstr "Уже подтверждено отдельно"
+
+msgid "Bereits in einer Sammelbestätigung"
+msgstr "Уже в сводном подтверждении"
+
+msgid "Storniert oder Storno"
+msgstr "Сторнировано или сторно"
+
+msgid "Ohne Spendenbetrag"
+msgstr "Без суммы пожертвования"
+
+msgid "Sammelbestätigungen erstellen"
+msgstr "Создавать сводные подтверждения"
+
+msgid "Der Wortlaut der Sammelbestätigung ist nicht steuerberaterlich geprüft. Bitte lassen Sie ihn prüfen, bevor Sie die Funktion einschalten."
+msgstr "Текст сводного подтверждения не проверен налоговым консультантом. Проверьте его перед включением функции."
+
+msgid "Die Sammelbestätigungen sind eingeschaltet."
+msgstr "Сводные подтверждения включены."
+
+msgid "Die Sammelbestätigungen sind ausgeschaltet."
+msgstr "Сводные подтверждения отключены."
+
+msgid "Meine Spendenbescheinigungen"
+msgstr "Мои подтверждения пожертвований"
+
+msgid "Sie haben noch keine Sammelbestätigungen."
+msgstr "У вас ещё нет сводных подтверждений."
+
+msgid "Sammelbestätigung %1"
+msgstr "Сводное подтверждение %1"
+
+msgid "Herunterladen (PDF)"
+msgstr "Скачать (PDF)"
+
+msgid "Sammelbestätigungen sind ausgeschaltet. Eine Vorschau ist möglich, das Ausstellen und Versenden nicht."
+msgstr "Сводные подтверждения выключены. Предварительный просмотр возможен, выдача и отправка — нет."
+
+msgid "Zur Einstellung"
+msgstr "К настройке"
+
+msgid "Für abgelaufene Jahre gibt es keine Spenden, die noch zu bescheinigen wären."
+msgstr "Нет пожертвований за прошлые годы, которые ещё нужно подтвердить."
+
+msgid "Vorschau anzeigen"
+msgstr "Показать предварительный просмотр"
+
+msgid "Gestartet"
+msgstr "Запущено"
+
+msgid "%1 Spender, %2 Buchungen"
+msgstr "Жертвователей: %1, проводок: %2"
+
+msgid "%1: %2 Buchungen nicht enthalten"
+msgstr "%1: не включено проводок: %2"
+
+msgid "Buchungen"
+msgstr "Проводки"
+
+msgid "Möglicherweise schon einzeln bescheinigt"
+msgstr "Возможно, уже подтверждено отдельно"
+
+msgid "Lauf starten"
+msgstr "Запустить обработку"
+
+msgid "Es gibt nichts zu bescheinigen."
+msgstr "Нечего подтверждать."
+
+msgid "Für diese Spender liegt bereits ein archivierter Einzelbeleg mit gleichem Namen und Datum vor. Bitte entscheiden Sie für jeden Spender."
+msgstr "Для этих жертвователей уже есть архивное отдельное подтверждение с тем же именем и датой. Примите решение по каждому жертвователю."
+
+msgid "Trotzdem bescheinigen"
+msgstr "Всё равно подтвердить"
+
+msgid "Nicht aufnehmen"
+msgstr "Не включать"
+
+msgid "Entscheidung zum Altbeleg"
+msgstr "Решение по прежнему подтверждению"
+
+msgid "Lauf %1: %2 ausgestellt, %3 ausstehend, %4 übersprungen"
+msgstr "Обработка %1: выдано %2, ожидает %3, пропущено %4"
+
+msgid "Sammelbestätigungen dieses Laufs"
+msgstr "Сводные подтверждения этой обработки"
+
+msgid "Versand"
+msgstr "Отправка"
+
+msgid "E-Mail am %1"
+msgstr "Письмо от %1"
+
+msgid "Brief versendet"
+msgstr "Письмо отправлено"
+
+msgid "Brief fehlgeschlagen"
+msgstr "Не удалось отправить письмо"
+
+msgid "Ohne E-Mail-Adresse"
+msgstr "Нет адреса e-mail"
+
+msgid "Per E-Mail benachrichtigen"
+msgstr "Уведомить по e-mail"
+
+msgid "E-Mails versenden?"
+msgstr "Отправить письма?"
+
+msgid "Die ausgewählten Spender erhalten eine E-Mail mit einem Link auf „Meine Daten“."
+msgstr "Выбранные жертвователи получат письмо со ссылкой на «Мои данные»."
+
+msgid "Versenden"
+msgstr "Отправить"
+
+msgid "%1 E-Mails vorgemerkt, %2 nicht versendet."
+msgstr "Писем в очереди: %1, не отправлено: %2."
+
+msgid "Höchstens %1 Briefe je Versand."
+msgstr "Не более %1 писем за одну отправку."
+
+msgid "Briefe versenden?"
+msgstr "Отправить бумажные письма?"
+
+msgid "%1 Briefe werden über Letterxpress verschickt. Das verursacht Kosten und ist endgültig."
+msgstr "Писем будет отправлено через Letterxpress: %1. Это платно и необратимо."
+
+msgid "%1 Bestätigung ausgewählt"
+msgid_plural "%1 Bestätigungen ausgewählt"
+msgstr[0] "Выбрано %1 подтверждение"
+msgstr[1] "Выбрано %1 подтверждения"
+msgstr[2] "Выбрано %1 подтверждений"
+
+msgid "Ein Prüfvermerk ist noch offen"
+msgstr "Есть неподанная отметка о проверке"

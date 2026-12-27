@@ -24,9 +24,8 @@ import java.math.RoundingMode
  * `"einhunderteins"`, `1001` -> `"eintausendeins"`) -- this matches how German is actually written
  * for page/room/amount numbers ending in 1 that are not a direct compound-tens formation.
  *
- * Supports non-negative amounts up to 999999.99 (six-digit Euro amounts) -- comfortably beyond
- * any single membership-dues invoice or donation this codebase's non-profit/political-party
- * domain is expected to need in one line item.
+ * Supports non-negative amounts up to 999999999.99. V1.9.400 added the millions, because the total of a collective receipt over a
+ * whole year can exceed one million (amounts below that render exactly as before).
  */
 object GermanAmountInWords {
     private val ones = listOf("null", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun")
@@ -49,9 +48,19 @@ object GermanAmountInWords {
         val scaled = amount.setScale(2, RoundingMode.HALF_UP).abs()
         val euros = scaled.toBigInteger().toLong()
         val cents = scaled.subtract(BigDecimal(euros)).movePointRight(2).toInt()
-        val euroWords = wordsFor(euros).let { if (it == "eins") "ein" else it }
+        val euroWords = euroWordsFor(euros)
         val centWords = wordsFor(cents.toLong()).let { if (it == "eins") "ein" else it }
         return "$euroWords Euro und $centWords Cent"
+    }
+
+    private fun euroWordsFor(n: Long): String {
+        require(n in 0..999_999_999L) { "GermanAmountInWords only supports 0..999999999, got $n" }
+        val millions = n / 1_000_000
+        val rest = n % 1_000_000
+        if (millions == 0L) return wordsFor(rest).let { if (it == "eins") "ein" else it }
+        val millionWords = if (millions == 1L) "eine Million" else "${wordsFor(millions)} Millionen"
+        if (rest == 0L) return millionWords
+        return "$millionWords ${wordsFor(rest)}"
     }
 
     /** Cardinal spelling of [n] (0..999999), standalone form -- digit 1 alone renders as `"eins"`, see class KDoc. */

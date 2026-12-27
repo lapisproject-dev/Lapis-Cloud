@@ -104,6 +104,36 @@ for every German msgid that contains a core term as a whole word (or one of its 
 | участник, член
 | Member of the organization.
 
+| Kassenprüfer, Kassenprüfers
+| cash auditor
+| auditor de cuentas, auditoría de cuentas
+| vérificateur des comptes
+| revisore di cassa
+| kascontroleur
+| rewident
+| ревизор
+| V1.9.400: the member who audits one fiscal year with a time-limited read-only access.
+
+| Prüfvermerk, Prüfvermerke
+| audit note
+| nota de auditoría
+| note de vérification
+| nota di revisione
+| controleverklaring
+| nota z kontroli, notę z kontroli
+| отметк
+| V1.9.400: the closing statement of the cash auditor.
+
+| Sammelbestätigung, Sammelbestätigungen
+| collective receipt
+| certificado colectivo, certificados colectivos
+| attestation groupée, attestations groupées
+| attestazione cumulativa, attestazioni cumulative
+| verzamelbevestiging
+| zbiorcz
+| сводн
+| V1.9.400: one donation receipt per donor and calendar year.
+
 | Förderer
 | supporter, sponsor, patron, friend
 | colaborador, patrocinador, promotor, amigo

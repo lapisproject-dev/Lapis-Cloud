@@ -313,6 +313,8 @@ data class OrganizationSettingsDto(
     val appointmentRemindersEnabled: Boolean = false,
     /** V1.9.399: last day of the closed fiscal years. Read only; written by the fiscal-year close workflow. */
     val fiscalLockedThrough: LocalDate? = null,
+    /** V1.9.400 -- annual collective donation receipts; changed only through `updateCollectiveReceiptsEnabled`. */
+    val collectiveReceiptsEnabled: Boolean = false,
 )
 
 /** Replaces every field of the single [OrganizationSettingsDto] row wholesale (no partial update). */

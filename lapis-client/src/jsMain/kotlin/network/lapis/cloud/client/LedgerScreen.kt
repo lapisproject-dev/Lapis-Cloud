@@ -31,6 +31,8 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.CostCenterDto
+import network.lapis.cloud.shared.domain.DonationReceiptKind
+import network.lapis.cloud.shared.domain.DonationReceiptStatusDto
 import network.lapis.cloud.shared.domain.DonorCategory
 import network.lapis.cloud.shared.domain.ExternalDonorDto
 import network.lapis.cloud.shared.domain.FinanceSetupStatusDto
@@ -120,6 +122,7 @@ fun renderLedgerScreen(
     val chapterOnly = ledgerChapterOnly()
     val canBook = canManage || chapterOnly
     val access = financeSetupAccessOf(AppState.hasRole(AccountRole.ADMIN), AppState.hasRole(AccountRole.TREASURER))
+    val canGrantCashAudit = AppState.hasRole(AccountRole.BOARD, AccountRole.ADMIN)
 
     val root = container.dataScreenRoot()
     root.pageHeader(tr("Kontenplan & Journal"), intro = PageIntros.forRoute(Routes.LEDGER))
@@ -187,6 +190,11 @@ fun renderLedgerScreen(
                         if (chapterOnly) null else PageTab(LedgerTab.SETUP, setupTabLabel(), "ledger-tab-setup", "ledger-panel-setup"),
                         PageTab(LedgerTab.ACCOUNTS, tr("Konten"), "ledger-tab-accounts", "ledger-panel-accounts"),
                         PageTab(LedgerTab.JOURNAL, tr("Journal"), "ledger-tab-journal", "ledger-panel-journal"),
+                        if (canGrantCashAudit) {
+                            PageTab(LedgerTab.CASH_AUDIT, tr("Kassenprüfung"), "ledger-tab-audit", "ledger-panel-audit")
+                        } else {
+                            null
+                        },
                     ),
                 selected = initialTab,
                 ariaLabel = tr("Bereiche von Kontenplan und Journal"),
@@ -205,6 +213,7 @@ fun renderLedgerScreen(
                             }
                         LedgerTab.ACCOUNTS -> renderLedgerAccountsTab(panel, canManage, newHintHost(), deepLinkHash)
                         LedgerTab.JOURNAL -> renderLedgerJournalTab(panel, canBook, newHintHost(), deepLinkHash)
+                        LedgerTab.CASH_AUDIT -> renderCashAuditGrantsTab(panel)
                     }
                     repaintHints()
                 }
@@ -215,7 +224,8 @@ fun renderLedgerScreen(
 }
 
 /** The route of a tab as it is written on a tab switch: with the filters that tab had last. */
-private fun ledgerTabRoute(tab: LedgerTab): String = if (tab == LedgerTab.SETUP) ledgerHash(tab).removePrefix("#") else ledgerListRoute(tab)
+private fun ledgerTabRoute(tab: LedgerTab): String =
+    if (tab == LedgerTab.SETUP || tab == LedgerTab.CASH_AUDIT) ledgerHash(tab).removePrefix("#") else ledgerListRoute(tab)
 
 /** V1.9.355: "Als neuen Entwurf duplizieren" on a detail page; the journal tab opens its form with this entry, once. */
 private var pendingJournalDuplicate: JournalEntryDto? = null
@@ -1495,7 +1505,11 @@ private fun renderDonorInfo(
 
     // D3: receipt route requires a POSTED entry with a member-attributed donor (external-donor-only
     // or anonymous entries have no `/api/mailmerge/donations/{id}/receipt.pdf` route to link to).
-    if (entry.status == JournalEntryStatus.POSTED && entry.donorMemberId != null) {
+    // V1.9.400: a donation in a collective receipt gets no second (individual) receipt, only the sentence.
+    val collective = entry.receiptStatus?.takeIf { it.kind == DonationReceiptKind.COLLECTIVE }
+    if (collective != null) {
+        panel.div(collectiveReceiptSentence(collective)) { addCssClasses("text-muted small") }
+    } else if (entry.status == JournalEntryStatus.POSTED && entry.donorMemberId != null) {
         val actionRow = panel.hPanel(spacing = 8) { addCssClasses("align-items-center") }
         actionRow.link(tr("Spendenbescheinigung (PDF)"), url = MailmergeHttp.receiptUrl(entry.id), target = "_blank")
         val outcomePanel = panel.vPanel(spacing = 2)
@@ -2519,3 +2533,11 @@ fun journalEntryStatusColor(status: JournalEntryStatus): String =
         JournalEntryStatus.DRAFT -> "warning"
         JournalEntryStatus.POSTED -> "success"
     }
+
+/** V1.9.400: "certified in the collective receipt <year> of <date>". */
+internal fun collectiveReceiptSentence(status: DonationReceiptStatusDto): String =
+    gettext(
+        "In der Sammelbestätigung %1 vom %2 bescheinigt.",
+        status.collectiveReceiptYear?.toString().orEmpty(),
+        formatDate(status.date),
+    )

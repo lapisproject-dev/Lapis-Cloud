@@ -86,6 +86,7 @@ object MailPurpose {
             MEETING_REMINDER_PURPOSE,
             EVENT_REMINDER_PURPOSE,
             SHIFT_REMINDER_PURPOSE,
+            COLLECTIVE_RECEIPT_PURPOSE,
         )
 
     private val prefixes = listOf("article-review-", PRIVATE_DATA_ACCESS_PURPOSE_PREFIX)
@@ -170,3 +171,9 @@ const val DECISION_REMINDER_PURPOSE = "decision-reminder"
 const val MEETING_REMINDER_PURPOSE = "meeting-reminder"
 const val EVENT_REMINDER_PURPOSE = "event-reminder"
 const val SHIFT_REMINDER_PURPOSE = "shift-reminder"
+
+/**
+ * V1.9.400 -- the notice that a collective donation receipt can be downloaded. Priority 1, lane BULK (one run can reach many donors), no TTL.
+ * The mail carries the year and a link only: no amount, no name, no attachment.
+ */
+const val COLLECTIVE_RECEIPT_PURPOSE = "collective-receipt"

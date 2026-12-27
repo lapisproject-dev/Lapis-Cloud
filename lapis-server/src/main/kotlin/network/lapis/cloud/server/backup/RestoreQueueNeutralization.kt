@@ -26,7 +26,7 @@ internal fun neutralizeQueueRow(
     row: JsonObject,
     now: LocalDateTime,
 ): JsonObject {
-    fun status() = (row["status"] as? JsonPrimitive)?.contentOrNull
+    fun status(column: String = "status") = (row[column] as? JsonPrimitive)?.contentOrNull
     return when (table) {
         "webhook_delivery" ->
             if (status() == WebhookDeliveryStatus.PENDING.name || status() == WebhookDeliveryStatus.DELIVERING.name) {
@@ -61,6 +61,17 @@ internal fun neutralizeQueueRow(
             if (status() == AccountingExportRunStatus.PLANNED.name || status() == AccountingExportRunStatus.RUNNING.name) {
                 row.with(
                     "status" to JsonPrimitive(AccountingExportRunStatus.ABORTED.name),
+                    "active_key" to JsonNull,
+                    "finished_at" to JsonPrimitive(now.toString()),
+                )
+            } else {
+                row
+            }
+        // V1.9.400: a restored run is never continued (the worker only takes RUNNING runs); PLANNED rows stay as evidence.
+        "collective_receipt_run" ->
+            if (status("state") == "RUNNING") {
+                row.with(
+                    "state" to JsonPrimitive("ABORTED"),
                     "active_key" to JsonNull,
                     "finished_at" to JsonPrimitive(now.toString()),
                 )

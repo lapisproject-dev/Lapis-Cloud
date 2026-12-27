@@ -621,6 +621,11 @@ classDiagram(name = "OrganizationSettings") {
             multiplicity = Multiplicity(0, 1)
             stereotype("Column") { "columnName" to "fiscal_locked_through" }
         }
+        // Welle V1.9.400 (V205): instance switch of the annual collective donation receipts (written ONLY by CollectiveReceiptSwitch).
+        attribute(name = "collectiveReceiptsEnabled", type = "Boolean") {
+            defaultValue = "FALSE"
+            stereotype("Column") { "columnName" to "collective_receipts_enabled" }
+        }
         attribute(name = "pushEnabled", type = "Boolean") {
             defaultValue = "FALSE"
             stereotype("Column") { "columnName" to "push_enabled" }

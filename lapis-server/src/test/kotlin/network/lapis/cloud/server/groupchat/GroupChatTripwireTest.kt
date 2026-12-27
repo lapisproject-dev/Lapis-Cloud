@@ -132,7 +132,8 @@ class GroupChatTripwireTest :
             Regex("""registerService\((I\w+)::class\)""")
                 .findAll(sources.getValue("Application.kt"))
                 .toList()
-                .let { it[it.size - 2] }
+                // V1.9.400: ICashAuditService and IDonationReceiptService follow.
+                .let { it[it.size - 4] }
                 .groupValues[1] shouldBe "IGroupChatService"
             val shared =
                 root.parentFile.parentFile.parentFile.parentFile
@@ -142,6 +143,6 @@ class GroupChatTripwireTest :
                     .walkTopDown()
                     .first { it.name == "IOrganizationSettingsService.kt" }
                     .readText()
-            Regex("""suspend fun (\w+)\(""").findAll(iface).last().groupValues[1] shouldBe "updateAppointmentRemindersEnabled"
+            Regex("""suspend fun (\w+)\(""").findAll(iface).last().groupValues[1] shouldBe "updateCollectiveReceiptsEnabled"
         }
     })

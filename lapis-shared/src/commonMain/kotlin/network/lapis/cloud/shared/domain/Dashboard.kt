@@ -36,6 +36,8 @@ data class NavCountsDto(
     val conferenceTotal: Int,
     val encounterActive: Int,
     val encounterTotal: Int,
+    /** V1.9.400 -- the fiscal years the caller may currently audit. */
+    val cashAuditYears: List<Int> = emptyList(),
 )
 
 /** Priorities of a [DashboardSignalDto]; higher comes first. */
@@ -68,6 +70,9 @@ object DashboardModuleKeys {
     /** V1.9.291 (R6): the party accountability report (only for BOARD/ADMIN of a political party). */
     const val PARTG = "partg"
 
+    /** V1.9.400: the caller's own cash audit grants. */
+    const val CASH_AUDIT = "cashAudit"
+
     val ALL: List<String> =
         listOf(
             AUCTION,
@@ -85,6 +90,7 @@ object DashboardModuleKeys {
             APPLICATIONS,
             TREASURY,
             PARTG,
+            CASH_AUDIT,
         )
 }
 
@@ -116,6 +122,9 @@ object DashboardReasonKeys {
     /** V1.9.291 (R6): the report of a year is not internally final yet; params `year`, `statusCode` (0..3), `confirmed` (0|1), `deadline` (ISO date). */
     const val PARTG_REPORT_DEADLINE = "partg.reportDeadline"
 
+    /** V1.9.400: an open audit note; params `year`, `validUntil` (ISO date). */
+    const val CASH_AUDIT_SIGN_OFF_OPEN = "cashAudit.signOffOpen"
+
     val ALL: List<String> =
         listOf(
             AUCTION_OUTBID,
@@ -141,5 +150,6 @@ object DashboardReasonKeys {
             APPLICATIONS_OPEN,
             TREASURY_OVERDUE_NOT_IN_DUNNING,
             PARTG_REPORT_DEADLINE,
+            CASH_AUDIT_SIGN_OFF_OPEN,
         )
 }

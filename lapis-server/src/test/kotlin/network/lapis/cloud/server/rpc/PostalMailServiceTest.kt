@@ -18,8 +18,10 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
 import kotlinx.datetime.LocalDate
+import network.lapis.cloud.server.accounting.receipts.DonationReceiptRegisterTable
 import network.lapis.cloud.server.db.DatabaseConfig
 import network.lapis.cloud.server.db.generated.AccountTable
+import network.lapis.cloud.server.db.generated.AuditLogEntryTable
 import network.lapis.cloud.server.db.generated.CommitteeTable
 import network.lapis.cloud.server.db.generated.ContributionTable
 import network.lapis.cloud.server.db.generated.DocumentTable
@@ -57,6 +59,7 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
@@ -101,6 +104,7 @@ class PostalMailServiceTest :
                 PostalDeliveryLogTable.deleteWhere { PostalDeliveryLogTable.recipientMemberId inList createdMemberIds }
                 if (createdJournalEntryIds.isNotEmpty()) {
                     PostingTable.deleteWhere { PostingTable.journalEntryId inList createdJournalEntryIds }
+                    DonationReceiptRegisterTable.deleteWhere { DonationReceiptRegisterTable.journalEntryId inList createdJournalEntryIds }
                     JournalEntryTable.deleteWhere { JournalEntryTable.id inList createdJournalEntryIds }
                 }
                 if (createdContributionIds.isNotEmpty()) {
@@ -117,7 +121,14 @@ class PostalMailServiceTest :
                     DocumentVersionTable.deleteWhere { DocumentVersionTable.uploadedBy inList createdMemberIds }
                     DocumentTable.deleteWhere { DocumentTable.createdBy inList createdMemberIds }
                     AccountTable.deleteWhere { AccountTable.memberId inList createdMemberIds }
-                    MemberTable.deleteWhere { MemberTable.id inList createdMemberIds }
+                    // V1.9.400: a member who issued a receipt is the actor of an audit entry and stays (the chain is append only).
+                    val audited =
+                        AuditLogEntryTable
+                            .select(AuditLogEntryTable.actorMemberId)
+                            .where { AuditLogEntryTable.actorMemberId inList createdMemberIds }
+                            .mapNotNull { it[AuditLogEntryTable.actorMemberId] }
+                            .toSet()
+                    MemberTable.deleteWhere { MemberTable.id inList createdMemberIds.filterNot { it in audited } }
                 }
                 OrganizationSettingsTable.update({ OrganizationSettingsTable.id eq ORGANIZATION_SETTINGS_ID }) {
                     it[postalMailEnabled] = false

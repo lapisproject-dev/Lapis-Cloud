@@ -775,6 +775,24 @@ enum class AuditEntityType {
 
     /** V1.9.399 -- an automatic payment posting was refused because its date lies in a closed year. entityId = the source id. */
     JOURNAL_POSTING_REJECTION,
+
+    /** V1.9.400 -- the cash audit access of a member (granted, revoked, sign-off). entityId = the cash_audit_grant row. Ids and dates only. */
+    CASH_AUDIT_GRANT,
+
+    /** V1.9.400 -- an auditor finished (or broke off) the chain check of a year. entityId = the grant. */
+    CASH_AUDIT_CHAIN_CHECK,
+
+    /** V1.9.400 -- an individual donation receipt was issued for the first time. entityId = the journal entry. */
+    DONATION_RECEIPT,
+
+    /** V1.9.400 -- a run of annual collective receipts was started or finished. entityId = the run. Counts only. */
+    COLLECTIVE_RECEIPT_RUN,
+
+    /** V1.9.400 -- a collective receipt was queued for e-mail. entityId = the receipt. */
+    COLLECTIVE_RECEIPT,
+
+    /** V1.9.400 -- a reversal of an already certified donation was refused. entityId = the journal entry. */
+    CERTIFIED_REVERSAL_REJECTION,
 }
 
 /** V1.9.322 -- after-snapshot of an [AuditEntityType.AUCTION_FEDERATION_FEED] entry: numbers only, never a title, price or id. */
@@ -2007,4 +2025,57 @@ data class JournalPostingRejectionSnapshot(
     val sourceId: String,
     val entryDate: String,
     val lockedThrough: String,
+)
+
+/** V1.9.400 -- after-snapshot of an [AuditEntityType.CASH_AUDIT_GRANT] entry: ids, the year and dates; never a name or the audit note. */
+@Serializable
+data class CashAuditGrantAuditSnapshot(
+    val grantId: String,
+    val memberId: String,
+    val fiscalYear: Int,
+    val validFrom: String,
+    val validUntil: String,
+    val event: String,
+    val verdict: String? = null,
+)
+
+/** V1.9.400 -- after-snapshot of an [AuditEntityType.CASH_AUDIT_CHAIN_CHECK] entry. */
+@Serializable
+data class CashAuditChainCheckSnapshot(
+    val fiscalYear: Int,
+    val checked: Int,
+    val total: Int,
+    val outcome: String,
+    val brokenAtSequenceNumber: Long? = null,
+)
+
+/** V1.9.400 -- after-snapshot of an [AuditEntityType.DONATION_RECEIPT] entry. */
+@Serializable
+data class DonationReceiptAuditSnapshot(
+    val journalEntryId: String,
+    val kind: String,
+)
+
+/** V1.9.400 -- after-snapshot of an [AuditEntityType.COLLECTIVE_RECEIPT_RUN] entry: counts only, never a name or an amount. */
+@Serializable
+data class CollectiveReceiptRunAuditSnapshot(
+    val calendarYear: Int,
+    val state: String,
+    val donorCount: Int,
+    val entryCount: Int,
+    val issuedCount: Int,
+    val skippedCount: Int,
+)
+
+/** V1.9.400 -- after-snapshot of an [AuditEntityType.COLLECTIVE_RECEIPT] entry (queued for e-mail). */
+@Serializable
+data class CollectiveReceiptMailSnapshot(
+    val runId: String,
+    val channel: String,
+)
+
+/** V1.9.400 -- after-snapshot of an [AuditEntityType.CERTIFIED_REVERSAL_REJECTION] entry: ids only. */
+@Serializable
+data class CertifiedReversalRejectionSnapshot(
+    val journalEntryId: String,
 )

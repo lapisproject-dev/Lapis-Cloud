@@ -311,11 +311,13 @@ fun <T> Container.segmentedRadioGroup(
     val segments = mutableListOf<Pair<SegmentOption<T>, Button>>()
 
     fun paint() {
+        // V1.9.400: with nothing chosen yet (no preselection) the first enabled option stays reachable by Tab (WAI-ARIA radio group).
+        val entry = segments.firstOrNull { it.first.value == current } ?: segments.firstOrNull { it.first.enabled }
         segments.forEach { (option, segmentButton) ->
             val active = option.value == current
             segmentButton.style = if (active) ButtonStyle.PRIMARY else ButtonStyle.OUTLINEPRIMARY
             segmentButton.setAttribute("aria-checked", active.toString())
-            segmentButton.setAttribute("tabindex", if (active) "0" else "-1")
+            segmentButton.setAttribute("tabindex", if (option === entry?.first) "0" else "-1")
         }
     }
 

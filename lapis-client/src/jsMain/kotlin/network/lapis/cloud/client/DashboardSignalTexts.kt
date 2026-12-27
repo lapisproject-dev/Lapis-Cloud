@@ -109,8 +109,16 @@ internal object DashboardSignalTexts {
                     gettext("Ein überfälliger Beitrag ist noch nicht im Mahnwesen")
                 }
             DashboardReasonKeys.PARTG_REPORT_DEADLINE -> partgReportDeadline(signal)
+            DashboardReasonKeys.CASH_AUDIT_SIGN_OFF_OPEN -> cashAuditSignOffOpen(signal)
             else -> null
         }
+    }
+
+    /** V1.9.400: an open audit note of an own grant. */
+    private fun cashAuditSignOffOpen(signal: DashboardSignalDto): String? {
+        val year = signal.params["year"] ?: return gettext("Ein Prüfvermerk ist noch offen")
+        val until = signal.params["validUntil"]?.let(::formatSignalDate) ?: return gettext("Prüfvermerk für %1 offen", year)
+        return gettext("Prüfvermerk für %1 offen (Zugang bis %2)", year, until)
     }
 
     /** V1.9.396 -- appends the earliest deadline of the open decisions, if there is one. */

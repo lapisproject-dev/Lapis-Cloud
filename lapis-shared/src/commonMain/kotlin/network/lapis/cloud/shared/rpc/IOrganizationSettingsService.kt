@@ -164,4 +164,7 @@ interface IOrganizationSettingsService {
 
     /** V1.9.396 -- ADMIN only, same rules as [updateDecisionNoticesEnabled]. */
     suspend fun updateAppointmentRemindersEnabled(enabled: Boolean): OrganizationSettingsDto
+
+    /** V1.9.400 -- ADMIN only. Switches the annual collective donation receipts on or off (default off). Appended (Kilua indices). */
+    suspend fun updateCollectiveReceiptsEnabled(enabled: Boolean): OrganizationSettingsDto
 }

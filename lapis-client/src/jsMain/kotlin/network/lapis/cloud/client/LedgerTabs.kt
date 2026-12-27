@@ -15,6 +15,9 @@ internal enum class LedgerTab(
     SETUP("einrichtung"),
     ACCOUNTS("konten"),
     JOURNAL("journal"),
+
+    /** V1.9.400: the cash audit access of the board (BOARD/ADMIN only). */
+    CASH_AUDIT("kassenpruefung"),
 }
 
 /** `?tab=` of a location hash; `null` when absent or unknown. */

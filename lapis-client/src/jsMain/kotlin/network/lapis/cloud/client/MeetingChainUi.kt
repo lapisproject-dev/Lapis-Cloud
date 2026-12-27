@@ -74,6 +74,7 @@ internal class MeetingFlowFields(
             FormRefusalField.PREVIOUS_MEETING -> predecessor
             FormRefusalField.NEXT_MEETING -> nextAt.date
             FormRefusalField.SUBSTITUTE -> null
+            FormRefusalField.VALID_UNTIL -> null
         }
 
     /** V1.9.397: the candidates again after a refusal of the previous Sitzung, without a second announcement. */

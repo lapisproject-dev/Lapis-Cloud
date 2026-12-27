@@ -50,7 +50,16 @@ import network.lapis.cloud.shared.rpc.AuctionOfferOutbidException
 import network.lapis.cloud.shared.rpc.AuctionOffersImmutableException
 import network.lapis.cloud.shared.rpc.AuctionPaymentDetailsInvalidException
 import network.lapis.cloud.shared.rpc.BadRequestException
+import network.lapis.cloud.shared.rpc.CashAuditGrantChangedException
+import network.lapis.cloud.shared.rpc.CashAuditGrantExistsException
+import network.lapis.cloud.shared.rpc.CashAuditGrantUnavailableException
+import network.lapis.cloud.shared.rpc.CashAuditTargetNotEligibleException
+import network.lapis.cloud.shared.rpc.CertifiedDonationReversalException
 import network.lapis.cloud.shared.rpc.ChapterDonationFederalOnlyException
+import network.lapis.cloud.shared.rpc.CollectiveReceiptPreviewStaleException
+import network.lapis.cloud.shared.rpc.CollectiveReceiptRunActiveException
+import network.lapis.cloud.shared.rpc.CollectiveReceiptYearNotEndedException
+import network.lapis.cloud.shared.rpc.CollectiveReceiptsDisabledException
 import network.lapis.cloud.shared.rpc.ConferenceRecordingAlreadyActiveException
 import network.lapis.cloud.shared.rpc.ConferenceRoomEndedException
 import network.lapis.cloud.shared.rpc.ConferenceRoomPauseLimitException
@@ -70,6 +79,7 @@ import network.lapis.cloud.shared.rpc.DirectMessageGroupTooLargeException
 import network.lapis.cloud.shared.rpc.DirectMessageGroupUnavailableException
 import network.lapis.cloud.shared.rpc.DirectMessageRateLimitedException
 import network.lapis.cloud.shared.rpc.DirectMessageRecipientUnavailableException
+import network.lapis.cloud.shared.rpc.DonationAlreadyCollectivelyCertifiedException
 import network.lapis.cloud.shared.rpc.EmailChangeAlreadyCurrentException
 import network.lapis.cloud.shared.rpc.EmailChangeMailUnavailableException
 import network.lapis.cloud.shared.rpc.EmailChangeNotAllowedException
@@ -376,6 +386,24 @@ internal fun typedRefusalText(e: Throwable): String? =
         is PartyReportVersionDeletionStaleException ->
             tr("Die Liste der zu löschenden Versionen hat sich geändert. Bitte öffnen Sie die Vorschau neu.")
         is ChapterDonationFederalOnlyException -> tr("Spenden können nur auf Bundesebene gebucht werden.")
+        // V1.9.400 cash audit and collective receipts.
+        is CashAuditGrantUnavailableException ->
+            when (e.reason) {
+                "EXPIRED" -> tr("Ihr Zugang zur Kassenprüfung ist abgelaufen.")
+                "REVOKED" -> tr("Ihr Zugang zur Kassenprüfung wurde widerrufen.")
+                else -> tr("Ihr Zugang zur Kassenprüfung ist derzeit nicht nutzbar.")
+            }
+        is CashAuditTargetNotEligibleException ->
+            tr("Dieses Mitglied kann nicht Kassenprüfer sein: Nötig ist ein aktives Mitglied ohne Amt.")
+        is CashAuditGrantExistsException -> tr("Für dieses Jahr besteht bereits ein wirksamer Zugang.")
+        is CashAuditGrantChangedException -> tr("Der Zugang wurde inzwischen geändert. Bitte laden Sie die Ansicht neu.")
+        is DonationAlreadyCollectivelyCertifiedException ->
+            tr("Diese Spende ist bereits in einer Sammelbestätigung bescheinigt.")
+        is CertifiedDonationReversalException -> tr("Diese Spende ist bereits bescheinigt und kann nicht storniert werden.")
+        is CollectiveReceiptsDisabledException -> tr("Sammelbestätigungen sind ausgeschaltet.")
+        is CollectiveReceiptYearNotEndedException -> tr("Sammelbestätigungen gibt es erst nach Ende des Kalenderjahres.")
+        is CollectiveReceiptPreviewStaleException -> tr("Die Daten haben sich geändert. Bitte öffnen Sie die Vorschau neu.")
+        is CollectiveReceiptRunActiveException -> tr("Für dieses Jahr läuft bereits ein Lauf.")
         // V1.9.399 fiscal year close and reversal: fixed texts of the typed refusals.
         is FiscalPeriodLockedException -> fiscalPeriodLockedText(e)
         is FiscalYearStateChangedException -> tr("Das Geschäftsjahr wurde inzwischen geändert. Bitte laden Sie die Ansicht neu.")

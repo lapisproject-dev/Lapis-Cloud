@@ -29,6 +29,11 @@ internal fun refusalText(code: FormRefusalCode): String =
             gettext("Zu diesem Antrag gibt es bereits eine offene oder abgeschlossene Abstimmung.")
         FormRefusalCode.ATTENDANCE_NOT_ELIGIBLE -> gettext("Dieses Mitglied ist für diese Sitzung nicht teilnahmeberechtigt.")
         FormRefusalCode.ATTENDANCE_GUEST_NOT_ACTIVE -> gettext("Als Gast können nur aktive Mitglieder erfasst werden.")
+        FormRefusalCode.END_BEFORE_START -> gettext("Das Ende des Zugangs darf nicht vor dem Beginn liegen.")
+        FormRefusalCode.TOO_LONG -> gettext("Ein Zugang gilt höchstens zwölf Monate.")
+        FormRefusalCode.START_IN_PAST -> gettext("Das Ende des Zugangs muss in der Zukunft liegen.")
+        FormRefusalCode.LEGACY_DECISION_MISSING -> gettext("Bitte entscheiden Sie bei jedem markierten Spender.")
+        FormRefusalCode.TOO_LARGE -> gettext("Die Auswahl ist zu groß.")
     }
 
 /** Code and field of [e]; `null` when this client does not know the code (an older tab after a server update). */
