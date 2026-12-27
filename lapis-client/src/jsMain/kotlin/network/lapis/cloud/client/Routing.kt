@@ -401,6 +401,12 @@ object Routes {
      */
     const val ORGANIZATION_PARTNER_SERVERS = "/organization/partner-servers"
 
+    /**
+     * V1.9.403 "Föderation" -- server relationships, Trust Anchor, signing keys. ADMIN only, reached from the "Föderation" section of
+     * [ORGANIZATION]; no sidebar entry. Registered BEFORE [ORGANIZATION]. `?tab=` accepts only [FEDERATION_TAB_KEYS].
+     */
+    const val ORGANIZATION_FEDERATION = "/organization/federation"
+
     // Soziales Netzwerk, Welle V1.1.1 "Fundament & Post-Kern" -- `ISocialNetworkService`,
     // self-contained domain: Timeline lesen, Post verfassen (Inhalt + LTR-Einsatz +
     // Sichtbarkeitsstufe), eigenen Post unsichtbar machen. Role gate verified against
@@ -1441,6 +1447,11 @@ fun initRouting(pageContainer: SimplePanel) {
     routing.kvOn(Routes.ORGANIZATION_PARTNER_SERVERS) {
         requireRole(routing, AccountRole.ADMIN) {
             show(Routes.ORGANIZATION_PARTNER_SERVERS, ::renderPartnerServersScreen)
+        }
+    }
+    routing.kvOn(Routes.ORGANIZATION_FEDERATION) {
+        requireRole(routing, AccountRole.ADMIN) {
+            show(Routes.ORGANIZATION_FEDERATION) { container -> renderFederationScreen(container, hashQueryParam("tab")) }
         }
     }
     routing.kvOn(Routes.ORGANIZATION) {

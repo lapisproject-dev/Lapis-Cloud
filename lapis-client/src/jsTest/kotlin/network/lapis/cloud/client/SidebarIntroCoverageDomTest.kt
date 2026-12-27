@@ -150,7 +150,7 @@ class SidebarIntroCoverageDomTest {
             assertTrue(intro.viewKey.matches(Regex("[a-z]+(-[a-z]+)*")), "view key of $route is a code constant: ${intro.viewKey}")
         }
         assertEquals(PageIntros.routes.size, PageIntros.routes.toSet().size, "no route twice")
-        assertEquals(84, PageIntros.routes.size, "23 views of Part 1 plus 61 of Part 2 (V1.9.402: written resolutions)")
+        assertEquals(85, PageIntros.routes.size, "23 views of Part 1 plus 62 of Part 2 (V1.9.403: federation)")
         val keys = PageIntros.routes.map { PageIntros.forRoute(it)!!.viewKey }
         assertEquals(keys.size, keys.toSet().size, "every view has its own storage key")
         assertEquals("travel-expenses", PageIntros.forRoute(Routes.TRAVEL_EXPENSES)?.helpTopic)

@@ -150,6 +150,7 @@ A drift guard (`StagingSeedCoverageDocTest`) fails the build when a route of `Na
 [cols="2,2,3,2,2,4", options="header"]
 |===
 | Entry | Route | Backing data | Seed | Status | Demo and note
+| Föderation | `ORGANIZATION_FEDERATION` (`/organization/federation`, no sidebar entry) | `federation_relationship`, `trust_anchor_*` | Not written by any seed part | operator-dependent | operator setting, not verified on the instance. Needs a second server and a public address.
 | Organisation | `ORGANIZATION` (`/organization`) | `organization_settings` | Initial seed | filled | same seed (not verified on the instance). Partner servers are not seeded.
 | Backup & Wiederherstellung | `BACKUP` (`/backup`) | `backup_operation_log` | Not written by any seed part | operator-dependent | operator setting, not verified on the instance. Works against the instance storage; nothing to seed.
 | Vertragstexte | `AGREEMENT_TEXTS` (`/agreement-texts`) | `agreement_text_version` | Not written by any seed part | partly | same seed (not verified on the instance). Only what the migrations insert.

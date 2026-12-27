@@ -13,7 +13,6 @@ import io.kvision.i18n.gettext
 import io.kvision.i18n.tr
 import io.kvision.panel.SimplePanel
 import io.kvision.panel.vPanel
-import kotlinx.browser.window
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -129,19 +128,4 @@ private fun renderChecklistBlock(root: SimplePanel) {
     list.li(tr("Skript geladen?"))
     list.li(tr("Origin freigeschaltet?"))
     list.li(tr("Konsolenmeldung vorhanden?"))
-}
-
-/**
- * D6-Muster (siehe `ConferenceScreen.showInviteTextFallback`): kein Toast, kein Dialog, keine
- * Animation -- nur der Label-Wechsel des Aufrufers. Bei fehlender/blockierter Clipboard-API wird
- * [onCopied] trotzdem NICHT aufgerufen (ehrliches Fehlschlagen statt eines irreführenden "Kopiert").
- */
-private fun copyToClipboard(
-    text: String,
-    onCopied: () -> Unit,
-) {
-    val clipboard: dynamic = window.navigator.asDynamic().clipboard
-    if (clipboard == null || clipboard == undefined) return
-    val promise: dynamic = clipboard.writeText(text)
-    promise.then({ onCopied() }, {})
 }

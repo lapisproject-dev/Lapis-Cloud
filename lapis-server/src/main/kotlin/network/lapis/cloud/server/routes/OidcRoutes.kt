@@ -1046,7 +1046,7 @@ fun Route.registerOidcRoutes(
         val tokenResponse =
             runCatching {
                 val tokenEndpoint = registration[OidcHomeServerRegistrationTable.tokenEndpoint]
-                val target = requireSafeFederationUrl(tokenEndpoint)
+                val target = requireSafeFederationUrl(urlString = tokenEndpoint)
                 federationHttpClient(target).use { client ->
                     val response =
                         client.post(tokenEndpoint) {
@@ -1091,7 +1091,7 @@ fun Route.registerOidcRoutes(
         val jwksJson =
             runCatching {
                 val jwksUri = registration[OidcHomeServerRegistrationTable.jwksUri]
-                val target = requireSafeFederationUrl(jwksUri)
+                val target = requireSafeFederationUrl(urlString = jwksUri)
                 federationHttpClient(target).use { client ->
                     val response = client.get(jwksUri)
                     if (!response.status.isSuccess()) return@use null
@@ -1268,7 +1268,7 @@ fun Route.registerOidcRoutes(
         val jwksJson =
             runCatching {
                 val jwksUri = registration[OidcHomeServerRegistrationTable.jwksUri]
-                val target = requireSafeFederationUrl(jwksUri)
+                val target = requireSafeFederationUrl(urlString = jwksUri)
                 federationHttpClient(target).use { client ->
                     val response = client.get(jwksUri)
                     if (!response.status.isSuccess()) return@use null
@@ -1736,7 +1736,7 @@ private suspend fun issueTokens(
 private suspend fun fetchDiscoveryDocument(homeServer: String): OidcDiscoveryDto? =
     runCatching {
         val discoveryUrl = "$homeServer/.well-known/openid-configuration"
-        val target = requireSafeFederationUrl(discoveryUrl)
+        val target = requireSafeFederationUrl(urlString = discoveryUrl)
         federationHttpClient(target).use { client ->
             val response = client.get(discoveryUrl)
             if (!response.status.isSuccess()) return@use null

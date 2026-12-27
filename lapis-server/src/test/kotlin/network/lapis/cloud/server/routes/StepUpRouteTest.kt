@@ -181,6 +181,15 @@ class StepUpRouteTest :
             val audited =
                 transaction { AuditLogEntryTable.selectAll().where { AuditLogEntryTable.actorMemberId eq id }.count() }
             audited shouldBe 1L
+            val after =
+                transaction {
+                    AuditLogEntryTable
+                        .selectAll()
+                        .where {
+                            AuditLogEntryTable.actorMemberId eq id
+                        }.single()[AuditLogEntryTable.afterSnapshot]
+                }
+            after shouldBe "{\"stepUpLockedOut\":true,\"purpose\":\"BACKUP_EXPORT\"}"
         }
 
         test("409 for an account without a local password and for Keycloak without emergency login") {
@@ -245,6 +254,39 @@ class StepUpRouteTest :
                     }.status shouldBe HttpStatusCode.Unauthorized
                 client.stepUp(boardToken).status shouldBe HttpStatusCode.Forbidden
             }
+        }
+
+        test("V1.9.403: a subject is required exactly for the purposes that concern one object, and is canonicalised") {
+            val (id, token) = admin("subject")
+            val grants = StepUpGrants()
+            testApplication {
+                application { routing { registerStepUpRoutes(canonicalOrigin = ORIGIN, grants = grants, notifier = notifier) } }
+
+                suspend fun send(
+                    purpose: StepUpPurpose,
+                    subject: String?,
+                ) = client
+                    .post("/api/auth/step-up") {
+                        header("Cookie", "lapis_session=$token")
+                        header("Origin", ORIGIN)
+                        header("Content-Type", ContentType.Application.Json.toString())
+                        val field = subject?.let { ",\"subject\":\"$it\"" }.orEmpty()
+                        setBody("{\"password\":\"$PASSWORD\",\"purpose\":\"${purpose.name}\"$field}")
+                    }.status
+
+                send(StepUpPurpose.FEDERATION_KEY_REVOKE, null) shouldBe HttpStatusCode.BadRequest
+                send(StepUpPurpose.FEDERATION_KEY_ROTATE, "kid") shouldBe HttpStatusCode.BadRequest
+                send(StepUpPurpose.BACKUP_EXPORT, "x") shouldBe HttpStatusCode.BadRequest
+                send(StepUpPurpose.FEDERATION_POOL_REMOVE, "https://" + "a".repeat(2100)) shouldBe HttpStatusCode.BadRequest
+                send(StepUpPurpose.FEDERATION_RELATIONSHIP_END, "not-a-uuid") shouldBe HttpStatusCode.BadRequest
+                send(StepUpPurpose.FEDERATION_POOL_REMOVE, "https://Partner.Example/") shouldBe HttpStatusCode.NoContent
+            }
+            grants.consume(
+                sessionTokenHash = SessionTokens.hash(token),
+                memberId = id,
+                purpose = StepUpPurpose.FEDERATION_POOL_REMOVE,
+                subject = "https://partner.example",
+            ) shouldBe true
         }
 
         test("50 parallel consumes of one grant: exactly one wins") {

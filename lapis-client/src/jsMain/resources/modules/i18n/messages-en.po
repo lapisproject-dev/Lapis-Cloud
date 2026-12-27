@@ -38211,3 +38211,357 @@ msgid "davon %1 übertragene Stimme"
 msgid_plural "davon %1 übertragene Stimmen"
 msgstr[0] "of which %1 proxy vote"
 msgstr[1] "of which %1 proxy votes"
+
+msgid "Die Passwort-Bestätigung ist abgelaufen oder fehlt. Bitte bestätigen Sie die Aktion erneut."
+msgstr "The password confirmation has expired or is missing. Please confirm the action again."
+
+msgid "Die Aktion wurde abgelehnt. Bitte aktualisieren Sie die Ansicht."
+msgstr "The action was refused. Please refresh the view."
+
+msgid "Signaturschlüssel des Vertrauensankers"
+msgstr "Signing keys of the trust anchor"
+
+msgid "Schlüssel wechseln"
+msgstr "Change key"
+
+msgid "Signaturschlüssel wechseln?"
+msgstr "Change the signing key?"
+
+msgid "Ein neuer Schlüssel signiert ab sofort. Bisherige Unterschriften bleiben gültig, bis Sie den alten widerrufen."
+msgstr "A new key signs from now on. Earlier signatures stay valid until you revoke the old key."
+
+msgid "Bitte bestätigen Sie diese Aktion mit Ihrem Passwort."
+msgstr "Please confirm this action with your password."
+
+msgid "Erzeugt: %1"
+msgstr "Created: %1"
+
+msgid "Abgelöst: %1"
+msgstr "Replaced: %1"
+
+msgid "Widerrufen: %1"
+msgstr "Revoked: %1"
+
+msgid "Signaturschlüssel widerrufen?"
+msgstr "Revoke the signing key?"
+
+msgid "Dieser Schlüssel ist aktiv. Er wird sofort ungültig, und es wird sofort ein neuer Schlüssel erzeugt."
+msgstr "This key is active. It becomes invalid at once, and a new key is created immediately."
+
+msgid "Unterschriften mit diesem Schlüssel werden ab sofort nicht mehr anerkannt."
+msgstr "Signatures made with this key are no longer accepted from now on."
+
+msgid "Verbindung angefragt"
+msgstr "Connection requested"
+
+msgid "Verbindung aktiv"
+msgstr "Connection active"
+
+msgid "Anfrage abgelehnt"
+msgstr "Request rejected"
+
+msgid "Verbindung beendet"
+msgstr "Connection ended"
+
+msgid "Anfrage gesendet"
+msgstr "Request sent"
+
+msgid "Anfrage empfangen"
+msgstr "Request received"
+
+msgid "Zusage gesendet"
+msgstr "Acceptance sent"
+
+msgid "Zusage empfangen"
+msgstr "Acceptance received"
+
+msgid "Ablehnung gesendet"
+msgstr "Rejection sent"
+
+msgid "Ablehnung empfangen"
+msgstr "Rejection received"
+
+msgid "Beendigung gesendet"
+msgstr "Termination sent"
+
+msgid "Beendigung empfangen"
+msgstr "Termination received"
+
+msgid "Schlüssel aktiv"
+msgstr "Key active"
+
+msgid "Schlüssel abgelöst"
+msgstr "Key replaced"
+
+msgid "Schlüssel widerrufen"
+msgstr "Key revoked"
+
+msgid "Erster Signaturschlüssel erzeugt"
+msgstr "First signing key created"
+
+msgid "Neuer Signaturschlüssel"
+msgstr "New signing key"
+
+msgid "Signaturschlüssel widerrufen"
+msgstr "Signing key revoked"
+
+msgid "Server bestätigt"
+msgstr "Server vouched for"
+
+msgid "Bestätigung entfernt"
+msgstr "Vouching removed"
+
+msgid "Vertrauensanker anerkannt"
+msgstr "Trust anchor recognised"
+
+msgid "Anerkennung entfernt"
+msgstr "Recognition removed"
+
+msgid "Diese Adresse ist nicht zulässig. Erlaubt sind öffentliche HTTPS-Adressen mit einem Servernamen."
+msgstr "This address is not permitted. Only public HTTPS addresses with a server name are allowed."
+
+msgid "Diese Adresse ist zu lang."
+msgstr "This address is too long."
+
+msgid "Das ist die Adresse dieses Servers."
+msgstr "This is the address of this server."
+
+msgid "Der andere Server nennt eine andere Kennung als die eingegebene Adresse."
+msgstr "The other server states a different identifier than the address you entered."
+
+msgid "Der andere Server nennt ein Postfach auf einem fremden Server."
+msgstr "The other server names an inbox on a third-party server."
+
+msgid "Der andere Server konnte nicht gelesen werden. Bitte prüfen Sie die Adresse."
+msgstr "The other server could not be read. Please check the address."
+
+msgid "Diesen Eintrag gibt es bereits."
+msgstr "This entry already exists."
+
+msgid "Das ist in diesem Zustand nicht mehr möglich. Bitte aktualisieren Sie die Ansicht."
+msgstr "This is no longer possible in this state. Please refresh the view."
+
+msgid "Die Anfrage hat zu lange gedauert."
+msgstr "The request took too long."
+
+msgid "Die Höchstzahl an Einträgen ist erreicht."
+msgstr "The maximum number of entries is reached."
+
+msgid "Diesen Eintrag gibt es nicht mehr."
+msgstr "This entry no longer exists."
+
+msgid "Sie haben noch keinen Vertrauensanker anerkannt."
+msgstr "You have not recognised any trust anchor yet."
+
+msgid "Kein anerkannter Vertrauensanker führt diesen Server."
+msgstr "No recognised trust anchor lists this server."
+
+msgid "Ein Vertrauensanker war nicht erreichbar."
+msgstr "A trust anchor could not be reached."
+
+msgid "Die Angaben eines Vertrauensankers ließen sich nicht prüfen."
+msgstr "The statements of a trust anchor could not be verified."
+
+msgid "Die Angaben eines Vertrauensankers sind abgelaufen."
+msgstr "The statements of a trust anchor have expired."
+
+msgid "Die Prüfung hat zu lange gedauert."
+msgstr "The check took too long."
+
+msgid "Zu viele Prüfungen. Bitte versuchen Sie es in einer Minute erneut."
+msgstr "Too many checks. Please try again in a minute."
+
+msgid "Die Adresse eines Vertrauensankers ist nicht zulässig."
+msgstr "The address of a trust anchor is not permitted."
+
+msgid "Offene Verbindungsanfragen: %1. Sie finden sie unter „Server-Verbindungen“."
+msgstr "Open connection requests: %1. You find them under “Server connections”."
+
+msgid "Kennung dieses Servers"
+msgstr "Identifier of this server"
+
+msgid "Diese Adresse geben Sie dem anderen Server für eine Verbindung."
+msgstr "Give this address to the other server for a connection."
+
+msgid "Server-Kennung kopieren"
+msgstr "Copy server identifier"
+
+msgid "Fingerabdruck des Schlüssels dieses Servers (SHA-256)"
+msgstr "Fingerprint of this server's key (SHA-256)"
+
+msgid "Kennung dieses Servers als Vertrauensanker"
+msgstr "Identifier of this server as a trust anchor"
+
+msgid "Anker-Kennung kopieren"
+msgstr "Copy anchor identifier"
+
+msgid "Eine Server-Verbindung ist ein Vertrauensverhältnis zwischen zwei Servern. Mitglieder, Beiträge oder Dateien werden dabei nicht übertragen."
+msgstr "A server connection is a relationship of trust between two servers. No members, posts, contributions or files are transferred by it."
+
+msgid "Offen und aktiv"
+msgstr "Open and active"
+
+msgid "Angefragt"
+msgstr "Requested"
+
+msgid "Beendet oder abgelehnt"
+msgstr "Ended or rejected"
+
+msgid "Server-Verbindungen filtern"
+msgstr "Filter server connections"
+
+msgid "Ausgehend"
+msgstr "Outgoing"
+
+msgid "Eingehend"
+msgstr "Incoming"
+
+msgid "Keine Server-Verbindung in dieser Ansicht."
+msgstr "No server connection in this view."
+
+msgid "Es werden nur die neuesten 200 Einträge angezeigt."
+msgstr "Only the 200 most recent entries are shown."
+
+msgid "Zum Beispiel https://partner.beispiel.de/federation/actor"
+msgstr "For example https://partner.example.com/federation/actor"
+
+msgid "Verbindung anfragen"
+msgstr "Request connection"
+
+msgid "Die Anfrage wurde gesendet."
+msgstr "The request has been sent."
+
+msgid "Geändert: %1"
+msgstr "Changed: %1"
+
+msgid "Verbindung annehmen?"
+msgstr "Accept the connection?"
+
+msgid "Wir senden eine Zusage und führen diesen Server als verbunden."
+msgstr "We send an acceptance and list this server as connected."
+
+msgid "Der Servername enthält Sonderzeichen, die anderen Zeichen ähneln können. Prüfen Sie ihn besonders genau."
+msgstr "The server name contains special characters that can look like other characters. Check it very carefully."
+
+msgid "Anfrage zurückziehen?"
+msgstr "Withdraw the request?"
+
+msgid "Verbindung beenden?"
+msgstr "End the connection?"
+
+msgid "Die Anfrage wird zurückgenommen. Eine spätere Zusage wird nicht mehr beachtet."
+msgstr "The request is withdrawn. A later acceptance is ignored."
+
+msgid "Die Verbindung wird beendet. Für eine neue Verbindung braucht es eine neue Anfrage."
+msgstr "The connection is ended. A new connection needs a new request."
+
+msgid "Postfach des anderen Servers"
+msgstr "Inbox of the other server"
+
+msgid "Föderation"
+msgstr "Federation"
+
+msgid "Diese Seite ist nur für Administratoren. Folgenreiche Aktionen bestätigen Sie mit Ihrem Passwort."
+msgstr "This page is for administrators only. You confirm consequential actions with your password."
+
+msgid "Server-Verbindungen"
+msgstr "Server connections"
+
+msgid "Signaturschlüssel"
+msgstr "Signing keys"
+
+msgid "Vertrauensanker"
+msgstr "Trust anchors"
+
+msgid "Bereiche der Föderation"
+msgstr "Areas of the federation"
+
+msgid "Server-Verbindungen (%1 offen)"
+msgstr "Server connections (%1 open)"
+
+msgid "Ein Vertrauensanker ist eine Empfehlung, keine Zugangssperre: Er ändert nichts daran, wer sich anmelden oder verbinden darf."
+msgstr "A trust anchor is a recommendation, not a barrier: it changes nothing about who may sign in or connect."
+
+msgid "Von diesem Server bestätigte Server"
+msgstr "Servers vouched for by this server"
+
+msgid "Diese Server bestätigt Ihr Server als vertrauenswürdig."
+msgstr "Your server vouches for these servers as trustworthy."
+
+msgid "Bestätigung entfernen?"
+msgstr "Remove the vouching?"
+
+msgid "Mit dem ersten Eintrag veröffentlicht dieser Server seine Angaben als Vertrauensanker."
+msgstr "With the first entry this server publishes its trust anchor statements."
+
+msgid "Anerkannte Vertrauensanker"
+msgstr "Recognised trust anchors"
+
+msgid "Diesen fremden Vertrauensankern glaubt Ihr Server bei der Prüfung eines Servers."
+msgstr "Your server trusts these external trust anchors when it checks a server."
+
+msgid "Anerkennen"
+msgstr "Recognise"
+
+msgid "Anerkennung entfernen?"
+msgstr "Remove the recognition?"
+
+msgid "Ersten Server bestätigen?"
+msgstr "Vouch for the first server?"
+
+msgid "Noch kein Eintrag."
+msgstr "No entry yet."
+
+msgid "Eingetragen: %1"
+msgstr "Added: %1"
+
+msgid "Der Eintrag wird sofort entfernt."
+msgstr "The entry is removed immediately."
+
+msgid "Vertrauenskette prüfen"
+msgstr "Check the trust chain"
+
+msgid "Adresse des zu prüfenden Servers"
+msgstr "Address of the server to check"
+
+msgid "Das Ergebnis ist ein Hinweis und sperrt niemanden aus."
+msgstr "The result is only an indication and locks nobody out."
+
+msgid "Bestätigt durch:"
+msgstr "Vouched for by:"
+
+msgid "Nicht bestätigt."
+msgstr "Not vouched for."
+
+msgid "Protokoll der Vertrauensanker-Änderungen"
+msgstr "Log of trust anchor changes"
+
+msgid "Server-Verbindung"
+msgstr "Server connection"
+
+msgid "Vom Vertrauensanker bestätigter Server"
+msgstr "Server vouched for by the trust anchor"
+
+msgid "Anerkannter Vertrauensanker"
+msgstr "Recognised trust anchor"
+
+msgid "„Föderation“ öffnen"
+msgstr "Open “Federation”"
+
+msgid "Server-Verbindungen, Vertrauensanker, Signaturschlüssel"
+msgstr "Server connections, trust anchors, signing keys"
+
+msgid "Hier verwalten Sie die Verbindungen zu anderen Lapis-Servern und den Vertrauensanker."
+msgstr "Here you manage the connections to other Lapis servers and the trust anchor."
+
+msgid "Föderation verwalten"
+msgstr "Manage federation"
+
+msgid "Hier verbinden Sie diesen Server mit anderen Lapis-Servern und pflegen ein Vertrauenssignal für Gast-Anmeldungen. Über Server-Verbindungen werden derzeit noch keine Inhalte ausgetauscht."
+msgstr "Here you connect this server with other Lapis servers and maintain a trust signal for guest sign-ins. Server connections do not exchange any content yet."
+
+msgid "Partnerserver sind nicht dasselbe wie die Server-Verbindungen unter „Föderation“: Hier werden nur öffentliche Inhalte abgeholt."
+msgstr "Partner servers are not the same as the server connections under “Federation”: here only public content is fetched."
+
+msgid "Für Ihr Konto ist keine Passwort-Bestätigung möglich. Folgenreiche Verwaltungsfunktionen stehen deshalb nicht zur Verfügung."
+msgstr "No password confirmation is possible for your account. Consequential administration functions are therefore unavailable."

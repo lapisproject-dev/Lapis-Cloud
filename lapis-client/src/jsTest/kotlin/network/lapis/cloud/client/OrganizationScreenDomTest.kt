@@ -153,6 +153,7 @@ class OrganizationScreenDomTest {
                         "org-spendenbescheinigungen",
                         "org-sitzungseinladung",
                         "org-partnerserver",
+                        "org-foederation",
                         "org-aktionen",
                     ),
                     page.sections().map { it.getAttribute("id") },
@@ -168,6 +169,8 @@ class OrganizationScreenDomTest {
                 assertTrue(page.summaryOf("ausschreibungen").contains("Verdeckt bis zur Frist"))
                 // V1.9.244: a static summary, no RPC of its own
                 assertEquals("Befreundete Lapis-Server, Sperrliste", page.summaryOf("partnerserver"))
+                // V1.9.403: a static summary, no RPC of its own
+                assertEquals("Server-Verbindungen, Vertrauensanker, Signaturschlüssel", page.summaryOf("foederation"))
                 // V1.9.246: a static summary, no RPC of its own
                 assertEquals("Hinweistexte, Freigabe von Ideen, Meldungen", page.summaryOf("aktionen"))
                 // nothing is built before a section is opened: no switch, no select, only the one read for the summaries

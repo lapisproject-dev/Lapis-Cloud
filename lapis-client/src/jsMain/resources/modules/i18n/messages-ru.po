@@ -38111,3 +38111,357 @@ msgid_plural "davon %1 übertragene Stimmen"
 msgstr[0] "из них %1 переданный голос"
 msgstr[1] "из них %1 переданных голоса"
 msgstr[2] "из них %1 переданных голосов"
+
+msgid "Die Passwort-Bestätigung ist abgelaufen oder fehlt. Bitte bestätigen Sie die Aktion erneut."
+msgstr "Подтверждение паролем истекло или отсутствует. Пожалуйста, подтвердите действие ещё раз."
+
+msgid "Die Aktion wurde abgelehnt. Bitte aktualisieren Sie die Ansicht."
+msgstr "Действие отклонено. Пожалуйста, обновите страницу."
+
+msgid "Signaturschlüssel des Vertrauensankers"
+msgstr "Ключи подписи якоря доверия"
+
+msgid "Schlüssel wechseln"
+msgstr "Сменить ключ"
+
+msgid "Signaturschlüssel wechseln?"
+msgstr "Сменить ключ подписи?"
+
+msgid "Ein neuer Schlüssel signiert ab sofort. Bisherige Unterschriften bleiben gültig, bis Sie den alten widerrufen."
+msgstr "С этого момента подписывает новый ключ. Прежние подписи действуют, пока вы не отзовёте старый ключ."
+
+msgid "Bitte bestätigen Sie diese Aktion mit Ihrem Passwort."
+msgstr "Пожалуйста, подтвердите это действие паролем."
+
+msgid "Erzeugt: %1"
+msgstr "Создан: %1"
+
+msgid "Abgelöst: %1"
+msgstr "Заменён: %1"
+
+msgid "Widerrufen: %1"
+msgstr "Отозван: %1"
+
+msgid "Signaturschlüssel widerrufen?"
+msgstr "Отозвать ключ подписи?"
+
+msgid "Dieser Schlüssel ist aktiv. Er wird sofort ungültig, und es wird sofort ein neuer Schlüssel erzeugt."
+msgstr "Этот ключ активен. Он сразу станет недействительным, и немедленно будет создан новый."
+
+msgid "Unterschriften mit diesem Schlüssel werden ab sofort nicht mehr anerkannt."
+msgstr "Подписи, сделанные этим ключом, с этого момента не принимаются."
+
+msgid "Verbindung angefragt"
+msgstr "Соединение запрошено"
+
+msgid "Verbindung aktiv"
+msgstr "Соединение активно"
+
+msgid "Anfrage abgelehnt"
+msgstr "Запрос отклонён"
+
+msgid "Verbindung beendet"
+msgstr "Соединение прекращено"
+
+msgid "Anfrage gesendet"
+msgstr "Запрос отправлен"
+
+msgid "Anfrage empfangen"
+msgstr "Запрос получен"
+
+msgid "Zusage gesendet"
+msgstr "Согласие отправлено"
+
+msgid "Zusage empfangen"
+msgstr "Согласие получено"
+
+msgid "Ablehnung gesendet"
+msgstr "Отказ отправлен"
+
+msgid "Ablehnung empfangen"
+msgstr "Отказ получен"
+
+msgid "Beendigung gesendet"
+msgstr "Прекращение отправлено"
+
+msgid "Beendigung empfangen"
+msgstr "Прекращение получено"
+
+msgid "Schlüssel aktiv"
+msgstr "Ключ активен"
+
+msgid "Schlüssel abgelöst"
+msgstr "Ключ заменён"
+
+msgid "Schlüssel widerrufen"
+msgstr "Ключ отозван"
+
+msgid "Erster Signaturschlüssel erzeugt"
+msgstr "Создан первый ключ подписи"
+
+msgid "Neuer Signaturschlüssel"
+msgstr "Новый ключ подписи"
+
+msgid "Signaturschlüssel widerrufen"
+msgstr "Ключ подписи отозван"
+
+msgid "Server bestätigt"
+msgstr "Сервер подтверждён"
+
+msgid "Bestätigung entfernt"
+msgstr "Подтверждение удалено"
+
+msgid "Vertrauensanker anerkannt"
+msgstr "Якорь доверия признан"
+
+msgid "Anerkennung entfernt"
+msgstr "Признание удалено"
+
+msgid "Diese Adresse ist nicht zulässig. Erlaubt sind öffentliche HTTPS-Adressen mit einem Servernamen."
+msgstr "Этот адрес недопустим. Разрешены только общедоступные адреса HTTPS с именем сервера."
+
+msgid "Diese Adresse ist zu lang."
+msgstr "Этот адрес слишком длинный."
+
+msgid "Das ist die Adresse dieses Servers."
+msgstr "Это адрес данного сервера."
+
+msgid "Der andere Server nennt eine andere Kennung als die eingegebene Adresse."
+msgstr "Другой сервер указывает идентификатор, отличный от введённого адреса."
+
+msgid "Der andere Server nennt ein Postfach auf einem fremden Server."
+msgstr "Другой сервер указывает входящий ящик на постороннем сервере."
+
+msgid "Der andere Server konnte nicht gelesen werden. Bitte prüfen Sie die Adresse."
+msgstr "Не удалось прочитать другой сервер. Пожалуйста, проверьте адрес."
+
+msgid "Diesen Eintrag gibt es bereits."
+msgstr "Такая запись уже есть."
+
+msgid "Das ist in diesem Zustand nicht mehr möglich. Bitte aktualisieren Sie die Ansicht."
+msgstr "В этом состоянии это уже невозможно. Пожалуйста, обновите страницу."
+
+msgid "Die Anfrage hat zu lange gedauert."
+msgstr "Запрос выполнялся слишком долго."
+
+msgid "Die Höchstzahl an Einträgen ist erreicht."
+msgstr "Достигнуто максимальное количество записей."
+
+msgid "Diesen Eintrag gibt es nicht mehr."
+msgstr "Этой записи больше нет."
+
+msgid "Sie haben noch keinen Vertrauensanker anerkannt."
+msgstr "Вы ещё не признали ни одного якоря доверия."
+
+msgid "Kein anerkannter Vertrauensanker führt diesen Server."
+msgstr "Ни один признанный якорь доверия не содержит этот сервер."
+
+msgid "Ein Vertrauensanker war nicht erreichbar."
+msgstr "Один из якорей доверия был недоступен."
+
+msgid "Die Angaben eines Vertrauensankers ließen sich nicht prüfen."
+msgstr "Не удалось проверить сведения якоря доверия."
+
+msgid "Die Angaben eines Vertrauensankers sind abgelaufen."
+msgstr "Сведения якоря доверия истекли."
+
+msgid "Die Prüfung hat zu lange gedauert."
+msgstr "Проверка выполнялась слишком долго."
+
+msgid "Zu viele Prüfungen. Bitte versuchen Sie es in einer Minute erneut."
+msgstr "Слишком много проверок. Повторите попытку через минуту."
+
+msgid "Die Adresse eines Vertrauensankers ist nicht zulässig."
+msgstr "Адрес якоря доверия недопустим."
+
+msgid "Offene Verbindungsanfragen: %1. Sie finden sie unter „Server-Verbindungen“."
+msgstr "Открытые запросы на соединение: %1. Они находятся в разделе «Соединения серверов»."
+
+msgid "Kennung dieses Servers"
+msgstr "Идентификатор этого сервера"
+
+msgid "Diese Adresse geben Sie dem anderen Server für eine Verbindung."
+msgstr "Передайте этот адрес другому серверу для соединения."
+
+msgid "Server-Kennung kopieren"
+msgstr "Скопировать идентификатор сервера"
+
+msgid "Fingerabdruck des Schlüssels dieses Servers (SHA-256)"
+msgstr "Отпечаток ключа этого сервера (SHA-256)"
+
+msgid "Kennung dieses Servers als Vertrauensanker"
+msgstr "Идентификатор этого сервера как якорь доверия"
+
+msgid "Anker-Kennung kopieren"
+msgstr "Скопировать идентификатор якоря"
+
+msgid "Eine Server-Verbindung ist ein Vertrauensverhältnis zwischen zwei Servern. Mitglieder, Beiträge oder Dateien werden dabei nicht übertragen."
+msgstr "Соединение серверов — это отношения доверия между двумя серверами. Участники, взносы, публикации и файлы при этом не передаются."
+
+msgid "Offen und aktiv"
+msgstr "Открытые и активные"
+
+msgid "Angefragt"
+msgstr "Запрошено"
+
+msgid "Beendet oder abgelehnt"
+msgstr "Прекращённые или отклонённые"
+
+msgid "Server-Verbindungen filtern"
+msgstr "Фильтр соединений серверов"
+
+msgid "Ausgehend"
+msgstr "Исходящие"
+
+msgid "Eingehend"
+msgstr "Входящие"
+
+msgid "Keine Server-Verbindung in dieser Ansicht."
+msgstr "В этом представлении нет соединений серверов."
+
+msgid "Es werden nur die neuesten 200 Einträge angezeigt."
+msgstr "Показаны только 200 самых новых записей."
+
+msgid "Zum Beispiel https://partner.beispiel.de/federation/actor"
+msgstr "Например https://partner.example.ru/federation/actor"
+
+msgid "Verbindung anfragen"
+msgstr "Запросить соединение"
+
+msgid "Die Anfrage wurde gesendet."
+msgstr "Запрос отправлен."
+
+msgid "Geändert: %1"
+msgstr "Изменено: %1"
+
+msgid "Verbindung annehmen?"
+msgstr "Принять соединение?"
+
+msgid "Wir senden eine Zusage und führen diesen Server als verbunden."
+msgstr "Мы отправим согласие и будем считать этот сервер подключённым."
+
+msgid "Der Servername enthält Sonderzeichen, die anderen Zeichen ähneln können. Prüfen Sie ihn besonders genau."
+msgstr "Имя сервера содержит особые символы, похожие на другие. Проверьте его особенно внимательно."
+
+msgid "Anfrage zurückziehen?"
+msgstr "Отозвать запрос?"
+
+msgid "Verbindung beenden?"
+msgstr "Прекратить соединение?"
+
+msgid "Die Anfrage wird zurückgenommen. Eine spätere Zusage wird nicht mehr beachtet."
+msgstr "Запрос будет отозван. Более позднее согласие учитываться не будет."
+
+msgid "Die Verbindung wird beendet. Für eine neue Verbindung braucht es eine neue Anfrage."
+msgstr "Соединение будет прекращено. Для нового соединения нужен новый запрос."
+
+msgid "Postfach des anderen Servers"
+msgstr "Входящий ящик другого сервера"
+
+msgid "Föderation"
+msgstr "Федерация"
+
+msgid "Diese Seite ist nur für Administratoren. Folgenreiche Aktionen bestätigen Sie mit Ihrem Passwort."
+msgstr "Эта страница только для администраторов. Ответственные действия вы подтверждаете паролем."
+
+msgid "Server-Verbindungen"
+msgstr "Соединения серверов"
+
+msgid "Signaturschlüssel"
+msgstr "Ключи подписи"
+
+msgid "Vertrauensanker"
+msgstr "Якоря доверия"
+
+msgid "Bereiche der Föderation"
+msgstr "Разделы федерации"
+
+msgid "Server-Verbindungen (%1 offen)"
+msgstr "Соединения серверов (открытых: %1)"
+
+msgid "Ein Vertrauensanker ist eine Empfehlung, keine Zugangssperre: Er ändert nichts daran, wer sich anmelden oder verbinden darf."
+msgstr "Якорь доверия — это рекомендация, а не запрет: он ничего не меняет в том, кто может входить или подключаться."
+
+msgid "Von diesem Server bestätigte Server"
+msgstr "Серверы, подтверждённые этим сервером"
+
+msgid "Diese Server bestätigt Ihr Server als vertrauenswürdig."
+msgstr "Ваш сервер подтверждает надёжность этих серверов."
+
+msgid "Bestätigung entfernen?"
+msgstr "Удалить подтверждение?"
+
+msgid "Mit dem ersten Eintrag veröffentlicht dieser Server seine Angaben als Vertrauensanker."
+msgstr "С первой записью этот сервер публикует свои сведения как якорь доверия."
+
+msgid "Anerkannte Vertrauensanker"
+msgstr "Признанные якоря доверия"
+
+msgid "Diesen fremden Vertrauensankern glaubt Ihr Server bei der Prüfung eines Servers."
+msgstr "Ваш сервер доверяет этим внешним якорям доверия при проверке сервера."
+
+msgid "Anerkennen"
+msgstr "Признать"
+
+msgid "Anerkennung entfernen?"
+msgstr "Удалить признание?"
+
+msgid "Ersten Server bestätigen?"
+msgstr "Подтвердить первый сервер?"
+
+msgid "Noch kein Eintrag."
+msgstr "Пока нет записей."
+
+msgid "Eingetragen: %1"
+msgstr "Добавлено: %1"
+
+msgid "Der Eintrag wird sofort entfernt."
+msgstr "Запись будет удалена немедленно."
+
+msgid "Vertrauenskette prüfen"
+msgstr "Проверить цепочку доверия"
+
+msgid "Adresse des zu prüfenden Servers"
+msgstr "Адрес проверяемого сервера"
+
+msgid "Das Ergebnis ist ein Hinweis und sperrt niemanden aus."
+msgstr "Результат носит информационный характер и никого не блокирует."
+
+msgid "Bestätigt durch:"
+msgstr "Подтверждено:"
+
+msgid "Nicht bestätigt."
+msgstr "Не подтверждено."
+
+msgid "Protokoll der Vertrauensanker-Änderungen"
+msgstr "Журнал изменений якорей доверия"
+
+msgid "Server-Verbindung"
+msgstr "Соединение серверов"
+
+msgid "Vom Vertrauensanker bestätigter Server"
+msgstr "Сервер, подтверждённый якорем доверия"
+
+msgid "Anerkannter Vertrauensanker"
+msgstr "Признанный якорь доверия"
+
+msgid "„Föderation“ öffnen"
+msgstr "Открыть «Федерацию»"
+
+msgid "Server-Verbindungen, Vertrauensanker, Signaturschlüssel"
+msgstr "Соединения серверов, якоря доверия, ключи подписи"
+
+msgid "Hier verwalten Sie die Verbindungen zu anderen Lapis-Servern und den Vertrauensanker."
+msgstr "Здесь вы управляете соединениями с другими серверами Lapis и якорем доверия."
+
+msgid "Föderation verwalten"
+msgstr "Управлять федерацией"
+
+msgid "Hier verbinden Sie diesen Server mit anderen Lapis-Servern und pflegen ein Vertrauenssignal für Gast-Anmeldungen. Über Server-Verbindungen werden derzeit noch keine Inhalte ausgetauscht."
+msgstr "Здесь вы соединяете этот сервер с другими серверами Lapis и ведёте сигнал доверия для гостевых входов. Соединения серверов пока не обмениваются содержимым."
+
+msgid "Partnerserver sind nicht dasselbe wie die Server-Verbindungen unter „Föderation“: Hier werden nur öffentliche Inhalte abgeholt."
+msgstr "Партнёрские серверы — не то же самое, что соединения серверов в разделе «Федерация»: здесь загружается только общедоступное содержимое."
+
+msgid "Für Ihr Konto ist keine Passwort-Bestätigung möglich. Folgenreiche Verwaltungsfunktionen stehen deshalb nicht zur Verfügung."
+msgstr "Для вашей учётной записи подтверждение паролем невозможно. Поэтому ответственные административные функции недоступны."

@@ -37628,3 +37628,357 @@ msgid "davon %1 übertragene Stimme"
 msgid_plural "davon %1 übertragene Stimmen"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Die Passwort-Bestätigung ist abgelaufen oder fehlt. Bitte bestätigen Sie die Aktion erneut."
+msgstr ""
+
+msgid "Die Aktion wurde abgelehnt. Bitte aktualisieren Sie die Ansicht."
+msgstr ""
+
+msgid "Signaturschlüssel des Vertrauensankers"
+msgstr ""
+
+msgid "Schlüssel wechseln"
+msgstr ""
+
+msgid "Signaturschlüssel wechseln?"
+msgstr ""
+
+msgid "Ein neuer Schlüssel signiert ab sofort. Bisherige Unterschriften bleiben gültig, bis Sie den alten widerrufen."
+msgstr ""
+
+msgid "Bitte bestätigen Sie diese Aktion mit Ihrem Passwort."
+msgstr ""
+
+msgid "Erzeugt: %1"
+msgstr ""
+
+msgid "Abgelöst: %1"
+msgstr ""
+
+msgid "Widerrufen: %1"
+msgstr ""
+
+msgid "Signaturschlüssel widerrufen?"
+msgstr ""
+
+msgid "Dieser Schlüssel ist aktiv. Er wird sofort ungültig, und es wird sofort ein neuer Schlüssel erzeugt."
+msgstr ""
+
+msgid "Unterschriften mit diesem Schlüssel werden ab sofort nicht mehr anerkannt."
+msgstr ""
+
+msgid "Verbindung angefragt"
+msgstr ""
+
+msgid "Verbindung aktiv"
+msgstr ""
+
+msgid "Anfrage abgelehnt"
+msgstr ""
+
+msgid "Verbindung beendet"
+msgstr ""
+
+msgid "Anfrage gesendet"
+msgstr ""
+
+msgid "Anfrage empfangen"
+msgstr ""
+
+msgid "Zusage gesendet"
+msgstr ""
+
+msgid "Zusage empfangen"
+msgstr ""
+
+msgid "Ablehnung gesendet"
+msgstr ""
+
+msgid "Ablehnung empfangen"
+msgstr ""
+
+msgid "Beendigung gesendet"
+msgstr ""
+
+msgid "Beendigung empfangen"
+msgstr ""
+
+msgid "Schlüssel aktiv"
+msgstr ""
+
+msgid "Schlüssel abgelöst"
+msgstr ""
+
+msgid "Schlüssel widerrufen"
+msgstr ""
+
+msgid "Erster Signaturschlüssel erzeugt"
+msgstr ""
+
+msgid "Neuer Signaturschlüssel"
+msgstr ""
+
+msgid "Signaturschlüssel widerrufen"
+msgstr ""
+
+msgid "Server bestätigt"
+msgstr ""
+
+msgid "Bestätigung entfernt"
+msgstr ""
+
+msgid "Vertrauensanker anerkannt"
+msgstr ""
+
+msgid "Anerkennung entfernt"
+msgstr ""
+
+msgid "Diese Adresse ist nicht zulässig. Erlaubt sind öffentliche HTTPS-Adressen mit einem Servernamen."
+msgstr ""
+
+msgid "Diese Adresse ist zu lang."
+msgstr ""
+
+msgid "Das ist die Adresse dieses Servers."
+msgstr ""
+
+msgid "Der andere Server nennt eine andere Kennung als die eingegebene Adresse."
+msgstr ""
+
+msgid "Der andere Server nennt ein Postfach auf einem fremden Server."
+msgstr ""
+
+msgid "Der andere Server konnte nicht gelesen werden. Bitte prüfen Sie die Adresse."
+msgstr ""
+
+msgid "Diesen Eintrag gibt es bereits."
+msgstr ""
+
+msgid "Das ist in diesem Zustand nicht mehr möglich. Bitte aktualisieren Sie die Ansicht."
+msgstr ""
+
+msgid "Die Anfrage hat zu lange gedauert."
+msgstr ""
+
+msgid "Die Höchstzahl an Einträgen ist erreicht."
+msgstr ""
+
+msgid "Diesen Eintrag gibt es nicht mehr."
+msgstr ""
+
+msgid "Sie haben noch keinen Vertrauensanker anerkannt."
+msgstr ""
+
+msgid "Kein anerkannter Vertrauensanker führt diesen Server."
+msgstr ""
+
+msgid "Ein Vertrauensanker war nicht erreichbar."
+msgstr ""
+
+msgid "Die Angaben eines Vertrauensankers ließen sich nicht prüfen."
+msgstr ""
+
+msgid "Die Angaben eines Vertrauensankers sind abgelaufen."
+msgstr ""
+
+msgid "Die Prüfung hat zu lange gedauert."
+msgstr ""
+
+msgid "Zu viele Prüfungen. Bitte versuchen Sie es in einer Minute erneut."
+msgstr ""
+
+msgid "Die Adresse eines Vertrauensankers ist nicht zulässig."
+msgstr ""
+
+msgid "Offene Verbindungsanfragen: %1. Sie finden sie unter „Server-Verbindungen“."
+msgstr ""
+
+msgid "Kennung dieses Servers"
+msgstr ""
+
+msgid "Diese Adresse geben Sie dem anderen Server für eine Verbindung."
+msgstr ""
+
+msgid "Server-Kennung kopieren"
+msgstr ""
+
+msgid "Fingerabdruck des Schlüssels dieses Servers (SHA-256)"
+msgstr ""
+
+msgid "Kennung dieses Servers als Vertrauensanker"
+msgstr ""
+
+msgid "Anker-Kennung kopieren"
+msgstr ""
+
+msgid "Eine Server-Verbindung ist ein Vertrauensverhältnis zwischen zwei Servern. Mitglieder, Beiträge oder Dateien werden dabei nicht übertragen."
+msgstr ""
+
+msgid "Offen und aktiv"
+msgstr ""
+
+msgid "Angefragt"
+msgstr ""
+
+msgid "Beendet oder abgelehnt"
+msgstr ""
+
+msgid "Server-Verbindungen filtern"
+msgstr ""
+
+msgid "Ausgehend"
+msgstr ""
+
+msgid "Eingehend"
+msgstr ""
+
+msgid "Keine Server-Verbindung in dieser Ansicht."
+msgstr ""
+
+msgid "Es werden nur die neuesten 200 Einträge angezeigt."
+msgstr ""
+
+msgid "Zum Beispiel https://partner.beispiel.de/federation/actor"
+msgstr ""
+
+msgid "Verbindung anfragen"
+msgstr ""
+
+msgid "Die Anfrage wurde gesendet."
+msgstr ""
+
+msgid "Geändert: %1"
+msgstr ""
+
+msgid "Verbindung annehmen?"
+msgstr ""
+
+msgid "Wir senden eine Zusage und führen diesen Server als verbunden."
+msgstr ""
+
+msgid "Der Servername enthält Sonderzeichen, die anderen Zeichen ähneln können. Prüfen Sie ihn besonders genau."
+msgstr ""
+
+msgid "Anfrage zurückziehen?"
+msgstr ""
+
+msgid "Verbindung beenden?"
+msgstr ""
+
+msgid "Die Anfrage wird zurückgenommen. Eine spätere Zusage wird nicht mehr beachtet."
+msgstr ""
+
+msgid "Die Verbindung wird beendet. Für eine neue Verbindung braucht es eine neue Anfrage."
+msgstr ""
+
+msgid "Postfach des anderen Servers"
+msgstr ""
+
+msgid "Föderation"
+msgstr ""
+
+msgid "Diese Seite ist nur für Administratoren. Folgenreiche Aktionen bestätigen Sie mit Ihrem Passwort."
+msgstr ""
+
+msgid "Server-Verbindungen"
+msgstr ""
+
+msgid "Signaturschlüssel"
+msgstr ""
+
+msgid "Vertrauensanker"
+msgstr ""
+
+msgid "Bereiche der Föderation"
+msgstr ""
+
+msgid "Server-Verbindungen (%1 offen)"
+msgstr ""
+
+msgid "Ein Vertrauensanker ist eine Empfehlung, keine Zugangssperre: Er ändert nichts daran, wer sich anmelden oder verbinden darf."
+msgstr ""
+
+msgid "Von diesem Server bestätigte Server"
+msgstr ""
+
+msgid "Diese Server bestätigt Ihr Server als vertrauenswürdig."
+msgstr ""
+
+msgid "Bestätigung entfernen?"
+msgstr ""
+
+msgid "Mit dem ersten Eintrag veröffentlicht dieser Server seine Angaben als Vertrauensanker."
+msgstr ""
+
+msgid "Anerkannte Vertrauensanker"
+msgstr ""
+
+msgid "Diesen fremden Vertrauensankern glaubt Ihr Server bei der Prüfung eines Servers."
+msgstr ""
+
+msgid "Anerkennen"
+msgstr ""
+
+msgid "Anerkennung entfernen?"
+msgstr ""
+
+msgid "Ersten Server bestätigen?"
+msgstr ""
+
+msgid "Noch kein Eintrag."
+msgstr ""
+
+msgid "Eingetragen: %1"
+msgstr ""
+
+msgid "Der Eintrag wird sofort entfernt."
+msgstr ""
+
+msgid "Vertrauenskette prüfen"
+msgstr ""
+
+msgid "Adresse des zu prüfenden Servers"
+msgstr ""
+
+msgid "Das Ergebnis ist ein Hinweis und sperrt niemanden aus."
+msgstr ""
+
+msgid "Bestätigt durch:"
+msgstr ""
+
+msgid "Nicht bestätigt."
+msgstr ""
+
+msgid "Protokoll der Vertrauensanker-Änderungen"
+msgstr ""
+
+msgid "Server-Verbindung"
+msgstr ""
+
+msgid "Vom Vertrauensanker bestätigter Server"
+msgstr ""
+
+msgid "Anerkannter Vertrauensanker"
+msgstr ""
+
+msgid "„Föderation“ öffnen"
+msgstr ""
+
+msgid "Server-Verbindungen, Vertrauensanker, Signaturschlüssel"
+msgstr ""
+
+msgid "Hier verwalten Sie die Verbindungen zu anderen Lapis-Servern und den Vertrauensanker."
+msgstr ""
+
+msgid "Föderation verwalten"
+msgstr ""
+
+msgid "Hier verbinden Sie diesen Server mit anderen Lapis-Servern und pflegen ein Vertrauenssignal für Gast-Anmeldungen. Über Server-Verbindungen werden derzeit noch keine Inhalte ausgetauscht."
+msgstr ""
+
+msgid "Partnerserver sind nicht dasselbe wie die Server-Verbindungen unter „Föderation“: Hier werden nur öffentliche Inhalte abgeholt."
+msgstr ""
+
+msgid "Für Ihr Konto ist keine Passwort-Bestätigung möglich. Folgenreiche Verwaltungsfunktionen stehen deshalb nicht zur Verfügung."
+msgstr ""

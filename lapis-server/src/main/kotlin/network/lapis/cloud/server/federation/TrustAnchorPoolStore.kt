@@ -29,7 +29,7 @@ object TrustAnchorPoolStore {
         TrustAnchorPoolMemberTable.selectAll().where { TrustAnchorPoolMemberTable.homeServerUri eq homeServerUri }.singleOrNull()
 
     fun listAll(): List<ResultRow> =
-        TrustAnchorPoolMemberTable.selectAll().orderBy(TrustAnchorPoolMemberTable.addedAt, SortOrder.ASC).toList()
+        TrustAnchorPoolMemberTable.selectAll().orderBy(TrustAnchorPoolMemberTable.addedAt, SortOrder.DESC).toList()
 
     fun insert(
         homeServerUri: String,
@@ -53,5 +53,7 @@ object TrustAnchorPoolStore {
             id = this[TrustAnchorPoolMemberTable.id].toString(),
             homeServerUri = this[TrustAnchorPoolMemberTable.homeServerUri],
             addedAt = this[TrustAnchorPoolMemberTable.addedAt],
+            remoteHostAscii = FederationUri.displayHosts(this[TrustAnchorPoolMemberTable.homeServerUri]).first,
+            remoteHostUnicode = FederationUri.displayHosts(this[TrustAnchorPoolMemberTable.homeServerUri]).second,
         )
 }

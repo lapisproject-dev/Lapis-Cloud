@@ -266,6 +266,10 @@ classDiagram(name = "AuditLog") {
         literal(name = "MEMBER_EXPORT") // V1.9.401 (V206)
         literal(name = "VOTING_PROXY") // V1.9.402 (V207)
         literal(name = "WRITTEN_RESOLUTION") // V1.9.402 (V208)
+        literal(name = "FEDERATION_RELATIONSHIP") // V1.9.403 (V209)
+        literal(name = "TRUST_ANCHOR_SIGNING_KEY") // V1.9.403 (V209)
+        literal(name = "TRUST_ANCHOR_POOL_MEMBER") // V1.9.403 (V209)
+        literal(name = "TRUSTED_EXTERNAL_ANCHOR") // V1.9.403 (V209)
     }
 
     // Genesis-singleton row (see file header) -- gapless sequence_number + hash-chain

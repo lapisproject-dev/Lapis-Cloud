@@ -808,6 +808,18 @@ enum class AuditEntityType {
 
     /** V1.9.402 -- a written resolution was started, answered (the fact only) or decided. */
     WRITTEN_RESOLUTION,
+
+    /** V1.9.403 (V209): a server relationship (requested, accepted, rejected, ended). */
+    FEDERATION_RELATIONSHIP,
+
+    /** V1.9.403 (V209): a Trust Anchor signing key (rotated, revoked). Key ids only, never key material. */
+    TRUST_ANCHOR_SIGNING_KEY,
+
+    /** V1.9.403 (V209): a server this Trust Anchor vouches for. */
+    TRUST_ANCHOR_POOL_MEMBER,
+
+    /** V1.9.403 (V209): an external Trust Anchor this server trusts. */
+    TRUSTED_EXTERNAL_ANCHOR,
 }
 
 /** V1.9.322 -- after-snapshot of an [AuditEntityType.AUCTION_FEDERATION_FEED] entry: numbers only, never a title, price or id. */

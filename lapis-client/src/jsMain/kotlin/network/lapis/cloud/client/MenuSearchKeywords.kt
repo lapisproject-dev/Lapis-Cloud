@@ -133,6 +133,11 @@ object MenuSearchKeywords {
                     "ausschreibung",
                     "mitgliederzahl",
                     "partnerserver",
+                    "föderation",
+                    "vertrauensanker",
+                    "signaturschlüssel",
+                    "server-verbindung",
+                    "verbindungsanfrage",
                     "partner",
                     "sperrliste",
                 ),
@@ -159,5 +164,6 @@ object MenuSearchKeywords {
             Routes.ACTIVISM_EDIT to "no sidebar link: opened from the detail page",
             Routes.ORGANIZATION_PARTNER_SERVERS to
                 "no sidebar link: reachable only from the Organisation page (its search words include partnerserver)",
+            Routes.ORGANIZATION_FEDERATION to "no sidebar link: reachable only from the Organisation page",
         )
 }

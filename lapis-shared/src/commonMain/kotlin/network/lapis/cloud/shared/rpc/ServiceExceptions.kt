@@ -1664,3 +1664,33 @@ class CollectiveReceiptPreviewStaleException(
 class CollectiveReceiptRunActiveException(
     override val message: String = "A run for this year is still active",
 ) : AbstractServiceException()
+
+/** V1.9.403 -- the password confirmation this action needs is missing, expired, used or for another object. */
+@RpcServiceException
+class StepUpRequiredException(
+    override val message: String = "Password confirmation required",
+    val purpose: String = "",
+) : AbstractServiceException()
+
+/** V1.9.403 -- why a federation / trust anchor action was refused; the client shows its own sentence for the code. */
+enum class FederationRefusalCode {
+    UNSAFE_URL,
+    TOO_LONG,
+    SELF,
+    ACTOR_MISMATCH,
+    INBOX_FOREIGN_HOST,
+    UNREACHABLE,
+    DUPLICATE,
+    NOT_ALLOWED_STATE,
+    RATE_LIMITED,
+    TIMEOUT,
+    LIMIT_REACHED,
+    NOT_FOUND,
+}
+
+/** V1.9.403 -- [code] is a [FederationRefusalCode] name; [message] is a fixed English sentence without host, address or URI. */
+@RpcServiceException
+class FederationRefusalException(
+    override val message: String = "",
+    val code: String = "",
+) : AbstractServiceException()

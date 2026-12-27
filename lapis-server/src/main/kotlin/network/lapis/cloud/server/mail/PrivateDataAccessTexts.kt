@@ -156,19 +156,29 @@ internal object PrivateDataAccessTexts {
         )
     val lockoutBody =
         MailText(
-            de = "Für {actor} wurde die Passwort-Bestätigung für die Backup-Funktionen am {when} nach mehreren Fehlversuchen gesperrt.",
-            en = "The password confirmation for the backup functions of {actor} was locked on {when} after several failed attempts.",
+            de =
+                "Für {actor} wurde die Passwort-Bestätigung für folgenreiche Verwaltungsfunktionen am {when} " +
+                    "nach mehreren Fehlversuchen gesperrt.",
+            en =
+                "The password confirmation for consequential administration functions of {actor} was locked on {when} " +
+                    "after several failed attempts.",
             es =
-                "La confirmación de contraseña de {actor} para las funciones de copia de seguridad se bloqueó el " +
+                "La confirmación de contraseña de {actor} para las funciones de administración de gran alcance se bloqueó el " +
                     "{when} tras varios intentos fallidos.",
             fr =
-                "La confirmation par mot de passe de {actor} pour les fonctions de sauvegarde a été verrouillée " +
+                "La confirmation par mot de passe de {actor} pour les fonctions d'administration sensibles a été verrouillée " +
                     "le {when} après plusieurs échecs.",
-            it = "La conferma con password di {actor} per le funzioni di backup è stata bloccata il {when} dopo diversi tentativi falliti.",
-            nl = "De wachtwoordbevestiging van {actor} voor de back-upfuncties is op {when} geblokkeerd na meerdere mislukte pogingen.",
-            pl = "Potwierdzanie hasłem dla funkcji kopii zapasowych użytkownika {actor} zablokowano {when} po kilku nieudanych próbach.",
+            it =
+                "La conferma con password di {actor} per le funzioni di amministrazione rilevanti è stata bloccata il {when} " +
+                    "dopo diversi tentativi falliti.",
+            nl =
+                "De wachtwoordbevestiging van {actor} voor ingrijpende beheerfuncties is op {when} geblokkeerd na meerdere " +
+                    "mislukte pogingen.",
+            pl =
+                "Potwierdzanie hasłem dla istotnych funkcji administracyjnych użytkownika {actor} zablokowano {when} po kilku " +
+                    "nieudanych próbach.",
             ru =
-                "Подтверждение паролем для функций резервного копирования у {actor} заблокировано {when} после " +
+                "Подтверждение паролем для ответственных административных функций у {actor} заблокировано {when} после " +
                     "нескольких неудачных попыток.",
         )
     val outcomeOk =

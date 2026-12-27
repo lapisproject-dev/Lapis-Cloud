@@ -17,8 +17,6 @@ import io.kvision.i18n.gettext
 import io.kvision.i18n.tr
 import io.kvision.panel.SimplePanel
 import io.kvision.panel.vPanel
-import kotlinx.browser.document
-import kotlinx.browser.window
 import network.lapis.cloud.shared.domain.AuctionFederationSettingsDto
 import network.lapis.cloud.shared.domain.CarpoolFederationSettingsDto
 import network.lapis.cloud.shared.domain.CountryCodes
@@ -29,7 +27,6 @@ import network.lapis.cloud.shared.domain.PartnerServerDto
 import network.lapis.cloud.shared.domain.PartnerServerKind
 import network.lapis.cloud.shared.domain.PartnerServerOverviewDto
 import network.lapis.cloud.shared.rpc.IPartnerServerService
-import org.w3c.dom.HTMLElement
 
 /**
  * V1.9.244 "Partnerserver P1" -- `/organization/partner-servers`, ADMIN only (the server gates every call). Reached from the section
@@ -44,6 +41,14 @@ fun renderPartnerServersScreen(container: SimplePanel) {
     root.pageHeader(
         tr("Partnerserver"),
         subtitle = tr("Wir holen stündlich die öffentlichen Veranstaltungen dieser Server ab. Die Partner müssen nichts einrichten."),
+    )
+    // V1.9.403: two features with similar names -- say which one this is.
+    root.p(
+        tr(
+            "Partnerserver sind nicht dasselbe wie die Server-Verbindungen unter „Föderation“: " +
+                "Hier werden nur öffentliche Inhalte abgeholt.",
+        ),
+        className = "text-muted small partner-vs-federation",
     )
     // The sentence after a successful save survives the reload of the list that the save causes.
     var savedMessage: String? = null
@@ -110,7 +115,7 @@ private fun renderPartnerServers(
     PartnerServersLogic.translationInactiveNote(overview.translationActive)?.let {
         panel.p(it, className = "text-muted small partner-translation-inactive") { setAttribute("role", "note") }
     }
-    restorePendingFocus()
+    PendingFocus.restore()
     renderHiddenSwitch(panel, overview.partnerListHidden, reload)
     renderRecursion(panel, page.recursion, page.discovered, reload)
     renderBlocklist(panel, overview.blocklist, reload)
@@ -367,7 +372,7 @@ private fun renderPartnerRow(
         sharing.onClick {
             val wanted = sharing.value == true
             sharing.disabled = true
-            pendingFocusControlId = PartnerServersLogic.carpoolControlId(partner.id)
+            PendingFocus.controlId = PartnerServersLogic.carpoolControlId(partner.id)
             runGuardedAction(button = null) {
                 guarded { rpcService<IPartnerServerService>().setPartnerCarpoolSharing(partner.id, wanted) }
                 reload()
@@ -380,7 +385,7 @@ private fun renderPartnerRow(
         sharing.input.setAttribute("data-control-id", PartnerServersLogic.auctionControlId(partner.id))
         sharing.onClick {
             val wanted = sharing.value == true
-            pendingFocusControlId = PartnerServersLogic.auctionControlId(partner.id)
+            PendingFocus.controlId = PartnerServersLogic.auctionControlId(partner.id)
 
             fun save() {
                 sharing.disabled = true
@@ -433,19 +438,6 @@ private fun renderPartnerRow(
     row.setAttribute("aria-label", partner.host)
 }
 
-/** The control that gets the focus back after the list was reloaded (a screen reader user must not be thrown to the top of the page). */
-private var pendingFocusControlId: String? = null
-
-private const val FOCUS_RESTORE_DELAY_MS = 80
-
-private fun restorePendingFocus() {
-    val id = pendingFocusControlId ?: return
-    pendingFocusControlId = null
-    window.setTimeout({
-        (document.querySelector("[data-control-id=\"$id\"]") as? HTMLElement)?.focus()
-    }, FOCUS_RESTORE_DELAY_MS)
-}
-
 private fun renderTranslationBox(
     actions: Container,
     info: Container,
@@ -466,7 +458,7 @@ private fun renderTranslationBox(
         val wanted = box.value == true
         box.disabled = true
         box.input.setAttribute("aria-busy", "true")
-        pendingFocusControlId = controlId
+        PendingFocus.controlId = controlId
         runGuardedAction(button = null) {
             guarded { rpcService<IPartnerServerService>().setPartnerTranslationAllowed(partner.id, wanted) }
             reload()

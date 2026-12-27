@@ -38119,3 +38119,357 @@ msgid_plural "davon %1 übertragene Stimmen"
 msgstr[0] "w tym %1 przekazany głos"
 msgstr[1] "w tym %1 przekazane głosy"
 msgstr[2] "w tym %1 przekazanych głosów"
+
+msgid "Die Passwort-Bestätigung ist abgelaufen oder fehlt. Bitte bestätigen Sie die Aktion erneut."
+msgstr "Potwierdzenie hasłem wygasło lub go brakuje. Proszę potwierdzić działanie ponownie."
+
+msgid "Die Aktion wurde abgelehnt. Bitte aktualisieren Sie die Ansicht."
+msgstr "Działanie zostało odrzucone. Proszę odświeżyć widok."
+
+msgid "Signaturschlüssel des Vertrauensankers"
+msgstr "Klucze podpisu kotwicy zaufania"
+
+msgid "Schlüssel wechseln"
+msgstr "Zmień klucz"
+
+msgid "Signaturschlüssel wechseln?"
+msgstr "Zmienić klucz podpisu?"
+
+msgid "Ein neuer Schlüssel signiert ab sofort. Bisherige Unterschriften bleiben gültig, bis Sie den alten widerrufen."
+msgstr "Od teraz podpisuje nowy klucz. Dotychczasowe podpisy pozostają ważne, dopóki nie unieważni Pan/Pani starego klucza."
+
+msgid "Bitte bestätigen Sie diese Aktion mit Ihrem Passwort."
+msgstr "Proszę potwierdzić to działanie hasłem."
+
+msgid "Erzeugt: %1"
+msgstr "Utworzono: %1"
+
+msgid "Abgelöst: %1"
+msgstr "Zastąpiono: %1"
+
+msgid "Widerrufen: %1"
+msgstr "Unieważniono: %1"
+
+msgid "Signaturschlüssel widerrufen?"
+msgstr "Unieważnić klucz podpisu?"
+
+msgid "Dieser Schlüssel ist aktiv. Er wird sofort ungültig, und es wird sofort ein neuer Schlüssel erzeugt."
+msgstr "Ten klucz jest aktywny. Od razu przestanie być ważny i natychmiast powstanie nowy klucz."
+
+msgid "Unterschriften mit diesem Schlüssel werden ab sofort nicht mehr anerkannt."
+msgstr "Podpisy wykonane tym kluczem nie są już od teraz uznawane."
+
+msgid "Verbindung angefragt"
+msgstr "Zawnioskowano o połączenie"
+
+msgid "Verbindung aktiv"
+msgstr "Połączenie aktywne"
+
+msgid "Anfrage abgelehnt"
+msgstr "Prośba odrzucona"
+
+msgid "Verbindung beendet"
+msgstr "Połączenie zakończone"
+
+msgid "Anfrage gesendet"
+msgstr "Prośba wysłana"
+
+msgid "Anfrage empfangen"
+msgstr "Prośba otrzymana"
+
+msgid "Zusage gesendet"
+msgstr "Akceptacja wysłana"
+
+msgid "Zusage empfangen"
+msgstr "Akceptacja otrzymana"
+
+msgid "Ablehnung gesendet"
+msgstr "Odmowa wysłana"
+
+msgid "Ablehnung empfangen"
+msgstr "Odmowa otrzymana"
+
+msgid "Beendigung gesendet"
+msgstr "Zakończenie wysłane"
+
+msgid "Beendigung empfangen"
+msgstr "Zakończenie otrzymane"
+
+msgid "Schlüssel aktiv"
+msgstr "Klucz aktywny"
+
+msgid "Schlüssel abgelöst"
+msgstr "Klucz zastąpiony"
+
+msgid "Schlüssel widerrufen"
+msgstr "Klucz unieważniony"
+
+msgid "Erster Signaturschlüssel erzeugt"
+msgstr "Utworzono pierwszy klucz podpisu"
+
+msgid "Neuer Signaturschlüssel"
+msgstr "Nowy klucz podpisu"
+
+msgid "Signaturschlüssel widerrufen"
+msgstr "Unieważniono klucz podpisu"
+
+msgid "Server bestätigt"
+msgstr "Serwer potwierdzony"
+
+msgid "Bestätigung entfernt"
+msgstr "Usunięto potwierdzenie"
+
+msgid "Vertrauensanker anerkannt"
+msgstr "Uznano kotwicę zaufania"
+
+msgid "Anerkennung entfernt"
+msgstr "Usunięto uznanie"
+
+msgid "Diese Adresse ist nicht zulässig. Erlaubt sind öffentliche HTTPS-Adressen mit einem Servernamen."
+msgstr "Ten adres nie jest dozwolony. Dozwolone są tylko publiczne adresy HTTPS z nazwą serwera."
+
+msgid "Diese Adresse ist zu lang."
+msgstr "Ten adres jest zbyt długi."
+
+msgid "Das ist die Adresse dieses Servers."
+msgstr "To jest adres tego serwera."
+
+msgid "Der andere Server nennt eine andere Kennung als die eingegebene Adresse."
+msgstr "Drugi serwer podaje inny identyfikator niż wpisany adres."
+
+msgid "Der andere Server nennt ein Postfach auf einem fremden Server."
+msgstr "Drugi serwer wskazuje skrzynkę odbiorczą na obcym serwerze."
+
+msgid "Der andere Server konnte nicht gelesen werden. Bitte prüfen Sie die Adresse."
+msgstr "Nie udało się odczytać drugiego serwera. Proszę sprawdzić adres."
+
+msgid "Diesen Eintrag gibt es bereits."
+msgstr "Taki wpis już istnieje."
+
+msgid "Das ist in diesem Zustand nicht mehr möglich. Bitte aktualisieren Sie die Ansicht."
+msgstr "W tym stanie nie jest to już możliwe. Proszę odświeżyć widok."
+
+msgid "Die Anfrage hat zu lange gedauert."
+msgstr "Żądanie trwało zbyt długo."
+
+msgid "Die Höchstzahl an Einträgen ist erreicht."
+msgstr "Osiągnięto maksymalną liczbę wpisów."
+
+msgid "Diesen Eintrag gibt es nicht mehr."
+msgstr "Tego wpisu już nie ma."
+
+msgid "Sie haben noch keinen Vertrauensanker anerkannt."
+msgstr "Nie uznano jeszcze żadnej kotwicy zaufania."
+
+msgid "Kein anerkannter Vertrauensanker führt diesen Server."
+msgstr "Żadna uznana kotwica zaufania nie wymienia tego serwera."
+
+msgid "Ein Vertrauensanker war nicht erreichbar."
+msgstr "Jedna z kotwic zaufania była nieosiągalna."
+
+msgid "Die Angaben eines Vertrauensankers ließen sich nicht prüfen."
+msgstr "Nie udało się zweryfikować danych kotwicy zaufania."
+
+msgid "Die Angaben eines Vertrauensankers sind abgelaufen."
+msgstr "Dane kotwicy zaufania wygasły."
+
+msgid "Die Prüfung hat zu lange gedauert."
+msgstr "Sprawdzanie trwało zbyt długo."
+
+msgid "Zu viele Prüfungen. Bitte versuchen Sie es in einer Minute erneut."
+msgstr "Zbyt wiele sprawdzeń. Proszę spróbować za minutę."
+
+msgid "Die Adresse eines Vertrauensankers ist nicht zulässig."
+msgstr "Adres kotwicy zaufania nie jest dozwolony."
+
+msgid "Offene Verbindungsanfragen: %1. Sie finden sie unter „Server-Verbindungen“."
+msgstr "Otwarte prośby o połączenie: %1. Znajdują się w sekcji „Połączenia serwerów”."
+
+msgid "Kennung dieses Servers"
+msgstr "Identyfikator tego serwera"
+
+msgid "Diese Adresse geben Sie dem anderen Server für eine Verbindung."
+msgstr "Ten adres należy przekazać drugiemu serwerowi, aby nawiązać połączenie."
+
+msgid "Server-Kennung kopieren"
+msgstr "Kopiuj identyfikator serwera"
+
+msgid "Fingerabdruck des Schlüssels dieses Servers (SHA-256)"
+msgstr "Odcisk klucza tego serwera (SHA-256)"
+
+msgid "Kennung dieses Servers als Vertrauensanker"
+msgstr "Identyfikator tego serwera jako kotwica zaufania"
+
+msgid "Anker-Kennung kopieren"
+msgstr "Kopiuj identyfikator kotwicy"
+
+msgid "Eine Server-Verbindung ist ein Vertrauensverhältnis zwischen zwei Servern. Mitglieder, Beiträge oder Dateien werden dabei nicht übertragen."
+msgstr "Połączenie serwerów to relacja zaufania między dwoma serwerami. Nie są przy tym przesyłani członkowie, wpisy, składki ani pliki."
+
+msgid "Offen und aktiv"
+msgstr "Otwarte i aktywne"
+
+msgid "Angefragt"
+msgstr "Zawnioskowane"
+
+msgid "Beendet oder abgelehnt"
+msgstr "Zakończone lub odrzucone"
+
+msgid "Server-Verbindungen filtern"
+msgstr "Filtruj połączenia serwerów"
+
+msgid "Ausgehend"
+msgstr "Wychodzące"
+
+msgid "Eingehend"
+msgstr "Przychodzące"
+
+msgid "Keine Server-Verbindung in dieser Ansicht."
+msgstr "Brak połączenia serwerów w tym widoku."
+
+msgid "Es werden nur die neuesten 200 Einträge angezeigt."
+msgstr "Wyświetlanych jest tylko 200 najnowszych wpisów."
+
+msgid "Zum Beispiel https://partner.beispiel.de/federation/actor"
+msgstr "Na przykład https://partner.przyklad.pl/federation/actor"
+
+msgid "Verbindung anfragen"
+msgstr "Poproś o połączenie"
+
+msgid "Die Anfrage wurde gesendet."
+msgstr "Prośba została wysłana."
+
+msgid "Geändert: %1"
+msgstr "Zmieniono: %1"
+
+msgid "Verbindung annehmen?"
+msgstr "Przyjąć połączenie?"
+
+msgid "Wir senden eine Zusage und führen diesen Server als verbunden."
+msgstr "Wyślemy akceptację i oznaczymy ten serwer jako połączony."
+
+msgid "Der Servername enthält Sonderzeichen, die anderen Zeichen ähneln können. Prüfen Sie ihn besonders genau."
+msgstr "Nazwa serwera zawiera znaki specjalne, które mogą przypominać inne. Proszę sprawdzić ją szczególnie dokładnie."
+
+msgid "Anfrage zurückziehen?"
+msgstr "Wycofać prośbę?"
+
+msgid "Verbindung beenden?"
+msgstr "Zakończyć połączenie?"
+
+msgid "Die Anfrage wird zurückgenommen. Eine spätere Zusage wird nicht mehr beachtet."
+msgstr "Prośba zostanie wycofana. Późniejsza akceptacja będzie ignorowana."
+
+msgid "Die Verbindung wird beendet. Für eine neue Verbindung braucht es eine neue Anfrage."
+msgstr "Połączenie zostanie zakończone. Nowe połączenie wymaga nowej prośby."
+
+msgid "Postfach des anderen Servers"
+msgstr "Skrzynka odbiorcza drugiego serwera"
+
+msgid "Föderation"
+msgstr "Federacja"
+
+msgid "Diese Seite ist nur für Administratoren. Folgenreiche Aktionen bestätigen Sie mit Ihrem Passwort."
+msgstr "Ta strona jest tylko dla administratorów. Istotne działania potwierdza się hasłem."
+
+msgid "Server-Verbindungen"
+msgstr "Połączenia serwerów"
+
+msgid "Signaturschlüssel"
+msgstr "Klucze podpisu"
+
+msgid "Vertrauensanker"
+msgstr "Kotwice zaufania"
+
+msgid "Bereiche der Föderation"
+msgstr "Obszary federacji"
+
+msgid "Server-Verbindungen (%1 offen)"
+msgstr "Połączenia serwerów (otwarte: %1)"
+
+msgid "Ein Vertrauensanker ist eine Empfehlung, keine Zugangssperre: Er ändert nichts daran, wer sich anmelden oder verbinden darf."
+msgstr "Kotwica zaufania to rekomendacja, a nie blokada dostępu: nie zmienia tego, kto może się logować lub łączyć."
+
+msgid "Von diesem Server bestätigte Server"
+msgstr "Serwery potwierdzone przez ten serwer"
+
+msgid "Diese Server bestätigt Ihr Server als vertrauenswürdig."
+msgstr "Ten serwer potwierdza wiarygodność tych serwerów."
+
+msgid "Bestätigung entfernen?"
+msgstr "Usunąć potwierdzenie?"
+
+msgid "Mit dem ersten Eintrag veröffentlicht dieser Server seine Angaben als Vertrauensanker."
+msgstr "Wraz z pierwszym wpisem ten serwer publikuje swoje dane jako kotwica zaufania."
+
+msgid "Anerkannte Vertrauensanker"
+msgstr "Uznane kotwice zaufania"
+
+msgid "Diesen fremden Vertrauensankern glaubt Ihr Server bei der Prüfung eines Servers."
+msgstr "Ten serwer ufa tym zewnętrznym kotwicom zaufania przy sprawdzaniu serwera."
+
+msgid "Anerkennen"
+msgstr "Uznaj"
+
+msgid "Anerkennung entfernen?"
+msgstr "Usunąć uznanie?"
+
+msgid "Ersten Server bestätigen?"
+msgstr "Potwierdzić pierwszy serwer?"
+
+msgid "Noch kein Eintrag."
+msgstr "Brak wpisów."
+
+msgid "Eingetragen: %1"
+msgstr "Dodano: %1"
+
+msgid "Der Eintrag wird sofort entfernt."
+msgstr "Wpis zostanie usunięty od razu."
+
+msgid "Vertrauenskette prüfen"
+msgstr "Sprawdź łańcuch zaufania"
+
+msgid "Adresse des zu prüfenden Servers"
+msgstr "Adres sprawdzanego serwera"
+
+msgid "Das Ergebnis ist ein Hinweis und sperrt niemanden aus."
+msgstr "Wynik jest tylko wskazówką i nikogo nie blokuje."
+
+msgid "Bestätigt durch:"
+msgstr "Potwierdzone przez:"
+
+msgid "Nicht bestätigt."
+msgstr "Niepotwierdzone."
+
+msgid "Protokoll der Vertrauensanker-Änderungen"
+msgstr "Protokół zmian kotwic zaufania"
+
+msgid "Server-Verbindung"
+msgstr "Połączenie serwerów"
+
+msgid "Vom Vertrauensanker bestätigter Server"
+msgstr "Serwer potwierdzony przez kotwicę zaufania"
+
+msgid "Anerkannter Vertrauensanker"
+msgstr "Uznana kotwica zaufania"
+
+msgid "„Föderation“ öffnen"
+msgstr "Otwórz „Federacja”"
+
+msgid "Server-Verbindungen, Vertrauensanker, Signaturschlüssel"
+msgstr "Połączenia serwerów, kotwice zaufania, klucze podpisu"
+
+msgid "Hier verwalten Sie die Verbindungen zu anderen Lapis-Servern und den Vertrauensanker."
+msgstr "Tutaj zarządza się połączeniami z innymi serwerami Lapis i kotwicą zaufania."
+
+msgid "Föderation verwalten"
+msgstr "Zarządzaj federacją"
+
+msgid "Hier verbinden Sie diesen Server mit anderen Lapis-Servern und pflegen ein Vertrauenssignal für Gast-Anmeldungen. Über Server-Verbindungen werden derzeit noch keine Inhalte ausgetauscht."
+msgstr "Tutaj łączy się ten serwer z innymi serwerami Lapis i prowadzi sygnał zaufania dla logowań gości. Połączenia serwerów nie wymieniają jeszcze żadnych treści."
+
+msgid "Partnerserver sind nicht dasselbe wie die Server-Verbindungen unter „Föderation“: Hier werden nur öffentliche Inhalte abgeholt."
+msgstr "Serwery partnerskie to nie to samo co połączenia serwerów w sekcji „Federacja”: tutaj pobierane są tylko treści publiczne."
+
+msgid "Für Ihr Konto ist keine Passwort-Bestätigung möglich. Folgenreiche Verwaltungsfunktionen stehen deshalb nicht zur Verfügung."
+msgstr "Dla tego konta nie można potwierdzać hasłem. Istotne funkcje administracyjne są więc niedostępne."

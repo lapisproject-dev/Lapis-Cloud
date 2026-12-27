@@ -1,0 +1,112 @@
+= Federation administration (V1.9.403)
+:toc:
+
+NOTE: The `[kuml]` blocks of this document are rendered and validated by the `:docs-render:renderDocs` Gradle task.
+
+The page `/organization/federation` gives the administrator a user interface for the server relationships
+(`IFederationService`) and the Trust Anchor (`ITrustAnchorService`). Server relationships exchange no content yet.
+The guest sign-in between servers is described in link:oidc-guest-federation.adoc[OIDC guest federation]; a Trust Anchor
+is an informational signal only and gates nothing.
+
+== Rights and password confirmation
+
+Every RPC method requires the administrator flag. A *password confirmation* (step-up, 120 seconds, single use, bound to
+the session) is required for the consequential actions; four of them are also bound to the object they concern.
+
+[cols="2,1,2", options="header"]
+|===
+| Method | Confirmation | Bound to
+| `ITrustAnchorService.rotateSigningKey` | yes | --
+| `ITrustAnchorService.revokeSigningKey` | yes | the key id
+| `ITrustAnchorService.removePoolMember` | yes | the stored URI
+| `ITrustAnchorService.removeTrustedAnchor` | yes | the stored URI
+| `IFederationService.undoRelationship` | yes | the relationship id
+| all other methods (accept, reject, request, add) | no | --
+|===
+
+Test-header authentication has no session and therefore never passes. A confirmation is used up also when the action fails
+afterwards.
+
+[source,kuml,name="federation-step-up"]
+----
+sequenceDiagram(name = "Confirmation before a consequential action") {
+    val admin = lifeline(name = "Administrator")
+    val client = lifeline(name = "Client")
+    val server = lifeline(name = "Server")
+    message(from = admin, to = client, label = "password")
+    message(from = client, to = server, label = "POST /api/auth/step-up (purpose, subject)")
+    message(from = server, to = client, label = "204, grant stored")
+    message(from = client, to = server, label = "RPC action")
+    message(from = server, to = server, label = "consume grant, change, audit")
+}
+----
+
+== Relationship states
+
+A pending request of this server can be withdrawn (new in V1.9.403). A later `Accept` or `Reject` for a withdrawn request
+is ignored, because only `PENDING`/`OUTBOUND` rows react to it. A pending *inbound* request is rejected, not ended.
+
+[source,kuml,name="federation-relationship-states"]
+----
+stateDiagram(name = "Server relationship") {
+    val start = initialState()
+    val pending = state(name = "PENDING")
+    val active = state(name = "ACTIVE")
+    val rejected = state(name = "REJECTED")
+    val undone = state(name = "UNDONE")
+
+    transition(source = start, target = pending)
+    transition(source = pending, target = active) { trigger = "accept" }
+    transition(source = pending, target = rejected) { trigger = "reject" }
+    transition(source = pending, target = undone) { trigger = "withdraw (own request)" }
+    transition(source = active, target = undone) { trigger = "end" }
+}
+----
+
+Known gap: the other server does not act on an `Undo` for a request it has not decided yet; its request stays pending there.
+
+== Lock-out rule
+
+There is exactly one `ACTIVE` signing key. Revoking it creates a replacement in the same transaction; rotate and revoke
+check `count(ACTIVE) = 1` at the end of the transaction and roll back otherwise. Audit entries carry key ids and states,
+never key material. The key of the server *relationship* actor cannot be rotated (no operation exists).
+
+== Address policy
+
+* `requireSafeFederationUrl` uses `net/PublicAddressPolicy` (shared with the webhook guard): loopback, link-local, private,
+  multicast, any-local, IPv6 ULA, IPv4-compatible, 6to4, Teredo, NAT64, `0.0.0.0/8`, `100.64.0.0/10` (CGNAT, including
+  Tailscale), `192.0.0.0/24`, `198.18.0.0/15`, `240.0.0.0/4`. It also refuses more than 2048 characters, user information
+  and a fragment. It applies to federation, OIDC and inbound `keyId` fetches.
+* Addresses typed by an administrator are normalised (`FederationUri`): HTTPS, port 443 only, IDNA ASCII host in lower
+  case, no user information, query, fragment or IP literal, no trailing slash. Rows stored by older versions stay as they
+  are; reading, comparing and removing tolerate them.
+* The actor document must carry the requested identifier, its inbox must be on the same host, and a server cannot
+  federate with itself. The remote's own spelling of its identifier is stored, because its later activities name it.
+* Refusals carry a code (`FederationRefusalCode`) and a fixed English sentence, never a host or an address.
+
+== Limits
+
+[cols="2,1", options="header"]
+|===
+| Limit | Value
+| Connection requests per administrator | 20 per hour
+| Trust chain checks per administrator | 10 per minute, 20 seconds for all anchors together
+| Pool members / trusted anchors | 1000 / 20
+| Relationship list / events per relationship | 200 (the list says when it is cut)
+|===
+
+The rate limits are held in memory and reset with a restart.
+
+== Coverage of the methods
+
+[cols="2,2", options="header"]
+|===
+| Method | Caller in the client
+| `getLocalActor`, `countPendingInbound` | overview panel, tab name
+| `listFederationRelationships`, `getFederationRelationship`, `listFederationEvents` | relationships panel
+| `initiateFollow`, `acceptInboundFollow`, `rejectInboundFollow`, `undoRelationship` | relationships panel
+| `listSigningKeys`, `rotateSigningKey`, `revokeSigningKey` | signing keys panel
+| `listPoolMembers`, `addPoolMember`, `removePoolMember` | trust anchor panel
+| `listTrustedAnchors`, `addTrustedAnchor`, `removeTrustedAnchor` | trust anchor panel
+| `resolveTrustChain`, `listEvents` | trust anchor panel
+|===

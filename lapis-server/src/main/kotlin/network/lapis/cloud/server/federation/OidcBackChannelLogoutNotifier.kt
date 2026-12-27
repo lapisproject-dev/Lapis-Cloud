@@ -107,7 +107,7 @@ object OidcBackChannelLogoutNotifier {
 
             val delivered =
                 runCatching {
-                    val target = requireSafeFederationUrl(logoutUri)
+                    val target = requireSafeFederationUrl(urlString = logoutUri)
                     federationHttpClient(target).use { client ->
                         val response =
                             client.post(logoutUri) {

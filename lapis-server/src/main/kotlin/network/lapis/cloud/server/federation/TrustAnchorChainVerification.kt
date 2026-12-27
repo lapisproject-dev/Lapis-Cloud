@@ -79,6 +79,15 @@ internal object TrustAnchorChainVerification {
         return verification !is OidcJwt.VerificationResult.Invalid
     }
 
+    /** V1.9.403: `true` when [compact] parses and its own `exp` lies in the past: only to name the cause of a failed verification. */
+    fun isExpired(
+        compact: String,
+        now: Instant = Clock.System.now(),
+    ): Boolean {
+        val exp = parseUnverifiedClaims(compact)?.let { runCatching { it.expirationTime }.getOrNull() } ?: return false
+        return OidcJwt.toJavaDate(now).time > exp.time + OidcJwt.CLOCK_SKEW.inWholeMilliseconds
+    }
+
     @Suppress("UNCHECKED_CAST")
     private fun extractJwksJson(claims: JWTClaimsSet): String? {
         val jwksMap = runCatching { claims.getJSONObjectClaim("jwks") as? Map<String, Any> }.getOrNull() ?: return null

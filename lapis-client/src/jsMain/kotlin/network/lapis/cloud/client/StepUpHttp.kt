@@ -10,7 +10,7 @@ import org.w3c.fetch.INCLUDE
 import org.w3c.fetch.RequestCredentials
 import org.w3c.fetch.RequestInit
 
-/** The answer of `POST /api/auth/step-up` (V1.9.388): one password confirmation for ONE backup action, valid 120 seconds, usable once. */
+/** The answer of `POST /api/auth/step-up` (V1.9.388): one password confirmation for ONE action, valid 120 seconds, usable once. */
 sealed interface StepUpResult {
     data object Confirmed : StepUpResult
 
@@ -34,9 +34,14 @@ object StepUpHttp {
     suspend fun confirm(
         password: String,
         purpose: StepUpPurpose,
+        subject: String? = null,
     ): StepUpResult =
         try {
-            val body = Json.encodeToString(StepUpRequest.serializer(), StepUpRequest(password = password, purpose = purpose))
+            val body =
+                Json.encodeToString(
+                    StepUpRequest.serializer(),
+                    StepUpRequest(password = password, purpose = purpose, subject = subject),
+                )
             val headers = js("({})")
             headers["Content-Type"] = "application/json"
             val response =

@@ -24,6 +24,7 @@ import network.lapis.cloud.server.federation.FederationActorKeyProvisioner
 import network.lapis.cloud.server.federation.FederationConfig
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.federation.FederationKeyPairGenerator
+import network.lapis.cloud.server.federation.FederationRelationshipStore
 import network.lapis.cloud.server.federation.FederationReplayGuard
 import network.lapis.cloud.server.federation.HttpSignatures
 import network.lapis.cloud.shared.domain.FederationRelationshipDirection
@@ -161,6 +162,52 @@ class FederationRoutesTest :
                     }
                 logRow[FederationInboxDeliveryLogTable.signatureVerified] shouldBe true
                 logRow[FederationInboxDeliveryLogTable.activityType] shouldBe "Follow"
+            }
+        }
+
+        test("V1.9.403: a late Accept or Reject of a withdrawn (UNDONE) request changes nothing") {
+            testApplication {
+                application {
+                    routing {
+                        registerFederationRoutes(
+                            inboxRateLimiter = FederationInboxRateLimiter(),
+                            replayGuard = FederationReplayGuard(),
+                        )
+                    }
+                }
+
+                val keyPair = FederationKeyPairGenerator.generate()
+                val remoteActorUri = "https://remote-${Uuid.random()}.example/federation/actor"
+                val id = seedCachedRelationship(remoteActorUri, keyPair.publicKeyPem, FederationRelationshipStatus.UNDONE)
+
+                for (type in listOf("Accept", "Reject")) {
+                    val bodyBytes =
+                        (
+                            """{"id":"https://remote.example/activities/${Uuid.random()}","type":"$type","actor":"$remoteActorUri",""" +
+                                """"object":"https://remote.example/federation/activities/seed"}"""
+                        ).toByteArray(Charsets.UTF_8)
+                    val signed =
+                        HttpSignatures.sign(
+                            method = "POST",
+                            path = "/federation/inbox",
+                            host = testHost,
+                            body = bodyBytes,
+                            keyId = "$remoteActorUri#main-key",
+                            privateKeyPem = keyPair.privateKeyPem,
+                        )
+                    client
+                        .post("/federation/inbox") {
+                            header("Signature", signed.signatureHeader)
+                            header("Date", signed.dateHeader)
+                            header("Digest", signed.digestHeader)
+                            contentType(ContentType.parse("application/activity+json"))
+                            setBody(bodyBytes)
+                        }.status shouldBe HttpStatusCode.Accepted
+                }
+
+                transaction { FederationRelationshipStore.findById(id = id)!![FederationRelationshipTable.status] } shouldBe
+                    FederationRelationshipStatus.UNDONE
+                transaction { FederationRelationshipStore.listEvents(relationshipId = id) } shouldBe emptyList()
             }
         }
 

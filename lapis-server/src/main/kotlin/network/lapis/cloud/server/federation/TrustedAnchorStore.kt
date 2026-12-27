@@ -21,7 +21,7 @@ object TrustedAnchorStore {
         TrustedExternalAnchorTable.selectAll().where { TrustedExternalAnchorTable.anchorEntityUri eq anchorEntityUri }.singleOrNull()
 
     fun listAll(): List<ResultRow> =
-        TrustedExternalAnchorTable.selectAll().orderBy(TrustedExternalAnchorTable.addedAt, SortOrder.ASC).toList()
+        TrustedExternalAnchorTable.selectAll().orderBy(TrustedExternalAnchorTable.addedAt, SortOrder.DESC).toList()
 
     fun insert(
         anchorEntityUri: String,
@@ -45,5 +45,7 @@ object TrustedAnchorStore {
             id = this[TrustedExternalAnchorTable.id].toString(),
             anchorEntityUri = this[TrustedExternalAnchorTable.anchorEntityUri],
             addedAt = this[TrustedExternalAnchorTable.addedAt],
+            remoteHostAscii = FederationUri.displayHosts(this[TrustedExternalAnchorTable.anchorEntityUri]).first,
+            remoteHostUnicode = FederationUri.displayHosts(this[TrustedExternalAnchorTable.anchorEntityUri]).second,
         )
 }

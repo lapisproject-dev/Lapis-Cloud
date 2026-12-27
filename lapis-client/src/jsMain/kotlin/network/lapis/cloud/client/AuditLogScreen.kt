@@ -399,7 +399,9 @@ private fun renderAuditLogDetailBody(
     panel.div(gettext("Akteur: %1", actorDisplayText(entry))) { addCssClasses("text-muted small") }
     panel.div(gettext("Entität: %1", entry.entityId)) { addCssClasses("text-muted small") }
     auditEntityRoute(entry.entityType, entry.entityId)?.let { route ->
-        panel.button(tr("In „Offene Posten“ öffnen"), style = ButtonStyle.OUTLINESECONDARY).onClick { navigateTo(route) }
+        val label =
+            if (route == Routes.ORGANIZATION_FEDERATION) tr("„Föderation“ öffnen") else tr("In „Offene Posten“ öffnen")
+        panel.button(label, style = ButtonStyle.OUTLINESECONDARY).onClick { navigateTo(route) }
     }
 
     renderSnapshotSection(panel, entry)
@@ -419,6 +421,12 @@ internal fun auditEntityRoute(
     when (entityType) {
         AuditEntityType.OPEN_ITEM -> if (looksLikeOpenItemUuid(entityId)) detailRoute(Routes.OPEN_ITEMS, entityId.trim()) else null
         AuditEntityType.OPEN_ITEM_NETTING -> Routes.OPEN_ITEMS
+        // V1.9.403: the federation page (ADMIN only; no id in the URL).
+        AuditEntityType.FEDERATION_RELATIONSHIP,
+        AuditEntityType.TRUST_ANCHOR_SIGNING_KEY,
+        AuditEntityType.TRUST_ANCHOR_POOL_MEMBER,
+        AuditEntityType.TRUSTED_EXTERNAL_ANCHOR,
+        -> Routes.ORGANIZATION_FEDERATION
         else -> null
     }
 
@@ -489,6 +497,11 @@ fun decodeAuditSnapshot(
             // V1.9.402 -- ids, states and counts.
             AuditEntityType.VOTING_PROXY -> null
             AuditEntityType.WRITTEN_RESOLUTION -> null
+            // V1.9.403 -- ids, states, key ids and normalised URIs; raw-text display.
+            AuditEntityType.FEDERATION_RELATIONSHIP -> null
+            AuditEntityType.TRUST_ANCHOR_SIGNING_KEY -> null
+            AuditEntityType.TRUST_ANCHOR_POOL_MEMBER -> null
+            AuditEntityType.TRUSTED_EXTERNAL_ANCHOR -> null
             // V1.0 Videokonferenzen, Wave 3 "Externes Streaming" -- same "no dedicated snapshot
             // type yet" reasoning as CONFERENCE_RECORDING above; the streaming RPC/audit-write
             // step (a later wave step) may introduce one.

@@ -2,8 +2,10 @@ package network.lapis.cloud.shared.rpc
 
 import dev.kilua.rpc.annotations.RpcService
 import network.lapis.cloud.shared.domain.FederationActorDto
+import network.lapis.cloud.shared.domain.FederationRelationshipDirection
 import network.lapis.cloud.shared.domain.FederationRelationshipDto
 import network.lapis.cloud.shared.domain.FederationRelationshipEventDto
+import network.lapis.cloud.shared.domain.FederationRelationshipPageDto
 import network.lapis.cloud.shared.domain.FederationRelationshipStatus
 
 /**
@@ -50,23 +52,27 @@ interface IFederationService {
     /** Role: ADMIN. This server's own Actor (never the private key). */
     suspend fun getLocalActor(): FederationActorDto
 
-    /** Role: ADMIN. */
-    suspend fun listFederationRelationships(status: FederationRelationshipStatus? = null): List<FederationRelationshipDto>
+    /** Role: ADMIN. Newest change first; [limit] is clamped to 1..500. */
+    suspend fun listFederationRelationships(
+        status: FederationRelationshipStatus? = null,
+        direction: FederationRelationshipDirection? = null,
+        limit: Int = 200,
+    ): FederationRelationshipPageDto
+
+    /** Role: ADMIN. How many inbound connection requests wait for a decision. */
+    suspend fun countPendingInbound(): Int
 
     /** Role: ADMIN. Throws [NotFoundException] if [id] does not resolve to an existing relationship. */
     suspend fun getFederationRelationship(id: String): FederationRelationshipDto
 
-    /** Role: ADMIN. Newest first. Throws [NotFoundException] if [relationshipId] does not resolve. */
+    /** Role: ADMIN. Newest first, at most 200. Throws [NotFoundException] if [relationshipId] does not resolve. */
     suspend fun listFederationEvents(relationshipId: String): List<FederationRelationshipEventDto>
 
     /**
-     * Role: ADMIN. Fetches [remoteActorUri] (SSRF-guarded, HTTPS-only, private/loopback/
-     * link-local addresses rejected), sends a signed `Follow`, and persists a `PENDING`/
-     * `OUTBOUND` relationship. Throws [BadRequestException] for a malformed/non-HTTPS/
-     * private-range URI or an actor document that cannot be fetched/parsed, [ConflictException]
-     * if a non-terminal (`PENDING`/`ACTIVE`) relationship to this remote actor already exists.
-     * Delivery failure (remote unreachable) does not prevent the relationship row from being
-     * persisted -- a later manual retry is out of scope this wave.
+     * Role: ADMIN. Normalises [remoteActorUri], reads its actor document (public HTTPS addresses only), sends a signed `Follow` and stores a
+     * `PENDING`/`OUTBOUND` relationship. Refused ([FederationRefusalException]) for an unsafe or too long address, for this server itself, when
+     * the actor document cannot be read, carries another identifier or names an inbox on another host, when an open relationship to it exists,
+     * and after 20 requests per hour and administrator. Delivery failure does not prevent the row from being stored.
      */
     suspend fun initiateFollow(remoteActorUri: String): FederationRelationshipDto
 
@@ -81,10 +87,9 @@ interface IFederationService {
     suspend fun rejectInboundFollow(relationshipId: String): FederationRelationshipDto
 
     /**
-     * Role: ADMIN. Only valid for an `ACTIVE` relationship (either direction) -- throws
-     * [ConflictException] otherwise. Sends a signed `Undo` -- best-effort delivery, the local
-     * status flips to `UNDONE` regardless of remote reachability ("we no longer trust them" must
-     * not depend on their reachability).
+     * Role: ADMIN. Ends an `ACTIVE` relationship (either direction) or withdraws a `PENDING`/`OUTBOUND` request; a pending INBOUND request is
+     * rejected instead. Needs a password confirmation for exactly this relationship ([StepUpRequiredException]). Sends a signed `Undo`
+     * (best-effort); the local status becomes `UNDONE` regardless of reachability. A later `Accept` of a withdrawn request is ignored.
      */
     suspend fun undoRelationship(relationshipId: String): FederationRelationshipDto
 }

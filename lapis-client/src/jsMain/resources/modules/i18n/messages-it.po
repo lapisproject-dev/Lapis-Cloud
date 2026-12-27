@@ -38116,3 +38116,357 @@ msgid "davon %1 übertragene Stimme"
 msgid_plural "davon %1 übertragene Stimmen"
 msgstr[0] "di cui %1 voto delegato"
 msgstr[1] "di cui %1 voti delegati"
+
+msgid "Die Passwort-Bestätigung ist abgelaufen oder fehlt. Bitte bestätigen Sie die Aktion erneut."
+msgstr "La conferma con password è scaduta o mancante. Confermi di nuovo l'azione."
+
+msgid "Die Aktion wurde abgelehnt. Bitte aktualisieren Sie die Ansicht."
+msgstr "L'azione è stata rifiutata. Aggiorni la vista."
+
+msgid "Signaturschlüssel des Vertrauensankers"
+msgstr "Chiavi di firma dell'ancora di fiducia"
+
+msgid "Schlüssel wechseln"
+msgstr "Cambiare chiave"
+
+msgid "Signaturschlüssel wechseln?"
+msgstr "Cambiare la chiave di firma?"
+
+msgid "Ein neuer Schlüssel signiert ab sofort. Bisherige Unterschriften bleiben gültig, bis Sie den alten widerrufen."
+msgstr "Da ora firma una nuova chiave. Le firme precedenti restano valide finché non revoca quella vecchia."
+
+msgid "Bitte bestätigen Sie diese Aktion mit Ihrem Passwort."
+msgstr "Confermi questa azione con la sua password."
+
+msgid "Erzeugt: %1"
+msgstr "Creata: %1"
+
+msgid "Abgelöst: %1"
+msgstr "Sostituita: %1"
+
+msgid "Widerrufen: %1"
+msgstr "Revocata: %1"
+
+msgid "Signaturschlüssel widerrufen?"
+msgstr "Revocare la chiave di firma?"
+
+msgid "Dieser Schlüssel ist aktiv. Er wird sofort ungültig, und es wird sofort ein neuer Schlüssel erzeugt."
+msgstr "Questa chiave è attiva. Diventa subito non valida e ne viene creata immediatamente una nuova."
+
+msgid "Unterschriften mit diesem Schlüssel werden ab sofort nicht mehr anerkannt."
+msgstr "Le firme fatte con questa chiave non sono più accettate da ora."
+
+msgid "Verbindung angefragt"
+msgstr "Connessione richiesta"
+
+msgid "Verbindung aktiv"
+msgstr "Connessione attiva"
+
+msgid "Anfrage abgelehnt"
+msgstr "Richiesta rifiutata"
+
+msgid "Verbindung beendet"
+msgstr "Connessione terminata"
+
+msgid "Anfrage gesendet"
+msgstr "Richiesta inviata"
+
+msgid "Anfrage empfangen"
+msgstr "Richiesta ricevuta"
+
+msgid "Zusage gesendet"
+msgstr "Accettazione inviata"
+
+msgid "Zusage empfangen"
+msgstr "Accettazione ricevuta"
+
+msgid "Ablehnung gesendet"
+msgstr "Rifiuto inviato"
+
+msgid "Ablehnung empfangen"
+msgstr "Rifiuto ricevuto"
+
+msgid "Beendigung gesendet"
+msgstr "Chiusura inviata"
+
+msgid "Beendigung empfangen"
+msgstr "Chiusura ricevuta"
+
+msgid "Schlüssel aktiv"
+msgstr "Chiave attiva"
+
+msgid "Schlüssel abgelöst"
+msgstr "Chiave sostituita"
+
+msgid "Schlüssel widerrufen"
+msgstr "Chiave revocata"
+
+msgid "Erster Signaturschlüssel erzeugt"
+msgstr "Prima chiave di firma creata"
+
+msgid "Neuer Signaturschlüssel"
+msgstr "Nuova chiave di firma"
+
+msgid "Signaturschlüssel widerrufen"
+msgstr "Chiave di firma revocata"
+
+msgid "Server bestätigt"
+msgstr "Server garantito"
+
+msgid "Bestätigung entfernt"
+msgstr "Garanzia rimossa"
+
+msgid "Vertrauensanker anerkannt"
+msgstr "Ancora di fiducia riconosciuta"
+
+msgid "Anerkennung entfernt"
+msgstr "Riconoscimento rimosso"
+
+msgid "Diese Adresse ist nicht zulässig. Erlaubt sind öffentliche HTTPS-Adressen mit einem Servernamen."
+msgstr "Questo indirizzo non è consentito. Sono ammessi solo indirizzi HTTPS pubblici con un nome di server."
+
+msgid "Diese Adresse ist zu lang."
+msgstr "Questo indirizzo è troppo lungo."
+
+msgid "Das ist die Adresse dieses Servers."
+msgstr "Questo è l'indirizzo di questo server."
+
+msgid "Der andere Server nennt eine andere Kennung als die eingegebene Adresse."
+msgstr "L'altro server indica un identificativo diverso dall'indirizzo inserito."
+
+msgid "Der andere Server nennt ein Postfach auf einem fremden Server."
+msgstr "L'altro server indica una casella in entrata su un server estraneo."
+
+msgid "Der andere Server konnte nicht gelesen werden. Bitte prüfen Sie die Adresse."
+msgstr "Non è stato possibile leggere l'altro server. Controlli l'indirizzo."
+
+msgid "Diesen Eintrag gibt es bereits."
+msgstr "Questa voce esiste già."
+
+msgid "Das ist in diesem Zustand nicht mehr möglich. Bitte aktualisieren Sie die Ansicht."
+msgstr "In questo stato non è più possibile. Aggiorni la vista."
+
+msgid "Die Anfrage hat zu lange gedauert."
+msgstr "La richiesta ha impiegato troppo tempo."
+
+msgid "Die Höchstzahl an Einträgen ist erreicht."
+msgstr "È stato raggiunto il numero massimo di voci."
+
+msgid "Diesen Eintrag gibt es nicht mehr."
+msgstr "Questa voce non esiste più."
+
+msgid "Sie haben noch keinen Vertrauensanker anerkannt."
+msgstr "Non ha ancora riconosciuto nessuna ancora di fiducia."
+
+msgid "Kein anerkannter Vertrauensanker führt diesen Server."
+msgstr "Nessuna ancora di fiducia riconosciuta include questo server."
+
+msgid "Ein Vertrauensanker war nicht erreichbar."
+msgstr "Un'ancora di fiducia non era raggiungibile."
+
+msgid "Die Angaben eines Vertrauensankers ließen sich nicht prüfen."
+msgstr "Non è stato possibile verificare i dati di un'ancora di fiducia."
+
+msgid "Die Angaben eines Vertrauensankers sind abgelaufen."
+msgstr "I dati di un'ancora di fiducia sono scaduti."
+
+msgid "Die Prüfung hat zu lange gedauert."
+msgstr "La verifica ha impiegato troppo tempo."
+
+msgid "Zu viele Prüfungen. Bitte versuchen Sie es in einer Minute erneut."
+msgstr "Troppe verifiche. Riprovi tra un minuto."
+
+msgid "Die Adresse eines Vertrauensankers ist nicht zulässig."
+msgstr "L'indirizzo di un'ancora di fiducia non è consentito."
+
+msgid "Offene Verbindungsanfragen: %1. Sie finden sie unter „Server-Verbindungen“."
+msgstr "Richieste di connessione aperte: %1. Le trova in «Connessioni tra server»."
+
+msgid "Kennung dieses Servers"
+msgstr "Identificativo di questo server"
+
+msgid "Diese Adresse geben Sie dem anderen Server für eine Verbindung."
+msgstr "Comunichi questo indirizzo all'altro server per una connessione."
+
+msgid "Server-Kennung kopieren"
+msgstr "Copia l'identificativo del server"
+
+msgid "Fingerabdruck des Schlüssels dieses Servers (SHA-256)"
+msgstr "Impronta della chiave di questo server (SHA-256)"
+
+msgid "Kennung dieses Servers als Vertrauensanker"
+msgstr "Identificativo di questo server come ancora di fiducia"
+
+msgid "Anker-Kennung kopieren"
+msgstr "Copia l'identificativo dell'ancora"
+
+msgid "Eine Server-Verbindung ist ein Vertrauensverhältnis zwischen zwei Servern. Mitglieder, Beiträge oder Dateien werden dabei nicht übertragen."
+msgstr "Una connessione tra server è un rapporto di fiducia tra due server. Non vengono trasferiti membri, contributi o file."
+
+msgid "Offen und aktiv"
+msgstr "Aperte e attive"
+
+msgid "Angefragt"
+msgstr "Richiesta"
+
+msgid "Beendet oder abgelehnt"
+msgstr "Terminate o rifiutate"
+
+msgid "Server-Verbindungen filtern"
+msgstr "Filtra le connessioni tra server"
+
+msgid "Ausgehend"
+msgstr "In uscita"
+
+msgid "Eingehend"
+msgstr "In entrata"
+
+msgid "Keine Server-Verbindung in dieser Ansicht."
+msgstr "Nessuna connessione tra server in questa vista."
+
+msgid "Es werden nur die neuesten 200 Einträge angezeigt."
+msgstr "Sono mostrate solo le 200 voci più recenti."
+
+msgid "Zum Beispiel https://partner.beispiel.de/federation/actor"
+msgstr "Per esempio https://partner.esempio.it/federation/actor"
+
+msgid "Verbindung anfragen"
+msgstr "Richiedi connessione"
+
+msgid "Die Anfrage wurde gesendet."
+msgstr "La richiesta è stata inviata."
+
+msgid "Geändert: %1"
+msgstr "Modificata: %1"
+
+msgid "Verbindung annehmen?"
+msgstr "Accettare la connessione?"
+
+msgid "Wir senden eine Zusage und führen diesen Server als verbunden."
+msgstr "Inviamo un'accettazione e registriamo questo server come connesso."
+
+msgid "Der Servername enthält Sonderzeichen, die anderen Zeichen ähneln können. Prüfen Sie ihn besonders genau."
+msgstr "Il nome del server contiene caratteri speciali che possono somigliare ad altri. Lo controlli con particolare attenzione."
+
+msgid "Anfrage zurückziehen?"
+msgstr "Ritirare la richiesta?"
+
+msgid "Verbindung beenden?"
+msgstr "Terminare la connessione?"
+
+msgid "Die Anfrage wird zurückgenommen. Eine spätere Zusage wird nicht mehr beachtet."
+msgstr "La richiesta viene ritirata. Un'accettazione successiva sarà ignorata."
+
+msgid "Die Verbindung wird beendet. Für eine neue Verbindung braucht es eine neue Anfrage."
+msgstr "La connessione viene terminata. Per una nuova connessione serve una nuova richiesta."
+
+msgid "Postfach des anderen Servers"
+msgstr "Casella in entrata dell'altro server"
+
+msgid "Föderation"
+msgstr "Federazione"
+
+msgid "Diese Seite ist nur für Administratoren. Folgenreiche Aktionen bestätigen Sie mit Ihrem Passwort."
+msgstr "Questa pagina è riservata agli amministratori. Le azioni rilevanti si confermano con la password."
+
+msgid "Server-Verbindungen"
+msgstr "Connessioni tra server"
+
+msgid "Signaturschlüssel"
+msgstr "Chiavi di firma"
+
+msgid "Vertrauensanker"
+msgstr "Ancore di fiducia"
+
+msgid "Bereiche der Föderation"
+msgstr "Aree della federazione"
+
+msgid "Server-Verbindungen (%1 offen)"
+msgstr "Connessioni tra server (%1 aperte)"
+
+msgid "Ein Vertrauensanker ist eine Empfehlung, keine Zugangssperre: Er ändert nichts daran, wer sich anmelden oder verbinden darf."
+msgstr "Un'ancora di fiducia è una raccomandazione, non un blocco: non cambia chi può accedere o connettersi."
+
+msgid "Von diesem Server bestätigte Server"
+msgstr "Server garantiti da questo server"
+
+msgid "Diese Server bestätigt Ihr Server als vertrauenswürdig."
+msgstr "Il suo server garantisce l'affidabilità di questi server."
+
+msgid "Bestätigung entfernen?"
+msgstr "Rimuovere la garanzia?"
+
+msgid "Mit dem ersten Eintrag veröffentlicht dieser Server seine Angaben als Vertrauensanker."
+msgstr "Con la prima voce questo server pubblica i propri dati di ancora di fiducia."
+
+msgid "Anerkannte Vertrauensanker"
+msgstr "Ancore di fiducia riconosciute"
+
+msgid "Diesen fremden Vertrauensankern glaubt Ihr Server bei der Prüfung eines Servers."
+msgstr "Il suo server si fida di queste ancore di fiducia esterne quando verifica un server."
+
+msgid "Anerkennen"
+msgstr "Riconosci"
+
+msgid "Anerkennung entfernen?"
+msgstr "Rimuovere il riconoscimento?"
+
+msgid "Ersten Server bestätigen?"
+msgstr "Garantire il primo server?"
+
+msgid "Noch kein Eintrag."
+msgstr "Ancora nessuna voce."
+
+msgid "Eingetragen: %1"
+msgstr "Aggiunto: %1"
+
+msgid "Der Eintrag wird sofort entfernt."
+msgstr "La voce viene rimossa subito."
+
+msgid "Vertrauenskette prüfen"
+msgstr "Verifica la catena di fiducia"
+
+msgid "Adresse des zu prüfenden Servers"
+msgstr "Indirizzo del server da verificare"
+
+msgid "Das Ergebnis ist ein Hinweis und sperrt niemanden aus."
+msgstr "Il risultato è solo un'indicazione e non esclude nessuno."
+
+msgid "Bestätigt durch:"
+msgstr "Garantito da:"
+
+msgid "Nicht bestätigt."
+msgstr "Non garantito."
+
+msgid "Protokoll der Vertrauensanker-Änderungen"
+msgstr "Registro delle modifiche alle ancore di fiducia"
+
+msgid "Server-Verbindung"
+msgstr "Connessione tra server"
+
+msgid "Vom Vertrauensanker bestätigter Server"
+msgstr "Server garantito dall'ancora di fiducia"
+
+msgid "Anerkannter Vertrauensanker"
+msgstr "Ancora di fiducia riconosciuta"
+
+msgid "„Föderation“ öffnen"
+msgstr "Apri «Federazione»"
+
+msgid "Server-Verbindungen, Vertrauensanker, Signaturschlüssel"
+msgstr "Connessioni tra server, ancore di fiducia, chiavi di firma"
+
+msgid "Hier verwalten Sie die Verbindungen zu anderen Lapis-Servern und den Vertrauensanker."
+msgstr "Qui gestisce le connessioni con altri server Lapis e l'ancora di fiducia."
+
+msgid "Föderation verwalten"
+msgstr "Gestisci la federazione"
+
+msgid "Hier verbinden Sie diesen Server mit anderen Lapis-Servern und pflegen ein Vertrauenssignal für Gast-Anmeldungen. Über Server-Verbindungen werden derzeit noch keine Inhalte ausgetauscht."
+msgstr "Qui collega questo server ad altri server Lapis e cura un segnale di fiducia per gli accessi ospite. Le connessioni tra server non scambiano ancora contenuti."
+
+msgid "Partnerserver sind nicht dasselbe wie die Server-Verbindungen unter „Föderation“: Hier werden nur öffentliche Inhalte abgeholt."
+msgstr "I server partner non sono le connessioni tra server di «Federazione»: qui vengono recuperati solo contenuti pubblici."
+
+msgid "Für Ihr Konto ist keine Passwort-Bestätigung möglich. Folgenreiche Verwaltungsfunktionen stehen deshalb nicht zur Verfügung."
+msgstr "Per il suo account non è possibile la conferma con password. Le funzioni di amministrazione rilevanti non sono quindi disponibili."

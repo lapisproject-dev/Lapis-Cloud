@@ -212,6 +212,10 @@ fun auditEntityTypeLabel(entityType: AuditEntityType): String =
         AuditEntityType.MEETING_SESSION -> gettext("Sitzung im Konferenzraum")
         AuditEntityType.DIRECT_MESSAGE_GROUP_SEND -> gettext("Gruppennachricht")
         AuditEntityType.PARTNER_SERVER -> gettext("Partnerserver")
+        AuditEntityType.FEDERATION_RELATIONSHIP -> gettext("Server-Verbindung")
+        AuditEntityType.TRUST_ANCHOR_SIGNING_KEY -> gettext("Signaturschlüssel des Vertrauensankers")
+        AuditEntityType.TRUST_ANCHOR_POOL_MEMBER -> gettext("Vom Vertrauensanker bestätigter Server")
+        AuditEntityType.TRUSTED_EXTERNAL_ANCHOR -> gettext("Anerkannter Vertrauensanker")
         AuditEntityType.PARTNER_BLOCKLIST -> gettext("Partnerserver-Sperrliste")
         AuditEntityType.ACTIVISM_ACTION -> gettext("Aktion")
         AuditEntityType.ACTIVISM_CONTRIBUTION -> gettext("Aktionsbeitrag")
@@ -411,6 +415,11 @@ fun auditEntityTypeColor(entityType: AuditEntityType): String =
         AuditEntityType.MEETING_SESSION -> "secondary"
         AuditEntityType.DIRECT_MESSAGE_GROUP_SEND -> "secondary"
         AuditEntityType.PARTNER_SERVER -> "secondary"
+        AuditEntityType.FEDERATION_RELATIONSHIP,
+        AuditEntityType.TRUST_ANCHOR_SIGNING_KEY,
+        AuditEntityType.TRUST_ANCHOR_POOL_MEMBER,
+        AuditEntityType.TRUSTED_EXTERNAL_ANCHOR,
+        -> "secondary"
         AuditEntityType.PARTNER_BLOCKLIST -> "secondary"
         AuditEntityType.ACTIVISM_ACTION -> "secondary"
         AuditEntityType.ACTIVISM_CONTRIBUTION -> "secondary"

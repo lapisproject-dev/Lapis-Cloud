@@ -6,6 +6,41 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.403 Federation administration screens
+
+Audit wave 15 (F09). Migration V209.
+
+Added:
+
+* Page `/organization/federation` (administrators): server relationships, signing keys of the Trust Anchor, pool and trusted
+  anchors, trust chain check, log. Reached from the Organisation page.
+* A pending connection request of this server can be withdrawn.
+* Password confirmation for rotating and revoking a signing key, removing a pool member or a trusted anchor, ending or
+  withdrawing a relationship.
+* Audit entries for federation and Trust Anchor changes.
+* Own server identifier and key fingerprint in `getLocalActor`.
+
+Changed:
+
+* `listFederationRelationships` takes a direction and a limit and returns a page; `countPendingInbound` is new.
+* Refusals of federation actions carry a code and name no host or address; the chain check returns a reason code, the free
+  text `reason` is no longer sent.
+* Removing and adding addresses normalises them; a remote actor must carry the requested identifier and an inbox on the same host.
+
+Operator notes:
+
+* The stricter address block list also applies to OIDC back-channel logout and inbound `keyId` fetches. Federation over
+  Tailscale / CGNAT (`100.64.0.0/10`) is refused from now on. Administrator addresses must use port 443 and a host name.
+* Password confirmation now also protects federation actions. The lock-out audit entry is `{"stepUpLockedOut":true,...}`
+  (formerly `backupStepUpLockedOut`); adjust filters. The lock-out mail text is neutral.
+* New limits: 20 connection requests per hour and administrator, 10 chain checks per minute, at most 1000 pool members and
+  20 trusted anchors.
+* V209 only widens the audit entity type constraint.
+* The key of the server relationship actor cannot be rotated.
+
+Not verified: the rendered screens (focus order, screen reader, 44 px targets with a coarse pointer), a real federation with
+a second server, Russian and Polish text lengths.
+
 ### V1.9.402 Voting proxy and written resolution
 
 Audit wave 14 (F05). Migrations V207 and V208. Whether these procedures are admissible depends on the statutes and the law; Lapis Cloud does

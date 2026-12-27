@@ -5,6 +5,8 @@ A member of one Lapis Cloud server (the _home server_) can sign in as a guest on
 Each server is both: its Issuer half answers `/federation/oidc/authorize`, `/token` and `/jwks`; its RP half starts the
 login at `/federation/oidc/rp/login` and finishes it at `/federation/oidc/rp/callback`.
 
+Administration of server relationships and Trust Anchor: link:federation-administration.adoc[Federation administration].
+
 == Flow
 
 . *RP start.* `POST /federation/oidc/rp/login` takes the home server address. The request must be same-origin (see <<Browser binding and same-origin start>>).

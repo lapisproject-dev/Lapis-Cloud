@@ -44,6 +44,7 @@ internal val ORGANIZATION_SECTION_KEYS =
         "sitzungsreihen",
         "spendenbescheinigungen",
         "partnerserver",
+        "foederation",
         "aktionen",
     )
 
@@ -227,6 +228,21 @@ private fun organizationSections(): List<OrganizationSection> =
                 ) { addCssClasses("text-muted small") }
                 panel.actionButton(ActionIcon.NEXT, tr("Partnerserver verwalten")) {
                     onClick { navigateTo(Routes.ORGANIZATION_PARTNER_SERVERS) }
+                }
+            },
+        ),
+        // V1.9.403: static summary (no RPC on load); the content is one button to the page of its own.
+        OrganizationSection(
+            key = "foederation",
+            icon = "fas fa-network-wired",
+            title = tr("Föderation"),
+            summary = { _ -> tr("Server-Verbindungen, Vertrauensanker, Signaturschlüssel") },
+            build = { panel, _ ->
+                panel.p(tr("Hier verwalten Sie die Verbindungen zu anderen Lapis-Servern und den Vertrauensanker.")) {
+                    addCssClasses("text-muted small")
+                }
+                panel.actionButton(ActionIcon.NEXT, tr("Föderation verwalten")) {
+                    onClick { navigateTo(Routes.ORGANIZATION_FEDERATION) }
                 }
             },
         ),

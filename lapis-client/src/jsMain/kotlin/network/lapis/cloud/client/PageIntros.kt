@@ -623,6 +623,14 @@ internal object PageIntros {
                     "organization",
                     tr("Hier stellen Sie ein, was für die ganze Organisation gilt. Jeder Bereich öffnet sich mit einem Tipp."),
                 )
+            Routes.ORGANIZATION_FEDERATION ->
+                PageIntroDef(
+                    "federation",
+                    tr(
+                        "Hier verbinden Sie diesen Server mit anderen Lapis-Servern und pflegen ein Vertrauenssignal für " +
+                            "Gast-Anmeldungen. Über Server-Verbindungen werden derzeit noch keine Inhalte ausgetauscht.",
+                    ),
+                )
             Routes.CONFERENCE_STREAM_DESTINATIONS ->
                 PageIntroDef(
                     "stream-destinations",
@@ -765,6 +773,7 @@ internal object PageIntros {
             Routes.BACKUP,
             Routes.AGREEMENT_TEXTS,
             Routes.ORGANIZATION,
+            Routes.ORGANIZATION_FEDERATION,
             Routes.CONFERENCE_STREAM_DESTINATIONS,
             Routes.SEPA_SETTINGS,
             Routes.TRAVEL_EXPENSE_SETTINGS,

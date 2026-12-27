@@ -37712,3 +37712,357 @@ msgid "davon %1 übertragene Stimme"
 msgid_plural "davon %1 übertragene Stimmen"
 msgstr[0] "de ellos %1 voto delegado"
 msgstr[1] "de ellos %1 votos delegados"
+
+msgid "Die Passwort-Bestätigung ist abgelaufen oder fehlt. Bitte bestätigen Sie die Aktion erneut."
+msgstr "La confirmación de contraseña ha caducado o falta. Confirme la acción de nuevo."
+
+msgid "Die Aktion wurde abgelehnt. Bitte aktualisieren Sie die Ansicht."
+msgstr "La acción se ha rechazado. Actualice la vista."
+
+msgid "Signaturschlüssel des Vertrauensankers"
+msgstr "Claves de firma del ancla de confianza"
+
+msgid "Schlüssel wechseln"
+msgstr "Cambiar la clave"
+
+msgid "Signaturschlüssel wechseln?"
+msgstr "¿Cambiar la clave de firma?"
+
+msgid "Ein neuer Schlüssel signiert ab sofort. Bisherige Unterschriften bleiben gültig, bis Sie den alten widerrufen."
+msgstr "A partir de ahora firma una clave nueva. Las firmas anteriores siguen siendo válidas hasta que revoque la antigua."
+
+msgid "Bitte bestätigen Sie diese Aktion mit Ihrem Passwort."
+msgstr "Confirme esta acción con su contraseña."
+
+msgid "Erzeugt: %1"
+msgstr "Creada: %1"
+
+msgid "Abgelöst: %1"
+msgstr "Sustituida: %1"
+
+msgid "Widerrufen: %1"
+msgstr "Revocada: %1"
+
+msgid "Signaturschlüssel widerrufen?"
+msgstr "¿Revocar la clave de firma?"
+
+msgid "Dieser Schlüssel ist aktiv. Er wird sofort ungültig, und es wird sofort ein neuer Schlüssel erzeugt."
+msgstr "Esta clave está activa. Deja de ser válida de inmediato y se crea enseguida una nueva."
+
+msgid "Unterschriften mit diesem Schlüssel werden ab sofort nicht mehr anerkannt."
+msgstr "Las firmas hechas con esta clave ya no se aceptan a partir de ahora."
+
+msgid "Verbindung angefragt"
+msgstr "Conexión solicitada"
+
+msgid "Verbindung aktiv"
+msgstr "Conexión activa"
+
+msgid "Anfrage abgelehnt"
+msgstr "Solicitud rechazada"
+
+msgid "Verbindung beendet"
+msgstr "Conexión finalizada"
+
+msgid "Anfrage gesendet"
+msgstr "Solicitud enviada"
+
+msgid "Anfrage empfangen"
+msgstr "Solicitud recibida"
+
+msgid "Zusage gesendet"
+msgstr "Aceptación enviada"
+
+msgid "Zusage empfangen"
+msgstr "Aceptación recibida"
+
+msgid "Ablehnung gesendet"
+msgstr "Rechazo enviado"
+
+msgid "Ablehnung empfangen"
+msgstr "Rechazo recibido"
+
+msgid "Beendigung gesendet"
+msgstr "Finalización enviada"
+
+msgid "Beendigung empfangen"
+msgstr "Finalización recibida"
+
+msgid "Schlüssel aktiv"
+msgstr "Clave activa"
+
+msgid "Schlüssel abgelöst"
+msgstr "Clave sustituida"
+
+msgid "Schlüssel widerrufen"
+msgstr "Clave revocada"
+
+msgid "Erster Signaturschlüssel erzeugt"
+msgstr "Primera clave de firma creada"
+
+msgid "Neuer Signaturschlüssel"
+msgstr "Nueva clave de firma"
+
+msgid "Signaturschlüssel widerrufen"
+msgstr "Clave de firma revocada"
+
+msgid "Server bestätigt"
+msgstr "Servidor avalado"
+
+msgid "Bestätigung entfernt"
+msgstr "Aval eliminado"
+
+msgid "Vertrauensanker anerkannt"
+msgstr "Ancla de confianza reconocida"
+
+msgid "Anerkennung entfernt"
+msgstr "Reconocimiento eliminado"
+
+msgid "Diese Adresse ist nicht zulässig. Erlaubt sind öffentliche HTTPS-Adressen mit einem Servernamen."
+msgstr "Esta dirección no está permitida. Solo se admiten direcciones HTTPS públicas con nombre de servidor."
+
+msgid "Diese Adresse ist zu lang."
+msgstr "Esta dirección es demasiado larga."
+
+msgid "Das ist die Adresse dieses Servers."
+msgstr "Esa es la dirección de este servidor."
+
+msgid "Der andere Server nennt eine andere Kennung als die eingegebene Adresse."
+msgstr "El otro servidor indica un identificador distinto de la dirección introducida."
+
+msgid "Der andere Server nennt ein Postfach auf einem fremden Server."
+msgstr "El otro servidor indica un buzón en un servidor ajeno."
+
+msgid "Der andere Server konnte nicht gelesen werden. Bitte prüfen Sie die Adresse."
+msgstr "No se ha podido leer el otro servidor. Compruebe la dirección."
+
+msgid "Diesen Eintrag gibt es bereits."
+msgstr "Esta entrada ya existe."
+
+msgid "Das ist in diesem Zustand nicht mehr möglich. Bitte aktualisieren Sie die Ansicht."
+msgstr "Esto ya no es posible en este estado. Actualice la vista."
+
+msgid "Die Anfrage hat zu lange gedauert."
+msgstr "La solicitud ha tardado demasiado."
+
+msgid "Die Höchstzahl an Einträgen ist erreicht."
+msgstr "Se ha alcanzado el número máximo de entradas."
+
+msgid "Diesen Eintrag gibt es nicht mehr."
+msgstr "Esta entrada ya no existe."
+
+msgid "Sie haben noch keinen Vertrauensanker anerkannt."
+msgstr "Todavía no ha reconocido ninguna ancla de confianza."
+
+msgid "Kein anerkannter Vertrauensanker führt diesen Server."
+msgstr "Ninguna ancla de confianza reconocida incluye este servidor."
+
+msgid "Ein Vertrauensanker war nicht erreichbar."
+msgstr "No se ha podido contactar con un ancla de confianza."
+
+msgid "Die Angaben eines Vertrauensankers ließen sich nicht prüfen."
+msgstr "No se han podido verificar los datos de un ancla de confianza."
+
+msgid "Die Angaben eines Vertrauensankers sind abgelaufen."
+msgstr "Los datos de un ancla de confianza han caducado."
+
+msgid "Die Prüfung hat zu lange gedauert."
+msgstr "La comprobación ha tardado demasiado."
+
+msgid "Zu viele Prüfungen. Bitte versuchen Sie es in einer Minute erneut."
+msgstr "Demasiadas comprobaciones. Vuelva a intentarlo en un minuto."
+
+msgid "Die Adresse eines Vertrauensankers ist nicht zulässig."
+msgstr "La dirección de un ancla de confianza no está permitida."
+
+msgid "Offene Verbindungsanfragen: %1. Sie finden sie unter „Server-Verbindungen“."
+msgstr "Solicitudes de conexión pendientes: %1. Las encontrará en «Conexiones entre servidores»."
+
+msgid "Kennung dieses Servers"
+msgstr "Identificador de este servidor"
+
+msgid "Diese Adresse geben Sie dem anderen Server für eine Verbindung."
+msgstr "Facilite esta dirección al otro servidor para establecer una conexión."
+
+msgid "Server-Kennung kopieren"
+msgstr "Copiar el identificador del servidor"
+
+msgid "Fingerabdruck des Schlüssels dieses Servers (SHA-256)"
+msgstr "Huella de la clave de este servidor (SHA-256)"
+
+msgid "Kennung dieses Servers als Vertrauensanker"
+msgstr "Identificador de este servidor como ancla de confianza"
+
+msgid "Anker-Kennung kopieren"
+msgstr "Copiar el identificador del ancla"
+
+msgid "Eine Server-Verbindung ist ein Vertrauensverhältnis zwischen zwei Servern. Mitglieder, Beiträge oder Dateien werden dabei nicht übertragen."
+msgstr "Una conexión entre servidores es una relación de confianza entre dos servidores. No se transfieren miembros, publicaciones, cuotas ni archivos."
+
+msgid "Offen und aktiv"
+msgstr "Abiertas y activas"
+
+msgid "Angefragt"
+msgstr "Solicitada"
+
+msgid "Beendet oder abgelehnt"
+msgstr "Finalizadas o rechazadas"
+
+msgid "Server-Verbindungen filtern"
+msgstr "Filtrar las conexiones entre servidores"
+
+msgid "Ausgehend"
+msgstr "Salientes"
+
+msgid "Eingehend"
+msgstr "Entrantes"
+
+msgid "Keine Server-Verbindung in dieser Ansicht."
+msgstr "No hay ninguna conexión entre servidores en esta vista."
+
+msgid "Es werden nur die neuesten 200 Einträge angezeigt."
+msgstr "Solo se muestran las 200 entradas más recientes."
+
+msgid "Zum Beispiel https://partner.beispiel.de/federation/actor"
+msgstr "Por ejemplo https://partner.ejemplo.es/federation/actor"
+
+msgid "Verbindung anfragen"
+msgstr "Solicitar conexión"
+
+msgid "Die Anfrage wurde gesendet."
+msgstr "La solicitud se ha enviado."
+
+msgid "Geändert: %1"
+msgstr "Modificada: %1"
+
+msgid "Verbindung annehmen?"
+msgstr "¿Aceptar la conexión?"
+
+msgid "Wir senden eine Zusage und führen diesen Server als verbunden."
+msgstr "Enviamos una aceptación y registramos este servidor como conectado."
+
+msgid "Der Servername enthält Sonderzeichen, die anderen Zeichen ähneln können. Prüfen Sie ihn besonders genau."
+msgstr "El nombre del servidor contiene caracteres especiales que pueden parecerse a otros. Compruébelo con especial atención."
+
+msgid "Anfrage zurückziehen?"
+msgstr "¿Retirar la solicitud?"
+
+msgid "Verbindung beenden?"
+msgstr "¿Finalizar la conexión?"
+
+msgid "Die Anfrage wird zurückgenommen. Eine spätere Zusage wird nicht mehr beachtet."
+msgstr "La solicitud se retira. Una aceptación posterior no se tendrá en cuenta."
+
+msgid "Die Verbindung wird beendet. Für eine neue Verbindung braucht es eine neue Anfrage."
+msgstr "La conexión se finaliza. Para una nueva conexión se necesita una nueva solicitud."
+
+msgid "Postfach des anderen Servers"
+msgstr "Buzón del otro servidor"
+
+msgid "Föderation"
+msgstr "Federación"
+
+msgid "Diese Seite ist nur für Administratoren. Folgenreiche Aktionen bestätigen Sie mit Ihrem Passwort."
+msgstr "Esta página es solo para administradores. Las acciones de gran alcance se confirman con su contraseña."
+
+msgid "Server-Verbindungen"
+msgstr "Conexiones entre servidores"
+
+msgid "Signaturschlüssel"
+msgstr "Claves de firma"
+
+msgid "Vertrauensanker"
+msgstr "Anclas de confianza"
+
+msgid "Bereiche der Föderation"
+msgstr "Áreas de la federación"
+
+msgid "Server-Verbindungen (%1 offen)"
+msgstr "Conexiones entre servidores (%1 pendientes)"
+
+msgid "Ein Vertrauensanker ist eine Empfehlung, keine Zugangssperre: Er ändert nichts daran, wer sich anmelden oder verbinden darf."
+msgstr "Un ancla de confianza es una recomendación, no un bloqueo de acceso: no cambia quién puede iniciar sesión o conectarse."
+
+msgid "Von diesem Server bestätigte Server"
+msgstr "Servidores avalados por este servidor"
+
+msgid "Diese Server bestätigt Ihr Server als vertrauenswürdig."
+msgstr "Su servidor avala estos servidores como fiables."
+
+msgid "Bestätigung entfernen?"
+msgstr "¿Eliminar el aval?"
+
+msgid "Mit dem ersten Eintrag veröffentlicht dieser Server seine Angaben als Vertrauensanker."
+msgstr "Con la primera entrada este servidor publica sus datos como ancla de confianza."
+
+msgid "Anerkannte Vertrauensanker"
+msgstr "Anclas de confianza reconocidas"
+
+msgid "Diesen fremden Vertrauensankern glaubt Ihr Server bei der Prüfung eines Servers."
+msgstr "Su servidor confía en estas anclas de confianza externas al comprobar un servidor."
+
+msgid "Anerkennen"
+msgstr "Reconocer"
+
+msgid "Anerkennung entfernen?"
+msgstr "¿Eliminar el reconocimiento?"
+
+msgid "Ersten Server bestätigen?"
+msgstr "¿Avalar el primer servidor?"
+
+msgid "Noch kein Eintrag."
+msgstr "Todavía no hay entradas."
+
+msgid "Eingetragen: %1"
+msgstr "Añadido: %1"
+
+msgid "Der Eintrag wird sofort entfernt."
+msgstr "La entrada se elimina de inmediato."
+
+msgid "Vertrauenskette prüfen"
+msgstr "Comprobar la cadena de confianza"
+
+msgid "Adresse des zu prüfenden Servers"
+msgstr "Dirección del servidor que se va a comprobar"
+
+msgid "Das Ergebnis ist ein Hinweis und sperrt niemanden aus."
+msgstr "El resultado es solo una indicación y no excluye a nadie."
+
+msgid "Bestätigt durch:"
+msgstr "Avalado por:"
+
+msgid "Nicht bestätigt."
+msgstr "No avalado."
+
+msgid "Protokoll der Vertrauensanker-Änderungen"
+msgstr "Registro de cambios del ancla de confianza"
+
+msgid "Server-Verbindung"
+msgstr "Conexión entre servidores"
+
+msgid "Vom Vertrauensanker bestätigter Server"
+msgstr "Servidor avalado por el ancla de confianza"
+
+msgid "Anerkannter Vertrauensanker"
+msgstr "Ancla de confianza reconocida"
+
+msgid "„Föderation“ öffnen"
+msgstr "Abrir «Federación»"
+
+msgid "Server-Verbindungen, Vertrauensanker, Signaturschlüssel"
+msgstr "Conexiones entre servidores, anclas de confianza, claves de firma"
+
+msgid "Hier verwalten Sie die Verbindungen zu anderen Lapis-Servern und den Vertrauensanker."
+msgstr "Aquí gestiona las conexiones con otros servidores Lapis y el ancla de confianza."
+
+msgid "Föderation verwalten"
+msgstr "Gestionar la federación"
+
+msgid "Hier verbinden Sie diesen Server mit anderen Lapis-Servern und pflegen ein Vertrauenssignal für Gast-Anmeldungen. Über Server-Verbindungen werden derzeit noch keine Inhalte ausgetauscht."
+msgstr "Aquí conecta este servidor con otros servidores Lapis y mantiene una señal de confianza para accesos de invitados. Las conexiones entre servidores aún no intercambian contenidos."
+
+msgid "Partnerserver sind nicht dasselbe wie die Server-Verbindungen unter „Föderation“: Hier werden nur öffentliche Inhalte abgeholt."
+msgstr "Los servidores asociados no son lo mismo que las conexiones entre servidores de «Federación»: aquí solo se obtienen contenidos públicos."
+
+msgid "Für Ihr Konto ist keine Passwort-Bestätigung möglich. Folgenreiche Verwaltungsfunktionen stehen deshalb nicht zur Verfügung."
+msgstr "Su cuenta no permite confirmar con contraseña. Por ello, las funciones de administración de gran alcance no están disponibles."

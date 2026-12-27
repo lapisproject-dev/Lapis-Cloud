@@ -9,15 +9,20 @@ import network.lapis.cloud.shared.domain.FederationRelationshipDirection
 import network.lapis.cloud.shared.domain.FederationRelationshipDto
 import network.lapis.cloud.shared.domain.FederationRelationshipEventDto
 import network.lapis.cloud.shared.domain.FederationRelationshipStatus
+import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import kotlin.uuid.Uuid
+
+/** V1.9.403: the ceiling of one relationship's event list. */
+internal const val MAX_LISTED_RELATIONSHIP_EVENTS = 200
 
 /**
  * Shared persistence helpers for `federation_relationship`/`federation_relationship_event` --
@@ -242,11 +247,52 @@ object FederationRelationshipStore {
         }
     }
 
-    fun listEvents(relationshipId: Uuid): List<ResultRow> =
+    /** V1.9.403: the URIs of all open (`PENDING`/`ACTIVE`) relationships, for a comparison in canonical spelling. */
+    fun openRemoteActorUris(): List<String> =
+        FederationRelationshipTable
+            .selectAll()
+            .where {
+                FederationRelationshipTable.status inList
+                    listOf(FederationRelationshipStatus.PENDING, FederationRelationshipStatus.ACTIVE)
+            }.map { it[FederationRelationshipTable.remoteActorUri] }
+
+    /** V1.9.403: newest change first, filtered; [limit] rows at most. */
+    fun list(
+        status: FederationRelationshipStatus?,
+        direction: FederationRelationshipDirection?,
+        limit: Int,
+    ): List<ResultRow> {
+        val conditions =
+            listOfNotNull(
+                status?.let { FederationRelationshipTable.status eq it },
+                direction?.let { FederationRelationshipTable.direction eq it },
+            )
+        val query = FederationRelationshipTable.selectAll()
+        if (conditions.isNotEmpty()) query.where { conditions.reduce<Op<Boolean>, Op<Boolean>> { a, b -> a and b } }
+        return query
+            .orderBy(FederationRelationshipTable.updatedAt to SortOrder.DESC, FederationRelationshipTable.id to SortOrder.DESC)
+            .limit(limit)
+            .toList()
+    }
+
+    fun countPendingInbound(): Int =
+        FederationRelationshipTable
+            .selectAll()
+            .where {
+                (FederationRelationshipTable.status eq FederationRelationshipStatus.PENDING) and
+                    (FederationRelationshipTable.direction eq FederationRelationshipDirection.INBOUND)
+            }.count()
+            .toInt()
+
+    fun listEvents(
+        relationshipId: Uuid,
+        limit: Int = MAX_LISTED_RELATIONSHIP_EVENTS,
+    ): List<ResultRow> =
         FederationRelationshipEventTable
             .selectAll()
             .where { FederationRelationshipEventTable.relationshipId eq relationshipId }
             .orderBy(FederationRelationshipEventTable.occurredAt, SortOrder.DESC)
+            .limit(limit)
             .toList()
 
     fun ResultRow.toRelationshipDto(): FederationRelationshipDto =
@@ -258,6 +304,8 @@ object FederationRelationshipStore {
             remoteInboxUri = this[FederationRelationshipTable.remoteInboxUri],
             createdAt = this[FederationRelationshipTable.createdAt],
             updatedAt = this[FederationRelationshipTable.updatedAt],
+            remoteHostAscii = FederationUri.displayHosts(this[FederationRelationshipTable.remoteActorUri]).first,
+            remoteHostUnicode = FederationUri.displayHosts(this[FederationRelationshipTable.remoteActorUri]).second,
         )
 
     fun ResultRow.toEventDto(): FederationRelationshipEventDto =

@@ -153,6 +153,14 @@ class PartnerServersScreenDomTest {
         }
 
     @Test
+    fun thePageSaysThatItIsNotTheFederation(): Promise<Unit> =
+        test {
+            scenario(PartnerServerOverviewDto(emptyList(), emptyList(), false)) { page ->
+                assertTrue(page.textContent.orEmpty().contains("Partnerserver sind nicht dasselbe wie die Server-Verbindungen"))
+            }
+        }
+
+    @Test
     fun aStatusIsASymbolAndWords_andABlockedRowSaysSo(): Promise<Unit> =
         test {
             val rows =

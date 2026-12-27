@@ -242,7 +242,7 @@ class FederationRelationshipStateMachineTest :
                 )
             }
 
-            val events = transaction { FederationRelationshipStore.listEvents(id) }
+            val events = transaction { FederationRelationshipStore.listEvents(relationshipId = id) }
             events.map { it[FederationRelationshipEventTable.eventType] } shouldBe
                 listOf(FederationEventType.ACCEPT_RECEIVED, FederationEventType.FOLLOW_SENT) // newest first
         }

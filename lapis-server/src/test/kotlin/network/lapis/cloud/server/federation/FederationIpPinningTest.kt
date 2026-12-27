@@ -58,8 +58,8 @@ class FederationIpPinningTest :
         // ── T1: the rebinding-attack precondition is real in this test environment ──────────
 
         test("T1: the rebinding-simulation resolver returns a DIFFERENT address on successive lookups") {
-            val first = requireSafeFederationUrl("https://$REBINDING_SIMULATION_HOSTNAME/actor")
-            val second = requireSafeFederationUrl("https://$REBINDING_SIMULATION_HOSTNAME/actor")
+            val first = requireSafeFederationUrl(urlString = "https://$REBINDING_SIMULATION_HOSTNAME/actor")
+            val second = requireSafeFederationUrl(urlString = "https://$REBINDING_SIMULATION_HOSTNAME/actor")
 
             // Same hostname, same call, two different physical addresses -- exactly the DNS-rebinding
             // attack precondition (a malicious resolver answering differently on successive lookups).
@@ -77,7 +77,7 @@ class FederationIpPinningTest :
 
         test("T2: the plugin rewrites the request to the PINNED address even though a fresh lookup right now would differ") {
             // Capture a target ONCE, the same way every real call site does.
-            val target = requireSafeFederationUrl("https://$REBINDING_SIMULATION_HOSTNAME/actor")
+            val target = requireSafeFederationUrl(urlString = "https://$REBINDING_SIMULATION_HOSTNAME/actor")
 
             // Prove a lookup happening "right now" (concurrently with the pinned client's request)
             // would return something else -- if the plugin were re-resolving instead of using the
@@ -107,7 +107,7 @@ class FederationIpPinningTest :
         }
 
         test("T2b: the plugin refuses to be reused for a different host than it was built for") {
-            val target = requireSafeFederationUrl("https://$REBINDING_SIMULATION_HOSTNAME/actor")
+            val target = requireSafeFederationUrl(urlString = "https://$REBINDING_SIMULATION_HOSTNAME/actor")
 
             fun mockClient(handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) =
                 HttpClient(MockEngine(handler)) {
@@ -127,7 +127,7 @@ class FederationIpPinningTest :
             // protocol's default port. The plugin's Host-header logic must replicate that
             // normalization itself; without it, every ordinary federation request (no call site ever
             // sets an explicit port) would get an incorrect "host:0" Host header.
-            val target = requireSafeFederationUrl("https://$REBINDING_SIMULATION_HOSTNAME/actor")
+            val target = requireSafeFederationUrl(urlString = "https://$REBINDING_SIMULATION_HOSTNAME/actor")
             var observedHostHeader: String? = null
 
             val client =
@@ -146,7 +146,7 @@ class FederationIpPinningTest :
         }
 
         test("T2d: a request with an explicit non-default port gets 'host:port' in the Host header") {
-            val target = requireSafeFederationUrl("https://$REBINDING_SIMULATION_HOSTNAME:8443/actor")
+            val target = requireSafeFederationUrl(urlString = "https://$REBINDING_SIMULATION_HOSTNAME:8443/actor")
             var observedHostHeader: String? = null
 
             val client =

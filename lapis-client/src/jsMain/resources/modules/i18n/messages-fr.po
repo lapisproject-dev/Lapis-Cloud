@@ -38130,3 +38130,357 @@ msgid "davon %1 übertragene Stimme"
 msgid_plural "davon %1 übertragene Stimmen"
 msgstr[0] "dont %1 voix par procuration"
 msgstr[1] "dont %1 voix par procuration"
+
+msgid "Die Passwort-Bestätigung ist abgelaufen oder fehlt. Bitte bestätigen Sie die Aktion erneut."
+msgstr "La confirmation par mot de passe a expiré ou manque. Veuillez confirmer à nouveau l'action."
+
+msgid "Die Aktion wurde abgelehnt. Bitte aktualisieren Sie die Ansicht."
+msgstr "L'action a été refusée. Veuillez actualiser la vue."
+
+msgid "Signaturschlüssel des Vertrauensankers"
+msgstr "Clés de signature de l'ancre de confiance"
+
+msgid "Schlüssel wechseln"
+msgstr "Changer de clé"
+
+msgid "Signaturschlüssel wechseln?"
+msgstr "Changer la clé de signature ?"
+
+msgid "Ein neuer Schlüssel signiert ab sofort. Bisherige Unterschriften bleiben gültig, bis Sie den alten widerrufen."
+msgstr "Une nouvelle clé signe dès maintenant. Les signatures antérieures restent valables jusqu'à la révocation de l'ancienne."
+
+msgid "Bitte bestätigen Sie diese Aktion mit Ihrem Passwort."
+msgstr "Veuillez confirmer cette action avec votre mot de passe."
+
+msgid "Erzeugt: %1"
+msgstr "Créée : %1"
+
+msgid "Abgelöst: %1"
+msgstr "Remplacée : %1"
+
+msgid "Widerrufen: %1"
+msgstr "Révoquée : %1"
+
+msgid "Signaturschlüssel widerrufen?"
+msgstr "Révoquer la clé de signature ?"
+
+msgid "Dieser Schlüssel ist aktiv. Er wird sofort ungültig, und es wird sofort ein neuer Schlüssel erzeugt."
+msgstr "Cette clé est active. Elle devient aussitôt invalide et une nouvelle clé est créée immédiatement."
+
+msgid "Unterschriften mit diesem Schlüssel werden ab sofort nicht mehr anerkannt."
+msgstr "Les signatures faites avec cette clé ne sont plus acceptées dès maintenant."
+
+msgid "Verbindung angefragt"
+msgstr "Connexion demandée"
+
+msgid "Verbindung aktiv"
+msgstr "Connexion active"
+
+msgid "Anfrage abgelehnt"
+msgstr "Demande refusée"
+
+msgid "Verbindung beendet"
+msgstr "Connexion terminée"
+
+msgid "Anfrage gesendet"
+msgstr "Demande envoyée"
+
+msgid "Anfrage empfangen"
+msgstr "Demande reçue"
+
+msgid "Zusage gesendet"
+msgstr "Acceptation envoyée"
+
+msgid "Zusage empfangen"
+msgstr "Acceptation reçue"
+
+msgid "Ablehnung gesendet"
+msgstr "Refus envoyé"
+
+msgid "Ablehnung empfangen"
+msgstr "Refus reçu"
+
+msgid "Beendigung gesendet"
+msgstr "Fin de connexion envoyée"
+
+msgid "Beendigung empfangen"
+msgstr "Fin de connexion reçue"
+
+msgid "Schlüssel aktiv"
+msgstr "Clé active"
+
+msgid "Schlüssel abgelöst"
+msgstr "Clé remplacée"
+
+msgid "Schlüssel widerrufen"
+msgstr "Clé révoquée"
+
+msgid "Erster Signaturschlüssel erzeugt"
+msgstr "Première clé de signature créée"
+
+msgid "Neuer Signaturschlüssel"
+msgstr "Nouvelle clé de signature"
+
+msgid "Signaturschlüssel widerrufen"
+msgstr "Clé de signature révoquée"
+
+msgid "Server bestätigt"
+msgstr "Serveur cautionné"
+
+msgid "Bestätigung entfernt"
+msgstr "Caution supprimée"
+
+msgid "Vertrauensanker anerkannt"
+msgstr "Ancre de confiance reconnue"
+
+msgid "Anerkennung entfernt"
+msgstr "Reconnaissance supprimée"
+
+msgid "Diese Adresse ist nicht zulässig. Erlaubt sind öffentliche HTTPS-Adressen mit einem Servernamen."
+msgstr "Cette adresse n'est pas autorisée. Seules les adresses HTTPS publiques avec un nom de serveur sont admises."
+
+msgid "Diese Adresse ist zu lang."
+msgstr "Cette adresse est trop longue."
+
+msgid "Das ist die Adresse dieses Servers."
+msgstr "C'est l'adresse de ce serveur."
+
+msgid "Der andere Server nennt eine andere Kennung als die eingegebene Adresse."
+msgstr "L'autre serveur indique un identifiant différent de l'adresse saisie."
+
+msgid "Der andere Server nennt ein Postfach auf einem fremden Server."
+msgstr "L'autre serveur indique une boîte de réception sur un serveur tiers."
+
+msgid "Der andere Server konnte nicht gelesen werden. Bitte prüfen Sie die Adresse."
+msgstr "L'autre serveur n'a pas pu être lu. Veuillez vérifier l'adresse."
+
+msgid "Diesen Eintrag gibt es bereits."
+msgstr "Cette entrée existe déjà."
+
+msgid "Das ist in diesem Zustand nicht mehr möglich. Bitte aktualisieren Sie die Ansicht."
+msgstr "Ce n'est plus possible dans cet état. Veuillez actualiser la vue."
+
+msgid "Die Anfrage hat zu lange gedauert."
+msgstr "La demande a pris trop de temps."
+
+msgid "Die Höchstzahl an Einträgen ist erreicht."
+msgstr "Le nombre maximal d'entrées est atteint."
+
+msgid "Diesen Eintrag gibt es nicht mehr."
+msgstr "Cette entrée n'existe plus."
+
+msgid "Sie haben noch keinen Vertrauensanker anerkannt."
+msgstr "Vous n'avez encore reconnu aucune ancre de confiance."
+
+msgid "Kein anerkannter Vertrauensanker führt diesen Server."
+msgstr "Aucune ancre de confiance reconnue ne mentionne ce serveur."
+
+msgid "Ein Vertrauensanker war nicht erreichbar."
+msgstr "Une ancre de confiance n'était pas joignable."
+
+msgid "Die Angaben eines Vertrauensankers ließen sich nicht prüfen."
+msgstr "Les déclarations d'une ancre de confiance n'ont pas pu être vérifiées."
+
+msgid "Die Angaben eines Vertrauensankers sind abgelaufen."
+msgstr "Les déclarations d'une ancre de confiance ont expiré."
+
+msgid "Die Prüfung hat zu lange gedauert."
+msgstr "La vérification a pris trop de temps."
+
+msgid "Zu viele Prüfungen. Bitte versuchen Sie es in einer Minute erneut."
+msgstr "Trop de vérifications. Veuillez réessayer dans une minute."
+
+msgid "Die Adresse eines Vertrauensankers ist nicht zulässig."
+msgstr "L'adresse d'une ancre de confiance n'est pas autorisée."
+
+msgid "Offene Verbindungsanfragen: %1. Sie finden sie unter „Server-Verbindungen“."
+msgstr "Demandes de connexion en attente : %1. Vous les trouvez sous « Connexions entre serveurs »."
+
+msgid "Kennung dieses Servers"
+msgstr "Identifiant de ce serveur"
+
+msgid "Diese Adresse geben Sie dem anderen Server für eine Verbindung."
+msgstr "Communiquez cette adresse à l'autre serveur pour établir une connexion."
+
+msgid "Server-Kennung kopieren"
+msgstr "Copier l'identifiant du serveur"
+
+msgid "Fingerabdruck des Schlüssels dieses Servers (SHA-256)"
+msgstr "Empreinte de la clé de ce serveur (SHA-256)"
+
+msgid "Kennung dieses Servers als Vertrauensanker"
+msgstr "Identifiant de ce serveur en tant qu'ancre de confiance"
+
+msgid "Anker-Kennung kopieren"
+msgstr "Copier l'identifiant de l'ancre"
+
+msgid "Eine Server-Verbindung ist ein Vertrauensverhältnis zwischen zwei Servern. Mitglieder, Beiträge oder Dateien werden dabei nicht übertragen."
+msgstr "Une connexion entre serveurs est une relation de confiance entre deux serveurs. Aucun membre, contribution ni fichier n'est transféré."
+
+msgid "Offen und aktiv"
+msgstr "Ouvertes et actives"
+
+msgid "Angefragt"
+msgstr "Demandée"
+
+msgid "Beendet oder abgelehnt"
+msgstr "Terminées ou refusées"
+
+msgid "Server-Verbindungen filtern"
+msgstr "Filtrer les connexions entre serveurs"
+
+msgid "Ausgehend"
+msgstr "Sortantes"
+
+msgid "Eingehend"
+msgstr "Entrantes"
+
+msgid "Keine Server-Verbindung in dieser Ansicht."
+msgstr "Aucune connexion entre serveurs dans cette vue."
+
+msgid "Es werden nur die neuesten 200 Einträge angezeigt."
+msgstr "Seules les 200 entrées les plus récentes sont affichées."
+
+msgid "Zum Beispiel https://partner.beispiel.de/federation/actor"
+msgstr "Par exemple https://partenaire.exemple.fr/federation/actor"
+
+msgid "Verbindung anfragen"
+msgstr "Demander la connexion"
+
+msgid "Die Anfrage wurde gesendet."
+msgstr "La demande a été envoyée."
+
+msgid "Geändert: %1"
+msgstr "Modifiée : %1"
+
+msgid "Verbindung annehmen?"
+msgstr "Accepter la connexion ?"
+
+msgid "Wir senden eine Zusage und führen diesen Server als verbunden."
+msgstr "Nous envoyons une acceptation et considérons ce serveur comme connecté."
+
+msgid "Der Servername enthält Sonderzeichen, die anderen Zeichen ähneln können. Prüfen Sie ihn besonders genau."
+msgstr "Le nom du serveur contient des caractères spéciaux pouvant ressembler à d'autres. Vérifiez-le très attentivement."
+
+msgid "Anfrage zurückziehen?"
+msgstr "Retirer la demande ?"
+
+msgid "Verbindung beenden?"
+msgstr "Mettre fin à la connexion ?"
+
+msgid "Die Anfrage wird zurückgenommen. Eine spätere Zusage wird nicht mehr beachtet."
+msgstr "La demande est retirée. Une acceptation ultérieure sera ignorée."
+
+msgid "Die Verbindung wird beendet. Für eine neue Verbindung braucht es eine neue Anfrage."
+msgstr "La connexion prend fin. Une nouvelle connexion nécessite une nouvelle demande."
+
+msgid "Postfach des anderen Servers"
+msgstr "Boîte de réception de l'autre serveur"
+
+msgid "Föderation"
+msgstr "Fédération"
+
+msgid "Diese Seite ist nur für Administratoren. Folgenreiche Aktionen bestätigen Sie mit Ihrem Passwort."
+msgstr "Cette page est réservée aux administrateurs. Vous confirmez les actions lourdes de conséquences avec votre mot de passe."
+
+msgid "Server-Verbindungen"
+msgstr "Connexions entre serveurs"
+
+msgid "Signaturschlüssel"
+msgstr "Clés de signature"
+
+msgid "Vertrauensanker"
+msgstr "Ancres de confiance"
+
+msgid "Bereiche der Föderation"
+msgstr "Sections de la fédération"
+
+msgid "Server-Verbindungen (%1 offen)"
+msgstr "Connexions entre serveurs (%1 en attente)"
+
+msgid "Ein Vertrauensanker ist eine Empfehlung, keine Zugangssperre: Er ändert nichts daran, wer sich anmelden oder verbinden darf."
+msgstr "Une ancre de confiance est une recommandation, pas un blocage : elle ne change rien à qui peut se connecter."
+
+msgid "Von diesem Server bestätigte Server"
+msgstr "Serveurs cautionnés par ce serveur"
+
+msgid "Diese Server bestätigt Ihr Server als vertrauenswürdig."
+msgstr "Votre serveur atteste que ces serveurs sont dignes de confiance."
+
+msgid "Bestätigung entfernen?"
+msgstr "Supprimer la caution ?"
+
+msgid "Mit dem ersten Eintrag veröffentlicht dieser Server seine Angaben als Vertrauensanker."
+msgstr "Avec la première entrée, ce serveur publie ses déclarations d'ancre de confiance."
+
+msgid "Anerkannte Vertrauensanker"
+msgstr "Ancres de confiance reconnues"
+
+msgid "Diesen fremden Vertrauensankern glaubt Ihr Server bei der Prüfung eines Servers."
+msgstr "Votre serveur se fie à ces ancres de confiance externes lorsqu'il vérifie un serveur."
+
+msgid "Anerkennen"
+msgstr "Reconnaître"
+
+msgid "Anerkennung entfernen?"
+msgstr "Supprimer la reconnaissance ?"
+
+msgid "Ersten Server bestätigen?"
+msgstr "Cautionner le premier serveur ?"
+
+msgid "Noch kein Eintrag."
+msgstr "Aucune entrée pour le moment."
+
+msgid "Eingetragen: %1"
+msgstr "Ajouté : %1"
+
+msgid "Der Eintrag wird sofort entfernt."
+msgstr "L'entrée est supprimée immédiatement."
+
+msgid "Vertrauenskette prüfen"
+msgstr "Vérifier la chaîne de confiance"
+
+msgid "Adresse des zu prüfenden Servers"
+msgstr "Adresse du serveur à vérifier"
+
+msgid "Das Ergebnis ist ein Hinweis und sperrt niemanden aus."
+msgstr "Le résultat n'est qu'une indication et n'exclut personne."
+
+msgid "Bestätigt durch:"
+msgstr "Cautionné par :"
+
+msgid "Nicht bestätigt."
+msgstr "Non cautionné."
+
+msgid "Protokoll der Vertrauensanker-Änderungen"
+msgstr "Journal des modifications des ancres de confiance"
+
+msgid "Server-Verbindung"
+msgstr "Connexion entre serveurs"
+
+msgid "Vom Vertrauensanker bestätigter Server"
+msgstr "Serveur cautionné par l'ancre de confiance"
+
+msgid "Anerkannter Vertrauensanker"
+msgstr "Ancre de confiance reconnue"
+
+msgid "„Föderation“ öffnen"
+msgstr "Ouvrir « Fédération »"
+
+msgid "Server-Verbindungen, Vertrauensanker, Signaturschlüssel"
+msgstr "Connexions entre serveurs, ancres de confiance, clés de signature"
+
+msgid "Hier verwalten Sie die Verbindungen zu anderen Lapis-Servern und den Vertrauensanker."
+msgstr "Ici, vous gérez les connexions avec d'autres serveurs Lapis et l'ancre de confiance."
+
+msgid "Föderation verwalten"
+msgstr "Gérer la fédération"
+
+msgid "Hier verbinden Sie diesen Server mit anderen Lapis-Servern und pflegen ein Vertrauenssignal für Gast-Anmeldungen. Über Server-Verbindungen werden derzeit noch keine Inhalte ausgetauscht."
+msgstr "Ici, vous reliez ce serveur à d'autres serveurs Lapis et gérez un signal de confiance pour les connexions d'invités. Les connexions entre serveurs n'échangent encore aucun contenu."
+
+msgid "Partnerserver sind nicht dasselbe wie die Server-Verbindungen unter „Föderation“: Hier werden nur öffentliche Inhalte abgeholt."
+msgstr "Les serveurs partenaires ne sont pas les connexions entre serveurs de « Fédération » : ici, seuls des contenus publics sont récupérés."
+
+msgid "Für Ihr Konto ist keine Passwort-Bestätigung möglich. Folgenreiche Verwaltungsfunktionen stehen deshalb nicht zur Verfügung."
+msgstr "La confirmation par mot de passe est impossible pour votre compte. Les fonctions d'administration sensibles ne sont donc pas disponibles."

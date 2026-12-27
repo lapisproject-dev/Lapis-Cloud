@@ -10,6 +10,8 @@ import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.encodeURLParameter
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
 import io.ktor.server.application.install
 import io.ktor.server.plugins.statuspages.StatusPages
@@ -20,30 +22,46 @@ import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
+import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
+import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.server.db.DatabaseConfig
 import network.lapis.cloud.server.db.DevSeedData
+import network.lapis.cloud.server.db.generated.AuditLogEntryTable
 import network.lapis.cloud.server.db.generated.TrustAnchorEventTable
 import network.lapis.cloud.server.db.generated.TrustAnchorPoolMemberTable
 import network.lapis.cloud.server.db.generated.TrustAnchorSigningKeyTable
 import network.lapis.cloud.server.db.generated.TrustedExternalAnchorTable
+import network.lapis.cloud.server.federation.OneHopResolution
+import network.lapis.cloud.server.federation.OneHopResolver
 import network.lapis.cloud.server.federation.TrustAnchorPoolStore
 import network.lapis.cloud.server.federation.TrustAnchorSigningKeyProvisioner
 import network.lapis.cloud.server.federation.TrustAnchorSigningKeyStore
 import network.lapis.cloud.server.federation.TrustedAnchorStore
+import network.lapis.cloud.server.security.AdminActionRateLimiter
+import network.lapis.cloud.server.security.StepUpGate
+import network.lapis.cloud.server.security.StepUpGrants
+import network.lapis.cloud.server.security.canonicalStepUpSubject
+import network.lapis.cloud.shared.domain.StepUpPurpose
 import network.lapis.cloud.shared.domain.TrustAnchorEventType
 import network.lapis.cloud.shared.domain.TrustAnchorSigningKeyDto
 import network.lapis.cloud.shared.domain.TrustAnchorSigningKeyStatus
-import network.lapis.cloud.shared.rpc.BadRequestException
+import network.lapis.cloud.shared.domain.TrustChainReason
 import network.lapis.cloud.shared.rpc.ConflictException
+import network.lapis.cloud.shared.rpc.FederationRefusalException
 import network.lapis.cloud.shared.rpc.ForbiddenException
 import network.lapis.cloud.shared.rpc.NotFoundException
+import network.lapis.cloud.shared.rpc.StepUpRequiredException
 import network.lapis.cloud.shared.rpc.UnauthenticatedException
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import java.net.InetAddress
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 private const val ADMIN_ID = "00000000-0000-0000-0000-000000000001"
@@ -243,7 +261,7 @@ class TrustAnchorServiceTest :
             }
         }
 
-        test("addPoolMember(): a private-range/loopback URI throws BadRequestException before any row is written") {
+        test("addPoolMember(): a private-range/loopback URI is refused before any row is written") {
             testApplication {
                 application {
                     install(StatusPages) { installTrustAnchorExceptionHandlers() }
@@ -329,7 +347,7 @@ class TrustAnchorServiceTest :
             }
         }
 
-        test("resolveTrustChain(): a malformed/private-range homeServerUri throws BadRequestException") {
+        test("resolveTrustChain(): a malformed/private-range homeServerUri is refused") {
             testApplication {
                 application {
                     install(StatusPages) { installTrustAnchorExceptionHandlers() }
@@ -377,6 +395,158 @@ class TrustAnchorServiceTest :
                 client.get("/test/list-keys").status shouldBe HttpStatusCode.Unauthorized
             }
         }
+
+        // ── V1.9.403: confirmation, lock-out rule, limits, time limit, audit ─
+
+        fun trustTest(
+            env: TrustAnchorTestEnv = TrustAnchorTestEnv(),
+            block: suspend ApplicationTestBuilder.(TrustAnchorTestEnv) -> Unit,
+        ) = testApplication {
+            application {
+                install(StatusPages) { installTrustAnchorExceptionHandlers() }
+                routing { registerTrustAnchorTestRoutes(env) }
+            }
+            block(env)
+        }
+
+        fun activeKids(): List<String> =
+            transaction {
+                TrustAnchorSigningKeyStore
+                    .listAll()
+                    .filter { it[TrustAnchorSigningKeyTable.status] == TrustAnchorSigningKeyStatus.ACTIVE }
+                    .map { it[TrustAnchorSigningKeyTable.kid] }
+            }
+
+        test("rotate and revoke: without a confirmation nothing happens") {
+            trustTest(TrustAnchorTestEnv().apply { confirmEverything = false }) {
+                val active = activeKids().single()
+
+                client.post("/test/rotate-key") { header("X-Member-Id", ADMIN_ID) }.status shouldBe HttpStatusCode.PreconditionFailed
+                client.post("/test/revoke-key?kid=$active") { header("X-Member-Id", ADMIN_ID) }.status shouldBe
+                    HttpStatusCode.PreconditionFailed
+                activeKids() shouldBe listOf(active)
+            }
+        }
+
+        test("revoking the only active key yields exactly one new ACTIVE key; revoking a RETIRED key keeps the active one") {
+            trustTest {
+                client.post("/test/rotate-key") { header("X-Member-Id", ADMIN_ID) }
+                val active = activeKids().single()
+                val retired =
+                    transaction {
+                        TrustAnchorSigningKeyStore
+                            .listAll()
+                            .first {
+                                it[TrustAnchorSigningKeyTable.status] == TrustAnchorSigningKeyStatus.RETIRED
+                            }[TrustAnchorSigningKeyTable.kid]
+                    }
+                client.post("/test/revoke-key?kid=$retired") { header("X-Member-Id", ADMIN_ID) }.status shouldBe HttpStatusCode.OK
+                activeKids() shouldBe listOf(active)
+
+                client.post("/test/revoke-key?kid=$active") { header("X-Member-Id", ADMIN_ID) }.status shouldBe HttpStatusCode.OK
+                val replacement = activeKids().single()
+                (replacement != active) shouldBe true
+                val rowId = transaction { TrustAnchorSigningKeyStore.findByKid(kid = active)!![TrustAnchorSigningKeyTable.id] }
+                val audit =
+                    transaction {
+                        AuditLogEntryTable
+                            .selectAll()
+                            .where { AuditLogEntryTable.entityId eq rowId }
+                            .map { it[AuditLogEntryTable.afterSnapshot].orEmpty() }
+                    }
+                audit.any { replacement in it } shouldBe true
+                audit.none { "KEY" in it } shouldBe true
+            }
+        }
+
+        test(
+            "removing a pool member needs a confirmation for exactly that entry; an unnormalised row of an older version stays removable",
+        ) {
+            trustTest(TrustAnchorTestEnv().apply { confirmEverything = false }) { env ->
+                val legacy = "https://Legacy-${Uuid.random()}.example/"
+                val other = "https://other-${Uuid.random()}.example"
+                createdPoolMembers += listOf(legacy, other)
+                transaction {
+                    TrustAnchorPoolStore.insert(homeServerUri = legacy, now = LocalDateTime(2026, 1, 1, 0, 0))
+                    TrustAnchorPoolStore.insert(homeServerUri = other, now = LocalDateTime(2026, 1, 1, 0, 0))
+                }
+                val admin = Uuid.parse(ADMIN_ID)
+                val purpose = StepUpPurpose.FEDERATION_POOL_REMOVE
+
+                fun grant(subject: String) =
+                    env.grants.grant(
+                        sessionTokenHash = TrustAnchorTestEnv.SESSION,
+                        memberId = admin,
+                        purpose = purpose,
+                        subject = canonicalStepUpSubject(purpose = purpose, subject = subject),
+                    )
+
+                suspend fun remove() =
+                    client.delete("/test/remove-pool-member?uri=${legacy.encodeURLParameter()}") { header("X-Member-Id", ADMIN_ID) }
+
+                remove().status shouldBe HttpStatusCode.PreconditionFailed
+                grant(other)
+                remove().status shouldBe HttpStatusCode.PreconditionFailed
+                grant(legacy)
+                remove().status shouldBe HttpStatusCode.OK
+                transaction { TrustAnchorPoolStore.findByUri(legacy) } shouldBe null
+                transaction { TrustAnchorPoolStore.findByUri(other) != null } shouldBe true
+            }
+        }
+
+        test("a full pool and too many trusted anchors are refused; another spelling of an entry is a duplicate") {
+            val poolNow = transaction { TrustAnchorPoolStore.listAll().size }
+            val anchorsNow = transaction { TrustedAnchorStore.listAll().size }
+            val env =
+                TrustAnchorTestEnv().apply {
+                    poolLimit = poolNow + 1
+                    anchorLimit = anchorsNow + 1
+                }
+            trustTest(env) {
+                val host = "full-${Uuid.random()}.example"
+                createdPoolMembers += "https://$host"
+                createdTrustedAnchors += "https://$host"
+                for (route in listOf("add-pool-member", "add-trusted-anchor")) {
+                    client.post("/test/$route?uri=https://$host") { header("X-Member-Id", ADMIN_ID) }.status shouldBe HttpStatusCode.OK
+                    client
+                        .post("/test/$route?uri=https://${host.uppercase()}/") { header("X-Member-Id", ADMIN_ID) }
+                        .bodyAsText() shouldContain "DUPLICATE"
+                    client
+                        .post("/test/$route?uri=https://second-$host") { header("X-Member-Id", ADMIN_ID) }
+                        .bodyAsText() shouldContain "LIMIT_REACHED"
+                }
+            }
+        }
+
+        test("resolveTrustChain(): answers with a reason code only; time limit and rate limit are named") {
+            val anchor = "https://anchor-${Uuid.random()}.example"
+            transaction {
+                TrustedAnchorStore.listAll().forEach { TrustedAnchorStore.remove(it[TrustedExternalAnchorTable.anchorEntityUri]) }
+                TrustedAnchorStore.insert(anchorEntityUri = anchor, now = LocalDateTime(2026, 1, 1, 0, 0))
+            }
+            createdTrustedAnchors += anchor
+            trustTest(TrustAnchorTestEnv().apply { chainLimit = 1 }) {
+                val first = client.get("/test/resolve-trust-chain?uri=https://home.example") { header("X-Member-Id", ADMIN_ID) }
+                first.bodyAsText() shouldBe "trusted=false|NOT_LISTED|null"
+                client
+                    .get("/test/resolve-trust-chain?uri=https://home.example") { header("X-Member-Id", ADMIN_ID) }
+                    .bodyAsText() shouldBe "trusted=false|RATE_LIMITED|null"
+            }
+            val slow =
+                TrustAnchorTestEnv().apply {
+                    chainTimeout = 200.milliseconds
+                    resolver =
+                        OneHopResolver { _, _ ->
+                            delay(30.seconds)
+                            OneHopResolution.Trusted("never")
+                        }
+                }
+            trustTest(slow) {
+                client
+                    .get("/test/resolve-trust-chain?uri=https://home.example") { header("X-Member-Id", ADMIN_ID) }
+                    .bodyAsText() shouldBe "trusted=false|TIMEOUT|null"
+            }
+        }
     })
 
 private fun StatusPagesConfig.installTrustAnchorExceptionHandlers() {
@@ -384,58 +554,113 @@ private fun StatusPagesConfig.installTrustAnchorExceptionHandlers() {
     exception<ForbiddenException> { call, cause -> call.respondText(cause.message, status = HttpStatusCode.Forbidden) }
     exception<NotFoundException> { call, cause -> call.respondText(cause.message, status = HttpStatusCode.NotFound) }
     exception<ConflictException> { call, cause -> call.respondText(cause.message, status = HttpStatusCode.Conflict) }
-    exception<BadRequestException> { call, cause -> call.respondText(cause.message, status = HttpStatusCode.BadRequest) }
+    exception<StepUpRequiredException> { call, cause ->
+        call.respondText("STEP_UP|${cause.purpose}|${cause.message}", status = HttpStatusCode.PreconditionFailed)
+    }
+    exception<FederationRefusalException> { call, cause ->
+        val status =
+            when (cause.code) {
+                "DUPLICATE", "NOT_ALLOWED_STATE", "LIMIT_REACHED" -> HttpStatusCode.Conflict
+                "NOT_FOUND" -> HttpStatusCode.NotFound
+                else -> HttpStatusCode.BadRequest
+            }
+        call.respondText("${cause.code}|${cause.message}", status = status)
+    }
+}
+
+/** Confirmation, resolver and limits of one test: no socket is opened and no name is resolved. */
+private class TrustAnchorTestEnv {
+    var confirmEverything = true
+    val grants = StepUpGrants()
+    var chainLimit = 1000
+    var chainTimeout = 20.seconds
+    var poolLimit = MAX_TRUST_ANCHOR_POOL_MEMBERS
+    var anchorLimit = MAX_TRUSTED_ANCHORS
+    var resolver =
+        OneHopResolver {
+            _,
+            _,
+            ->
+            OneHopResolution.NotTrusted(reason = "Anchor does not list this home server", code = TrustChainReason.NOT_LISTED)
+        }
+    private var limiter: AdminActionRateLimiter? = null
+
+    val gate =
+        StepUpGate { _, memberId, purpose, subject ->
+            confirmEverything ||
+                grants.consume(
+                    sessionTokenHash = SESSION,
+                    memberId = memberId,
+                    purpose = purpose,
+                    subject =
+                        subject?.let {
+                            canonicalStepUpSubject(purpose = purpose, subject = it)
+                        },
+                )
+        }
+
+    fun service(call: ApplicationCall): TrustAnchorService {
+        val used = limiter ?: AdminActionRateLimiter(limit = chainLimit, window = 1.minutes).also { limiter = it }
+        val resolve: (String) -> Array<InetAddress> = { host ->
+            val octet = if (host == "127.0.0.1") 127 else 93
+            arrayOf(InetAddress.getByAddress(byteArrayOf(octet.toByte(), 0, 0, 1)))
+        }
+        return TrustAnchorService(
+            call = call,
+            stepUpGate = gate,
+            resolver = resolver,
+            chainLimiter = used,
+            resolve = resolve,
+            chainTimeout = chainTimeout,
+            poolLimit = poolLimit,
+            anchorLimit = anchorLimit,
+        )
+    }
+
+    companion object {
+        const val SESSION = "test-session"
+    }
 }
 
 /** Shared throwaway routes for [TrustAnchorService] -- mirrors [FederationServiceTest]'s own `registerFederationTestRoutes` style. */
-private fun Route.registerTrustAnchorTestRoutes() {
+private fun Route.registerTrustAnchorTestRoutes(env: TrustAnchorTestEnv = TrustAnchorTestEnv()) {
     get("/test/list-keys") {
-        val service = TrustAnchorService(call)
-        call.respondText(service.listSigningKeys().joinToString(",") { "${it.kid}:${it.status}" })
+        call.respondText(env.service(call).listSigningKeys().joinToString(",") { "${it.kid}:${it.status}" })
     }
     post("/test/rotate-key") {
-        val service = TrustAnchorService(call)
-        call.respondText(service.rotateSigningKey().kid)
+        call.respondText(env.service(call).rotateSigningKey().kid)
     }
     post("/test/revoke-key") {
-        val service = TrustAnchorService(call)
         val kid = call.request.queryParameters["kid"]!!
-        call.respondText(service.revokeSigningKey(kid).kid)
+        call.respondText(env.service(call).revokeSigningKey(kid).kid)
     }
     get("/test/list-pool-members") {
-        val service = TrustAnchorService(call)
-        call.respondText(service.listPoolMembers().joinToString(",") { it.homeServerUri })
+        call.respondText(env.service(call).listPoolMembers().joinToString(",") { it.homeServerUri })
     }
     post("/test/add-pool-member") {
-        val service = TrustAnchorService(call)
         val uri = call.request.queryParameters["uri"]!!
-        call.respondText(service.addPoolMember(uri).homeServerUri)
+        call.respondText(env.service(call).addPoolMember(uri).homeServerUri)
     }
     delete("/test/remove-pool-member") {
-        val service = TrustAnchorService(call)
         val uri = call.request.queryParameters["uri"]!!
-        service.removePoolMember(uri)
+        env.service(call).removePoolMember(uri)
         call.respondText("OK")
     }
     get("/test/list-trusted-anchors") {
-        val service = TrustAnchorService(call)
-        call.respondText(service.listTrustedAnchors().joinToString(",") { it.anchorEntityUri })
+        call.respondText(env.service(call).listTrustedAnchors().joinToString(",") { it.anchorEntityUri })
     }
     post("/test/add-trusted-anchor") {
-        val service = TrustAnchorService(call)
         val uri = call.request.queryParameters["uri"]!!
-        call.respondText(service.addTrustedAnchor(uri).anchorEntityUri)
+        call.respondText(env.service(call).addTrustedAnchor(uri).anchorEntityUri)
     }
     delete("/test/remove-trusted-anchor") {
-        val service = TrustAnchorService(call)
         val uri = call.request.queryParameters["uri"]!!
-        service.removeTrustedAnchor(uri)
+        env.service(call).removeTrustedAnchor(uri)
         call.respondText("OK")
     }
     get("/test/resolve-trust-chain") {
-        val service = TrustAnchorService(call)
         val uri = call.request.queryParameters["uri"]!!
-        val result = service.resolveTrustChain(uri)
-        call.respondText("trusted=${result.trusted}")
+        val result = env.service(call).resolveTrustChain(uri)
+        call.respondText("trusted=${result.trusted}|${result.reasonCode}|${result.reason}")
     }
 }

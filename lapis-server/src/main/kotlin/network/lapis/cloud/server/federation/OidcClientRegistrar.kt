@@ -78,7 +78,7 @@ object OidcClientRegistrar {
         backchannelLogoutUri: String,
     ): OidcClientRegistrationOutcome =
         runCatching {
-            val target = requireSafeFederationUrl(registrationEndpoint)
+            val target = requireSafeFederationUrl(urlString = registrationEndpoint)
             federationHttpClient(target).use { client ->
                 val response: HttpResponse =
                     client.post(registrationEndpoint) {

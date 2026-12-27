@@ -26,11 +26,14 @@ import network.lapis.cloud.server.security.PasswordHasher
 import network.lapis.cloud.server.security.SessionStore
 import network.lapis.cloud.server.security.SessionTokens
 import network.lapis.cloud.server.security.StepUpGrants
+import network.lapis.cloud.server.security.canonicalStepUpSubject
 import network.lapis.cloud.server.security.extractSessionToken
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.AuditAction
 import network.lapis.cloud.shared.domain.AuditEntityType
+import network.lapis.cloud.shared.domain.StepUpPurpose
 import network.lapis.cloud.shared.domain.StepUpRequest
+import network.lapis.cloud.shared.domain.requiresSubject
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -42,7 +45,8 @@ private val logger = KotlinLogging.logger {}
 internal const val STEP_UP_UNAVAILABLE = "STEP_UP_UNAVAILABLE"
 
 /**
- * V1.9.388 -- `POST /api/auth/step-up`: the password confirmation before an export or restore of the backup. ADMIN only, a real session
+ * V1.9.388 -- `POST /api/auth/step-up`: the password confirmation before an export or restore of the backup, and (V1.9.403) before a
+ * consequential federation / trust anchor action. ADMIN only, a real session
  * only (no test header, no API key, no Bearer of an API key), same-origin only, JSON only.
  *
  * Order: failure limiter (5 per 15 minutes and member) BEFORE bcrypt; the account is loaded by member id (never by an email from the
@@ -82,6 +86,12 @@ internal fun Route.registerStepUpRoutes(
             call.respond(HttpStatusCode.BadRequest)
             return@post
         }
+        // V1.9.403: a purpose that concerns ONE object needs it (and no other may carry one); canonicalised BEFORE it is stored.
+        val subject = request.subject?.let { canonicalStepUpSubject(purpose = request.purpose, subject = it) }
+        if (request.purpose.requiresSubject() != (request.subject != null) || (request.subject != null && subject == null)) {
+            call.respond(HttpStatusCode.BadRequest)
+            return@post
+        }
         val key = "stepup:${current.memberId}"
         if (!failureLimiter.tryAcquire(key)) {
             call.respondText("Too many failed attempts", status = HttpStatusCode.TooManyRequests)
@@ -98,12 +108,19 @@ internal fun Route.registerStepUpRoutes(
             return@post
         }
         if (!passwordOk) {
-            if (!failureLimiter.checkAllowed(key)) lockedOut(memberId = current.memberId, notifier = notifier)
+            if (!failureLimiter.checkAllowed(key)) lockedOut(memberId = current.memberId, purpose = request.purpose, notifier = notifier)
             call.respondText("Invalid credentials", status = HttpStatusCode.Unauthorized)
             return@post
         }
         failureLimiter.reset(key)
-        if (!grants.grant(sessionTokenHash = SessionTokens.hash(rawToken), memberId = current.memberId, purpose = request.purpose)) {
+        val granted =
+            grants.grant(
+                sessionTokenHash = SessionTokens.hash(rawToken),
+                memberId = current.memberId,
+                purpose = request.purpose,
+                subject = subject,
+            )
+        if (!granted) {
             call.respond(HttpStatusCode.ServiceUnavailable)
             return@post
         }
@@ -115,6 +132,7 @@ internal fun Route.registerStepUpRoutes(
 /** The fifth wrong password: one audit entry (no password information) and one mail to every administrator; never fails the request. */
 private fun lockedOut(
     memberId: kotlin.uuid.Uuid,
+    purpose: StepUpPurpose,
     notifier: PrivateDataAccessMailer,
 ) {
     runCatching {
@@ -128,7 +146,7 @@ private fun lockedOut(
                     entityId = ORGANIZATION_SETTINGS_ID,
                     action = AuditAction.UPDATE,
                     before = null,
-                    after = "{\"backupStepUpLockedOut\":true}",
+                    after = "{\"stepUpLockedOut\":true,\"purpose\":\"${purpose.name}\"}",
                 )
                 name to adminEmails()
             }

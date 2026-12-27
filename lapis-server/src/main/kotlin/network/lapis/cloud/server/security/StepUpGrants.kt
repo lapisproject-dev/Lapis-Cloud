@@ -9,7 +9,7 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
- * V1.9.388 -- the password confirmations ("step-up") of the backup functions, kept in memory: a confirmation lives 120 seconds, so a
+ * V1.9.388 -- the password confirmations ("step-up") of consequential administration functions (backup; V1.9.403 federation), kept in memory: a confirmation lives 120 seconds, so a
  * restart simply invalidates open ones (fail-closed, nothing to persist). A grant is bound to the session (only its HASH is used as the
  * key, never the raw token), the member and ONE [StepUpPurpose]; [consume] takes it exactly once.
  *
@@ -24,6 +24,7 @@ class StepUpGrants(
         val memberId: Uuid,
         val purpose: StepUpPurpose,
         val expiresAt: Instant,
+        val subject: String?,
     )
 
     private val grants = ConcurrentHashMap<String, Grant>()
@@ -33,25 +34,28 @@ class StepUpGrants(
         sessionTokenHash: String,
         memberId: Uuid,
         purpose: StepUpPurpose,
+        subject: String? = null,
     ): Boolean {
         val now = clock.now()
         if (grants.size >= maxEntries) grants.entries.removeIf { it.value.expiresAt <= now }
         if (grants.size >= maxEntries && !grants.containsKey(sessionTokenHash)) return false
-        grants[sessionTokenHash] = Grant(memberId = memberId, purpose = purpose, expiresAt = now + ttl)
+        grants[sessionTokenHash] = Grant(memberId = memberId, purpose = purpose, expiresAt = now + ttl, subject = subject)
         return true
     }
 
     /**
-     * Atomically takes the grant of the session: `true` only when it exists, is not expired and matches member AND purpose. A grant of the
+     * Atomically takes the grant of the session: `true` only when it exists, is not expired and matches member, purpose AND subject (V1.9.403: the
+     * object the confirmation is about, `null` for actions without one). A grant of the
      * session is ALWAYS removed by this call, also on a mismatch -- one confirmation is one attempt.
      */
     fun consume(
         sessionTokenHash: String,
         memberId: Uuid,
         purpose: StepUpPurpose,
+        subject: String? = null,
     ): Boolean {
         val taken = grants.remove(sessionTokenHash) ?: return false
-        return taken.memberId == memberId && taken.purpose == purpose && taken.expiresAt > clock.now()
+        return taken.memberId == memberId && taken.purpose == purpose && taken.subject == subject && taken.expiresAt > clock.now()
     }
 
     /** Like [consume], but the one grant of the session may carry any of [purposes] (still removed in every case, single use). */
@@ -61,7 +65,7 @@ class StepUpGrants(
         purposes: Set<StepUpPurpose>,
     ): Boolean {
         val taken = grants.remove(sessionTokenHash) ?: return false
-        return taken.memberId == memberId && taken.purpose in purposes && taken.expiresAt > clock.now()
+        return taken.memberId == memberId && taken.purpose in purposes && taken.subject == null && taken.expiresAt > clock.now()
     }
 
     fun revokeSession(sessionTokenHash: String) {

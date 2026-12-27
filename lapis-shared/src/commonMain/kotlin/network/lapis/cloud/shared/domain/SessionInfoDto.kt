@@ -133,4 +133,10 @@ data class SessionInfoDto(
     val appointmentRemindersEnabled: Boolean = false,
     /** V1.9.400 -- the caller's usable cash audit grants; only decides what the client offers, the server checks every call. */
     val cashAuditGrants: List<CashAuditGrantRefDto> = emptyList(),
+    /**
+     * V1.9.403: `false` when this account cannot confirm with a password (no local password, or Keycloak without emergency login), so the
+     * consequential administration functions are unavailable. Defaults to `true` (an older server says nothing: the confirmation dialog then
+     * answers itself).
+     */
+    val stepUpAvailable: Boolean = true,
 )

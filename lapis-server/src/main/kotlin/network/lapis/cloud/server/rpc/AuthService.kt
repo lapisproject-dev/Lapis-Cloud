@@ -15,6 +15,7 @@ import network.lapis.cloud.server.keycloak.KeycloakConfig
 import network.lapis.cloud.server.member.LegacyCountryDictionary
 import network.lapis.cloud.server.member.VotingRightPolicy
 import network.lapis.cloud.server.notice.NotificationSwitch
+import network.lapis.cloud.server.security.CurrentMember
 import network.lapis.cloud.server.security.LoginRateLimiter
 import network.lapis.cloud.server.security.PasswordHasher
 import network.lapis.cloud.server.security.PasswordPolicy
@@ -133,6 +134,20 @@ class AuthService internal constructor(
         OidcBackChannelLogoutNotifier.notifyAsync(current.memberId)
     }
 
+    /**
+     * V1.9.403 -- mirrors the step-up route's "unavailable" rule (`routes.registerStepUpRoutes`): no local password, or Keycloak without
+     * emergency login. Only an administrator needs it. Runs inside a transaction.
+     */
+    private fun stepUpAvailableFor(current: CurrentMember): Boolean {
+        if (!current.isAdmin) return true
+        if (keycloakConfig.enabled && !keycloakConfig.emergencyAdminLoginEnabled) return false
+        return AccountTable
+            .selectAll()
+            .where { AccountTable.memberId eq current.memberId }
+            .singleOrNull()
+            ?.get(AccountTable.passwordHash) != null
+    }
+
     override suspend fun getSessionInfo(): SessionInfoDto {
         val current = resolveCurrentMember(call)
         // Left-join onto OidcGuestProfileTable (V0.8.4 Guest Badge): yields a non-null
@@ -194,6 +209,7 @@ class AuthService internal constructor(
                     groupChatEnabled = GroupChatSwitch.load(),
                     decisionNoticesEnabled = NotificationSwitch.decisionNoticesEnabled(),
                     appointmentRemindersEnabled = NotificationSwitch.appointmentRemindersEnabled(),
+                    stepUpAvailable = stepUpAvailableFor(current),
                 )
             }
         val displayName = sessionExtras.displayName
@@ -235,6 +251,7 @@ class AuthService internal constructor(
             groupChatEnabled = sessionExtras.groupChatEnabled,
             decisionNoticesEnabled = sessionExtras.decisionNoticesEnabled,
             appointmentRemindersEnabled = sessionExtras.appointmentRemindersEnabled,
+            stepUpAvailable = sessionExtras.stepUpAvailable,
         )
     }
 }
@@ -257,4 +274,5 @@ private data class SessionExtras(
     val groupChatEnabled: Boolean,
     val decisionNoticesEnabled: Boolean,
     val appointmentRemindersEnabled: Boolean,
+    val stepUpAvailable: Boolean,
 )

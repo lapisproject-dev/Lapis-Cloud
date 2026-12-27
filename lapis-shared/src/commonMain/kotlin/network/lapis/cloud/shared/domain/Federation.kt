@@ -33,6 +33,10 @@ data class FederationActorDto(
     val actorUri: String,
     val publicKeyPem: String,
     val createdAt: LocalDateTime,
+    /** V1.9.403: SHA-256 over the DER of the public key, hex in groups of four. */
+    val publicKeyFingerprintSha256: String = "",
+    /** V1.9.403: this server's Trust Anchor entity URI, only while it vouches for at least one server. */
+    val trustAnchorEntityUri: String? = null,
 )
 
 @Serializable
@@ -44,6 +48,17 @@ data class FederationRelationshipDto(
     val remoteInboxUri: String,
     val createdAt: LocalDateTime,
     val updatedAt: LocalDateTime,
+    /** V1.9.403: the remote host in IDNA ASCII spelling. */
+    val remoteHostAscii: String = "",
+    /** V1.9.403: the remote host in Unicode, only for internationalised names (homograph display). */
+    val remoteHostUnicode: String? = null,
+)
+
+/** V1.9.403: newest changes first; [truncated] when more exist than were returned. */
+@Serializable
+data class FederationRelationshipPageDto(
+    val items: List<FederationRelationshipDto>,
+    val truncated: Boolean,
 )
 
 @Serializable

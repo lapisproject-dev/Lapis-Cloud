@@ -1,5 +1,6 @@
 package network.lapis.cloud.server.federation
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
@@ -14,8 +15,12 @@ import io.ktor.http.URLProtocol
 import io.ktor.http.Url
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.readAvailable
+import network.lapis.cloud.server.net.isPubliclyRoutableAddress
+import network.lapis.cloud.shared.rpc.FederationRefusalCode
 import java.net.Inet6Address
 import java.net.InetAddress
+
+private val logger = KotlinLogging.logger {}
 
 /** Hard cap on how many bytes of a remote federation HTTP response body are ever read into memory -- see [readCappedFederationBodyOrNull]. */
 internal const val MAX_FEDERATION_RESPONSE_BYTES = 64 * 1024
@@ -45,8 +50,10 @@ internal data class SafeFederationTarget(
  * impossible here. Reused instead: the *shape* of the guard (called immediately before every
  * request, HTTPS-only, [federationHttpClient]'s own `followRedirects = false`/bounded timeouts/
  * capped response read). Changed: this resolves DNS and rejects private/reserved *addresses*, not
- * hostnames -- loopback/link-local/site-local(RFC 1918)/multicast/any-local, the same checklist
- * this project's standing SSRF security-audit item (CLAUDE.md) already names.
+ * hostnames -- V1.9.403: the shared [isPubliclyRoutableAddress] policy, the same one the webhook
+ * guard uses (CGNAT, documentation/benchmark ranges and IPv6 transition forms included). Also
+ * refused: more than [MAX_FEDERATION_URL_LENGTH] characters, user information, a fragment. The
+ * exception ([UnsafeFederationUrlException]) never names the host or an address.
  *
  * **DNS-rebinding TOCTOU gap CLOSED (this wave)**: previously this function only validated and
  * threw/returned `Unit`, and the actual HTTP request that followed let Ktor's CIO engine perform
@@ -78,24 +85,49 @@ internal data class SafeFederationTarget(
  * infrastructure. Checked as an explicit extra condition since the JDK provides no built-in method
  * for this range.
  */
-internal fun requireSafeFederationUrl(urlString: String): SafeFederationTarget {
-    val url = Url(urlString)
-    require(url.protocol == URLProtocol.HTTPS) { "Federation target URL must be HTTPS: $urlString" }
+internal fun requireSafeFederationUrl(
+    urlString: String,
+    /** V1.9.403 -- DNS seam: tests never resolve real names. */
+    resolve: (String) -> Array<InetAddress> = InetAddress::getAllByName,
+): SafeFederationTarget {
+    if (urlString.length > MAX_FEDERATION_URL_LENGTH) unsafeUrl(reason = FederationRefusalCode.TOO_LONG, detail = "URL too long")
+    val url = runCatching { Url(urlString) }.getOrElse { unsafeUrl(reason = FederationRefusalCode.UNSAFE_URL, detail = "URL not parsable") }
+    if (url.protocol != URLProtocol.HTTPS) unsafeUrl(reason = FederationRefusalCode.UNSAFE_URL, detail = "URL is not HTTPS")
+    if (url.host.isBlank()) unsafeUrl(reason = FederationRefusalCode.UNSAFE_URL, detail = "URL has no host")
+    if (url.user != null ||
+        url.password != null
+    ) {
+        unsafeUrl(reason = FederationRefusalCode.UNSAFE_URL, detail = "URL carries user information")
+    }
+    if (url.fragment.isNotEmpty()) unsafeUrl(reason = FederationRefusalCode.UNSAFE_URL, detail = "URL carries a fragment")
     val addresses =
-        runCatching { InetAddress.getAllByName(url.host) }
-            .getOrElse { throw IllegalArgumentException("Federation target host could not be resolved: ${url.host}") }
-    require(addresses.isNotEmpty()) { "Federation target host resolved to no addresses: ${url.host}" }
-    addresses.forEach { addr ->
-        require(
-            !addr.isLoopbackAddress &&
-                !addr.isLinkLocalAddress &&
-                !addr.isSiteLocalAddress &&
-                !addr.isMulticastAddress &&
-                !addr.isAnyLocalAddress &&
-                !isIpv6UniqueLocalAddress(addr),
-        ) { "Federation target host resolves to a private/reserved address: ${url.host} -> $addr" }
+        runCatching { resolve(url.host) }
+            .getOrElse { unsafeUrl(reason = FederationRefusalCode.UNSAFE_URL, detail = "host could not be resolved", host = url.host) }
+    if (addresses.isEmpty()) unsafeUrl(reason = FederationRefusalCode.UNSAFE_URL, detail = "host resolved to no addresses", host = url.host)
+    if (!addresses.all { isPubliclyRoutableAddress(it) }) {
+        unsafeUrl(reason = FederationRefusalCode.UNSAFE_URL, detail = "host resolves to a private or reserved address", host = url.host)
     }
     return SafeFederationTarget(originalHost = url.host, pinnedAddress = addresses[0])
+}
+
+/** V1.9.403 -- the length ceiling of every federation URL. */
+internal const val MAX_FEDERATION_URL_LENGTH = 2048
+
+/**
+ * V1.9.403 -- why [requireSafeFederationUrl] refused. The message is a fixed sentence WITHOUT host or address (callers used to hand it to the
+ * client); the host goes to the debug log only, the resolved address nowhere.
+ */
+internal class UnsafeFederationUrlException(
+    val reason: FederationRefusalCode,
+) : IllegalArgumentException("Federation target URL refused: $reason")
+
+private fun unsafeUrl(
+    reason: FederationRefusalCode,
+    detail: String,
+    host: String? = null,
+): Nothing {
+    logger.debug { "federation URL refused: $detail${host?.let { " (host $it)" }.orEmpty()}" }
+    throw UnsafeFederationUrlException(reason)
 }
 
 /**
@@ -299,7 +331,7 @@ internal suspend fun HttpResponse.readCappedFederationBodyOrNull(maxBytes: Int =
  */
 internal suspend fun fetchActorDocument(actorUri: String): ActorDocument? =
     runCatching {
-        val target = requireSafeFederationUrl(actorUri)
+        val target = requireSafeFederationUrl(urlString = actorUri)
         federationHttpClient(target).use { client ->
             val response = client.get(actorUri) { header(HttpHeaders.Accept, ACTIVITY_JSON_CONTENT_TYPE) }
             if (!response.status.isSuccess()) return@use null

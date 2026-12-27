@@ -214,6 +214,11 @@ class AuditLogSchemaDriftTest :
                             // V1.9.402 (V207/V208)
                             "VOTING_PROXY",
                             "WRITTEN_RESOLUTION",
+                            // V1.9.403 (V209)
+                            "FEDERATION_RELATIONSHIP",
+                            "TRUST_ANCHOR_SIGNING_KEY",
+                            "TRUST_ANCHOR_POOL_MEMBER",
+                            "TRUSTED_EXTERNAL_ANCHOR",
                         ),
                     externalFqName = "network.lapis.cloud.shared.domain.AuditEntityType",
                 )

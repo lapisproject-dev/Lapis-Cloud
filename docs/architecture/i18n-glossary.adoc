@@ -24,6 +24,56 @@ for every German msgid that contains a core term as a whole word (or one of its 
 |===
 | German forms | en | es | fr | it | nl | pl | ru | Notes
 
+| Server-Verbindung, Server-Verbindungen
+| server connection
+| conexión entre servidores, conexiones entre servidores
+| connexion entre serveurs, connexions entre serveurs
+| connessione tra server, connessioni tra server
+| serververbinding
+| połączenie serwerów, połączenia serwerów, połączeń serwerów
+| соединени
+| V1.9.403. The relationship between two servers; never "Verbindung" alone.
+
+| Verbindungsanfrage, Verbindungsanfragen
+| connection request
+| solicitud de conexión, solicitudes de conexión
+| demande de connexion, demandes de connexion
+| richiesta di connessione, richieste di connessione
+| verbindingsverzoek
+| połączeni
+| соединени
+| V1.9.403. A not yet decided request to connect two servers.
+
+| Vertrauensanker, Vertrauensankers, Vertrauensankern
+| trust anchor
+| ancla de confianza, anclas de confianza
+| ancre de confiance, ancres de confiance
+| ancora di fiducia, ancore di fiducia
+| vertrouwensanker
+| kotwic
+| якор
+| V1.9.403. An informational recommendation, never an access barrier.
+
+| Signaturschlüssel
+| signing key
+| clave de firma, claves de firma
+| clé de signature, clés de signature
+| chiave di firma, chiavi di firma
+| ondertekeningssleutel
+| podpis
+| подпис
+| V1.9.403. The key a server signs with (Trust Anchor and partner servers).
+
+| Föderation
+| federat
+| federac
+| fédérat
+| federazion, federat
+| federatie
+| federacj
+| федерац
+| V1.9.403. The administration area of server relationships and trust.
+
 | Umlaufbeschluss, Umlaufbeschlüsse
 | written resolution
 | por escrito

@@ -37,7 +37,7 @@ interface ITrustAnchorService {
      * Role: ADMIN. Rotates this server's Trust-Anchor signing key: the current `ACTIVE` key moves
      * to `RETIRED` (still published in this server's own JWKS -- grace period for already-issued,
      * still-unexpired statements), and a freshly generated key becomes `ACTIVE`. Returns the new
-     * `ACTIVE` key. Throws [ConflictException] if, unexpectedly, no `ACTIVE` key currently exists
+     * `ACTIVE` key. V1.9.403: needs a password confirmation ([StepUpRequiredException]). Throws [ConflictException] if, unexpectedly, no `ACTIVE` key currently exists
      * (should be unreachable outside a corrupted/pre-provisioning-boot state).
      */
     suspend fun rotateSigningKey(): TrustAnchorSigningKeyDto
@@ -51,34 +51,33 @@ interface ITrustAnchorService {
      * exactly one `ACTIVE` signing key to keep functioning as a Trust Anchor) -- the replacement is
      * recorded as its own [network.lapis.cloud.shared.domain.TrustAnchorEventType.KEY_ROTATED] event.
      * Throws [NotFoundException] if [kid] does not resolve to any known key, [ConflictException] if
-     * it is already `REVOKED` (idempotency guard against a double revoke double-logging).
+     * it is already `REVOKED` (idempotency guard against a double revoke double-logging). V1.9.403: needs a password confirmation for exactly
+     * this [kid] ([StepUpRequiredException]).
      */
     suspend fun revokeSigningKey(kid: String): TrustAnchorSigningKeyDto
 
-    /** Role: ADMIN. The current pool of home-server URIs this server vouches for, oldest first. */
+    /** Role: ADMIN. The current pool of home-server URIs this server vouches for, newest first. */
     suspend fun listPoolMembers(): List<TrustAnchorPoolMemberDto>
 
     /**
-     * Role: ADMIN. Adds [homeServerUri] to this server's own Trust-Anchor pool. Throws
-     * [BadRequestException] for a malformed/non-HTTPS/private-range URI, [ConflictException] if
-     * already present.
+     * Role: ADMIN. Adds [homeServerUri] (normalised) to this server's own Trust-Anchor pool. Refused ([FederationRefusalException]) for an
+     * unsafe address, a duplicate or a full pool (1000 entries).
      */
     suspend fun addPoolMember(homeServerUri: String): TrustAnchorPoolMemberDto
 
-    /** Role: ADMIN. Removes [homeServerUri] from the pool -- the next fetch of its Subordinate Statement 404s, and any already-issued statement simply expires without renewal. Throws [NotFoundException] if not present. */
+    /** Role: ADMIN. Removes [homeServerUri] from the pool (the next fetch of its Subordinate Statement 404s). Needs a password confirmation for the stored URI. Refused with `NOT_FOUND` if not present. */
     suspend fun removePoolMember(homeServerUri: String)
 
-    /** Role: ADMIN. The set of external Trust Anchor entity URIs this server has chosen to trust, oldest first. */
+    /** Role: ADMIN. The set of external Trust Anchor entity URIs this server has chosen to trust, newest first. */
     suspend fun listTrustedAnchors(): List<TrustedExternalAnchorDto>
 
     /**
-     * Role: ADMIN. Adds [anchorEntityUri] to the set of externally-trusted anchors. Throws
-     * [BadRequestException] for a malformed/non-HTTPS/private-range URI, [ConflictException] if
-     * already present.
+     * Role: ADMIN. Adds [anchorEntityUri] (normalised) to the set of externally-trusted anchors. Refused ([FederationRefusalException]) for an
+     * unsafe address, a duplicate or more than 20 anchors.
      */
     suspend fun addTrustedAnchor(anchorEntityUri: String): TrustedExternalAnchorDto
 
-    /** Role: ADMIN. Throws [NotFoundException] if not present. */
+    /** Role: ADMIN. Needs a password confirmation for the stored URI. Refused with `NOT_FOUND` if not present. */
     suspend fun removeTrustedAnchor(anchorEntityUri: String)
 
     /** Role: ADMIN. Newest first, capped (mirrors [IFederationService.listFederationEvents]'s own shape). */
@@ -89,9 +88,9 @@ interface ITrustAnchorService {
      * [network.lapis.cloud.server.federation.TrustAnchorResolver] KDoc): for every currently
      * configured trusted anchor, fetches and verifies whether [homeServerUri] is included, right
      * now, with a validly-signed, non-expired Subordinate Statement, in that anchor's pool. Returns
-     * the first anchor that vouches for it, or a not-trusted result naming the last failure reason
-     * if none do (or none are configured). Purely informational -- never throws for "not trusted",
-     * only for a malformed [homeServerUri].
+     * the first anchor that vouches for it, or a not-trusted result with a [network.lapis.cloud.shared.domain.TrustChainReason] if none do.
+     * Purely informational -- never throws for "not trusted", only for an unsafe [homeServerUri]. At most 10 checks per minute and
+     * administrator, 20 seconds for all anchors together.
      */
     suspend fun resolveTrustChain(homeServerUri: String): TrustChainResolutionDto
 }

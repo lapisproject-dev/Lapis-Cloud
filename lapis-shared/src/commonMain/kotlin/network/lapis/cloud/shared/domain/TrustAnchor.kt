@@ -66,6 +66,9 @@ data class TrustAnchorPoolMemberDto(
     val id: String,
     val homeServerUri: String,
     val addedAt: LocalDateTime,
+    /** V1.9.403: the host in IDNA ASCII spelling and, only for internationalised names, in Unicode. */
+    val remoteHostAscii: String = "",
+    val remoteHostUnicode: String? = null,
 )
 
 /** One external Trust Anchor entity URI this server has chosen to trust for the one-hop resolution signal. */
@@ -74,6 +77,9 @@ data class TrustedExternalAnchorDto(
     val id: String,
     val anchorEntityUri: String,
     val addedAt: LocalDateTime,
+    /** V1.9.403: the host in IDNA ASCII spelling and, only for internationalised names, in Unicode. */
+    val remoteHostAscii: String = "",
+    val remoteHostUnicode: String? = null,
 )
 
 /** One append-only, non-hash-chained forensic log row -- mirrors `federation_relationship_event`'s own shape/reasoning (organization-level governance action, not `audit_log_entry`'s GoBD-bounded scope), see `26-trust-anchor.kuml.kts` file header. */
@@ -86,6 +92,19 @@ data class TrustAnchorEventDto(
     val subject: String,
 )
 
+/** V1.9.403: why a trust chain check did not end in trust. The client owns the sentence for each value. */
+@Serializable
+enum class TrustChainReason {
+    NO_TRUSTED_ANCHORS,
+    NOT_LISTED,
+    UNREACHABLE,
+    INVALID_SIGNATURE,
+    EXPIRED,
+    TIMEOUT,
+    RATE_LIMITED,
+    UNSAFE_ADDRESS,
+}
+
 /**
  * Result of [network.lapis.cloud.shared.rpc.ITrustAnchorService.resolveTrustChain] -- purely
  * informational (see class KDoc "CRITICAL FRAMING"), never gates anything by itself.
@@ -96,6 +115,8 @@ data class TrustChainResolutionDto(
     val trusted: Boolean,
     /** The trusted anchor that vouched for [homeServerUri], if [trusted] is `true`. */
     val anchorEntityUri: String? = null,
-    /** Human-readable reason the resolution failed, if [trusted] is `false`. */
+    /** Never set any more (V1.9.403): free text could carry host details; the server logs it instead. */
     val reason: String? = null,
+    /** V1.9.403: why the check did not end in trust. */
+    val reasonCode: TrustChainReason? = null,
 )
