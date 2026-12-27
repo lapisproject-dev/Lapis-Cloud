@@ -134,6 +134,9 @@ object Routes {
     /** V1.9.355: one journal entry. */
     const val LEDGER_JOURNAL_DETAIL = "/ledger/journal/:id"
 
+    /** V1.9.404: the history of one fiscal year; TREASURER/ADMIN only. */
+    const val LEDGER_FISCAL_YEAR_DETAIL = "/ledger/fiscal-years/:year"
+
     // Screen 2 of 5 -- GuV/Bilanz/Jahresabschluss, purely read-only (`getIncomeStatement`/
     // `getBalanceSheet`/`getAnnualFinancialStatement` are all `ACCOUNTING_READ_ROLES`, same
     // TREASURER/BOARD/ADMIN tier as [LEDGER]'s route guard below).
@@ -886,6 +889,7 @@ private val MASTER_DETAIL_ROUTES =
         Routes.LEDGER,
         Routes.LEDGER_ACCOUNT_DETAIL,
         Routes.LEDGER_JOURNAL_DETAIL,
+        Routes.LEDGER_FISCAL_YEAR_DETAIL,
         Routes.AUDIT_LOG,
         Routes.AUDIT_LOG_DETAIL,
         Routes.DOCUMENTS,
@@ -1265,6 +1269,17 @@ fun initRouting(pageContainer: SimplePanel) {
         val id = params.asDynamic().data.id as? String
         requireRoleOrChapterTreasurer(routing, AccountRole.TREASURER, AccountRole.BOARD, AccountRole.ADMIN) {
             showRecord(Routes.LEDGER_JOURNAL_DETAIL, Routes.LEDGER, id, ::renderLedgerJournalDetailScreen)
+        }
+    }
+    routing.kvOn(Routes.LEDGER_FISCAL_YEAR_DETAIL) { params ->
+        val year = (params.asDynamic().data.year as? String)?.toIntOrNull()
+        requireAuth(routing) {
+            // V1.9.404: the role gate comes BEFORE any RPC; a person without the right is sent to the journal without a message.
+            when {
+                !AppState.hasRole(AccountRole.TREASURER, AccountRole.ADMIN) -> routing.navigate(ledgerListRoute(LedgerTab.JOURNAL))
+                year == null || year !in 1900..9999 -> routing.navigate(ledgerListRoute(LedgerTab.FISCAL_YEARS))
+                else -> show(Routes.LEDGER_FISCAL_YEAR_DETAIL) { container -> renderFiscalYearDetailScreen(container, year) }
+            }
         }
     }
     routing.kvOn(Routes.FINANCIAL_REPORTS) {

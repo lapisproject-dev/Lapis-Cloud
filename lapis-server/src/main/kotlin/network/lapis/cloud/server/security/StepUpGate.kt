@@ -37,6 +37,7 @@ internal class SessionStepUpGate(
 
 private const val MAX_STEP_UP_SUBJECT_LENGTH = 2048
 private val KEY_ID_PATTERN = Regex("[A-Za-z0-9_-]{1,128}")
+private val YEAR_PATTERN = Regex("[0-9]{4}")
 
 /**
  * V1.9.403 -- the canonical spelling of the subject a confirmation is bound to; `null` for a subject that cannot be one. Used by the route (which
@@ -52,6 +53,7 @@ internal fun canonicalStepUpSubject(
         StepUpPurpose.FEDERATION_KEY_REVOKE -> subject.takeIf { KEY_ID_PATTERN.matches(it) }
         StepUpPurpose.FEDERATION_POOL_REMOVE, StepUpPurpose.FEDERATION_ANCHOR_REMOVE ->
             FederationUri.normalizeOrNull(subject)?.value ?: subject
+        StepUpPurpose.FISCAL_YEAR_REOPEN -> subject.takeIf { YEAR_PATTERN.matches(it) && it.toInt() in 1900..9999 }
         StepUpPurpose.BACKUP_EXPORT,
         StepUpPurpose.BACKUP_EXPORT_WITHOUT_PRIVATE,
         StepUpPurpose.BACKUP_RESTORE,

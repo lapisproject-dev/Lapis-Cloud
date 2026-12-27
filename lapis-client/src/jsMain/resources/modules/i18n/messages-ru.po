@@ -38465,3 +38465,249 @@ msgstr "Партнёрские серверы — не то же самое, ч�
 
 msgid "Für Ihr Konto ist keine Passwort-Bestätigung möglich. Folgenreiche Verwaltungsfunktionen stehen deshalb nicht zur Verfügung."
 msgstr "Для вашей учётной записи подтверждение паролем невозможно. Поэтому ответственные административные функции недоступны."
+
+msgid "Bitte wählen Sie ein Datum von %1 bis %2."
+msgstr "Выберите дату с %1 по %2."
+
+msgid "Geben Sie zum Bestätigen die Jahreszahl %1 ein."
+msgstr "Для подтверждения введите год %1."
+
+msgid "Jahreszahl"
+msgstr "Год"
+
+msgid "Die Angaben wurden nicht angenommen."
+msgstr "Данные не приняты."
+
+msgid "Die Aktion ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+msgstr "Действие не выполнено. Повторите попытку."
+
+msgid "Abschluss beantragt"
+msgstr "Запрошено закрытие"
+
+msgid "Wiedereröffnet"
+msgstr "Открыт повторно"
+
+msgid "Antrag zurückgezogen"
+msgstr "Заявка отозвана"
+
+msgid "Antrag abgelehnt"
+msgstr "Заявка отклонена"
+
+msgid "Abschluss bestätigt"
+msgstr "Закрытие подтверждено"
+
+msgid "Geschäftsjahre werden der Reihe nach abgeschlossen. Ein früheres Jahr ist noch offen."
+msgstr "Финансовые годы закрываются по порядку. Более ранний год ещё открыт."
+
+msgid "Ein Geschäftsjahr kann erst nach seinem Ende abgeschlossen werden."
+msgstr "Финансовый год можно закрыть только после его окончания."
+
+msgid "Es gibt noch keine Buchungen. Es ist nichts abzuschließen."
+msgstr "Проводок ещё нет. Закрывать нечего."
+
+msgid "Nur das zuletzt abgeschlossene Geschäftsjahr kann wiedereröffnet werden."
+msgstr "Открыть повторно можно только последний закрытый финансовый год."
+
+msgid "Gebuchte Buchungen: %1"
+msgstr "Проведённых записей: %1"
+
+msgid "Entwürfe: %1"
+msgstr "Черновиков: %1"
+
+msgid "Nicht ausgeglichene Buchungen: %1"
+msgstr "Несбалансированных записей: %1"
+
+msgid "Abschluss %1 beantragen"
+msgstr "Запросить закрытие %1"
+
+msgid "Eine zweite Person muss den Abschluss bestätigen. Bis dahin kann weiter gebucht werden."
+msgstr "Закрытие должен подтвердить второй человек. До этого проводки ещё возможны."
+
+msgid "Abschluss beantragen"
+msgstr "Запросить закрытие"
+
+msgid "Der Abschluss wurde beantragt."
+msgstr "Закрытие запрошено."
+
+msgid "Abschluss %1 bestätigen"
+msgstr "Подтвердить закрытие %1"
+
+msgid "Das Geschäftsjahr %1 wird abgeschlossen."
+msgstr "Финансовый год %1 будет закрыт."
+
+msgid "Danach sind keine Buchungen mit einem Datum in diesem Jahr mehr möglich. Entwürfe bleiben ungebucht."
+msgstr "После этого проводки с датой в этом году будут невозможны. Черновики останутся непроведёнными."
+
+msgid "Abschluss bestätigen"
+msgstr "Подтвердить закрытие"
+
+msgid "Stand bei Antrag und jetzt"
+msgstr "Данные на момент заявки и сейчас"
+
+msgid "Wert"
+msgstr "Показатель"
+
+msgid "Bei Antrag"
+msgstr "При заявке"
+
+msgid "Jetzt"
+msgstr "Сейчас"
+
+msgid "Gebuchte Buchungen"
+msgstr "Проведённые записи"
+
+msgid "Seit dem Antrag wurde gebucht. Bitte prüfen Sie die Zahlen."
+msgstr "После заявки были проводки. Проверьте цифры."
+
+msgid "Das Geschäftsjahr wurde abgeschlossen."
+msgstr "Финансовый год закрыт."
+
+msgid "Antrag für %1 ablehnen"
+msgstr "Отклонить заявку за %1"
+
+msgid "Das Geschäftsjahr bleibt offen. Die Begründung steht im Verlauf."
+msgstr "Финансовый год остаётся открытым. Причина видна в истории."
+
+msgid "Antrag ablehnen"
+msgstr "Отклонить заявку"
+
+msgid "Der Antrag wurde abgelehnt."
+msgstr "Заявка отклонена."
+
+msgid "Antrag für %1 zurückziehen?"
+msgstr "Отозвать заявку за %1?"
+
+msgid "Das Geschäftsjahr bleibt offen."
+msgstr "Финансовый год остаётся открытым."
+
+msgid "Der Antrag wurde zurückgezogen."
+msgstr "Заявка отозвана."
+
+msgid "Geschäftsjahr %1 wiedereröffnen"
+msgstr "Открыть повторно финансовый год %1"
+
+msgid "In diesem Jahr kann danach wieder gebucht werden."
+msgstr "После этого в этом году снова можно делать проводки."
+
+msgid "Der festgestellte Abschluss verliert seine Gültigkeit und muss erneut in zwei Schritten erfolgen."
+msgstr "Утверждённое закрытие теряет силу, его нужно повторить в два этапа."
+
+msgid "Wiedereröffnen"
+msgstr "Открыть повторно"
+
+msgid "Die eingegebene Jahreszahl stimmt nicht."
+msgstr "Введённый год неверен."
+
+msgid "Das Geschäftsjahr wurde wiedereröffnet."
+msgstr "Финансовый год открыт повторно."
+
+msgid "Die Passwortbestätigung ist abgelaufen. Bitte versuchen Sie es erneut."
+msgstr "Срок подтверждения паролем истёк. Повторите попытку."
+
+msgid "Schatzmeisterei und Administration schließen hier ein Geschäftsjahr im Vier-Augen-Prinzip ab."
+msgstr "Здесь казначейство и администрация закрывают финансовый год с участием второго человека."
+
+msgid "Es gibt noch kein abgelaufenes Geschäftsjahr mit Buchungen."
+msgstr "Завершённых финансовых лет с проводками ещё нет."
+
+msgid "Abgeschlossen bis einschließlich %1."
+msgstr "Закрыто по %1 включительно."
+
+msgid "Nächster Schritt"
+msgstr "Следующий шаг"
+
+msgid "Der Abschluss für %1 kann beantragt werden."
+msgstr "Можно запросить закрытие %1."
+
+msgid "Der Antrag für %1 wartet auf Ihre Entscheidung."
+msgstr "Заявка за %1 ожидает вашего решения."
+
+msgid "Der Antrag für %1 wartet auf die Entscheidung einer zweiten Person."
+msgstr "Заявка за %1 ожидает решения второго человека."
+
+msgid "Unbekannte Person"
+msgstr "Неизвестное лицо"
+
+msgid "Beantragt am %1 von %2"
+msgstr "Запрошено %1, кем: %2"
+
+msgid "Bestätigt am %1 von %2"
+msgstr "Подтверждено %1, кем: %2"
+
+msgid "Wiedereröffnet am %1 von %2"
+msgstr "Открыто повторно %1, кем: %2"
+
+msgid "Verlauf des Geschäftsjahres %1"
+msgstr "История финансового года %1"
+
+msgid "Für dieses Jahr gibt es noch keine Einträge."
+msgstr "Записей за этот год ещё нет."
+
+msgid "Angezeigt werden nur die neuesten Einträge."
+msgstr "Показаны только самые новые записи."
+
+msgid "Gebuchte Buchungen: %1, Entwürfe: %2"
+msgstr "Проведённых записей: %1, черновиков: %2"
+
+msgid "Das Jahr dieser Spende ist abgeschlossen. Sie kann nicht mehr storniert werden."
+msgstr "Год этого пожертвования закрыт. Сторнировать его больше нельзя."
+
+msgid "Zur Storno-Buchung"
+msgstr "К сторнирующей записи"
+
+msgid "Zur ursprünglichen Buchung"
+msgstr "К исходной записи"
+
+msgid "Storniert am %1 von %2."
+msgstr "Сторнировано %1, кем: %2."
+
+msgid "Grund: %1"
+msgstr "Причина: %1"
+
+msgid "Buchung stornieren"
+msgstr "Сторнировать запись"
+
+msgid "Es wird eine Gegenbuchung erzeugt. Die ursprüngliche Buchung bleibt unverändert erhalten."
+msgstr "Создаётся обратная проводка. Исходная запись сохраняется без изменений."
+
+msgid "Für diese Spende wird danach keine Spendenbescheinigung ausgestellt."
+msgstr "После этого справка о пожертвовании по нему выдаваться не будет."
+
+msgid "Storno buchen"
+msgstr "Провести сторно"
+
+msgid "Stornodatum"
+msgstr "Дата сторно"
+
+msgid "Original"
+msgstr "Оригинал"
+
+msgid "Die Buchung wurde storniert."
+msgstr "Запись сторнирована."
+
+msgid "Gesperrter Zeitraum"
+msgstr "Закрытый период"
+
+msgid "Geschäftsjahre"
+msgstr "Финансовые годы"
+
+msgid "Stornierte Buchungen und Stornos ausblenden"
+msgstr "Скрыть сторнированные записи и сторно"
+
+msgid "Storniert – keine Spendenbescheinigung."
+msgstr "Сторнировано – без справки о пожертвовании."
+
+msgid "Für eine stornierte Spende wird keine Spendenbescheinigung ausgestellt."
+msgstr "По сторнированному пожертвованию справка о пожертвовании не выдаётся."
+
+msgid "%1 Zeile liegt in einem abgeschlossenen Geschäftsjahr und wurde nicht gebucht. Sie können sie ignorieren."
+msgid_plural "%1 Zeilen liegen in einem abgeschlossenen Geschäftsjahr und wurden nicht gebucht. Sie können sie ignorieren."
+msgstr[0] "%1 строка относится к закрытому финансовому году и не проведена. Её можно проигнорировать."
+msgstr[1] "%1 строки относятся к закрытому финансовому году и не проведены. Их можно проигнорировать."
+msgstr[2] "%1 строк относится к закрытому финансовому году и не проведено. Их можно проигнорировать."
+
+msgid "%1 Position liegt mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und kann nicht gebucht werden."
+msgid_plural "%1 Positionen liegen mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und können nicht gebucht werden."
+msgstr[0] "%1 позиция имеет дату расчёта в закрытом финансовом году и не может быть проведена."
+msgstr[1] "%1 позиции имеют дату расчёта в закрытом финансовом году и не могут быть проведены."
+msgstr[2] "%1 позиций имеют дату расчёта в закрытом финансовом году и не могут быть проведены."

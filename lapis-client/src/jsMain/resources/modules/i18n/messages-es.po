@@ -38066,3 +38066,247 @@ msgstr "Los servidores asociados no son lo mismo que las conexiones entre servid
 
 msgid "Für Ihr Konto ist keine Passwort-Bestätigung möglich. Folgenreiche Verwaltungsfunktionen stehen deshalb nicht zur Verfügung."
 msgstr "Su cuenta no permite confirmar con contraseña. Por ello, las funciones de administración de gran alcance no están disponibles."
+
+msgid "Bitte wählen Sie ein Datum von %1 bis %2."
+msgstr "Elija una fecha del %1 al %2."
+
+msgid "Geben Sie zum Bestätigen die Jahreszahl %1 ein."
+msgstr "Para confirmar, escriba el año %1."
+
+msgid "Jahreszahl"
+msgstr "Año"
+
+msgid "Die Angaben wurden nicht angenommen."
+msgstr "No se han aceptado los datos."
+
+msgid "Die Aktion ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+msgstr "La acción ha fallado. Inténtelo de nuevo."
+
+msgid "Abschluss beantragt"
+msgstr "Cierre solicitado"
+
+msgid "Wiedereröffnet"
+msgstr "Reabierto"
+
+msgid "Antrag zurückgezogen"
+msgstr "Solicitud retirada"
+
+msgid "Antrag abgelehnt"
+msgstr "Solicitud rechazada"
+
+msgid "Abschluss bestätigt"
+msgstr "Cierre confirmado"
+
+msgid "Geschäftsjahre werden der Reihe nach abgeschlossen. Ein früheres Jahr ist noch offen."
+msgstr "Los ejercicios se cierran por orden. Un año anterior sigue abierto."
+
+msgid "Ein Geschäftsjahr kann erst nach seinem Ende abgeschlossen werden."
+msgstr "Un ejercicio solo puede cerrarse después de que haya terminado."
+
+msgid "Es gibt noch keine Buchungen. Es ist nichts abzuschließen."
+msgstr "Todavía no hay asientos. No hay nada que cerrar."
+
+msgid "Nur das zuletzt abgeschlossene Geschäftsjahr kann wiedereröffnet werden."
+msgstr "Solo puede reabrirse el último ejercicio cerrado."
+
+msgid "Gebuchte Buchungen: %1"
+msgstr "Asientos contabilizados: %1"
+
+msgid "Entwürfe: %1"
+msgstr "Borradores: %1"
+
+msgid "Nicht ausgeglichene Buchungen: %1"
+msgstr "Asientos descuadrados: %1"
+
+msgid "Abschluss %1 beantragen"
+msgstr "Solicitar el cierre de %1"
+
+msgid "Eine zweite Person muss den Abschluss bestätigen. Bis dahin kann weiter gebucht werden."
+msgstr "Una segunda persona debe confirmar el cierre. Hasta entonces se puede seguir contabilizando."
+
+msgid "Abschluss beantragen"
+msgstr "Solicitar cierre"
+
+msgid "Der Abschluss wurde beantragt."
+msgstr "Se ha solicitado el cierre."
+
+msgid "Abschluss %1 bestätigen"
+msgstr "Confirmar el cierre de %1"
+
+msgid "Das Geschäftsjahr %1 wird abgeschlossen."
+msgstr "El ejercicio %1 se cerrará."
+
+msgid "Danach sind keine Buchungen mit einem Datum in diesem Jahr mehr möglich. Entwürfe bleiben ungebucht."
+msgstr "Después no será posible contabilizar asientos con fecha de este año. Los borradores quedan sin contabilizar."
+
+msgid "Abschluss bestätigen"
+msgstr "Confirmar cierre"
+
+msgid "Stand bei Antrag und jetzt"
+msgstr "Cifras de la solicitud y actuales"
+
+msgid "Wert"
+msgstr "Valor"
+
+msgid "Bei Antrag"
+msgstr "En la solicitud"
+
+msgid "Jetzt"
+msgstr "Ahora"
+
+msgid "Gebuchte Buchungen"
+msgstr "Asientos contabilizados"
+
+msgid "Seit dem Antrag wurde gebucht. Bitte prüfen Sie die Zahlen."
+msgstr "Se ha contabilizado después de la solicitud. Revise las cifras."
+
+msgid "Das Geschäftsjahr wurde abgeschlossen."
+msgstr "El ejercicio se ha cerrado."
+
+msgid "Antrag für %1 ablehnen"
+msgstr "Rechazar la solicitud de %1"
+
+msgid "Das Geschäftsjahr bleibt offen. Die Begründung steht im Verlauf."
+msgstr "El ejercicio sigue abierto. El motivo aparece en el historial."
+
+msgid "Antrag ablehnen"
+msgstr "Rechazar solicitud"
+
+msgid "Der Antrag wurde abgelehnt."
+msgstr "La solicitud se ha rechazado."
+
+msgid "Antrag für %1 zurückziehen?"
+msgstr "¿Retirar la solicitud de %1?"
+
+msgid "Das Geschäftsjahr bleibt offen."
+msgstr "El ejercicio sigue abierto."
+
+msgid "Der Antrag wurde zurückgezogen."
+msgstr "La solicitud se ha retirado."
+
+msgid "Geschäftsjahr %1 wiedereröffnen"
+msgstr "Reabrir el ejercicio %1"
+
+msgid "In diesem Jahr kann danach wieder gebucht werden."
+msgstr "Después se podrá volver a contabilizar en este año."
+
+msgid "Der festgestellte Abschluss verliert seine Gültigkeit und muss erneut in zwei Schritten erfolgen."
+msgstr "El cierre establecido pierde su validez y debe repetirse en dos pasos."
+
+msgid "Wiedereröffnen"
+msgstr "Reabrir"
+
+msgid "Die eingegebene Jahreszahl stimmt nicht."
+msgstr "El año introducido no es correcto."
+
+msgid "Das Geschäftsjahr wurde wiedereröffnet."
+msgstr "El ejercicio se ha reabierto."
+
+msgid "Die Passwortbestätigung ist abgelaufen. Bitte versuchen Sie es erneut."
+msgstr "La confirmación con contraseña ha caducado. Inténtelo de nuevo."
+
+msgid "Schatzmeisterei und Administration schließen hier ein Geschäftsjahr im Vier-Augen-Prinzip ab."
+msgstr "Aquí la tesorería y la administración cierran un ejercicio con una segunda persona."
+
+msgid "Es gibt noch kein abgelaufenes Geschäftsjahr mit Buchungen."
+msgstr "Todavía no hay ningún ejercicio terminado con asientos."
+
+msgid "Abgeschlossen bis einschließlich %1."
+msgstr "Cerrado hasta el %1 inclusive."
+
+msgid "Nächster Schritt"
+msgstr "Siguiente paso"
+
+msgid "Der Abschluss für %1 kann beantragt werden."
+msgstr "Se puede solicitar el cierre de %1."
+
+msgid "Der Antrag für %1 wartet auf Ihre Entscheidung."
+msgstr "La solicitud de %1 espera su decisión."
+
+msgid "Der Antrag für %1 wartet auf die Entscheidung einer zweiten Person."
+msgstr "La solicitud de %1 espera la decisión de una segunda persona."
+
+msgid "Unbekannte Person"
+msgstr "Persona desconocida"
+
+msgid "Beantragt am %1 von %2"
+msgstr "Solicitado el %1 por %2"
+
+msgid "Bestätigt am %1 von %2"
+msgstr "Confirmado el %1 por %2"
+
+msgid "Wiedereröffnet am %1 von %2"
+msgstr "Reabierto el %1 por %2"
+
+msgid "Verlauf des Geschäftsjahres %1"
+msgstr "Historial del ejercicio %1"
+
+msgid "Für dieses Jahr gibt es noch keine Einträge."
+msgstr "Todavía no hay registros para este año."
+
+msgid "Angezeigt werden nur die neuesten Einträge."
+msgstr "Solo se muestran los registros más recientes."
+
+msgid "Gebuchte Buchungen: %1, Entwürfe: %2"
+msgstr "Asientos contabilizados: %1, borradores: %2"
+
+msgid "Das Jahr dieser Spende ist abgeschlossen. Sie kann nicht mehr storniert werden."
+msgstr "El año de esta donación está cerrado. Ya no se puede anular."
+
+msgid "Zur Storno-Buchung"
+msgstr "Ir al asiento de anulación"
+
+msgid "Zur ursprünglichen Buchung"
+msgstr "Ir al asiento original"
+
+msgid "Storniert am %1 von %2."
+msgstr "Anulado el %1 por %2."
+
+msgid "Grund: %1"
+msgstr "Motivo: %1"
+
+msgid "Buchung stornieren"
+msgstr "Anular asiento"
+
+msgid "Es wird eine Gegenbuchung erzeugt. Die ursprüngliche Buchung bleibt unverändert erhalten."
+msgstr "Se crea un contraasiento. El asiento original se conserva sin cambios."
+
+msgid "Für diese Spende wird danach keine Spendenbescheinigung ausgestellt."
+msgstr "Después no se emitirá ningún certificado de donación para esta donación."
+
+msgid "Storno buchen"
+msgstr "Contabilizar anulación"
+
+msgid "Stornodatum"
+msgstr "Fecha de anulación"
+
+msgid "Original"
+msgstr "Original"
+
+msgid "Die Buchung wurde storniert."
+msgstr "El asiento se ha anulado."
+
+msgid "Gesperrter Zeitraum"
+msgstr "Periodo bloqueado"
+
+msgid "Geschäftsjahre"
+msgstr "Ejercicios"
+
+msgid "Stornierte Buchungen und Stornos ausblenden"
+msgstr "Ocultar asientos anulados y anulaciones"
+
+msgid "Storniert – keine Spendenbescheinigung."
+msgstr "Anulado: sin certificado de donación."
+
+msgid "Für eine stornierte Spende wird keine Spendenbescheinigung ausgestellt."
+msgstr "No se emite ningún certificado de donación para una donación anulada."
+
+msgid "%1 Zeile liegt in einem abgeschlossenen Geschäftsjahr und wurde nicht gebucht. Sie können sie ignorieren."
+msgid_plural "%1 Zeilen liegen in einem abgeschlossenen Geschäftsjahr und wurden nicht gebucht. Sie können sie ignorieren."
+msgstr[0] "%1 línea pertenece a un ejercicio cerrado y no se ha contabilizado. Puede ignorarla."
+msgstr[1] "%1 líneas pertenecen a un ejercicio cerrado y no se han contabilizado. Puede ignorarlas."
+
+msgid "%1 Position liegt mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und kann nicht gebucht werden."
+msgid_plural "%1 Positionen liegen mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und können nicht gebucht werden."
+msgstr[0] "%1 posición tiene una fecha de liquidación en un ejercicio cerrado y no se puede contabilizar."
+msgstr[1] "%1 posiciones tienen una fecha de liquidación en un ejercicio cerrado y no se pueden contabilizar."

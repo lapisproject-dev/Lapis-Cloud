@@ -48,3 +48,27 @@ data class FiscalYearClosePreviewDto(
     val requestedDraftCount: Int? = null,
     val changedSinceRequest: Boolean = false,
 )
+
+/** V1.9.404 -- one kind of step in the history of a fiscal year. */
+@Serializable
+enum class FiscalYearCloseEvent { REQUESTED, WITHDRAWN, REJECTED, CONFIRMED, REOPENED }
+
+/** V1.9.404. No member ids: [actorDisplayName] is null when the person is gone. */
+@Serializable
+data class FiscalYearHistoryEventDto(
+    val event: FiscalYearCloseEvent,
+    val actorDisplayName: String? = null,
+    val actorRole: AccountRole? = null,
+    val occurredAt: LocalDateTime,
+    val note: String? = null,
+    val postedCount: Int? = null,
+    val draftCount: Int? = null,
+)
+
+/** V1.9.404 -- newest first; [truncated] when older entries are not included. */
+@Serializable
+data class FiscalYearHistoryDto(
+    val year: Int,
+    val events: List<FiscalYearHistoryEventDto> = emptyList(),
+    val truncated: Boolean = false,
+)

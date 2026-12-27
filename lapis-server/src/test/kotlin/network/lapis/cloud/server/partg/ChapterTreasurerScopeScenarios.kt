@@ -6,6 +6,9 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.datetime.LocalDate
+import network.lapis.cloud.server.accounting.receipts.DonationReceiptRegister
+import network.lapis.cloud.server.accounting.receipts.DonationReceiptRegisterTable
+import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.DevSeedData
 import network.lapis.cloud.server.db.generated.AuditLogEntryTable
 import network.lapis.cloud.server.db.generated.JournalEntryTable
@@ -37,6 +40,7 @@ import network.lapis.cloud.shared.rpc.ForbiddenException
 import network.lapis.cloud.shared.rpc.NotFoundException
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
@@ -158,6 +162,35 @@ abstract class ChapterTreasurerScopeScenarios(
                 attempt(member = w.plain) { fx.accounting(it).postJournalEntry(input(w.bank, w.income, w.g1)) }
                     .exceptionOrNull()
                     .shouldBeInstanceOf<ForbiddenException>()
+            }
+        }
+
+        test("V1.9.404: the refusal reason tells a chapter treasurer about a donation before anything about receipts") {
+            val w = World()
+            partgTestApplication(fixtures = fx) {
+                val donation =
+                    call(member = w.admin) {
+                        fx.accounting(it).postJournalEntry(input(w.bank, w.income, w.g1, "g1-don", donorCategory = DonorCategory.ANONYMOUS))
+                    }
+                donation.reversible shouldBe true
+
+                suspend fun seen(member: Uuid) = call(member = member) { fx.accounting(it).getJournalEntry(donation.id) }
+                seen(w.kw1).notReversibleReason shouldBe "CHAPTER_DONATION"
+                seen(w.kw1).reversible shouldBe false
+                transaction {
+                    DonationReceiptRegister.registerSingleLocked(
+                        entryId = Uuid.parse(donation.id),
+                        issuedBy = w.treasurer,
+                        now = DbClock.nowLocalDateTime(),
+                    )
+                }
+                seen(w.treasurer).notReversibleReason shouldBe "CERTIFIED"
+                seen(w.kw1).notReversibleReason shouldBe "CHAPTER_DONATION"
+                call(member = w.kw1) { fx.accounting(it).listJournal() }.single().notReversibleReason shouldBe "CHAPTER_DONATION"
+                // The fixture deletes journal entries, not the receipt register.
+                transaction {
+                    DonationReceiptRegisterTable.deleteWhere { DonationReceiptRegisterTable.journalEntryId eq Uuid.parse(donation.id) }
+                }
             }
         }
 

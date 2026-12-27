@@ -1,6 +1,7 @@
 package network.lapis.cloud.client
 
 import network.lapis.cloud.shared.domain.JournalEntryInput
+import network.lapis.cloud.shared.domain.JournalEntryReversalInput
 import kotlin.uuid.Uuid
 
 /**
@@ -19,6 +20,18 @@ internal class JournalRequestIds(
         if (current != null && content == normalised) return current
         content = normalised
         return newId().also { id = it }
+    }
+
+    private var reversalId: String? = null
+    private var reversalContent: JournalEntryReversalInput? = null
+
+    /** V1.9.404: the same idea for a reversal (entry, date and reason). */
+    fun forReversal(input: JournalEntryReversalInput): String {
+        val normalised = input.copy(requestId = null)
+        val current = reversalId
+        if (current != null && reversalContent == normalised) return current
+        reversalContent = normalised
+        return newId().also { reversalId = it }
     }
 
     fun reset() {

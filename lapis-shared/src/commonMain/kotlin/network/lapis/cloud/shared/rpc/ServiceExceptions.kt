@@ -1635,6 +1635,12 @@ class DonationAlreadyCollectivelyCertifiedException(
     val collectiveReceiptId: String = "",
 ) : AbstractServiceException()
 
+/** V1.9.404 -- neither half of a reversal pair gets a donation receipt, on any path. */
+@RpcServiceException
+class ReversedDonationReceiptException(
+    override val message: String = "A reversed donation gets no donation receipt",
+) : AbstractServiceException()
+
 /** V1.9.400 -- a certified donation may not be reversed. */
 @RpcServiceException
 class CertifiedDonationReversalException(

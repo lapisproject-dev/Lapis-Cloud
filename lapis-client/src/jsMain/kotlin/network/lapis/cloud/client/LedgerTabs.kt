@@ -7,7 +7,7 @@ import network.lapis.cloud.shared.domain.financeSetupStepFromSlug
 import network.lapis.cloud.shared.domain.slug
 
 /**
- * V1.9.206. The three tabs of "Kontenplan & Journal". [slug] is the deep-link value of `?tab=` and is never translated.
+ * V1.9.206. The tabs of "Kontenplan & Journal". [slug] is the deep-link value of `?tab=` and is never translated.
  */
 internal enum class LedgerTab(
     val slug: String,
@@ -18,6 +18,9 @@ internal enum class LedgerTab(
 
     /** V1.9.400: the cash audit access of the board (BOARD/ADMIN only). */
     CASH_AUDIT("kassenpruefung"),
+
+    /** V1.9.404: closing and reopening fiscal years (TREASURER/ADMIN only). */
+    FISCAL_YEARS("geschaeftsjahre"),
 }
 
 /** `?tab=` of a location hash; `null` when absent or unknown. */
@@ -65,6 +68,7 @@ internal const val LEDGER_JOURNAL_BASE = "${Routes.LEDGER}/journal"
 
 /** The route (no `#`) "Zur Übersicht" of an account / journal detail page goes to: the tab with the filters used last. */
 internal fun ledgerListRoute(tab: LedgerTab): String {
+    if (tab == LedgerTab.FISCAL_YEARS) return ledgerHash(tab).removePrefix("#")
     val base = if (tab == LedgerTab.ACCOUNTS) LEDGER_ACCOUNTS_BASE else LEDGER_JOURNAL_BASE
     val query = MasterDetailFocus.listRoute(base).substringAfter('?', "")
     val route = ledgerHash(tab).removePrefix("#")
@@ -76,6 +80,8 @@ internal fun writeLedgerFilters(
     tab: LedgerTab,
     filters: Map<String, String?>,
 ) {
+    // The fiscal years tab has no filters.
+    if (tab == LedgerTab.FISCAL_YEARS) return
     val set = filters.mapNotNull { (key, value) -> value?.takeIf { it.isNotBlank() }?.let { key to it } }.toMap()
     val base = if (tab == LedgerTab.ACCOUNTS) LEDGER_ACCOUNTS_BASE else LEDGER_JOURNAL_BASE
     val hash = ledgerHash(tab, filters = set)

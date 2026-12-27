@@ -102,6 +102,12 @@ private val AUDITED_DIRECT_HOOK_CALLS: Map<String, Pair<Int, String>> =
             (1 to "raw <video> in a late insert hook; more widgets follow in the same card, exactly one video results"),
         "ConferenceWhiteboardController.kt" to
             (5 to "built in the hidden whiteboard panel: no element exists when the hooks are registered"),
+        "ReasonFormDialog.kt" to
+            (
+                1 to
+                    "(V1.9.404) initial focus: registered on a Modal created in the same call, before it has an element; " +
+                    "it only focuses a field or the cancel button (no key, no re-render involved)"
+            ),
         "ConfirmDialog.kt" to
             (
                 1 to

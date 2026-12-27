@@ -97,6 +97,7 @@ A drift guard (`StagingSeedCoverageDocTest`) fails the build when a route of `Na
 |===
 | Entry | Route | Backing data | Seed | Status | Demo and note
 | Kontenplan & Journal | `LEDGER` (`/ledger`) | `ledger_account`, `journal_entry`, `posting` | Initial seed (finance area) | filled | same seed (not verified on the instance). Chart of accounts plus bookings made through the posting bridges, never by direct writes.
+| Kontenplan & Journal, tab "Geschäftsjahre" | tab of `LEDGER` (history: `/ledger/fiscal-years/:year`) | `fiscal_year_close`, `fiscal_year_close_event` | Not written by any seed part | empty | a year has to be requested and confirmed by two people on the instance
 | Kassenprüfung | `CASH_AUDIT` (`/cash-audit`) | `cash_audit_grant` | Not written by any seed part | empty | same seed (not verified on the instance). The entry is only visible to a member with a usable grant; a grant is a decision of the board about a person.
 | Offene Posten | `OPEN_ITEMS` (`/open-items`) | `open_item` | Initial seed (finance area) | filled | same seed (not verified on the instance). 
 | Finanzberichte | `FINANCIAL_REPORTS` (`/financial-reports`) | derived from the journal | Initial seed (finance area) | partly | same seed (not verified on the instance). Fills from the bookings above.

@@ -176,11 +176,13 @@ fun renderLedgerScreen(
 
         fun newHintHost(): SimplePanel = SimplePanel().also { hintHosts += it }
 
+        // V1.9.404: a deep link to the fiscal years without the right falls back silently.
+        val allowedTab = explicitTab?.takeIf { it != LedgerTab.FISCAL_YEARS || canManage }
         val initialTab =
             if (chapterOnly) {
-                explicitTab?.takeIf { it != LedgerTab.SETUP } ?: LedgerTab.JOURNAL
+                allowedTab?.takeIf { it != LedgerTab.SETUP } ?: LedgerTab.JOURNAL
             } else {
-                defaultLedgerTab(explicitTab, initialStatus, canManage)
+                defaultLedgerTab(allowedTab, initialStatus, canManage)
             }
         var initialSelectionDone = false
         val handle =
@@ -192,6 +194,11 @@ fun renderLedgerScreen(
                         PageTab(LedgerTab.JOURNAL, tr("Journal"), "ledger-tab-journal", "ledger-panel-journal"),
                         if (canGrantCashAudit) {
                             PageTab(LedgerTab.CASH_AUDIT, tr("Kassenprüfung"), "ledger-tab-audit", "ledger-panel-audit")
+                        } else {
+                            null
+                        },
+                        if (canManage) {
+                            PageTab(LedgerTab.FISCAL_YEARS, tr("Geschäftsjahre"), "ledger-tab-fiscal", "ledger-panel-fiscal")
                         } else {
                             null
                         },
@@ -214,6 +221,7 @@ fun renderLedgerScreen(
                         LedgerTab.ACCOUNTS -> renderLedgerAccountsTab(panel, canManage, newHintHost(), deepLinkHash)
                         LedgerTab.JOURNAL -> renderLedgerJournalTab(panel, canBook, newHintHost(), deepLinkHash)
                         LedgerTab.CASH_AUDIT -> renderCashAuditGrantsTab(panel)
+                        LedgerTab.FISCAL_YEARS -> renderFiscalYearsTab(panel)
                     }
                     repaintHints()
                 }
@@ -480,6 +488,12 @@ internal fun renderLedgerJournalTab(
     if (initialTo != null) journalDateFilter.setTo(initialTo)
     // V1.9.289 (R4a): the filter "Gliederung" is added as soon as the units are known (and only if there are any)
     val journalUnitHost = journalFilterRow.simplePanel()
+    var journalHideReversed = parseHashQueryParam(deepLinkHash, "hideReversed") == "1"
+    val hideReversedCheck =
+        journalFilterRow.checkBox(
+            value = journalHideReversed,
+            label = tr("Stornierte Buchungen und Stornos ausblenden"),
+        )
     val journalRefreshButton = journalFilterRow.actionButton(ActionIcon.REFRESH, tr("Aktualisieren"), style = ButtonStyle.OUTLINESECONDARY)
     val journalCountsLabel = root.div().apply { addCssClasses("text-muted small") }
     val journalStatusRegion = root.dataStatusRegion()
@@ -593,6 +607,7 @@ internal fun renderLedgerJournalTab(
                 "from" to journalDateFilter.parseFrom()?.toString(),
                 "to" to journalDateFilter.parseTo()?.toString(),
                 "unit" to journalUnitFilter,
+                "hideReversed" to if (journalHideReversed) "1" else null,
             ),
         )
     }
@@ -610,6 +625,7 @@ internal fun renderLedgerJournalTab(
                     oldestFirst = journalOldestFirst(),
                     limit = JOURNAL_PAGE_SIZE,
                     offset = 0,
+                    hideReversed = journalHideReversed,
                 )
             } else {
                 journalLoadedQuery.copy(offset = loadedJournal.size)
@@ -707,6 +723,17 @@ internal fun renderLedgerJournalTab(
             }
             renderJournalList()
         }
+    }
+
+    var isInitialHideReversedEvent = true
+    hideReversedCheck.subscribe { checked ->
+        if (isInitialHideReversedEvent) {
+            isInitialHideReversedEvent = false
+            return@subscribe
+        }
+        journalHideReversed = checked
+        writeFilters()
+        refreshJournal()
     }
 
     var isInitialJournalSearchEvent = true
@@ -1395,6 +1422,7 @@ private fun journalEntryColumns(
             title = tr("Status"),
             cell = { container, entry ->
                 container.statusBadge(journalEntryStatusLabel(entry.status), journalEntryStatusColor(entry.status))
+                renderPairBadge(container, entry)
             },
         ),
         if (showUnit) {
@@ -1443,6 +1471,8 @@ private fun renderJournalEntryDetailBody(
     renderDonorInfo(panel, entry)
 
     renderPostingsTable(panel, entry.postings)
+
+    renderReversalSection(panel, entry, canManage, onChanged)
 
     if (entry.status == JournalEntryStatus.DRAFT && canManage) {
         // D3: the no-edit-draft gap -- `saveDraftEntry`/`postDraftEntry` offer no update/delete
@@ -1507,7 +1537,13 @@ private fun renderDonorInfo(
     // or anonymous entries have no `/api/mailmerge/donations/{id}/receipt.pdf` route to link to).
     // V1.9.400: a donation in a collective receipt gets no second (individual) receipt, only the sentence.
     val collective = entry.receiptStatus?.takeIf { it.kind == DonationReceiptKind.COLLECTIVE }
-    if (collective != null) {
+    // V1.9.404: neither half of a reversal pair gets a receipt (the server refuses it too).
+    val paired = entry.reversedByEntryId != null || entry.reversalOfEntryId != null
+    if (paired && label != null) {
+        panel.div(tr("Storniert – keine Spendenbescheinigung.")) { addCssClasses("text-muted small") }
+    } else if (paired) {
+        return
+    } else if (collective != null) {
         panel.div(collectiveReceiptSentence(collective)) { addCssClasses("text-muted small") }
     } else if (entry.status == JournalEntryStatus.POSTED && entry.donorMemberId != null) {
         val actionRow = panel.hPanel(spacing = 8) { addCssClasses("align-items-center") }

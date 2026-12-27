@@ -212,7 +212,7 @@ private fun readsOutsideStateRegions(files: List<File>): Map<String, Int> =
  * the screens call it through `guarded` and own their loading in the chat view / list block) and the one-shot `getOrganizationSettings(` of
  * `OrganizationGroupChatSettings.kt` (the switch row; a failure toasts through `guarded` and the row is simply absent).
  */
-private const val READ_OUTSIDE_STATE_REGION_MAX = 242
+private const val READ_OUTSIDE_STATE_REGION_MAX = 244
 
 // +1 V1.9.388 (admin access to private data): `listExportsAboutMe(` in the (already counted) `DsgvoRightsScreen.kt` is the one-shot read behind the
 // list "Auskünfte durch Administratoren"; a failure toasts through `guarded` and the list simply stays out (nothing the person did failed). 241 -> 242, no new file.
@@ -251,7 +251,10 @@ private const val READ_OUTSIDE_STATE_REGION_MAX = 242
 // +1 V1.9.387 (preparation notes): `listMeetingPreparationNotes(` in the new `MeetingPreparationNoteSection.kt` (240 -> 241, files 83 -> 84). The note is a
 // supplementary block under an agenda item: a failed or refused read renders nothing and shows no toast on purpose (a refusal after a change of roles must not
 // reveal that notes exist), so there is no loading/error state to present.
-private const val FILES_OUTSIDE_STATE_REGION_MAX = 84
+// +3 files V1.9.404: `FiscalYearDialogs.kt` (fresh counts before the request/confirm dialog), `JournalReversalUi.kt` (lock date before the
+// reversal dialog) and `FiscalYearDetailScreen.kt` (its read is the load of `detailPage`, which owns loading/empty/error). The two dialog
+// prefetches open no dialog when they fail (toast from `guarded`); there is no region to fill. 84 -> 87 files, reads 242 -> 244.
+private const val FILES_OUTSIDE_STATE_REGION_MAX = 87
 
 /**
  * A `when` branch that returns a raw German label (`X -> "Geplant"`) shows German in every language: a label goes through

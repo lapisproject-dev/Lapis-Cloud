@@ -135,6 +135,9 @@ private const val MAX_LIST_RESULTS = 200
 /** V1.9.399: allowed length of the trimmed reason of a reversal (column `journal_entry_reversal.reason`). */
 private val REVERSAL_REASON_LENGTH = 10..1000
 
+/** V1.9.404: refusal reasons that CHAPTER_DONATION replaces for a chapter treasurer (`null` = otherwise reversible). */
+private val CHAPTER_OUTRANKED_REASONS = setOf(null, "CERTIFIED", "DONATION_YEAR_CLOSED")
+
 /** V1.9.393: size of the `inList` chunks of the bulk journal reads. */
 private const val JOURNAL_CHUNK_SIZE = 1_000
 
@@ -989,10 +992,10 @@ class AccountingService(
         }
         val donorCategory = original[JournalEntryTable.donorCategory]
         if (scope is BookingScope.Chapters &&
-            (
-                donorCategory != null ||
-                    original[JournalEntryTable.donorMemberId] != null ||
-                    original[JournalEntryTable.externalDonorId] != null
+            isDonation(
+                category = donorCategory,
+                memberId = original[JournalEntryTable.donorMemberId],
+                externalDonorId = original[JournalEntryTable.externalDonorId],
             )
         ) {
             throw ChapterDonationFederalOnlyException()
@@ -1170,11 +1173,12 @@ class AccountingService(
         val names = loadJournalNames(rows)
         val extras = loadJournalExtras(rows)
         val receipts = DonationReceiptStatusLoader.load(rows.map { it[JournalEntryTable.id] })
+        val context = ReversalContext(lockedThrough = FiscalPeriodLock.lockedThroughForRead(), certified = receipts.keys)
         return rows.map {
             val id = it[JournalEntryTable.id]
             it
                 .toJournalEntryDto(postings = postings[id].orEmpty(), names = names)
-                .withReversalState(extras.getValue(id))
+                .withReversalState(extras = extras.getValue(id), context = context)
                 .copy(receiptStatus = receipts[id])
                 .forScope(scope)
         }
@@ -2349,10 +2353,12 @@ class AccountingService(
     private fun loadJournalEntry(id: Uuid): JournalEntryDto {
         val entryRow = requireJournalEntryRow(id)
         val postings = loadPostingsFor(listOf(id))[id].orEmpty()
+        val receipts = DonationReceiptStatusLoader.load(listOf(id))
+        val context = ReversalContext(lockedThrough = FiscalPeriodLock.lockedThroughForRead(), certified = receipts.keys)
         return entryRow
             .toJournalEntryDto(postings = postings, names = loadJournalNames(listOf(entryRow)))
-            .withReversalState(loadJournalExtras(listOf(entryRow)).getValue(id))
-            .copy(receiptStatus = DonationReceiptStatusLoader.load(listOf(id))[id])
+            .withReversalState(extras = loadJournalExtras(listOf(entryRow)).getValue(id), context = context)
+            .copy(receiptStatus = receipts[id])
     }
 
     /** V1.9.399: the reversal link and origin of one entry, loaded in bulk. */
@@ -2447,13 +2453,36 @@ class AccountingService(
         }
     }
 
-    private fun JournalEntryDto.withReversalState(extras: JournalExtras): JournalEntryDto {
+    /** V1.9.404: what the refusal reason needs besides the entry itself, read once per page. */
+    private class ReversalContext(
+        val lockedThrough: LocalDate?,
+        val certified: Set<Uuid>,
+    )
+
+    /** The one definition of "this entry is a donation" (chapter rule of [reverseInTx] and of the refusal hint). */
+    private fun isDonation(
+        category: Any?,
+        memberId: Any?,
+        externalDonorId: Any?,
+    ): Boolean = category != null || memberId != null || externalDonorId != null
+
+    /**
+     * The hint only; [reverseInTx] stays authoritative. The chapter rule (CHAPTER_DONATION) depends on the caller and is applied by
+     * [forScope], where it outranks CERTIFIED and DONATION_YEAR_CLOSED so that a chapter treasurer learns nothing about receipts.
+     */
+    private fun JournalEntryDto.withReversalState(
+        extras: JournalExtras,
+        context: ReversalContext,
+    ): JournalEntryDto {
+        val donation = isDonation(category = donorCategory, memberId = donorMemberId, externalDonorId = externalDonorId)
         val refusal =
             when {
                 extras.status != JournalEntryStatus.POSTED -> "DRAFT"
                 extras.reversalOf != null || extras.origin == JournalOrigin.REVERSAL -> "IS_REVERSAL"
                 extras.reversedBy != null -> "ALREADY_REVERSED"
                 extras.origin != JournalOrigin.MANUAL -> "SOURCE_OWNED"
+                Uuid.parse(id) in context.certified -> "CERTIFIED"
+                donation && context.lockedThrough != null && entryDate.year <= context.lockedThrough.year -> "DONATION_YEAR_CLOSED"
                 else -> null
             }
         return copy(
@@ -2566,7 +2595,17 @@ class AccountingService(
     /** V1.9.289 (R4a): a chapter treasurer never sees who donated (the category stays: it is not personal). */
     private fun JournalEntryDto.forScope(scope: BookingScope): JournalEntryDto =
         if (scope is BookingScope.Chapters) {
+            val hiddenReason =
+                if (notReversibleReason in CHAPTER_OUTRANKED_REASONS &&
+                    isDonation(category = donorCategory, memberId = donorMemberId, externalDonorId = externalDonorId)
+                ) {
+                    "CHAPTER_DONATION"
+                } else {
+                    notReversibleReason
+                }
             copy(
+                reversible = reversible && hiddenReason == null,
+                notReversibleReason = hiddenReason,
                 donorMemberId = null,
                 donorMemberDisplayName = null,
                 externalDonorId = null,

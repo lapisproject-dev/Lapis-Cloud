@@ -259,7 +259,11 @@ data class JournalEntryDto(
     val reversalReason: String? = null,
     /** V1.9.399: the server's origin name (MANUAL, CONTRIBUTION, ..., REVERSAL). */
     val origin: String? = null,
-    /** V1.9.399: whether a manual reversal is possible; otherwise [notReversibleReason] is DRAFT, ALREADY_REVERSED, IS_REVERSAL or SOURCE_OWNED. */
+    /**
+     * V1.9.399: whether a manual reversal is possible. V1.9.404: otherwise [notReversibleReason] is, in this order of precedence, DRAFT,
+     * IS_REVERSAL, ALREADY_REVERSED, SOURCE_OWNED, CHAPTER_DONATION (chapter treasurers only), CERTIFIED or DONATION_YEAR_CLOSED. A hint
+     * for the screen; the server decides again when the reversal is booked.
+     */
     val reversible: Boolean = false,
     val notReversibleReason: String? = null,
     /** V1.9.400: set when a donation receipt exists for this entry; `null` also for chapter treasurers. Defaulted for compatibility. */

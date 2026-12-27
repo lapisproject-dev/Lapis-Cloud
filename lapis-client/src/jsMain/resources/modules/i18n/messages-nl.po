@@ -38610,3 +38610,247 @@ msgstr "Partnerservers zijn niet hetzelfde als de serververbindingen onder ‘Fe
 
 msgid "Für Ihr Konto ist keine Passwort-Bestätigung möglich. Folgenreiche Verwaltungsfunktionen stehen deshalb nicht zur Verfügung."
 msgstr "Voor uw account is geen wachtwoordbevestiging mogelijk. Ingrijpende beheerfuncties zijn daarom niet beschikbaar."
+
+msgid "Bitte wählen Sie ein Datum von %1 bis %2."
+msgstr "Kies een datum van %1 tot en met %2."
+
+msgid "Geben Sie zum Bestätigen die Jahreszahl %1 ein."
+msgstr "Typ ter bevestiging het jaartal %1."
+
+msgid "Jahreszahl"
+msgstr "Jaartal"
+
+msgid "Die Angaben wurden nicht angenommen."
+msgstr "De gegevens zijn niet geaccepteerd."
+
+msgid "Die Aktion ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+msgstr "De actie is mislukt. Probeer het opnieuw."
+
+msgid "Abschluss beantragt"
+msgstr "Afsluiting aangevraagd"
+
+msgid "Wiedereröffnet"
+msgstr "Heropend"
+
+msgid "Antrag zurückgezogen"
+msgstr "Aanvraag ingetrokken"
+
+msgid "Antrag abgelehnt"
+msgstr "Aanvraag afgewezen"
+
+msgid "Abschluss bestätigt"
+msgstr "Afsluiting bevestigd"
+
+msgid "Geschäftsjahre werden der Reihe nach abgeschlossen. Ein früheres Jahr ist noch offen."
+msgstr "Boekjaren worden op volgorde afgesloten. Een eerder jaar staat nog open."
+
+msgid "Ein Geschäftsjahr kann erst nach seinem Ende abgeschlossen werden."
+msgstr "Een boekjaar kan pas na afloop worden afgesloten."
+
+msgid "Es gibt noch keine Buchungen. Es ist nichts abzuschließen."
+msgstr "Er zijn nog geen boekingen. Er valt niets af te sluiten."
+
+msgid "Nur das zuletzt abgeschlossene Geschäftsjahr kann wiedereröffnet werden."
+msgstr "Alleen het laatst afgesloten boekjaar kan worden heropend."
+
+msgid "Gebuchte Buchungen: %1"
+msgstr "Geboekte boekingen: %1"
+
+msgid "Entwürfe: %1"
+msgstr "Concepten: %1"
+
+msgid "Nicht ausgeglichene Buchungen: %1"
+msgstr "Niet-sluitende boekingen: %1"
+
+msgid "Abschluss %1 beantragen"
+msgstr "Afsluiting van %1 aanvragen"
+
+msgid "Eine zweite Person muss den Abschluss bestätigen. Bis dahin kann weiter gebucht werden."
+msgstr "Een tweede persoon moet de afsluiting bevestigen. Tot dan kan nog worden geboekt."
+
+msgid "Abschluss beantragen"
+msgstr "Afsluiting aanvragen"
+
+msgid "Der Abschluss wurde beantragt."
+msgstr "De afsluiting is aangevraagd."
+
+msgid "Abschluss %1 bestätigen"
+msgstr "Afsluiting van %1 bevestigen"
+
+msgid "Das Geschäftsjahr %1 wird abgeschlossen."
+msgstr "Boekjaar %1 wordt afgesloten."
+
+msgid "Danach sind keine Buchungen mit einem Datum in diesem Jahr mehr möglich. Entwürfe bleiben ungebucht."
+msgstr "Daarna zijn boekingen met een datum in dit jaar niet meer mogelijk. Concepten blijven ongeboekt."
+
+msgid "Abschluss bestätigen"
+msgstr "Afsluiting bevestigen"
+
+msgid "Stand bei Antrag und jetzt"
+msgstr "Cijfers bij de aanvraag en nu"
+
+msgid "Wert"
+msgstr "Waarde"
+
+msgid "Bei Antrag"
+msgstr "Bij de aanvraag"
+
+msgid "Jetzt"
+msgstr "Nu"
+
+msgid "Gebuchte Buchungen"
+msgstr "Geboekte boekingen"
+
+msgid "Seit dem Antrag wurde gebucht. Bitte prüfen Sie die Zahlen."
+msgstr "Na de aanvraag is er geboekt. Controleer de cijfers."
+
+msgid "Das Geschäftsjahr wurde abgeschlossen."
+msgstr "Het boekjaar is afgesloten."
+
+msgid "Antrag für %1 ablehnen"
+msgstr "Aanvraag voor %1 afwijzen"
+
+msgid "Das Geschäftsjahr bleibt offen. Die Begründung steht im Verlauf."
+msgstr "Het boekjaar blijft open. De reden staat in de geschiedenis."
+
+msgid "Antrag ablehnen"
+msgstr "Aanvraag afwijzen"
+
+msgid "Der Antrag wurde abgelehnt."
+msgstr "De aanvraag is afgewezen."
+
+msgid "Antrag für %1 zurückziehen?"
+msgstr "Aanvraag voor %1 intrekken?"
+
+msgid "Das Geschäftsjahr bleibt offen."
+msgstr "Het boekjaar blijft open."
+
+msgid "Der Antrag wurde zurückgezogen."
+msgstr "De aanvraag is ingetrokken."
+
+msgid "Geschäftsjahr %1 wiedereröffnen"
+msgstr "Boekjaar %1 heropenen"
+
+msgid "In diesem Jahr kann danach wieder gebucht werden."
+msgstr "Daarna kan in dit jaar weer worden geboekt."
+
+msgid "Der festgestellte Abschluss verliert seine Gültigkeit und muss erneut in zwei Schritten erfolgen."
+msgstr "De vastgestelde afsluiting vervalt en moet opnieuw in twee stappen gebeuren."
+
+msgid "Wiedereröffnen"
+msgstr "Heropenen"
+
+msgid "Die eingegebene Jahreszahl stimmt nicht."
+msgstr "Het ingevoerde jaartal klopt niet."
+
+msgid "Das Geschäftsjahr wurde wiedereröffnet."
+msgstr "Het boekjaar is heropend."
+
+msgid "Die Passwortbestätigung ist abgelaufen. Bitte versuchen Sie es erneut."
+msgstr "De bevestiging met wachtwoord is verlopen. Probeer het opnieuw."
+
+msgid "Schatzmeisterei und Administration schließen hier ein Geschäftsjahr im Vier-Augen-Prinzip ab."
+msgstr "Hier sluiten penningmeesterschap en beheer een boekjaar af met een tweede persoon."
+
+msgid "Es gibt noch kein abgelaufenes Geschäftsjahr mit Buchungen."
+msgstr "Er is nog geen afgelopen boekjaar met boekingen."
+
+msgid "Abgeschlossen bis einschließlich %1."
+msgstr "Afgesloten tot en met %1."
+
+msgid "Nächster Schritt"
+msgstr "Volgende stap"
+
+msgid "Der Abschluss für %1 kann beantragt werden."
+msgstr "De afsluiting van %1 kan worden aangevraagd."
+
+msgid "Der Antrag für %1 wartet auf Ihre Entscheidung."
+msgstr "De aanvraag voor %1 wacht op uw beslissing."
+
+msgid "Der Antrag für %1 wartet auf die Entscheidung einer zweiten Person."
+msgstr "De aanvraag voor %1 wacht op de beslissing van een tweede persoon."
+
+msgid "Unbekannte Person"
+msgstr "Onbekende persoon"
+
+msgid "Beantragt am %1 von %2"
+msgstr "Aangevraagd op %1 door %2"
+
+msgid "Bestätigt am %1 von %2"
+msgstr "Bevestigd op %1 door %2"
+
+msgid "Wiedereröffnet am %1 von %2"
+msgstr "Heropend op %1 door %2"
+
+msgid "Verlauf des Geschäftsjahres %1"
+msgstr "Geschiedenis van boekjaar %1"
+
+msgid "Für dieses Jahr gibt es noch keine Einträge."
+msgstr "Voor dit jaar zijn er nog geen vermeldingen."
+
+msgid "Angezeigt werden nur die neuesten Einträge."
+msgstr "Alleen de nieuwste vermeldingen worden getoond."
+
+msgid "Gebuchte Buchungen: %1, Entwürfe: %2"
+msgstr "Geboekte boekingen: %1, concepten: %2"
+
+msgid "Das Jahr dieser Spende ist abgeschlossen. Sie kann nicht mehr storniert werden."
+msgstr "Het jaar van deze gift is afgesloten. Ze kan niet meer worden teruggedraaid."
+
+msgid "Zur Storno-Buchung"
+msgstr "Naar de tegenboeking"
+
+msgid "Zur ursprünglichen Buchung"
+msgstr "Naar de oorspronkelijke boeking"
+
+msgid "Storniert am %1 von %2."
+msgstr "Teruggedraaid op %1 door %2."
+
+msgid "Grund: %1"
+msgstr "Reden: %1"
+
+msgid "Buchung stornieren"
+msgstr "Boeking terugdraaien"
+
+msgid "Es wird eine Gegenbuchung erzeugt. Die ursprüngliche Buchung bleibt unverändert erhalten."
+msgstr "Er wordt een tegenboeking gemaakt. De oorspronkelijke boeking blijft ongewijzigd."
+
+msgid "Für diese Spende wird danach keine Spendenbescheinigung ausgestellt."
+msgstr "Voor deze gift wordt daarna geen donatiebewijs meer afgegeven."
+
+msgid "Storno buchen"
+msgstr "Tegenboeking boeken"
+
+msgid "Stornodatum"
+msgstr "Datum van de tegenboeking"
+
+msgid "Original"
+msgstr "Origineel"
+
+msgid "Die Buchung wurde storniert."
+msgstr "De boeking is teruggedraaid."
+
+msgid "Gesperrter Zeitraum"
+msgstr "Vergrendelde periode"
+
+msgid "Geschäftsjahre"
+msgstr "Boekjaren"
+
+msgid "Stornierte Buchungen und Stornos ausblenden"
+msgstr "Teruggedraaide boekingen en tegenboekingen verbergen"
+
+msgid "Storniert – keine Spendenbescheinigung."
+msgstr "Teruggedraaid – geen donatiebewijs."
+
+msgid "Für eine stornierte Spende wird keine Spendenbescheinigung ausgestellt."
+msgstr "Voor een teruggedraaide gift wordt geen donatiebewijs afgegeven."
+
+msgid "%1 Zeile liegt in einem abgeschlossenen Geschäftsjahr und wurde nicht gebucht. Sie können sie ignorieren."
+msgid_plural "%1 Zeilen liegen in einem abgeschlossenen Geschäftsjahr und wurden nicht gebucht. Sie können sie ignorieren."
+msgstr[0] "%1 regel valt in een afgesloten boekjaar en is niet geboekt. U kunt de regel negeren."
+msgstr[1] "%1 regels vallen in een afgesloten boekjaar en zijn niet geboekt. U kunt de regels negeren."
+
+msgid "%1 Position liegt mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und kann nicht gebucht werden."
+msgid_plural "%1 Positionen liegen mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und können nicht gebucht werden."
+msgstr[0] "%1 post heeft een verwerkingsdatum in een afgesloten boekjaar en kan niet worden geboekt."
+msgstr[1] "%1 posten hebben een verwerkingsdatum in een afgesloten boekjaar en kunnen niet worden geboekt."

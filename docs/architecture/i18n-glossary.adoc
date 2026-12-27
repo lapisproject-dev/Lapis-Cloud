@@ -403,6 +403,18 @@ The check above needs a term that is a distinct whole word. These terms are fixe
 | Storno / Stornieren
 | Reverse (en), Anular (es), Contrepasser (fr), Storna (it), Terugdraaien (nl), Storno (pl), Сторнировать (ru) -- the ACCOUNTING meaning (reverse a posting).
 
+| Geschäftsjahr
+| Fiscal year (en), ejercicio (es), exercice (fr), esercizio (it), boekjaar (nl), rok obrotowy (pl), финансовый год (ru) -- V1.9.404, the calendar year that is closed.
+
+| Jahresabschluss beantragen / bestätigen / ablehnen / zurückziehen / wiedereröffnen
+| Request / confirm / reject / withdraw / reopen (en), solicitar / confirmar / rechazar / retirar / reabrir (es), demander / confirmer / rejeter / retirer / rouvrir (fr), richiedere / confermare / respingere / ritirare / riaprire (it), aanvragen / bevestigen / afwijzen / intrekken / heropenen (nl), złożyć wniosek / potwierdzić / odrzucić / wycofać / otworzyć ponownie (pl), запросить / подтвердить / отклонить / отозвать / открыть повторно (ru) -- V1.9.404, the steps of the close.
+
+| Gesperrter Zeitraum
+| Locked period (en), periodo bloqueado (es), période verrouillée (fr), periodo bloccato (it), vergrendelde periode (nl), zablokowany okres (pl), закрытый период (ru) -- V1.9.404, days up to the last closed year.
+
+| Spendenbescheinigung
+| Donation receipt (en), certificado de donación (es), attestation de don (fr), ricevuta di donazione (it), donatiebewijs (nl), zaświadczenie o darowiźnie (pl), справка о пожертвовании (ru) -- a fixed term; never "Quittung".
+
 | Ausgleich
 | Settlement of an open item.
 

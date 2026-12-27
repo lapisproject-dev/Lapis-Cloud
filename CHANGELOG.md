@@ -6,6 +6,26 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.404 Fiscal-year close and reversal screens
+
+Audit wave 12A, rest (F06). No migration.
+
+Added:
+
+* Tab "Geschäftsjahre" in the ledger with request, confirm, reject, withdraw, reopen and a history page (treasurer and administrator).
+* Reversing a journal entry in the web client, with reasons why an entry cannot be reversed, links between the two halves and a filter
+  that hides reversed entries (off by default).
+* Bank lines and SEPA items dated in a closed year are marked.
+* RPC `getFiscalYearHistory`.
+
+Changed:
+
+* Reopening a fiscal year now needs a password confirmation. With single sign-on and no emergency login it is not available.
+* Neither half of a reversal pair gets a donation receipt (individual, postal or collective).
+* `notReversibleReason` additionally reports `CHAPTER_DONATION`, `CERTIFIED` and `DONATION_YEAR_CLOSED`.
+
+Not verified: rendering, contrast, screen reader, a real two-person run, Polish and Russian text lengths, any running instance.
+
 ### V1.9.403 Federation administration screens
 
 Audit wave 15 (F09). Migration V209.

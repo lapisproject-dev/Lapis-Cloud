@@ -38484,3 +38484,247 @@ msgstr "Les serveurs partenaires ne sont pas les connexions entre serveurs de «
 
 msgid "Für Ihr Konto ist keine Passwort-Bestätigung möglich. Folgenreiche Verwaltungsfunktionen stehen deshalb nicht zur Verfügung."
 msgstr "La confirmation par mot de passe est impossible pour votre compte. Les fonctions d'administration sensibles ne sont donc pas disponibles."
+
+msgid "Bitte wählen Sie ein Datum von %1 bis %2."
+msgstr "Veuillez choisir une date du %1 au %2."
+
+msgid "Geben Sie zum Bestätigen die Jahreszahl %1 ein."
+msgstr "Pour confirmer, saisissez l'année %1."
+
+msgid "Jahreszahl"
+msgstr "Année"
+
+msgid "Die Angaben wurden nicht angenommen."
+msgstr "Les données n'ont pas été acceptées."
+
+msgid "Die Aktion ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+msgstr "L'action a échoué. Veuillez réessayer."
+
+msgid "Abschluss beantragt"
+msgstr "Clôture demandée"
+
+msgid "Wiedereröffnet"
+msgstr "Rouvert"
+
+msgid "Antrag zurückgezogen"
+msgstr "Demande retirée"
+
+msgid "Antrag abgelehnt"
+msgstr "Demande rejetée"
+
+msgid "Abschluss bestätigt"
+msgstr "Clôture confirmée"
+
+msgid "Geschäftsjahre werden der Reihe nach abgeschlossen. Ein früheres Jahr ist noch offen."
+msgstr "Les exercices sont clôturés dans l'ordre. Une année antérieure est encore ouverte."
+
+msgid "Ein Geschäftsjahr kann erst nach seinem Ende abgeschlossen werden."
+msgstr "Un exercice ne peut être clôturé qu'après sa fin."
+
+msgid "Es gibt noch keine Buchungen. Es ist nichts abzuschließen."
+msgstr "Il n'y a pas encore d'écritures. Il n'y a rien à clôturer."
+
+msgid "Nur das zuletzt abgeschlossene Geschäftsjahr kann wiedereröffnet werden."
+msgstr "Seul le dernier exercice clôturé peut être rouvert."
+
+msgid "Gebuchte Buchungen: %1"
+msgstr "Écritures comptabilisées : %1"
+
+msgid "Entwürfe: %1"
+msgstr "Brouillons : %1"
+
+msgid "Nicht ausgeglichene Buchungen: %1"
+msgstr "Écritures non équilibrées : %1"
+
+msgid "Abschluss %1 beantragen"
+msgstr "Demander la clôture de %1"
+
+msgid "Eine zweite Person muss den Abschluss bestätigen. Bis dahin kann weiter gebucht werden."
+msgstr "Une deuxième personne doit confirmer la clôture. D'ici là, il est encore possible de comptabiliser."
+
+msgid "Abschluss beantragen"
+msgstr "Demander la clôture"
+
+msgid "Der Abschluss wurde beantragt."
+msgstr "La clôture a été demandée."
+
+msgid "Abschluss %1 bestätigen"
+msgstr "Confirmer la clôture de %1"
+
+msgid "Das Geschäftsjahr %1 wird abgeschlossen."
+msgstr "L'exercice %1 sera clôturé."
+
+msgid "Danach sind keine Buchungen mit einem Datum in diesem Jahr mehr möglich. Entwürfe bleiben ungebucht."
+msgstr "Ensuite, aucune écriture datée de cette année ne sera possible. Les brouillons restent non comptabilisés."
+
+msgid "Abschluss bestätigen"
+msgstr "Confirmer la clôture"
+
+msgid "Stand bei Antrag und jetzt"
+msgstr "Chiffres à la demande et maintenant"
+
+msgid "Wert"
+msgstr "Valeur"
+
+msgid "Bei Antrag"
+msgstr "À la demande"
+
+msgid "Jetzt"
+msgstr "Maintenant"
+
+msgid "Gebuchte Buchungen"
+msgstr "Écritures comptabilisées"
+
+msgid "Seit dem Antrag wurde gebucht. Bitte prüfen Sie die Zahlen."
+msgstr "Des écritures ont été comptabilisées depuis la demande. Veuillez vérifier les chiffres."
+
+msgid "Das Geschäftsjahr wurde abgeschlossen."
+msgstr "L'exercice a été clôturé."
+
+msgid "Antrag für %1 ablehnen"
+msgstr "Rejeter la demande pour %1"
+
+msgid "Das Geschäftsjahr bleibt offen. Die Begründung steht im Verlauf."
+msgstr "L'exercice reste ouvert. Le motif figure dans l'historique."
+
+msgid "Antrag ablehnen"
+msgstr "Rejeter la demande"
+
+msgid "Der Antrag wurde abgelehnt."
+msgstr "La demande a été rejetée."
+
+msgid "Antrag für %1 zurückziehen?"
+msgstr "Retirer la demande pour %1 ?"
+
+msgid "Das Geschäftsjahr bleibt offen."
+msgstr "L'exercice reste ouvert."
+
+msgid "Der Antrag wurde zurückgezogen."
+msgstr "La demande a été retirée."
+
+msgid "Geschäftsjahr %1 wiedereröffnen"
+msgstr "Rouvrir l'exercice %1"
+
+msgid "In diesem Jahr kann danach wieder gebucht werden."
+msgstr "Il sera ensuite de nouveau possible de comptabiliser dans cette année."
+
+msgid "Der festgestellte Abschluss verliert seine Gültigkeit und muss erneut in zwei Schritten erfolgen."
+msgstr "La clôture établie perd sa validité et doit être refaite en deux étapes."
+
+msgid "Wiedereröffnen"
+msgstr "Rouvrir"
+
+msgid "Die eingegebene Jahreszahl stimmt nicht."
+msgstr "L'année saisie n'est pas correcte."
+
+msgid "Das Geschäftsjahr wurde wiedereröffnet."
+msgstr "L'exercice a été rouvert."
+
+msgid "Die Passwortbestätigung ist abgelaufen. Bitte versuchen Sie es erneut."
+msgstr "La confirmation par mot de passe a expiré. Veuillez réessayer."
+
+msgid "Schatzmeisterei und Administration schließen hier ein Geschäftsjahr im Vier-Augen-Prinzip ab."
+msgstr "La trésorerie et l'administration clôturent ici un exercice avec une deuxième personne."
+
+msgid "Es gibt noch kein abgelaufenes Geschäftsjahr mit Buchungen."
+msgstr "Il n'y a pas encore d'exercice terminé avec des écritures."
+
+msgid "Abgeschlossen bis einschließlich %1."
+msgstr "Clôturé jusqu'au %1 inclus."
+
+msgid "Nächster Schritt"
+msgstr "Étape suivante"
+
+msgid "Der Abschluss für %1 kann beantragt werden."
+msgstr "La clôture de %1 peut être demandée."
+
+msgid "Der Antrag für %1 wartet auf Ihre Entscheidung."
+msgstr "La demande pour %1 attend votre décision."
+
+msgid "Der Antrag für %1 wartet auf die Entscheidung einer zweiten Person."
+msgstr "La demande pour %1 attend la décision d'une deuxième personne."
+
+msgid "Unbekannte Person"
+msgstr "Personne inconnue"
+
+msgid "Beantragt am %1 von %2"
+msgstr "Demandé le %1 par %2"
+
+msgid "Bestätigt am %1 von %2"
+msgstr "Confirmé le %1 par %2"
+
+msgid "Wiedereröffnet am %1 von %2"
+msgstr "Rouvert le %1 par %2"
+
+msgid "Verlauf des Geschäftsjahres %1"
+msgstr "Historique de l'exercice %1"
+
+msgid "Für dieses Jahr gibt es noch keine Einträge."
+msgstr "Il n'y a pas encore d'entrées pour cette année."
+
+msgid "Angezeigt werden nur die neuesten Einträge."
+msgstr "Seules les entrées les plus récentes sont affichées."
+
+msgid "Gebuchte Buchungen: %1, Entwürfe: %2"
+msgstr "Écritures comptabilisées : %1, brouillons : %2"
+
+msgid "Das Jahr dieser Spende ist abgeschlossen. Sie kann nicht mehr storniert werden."
+msgstr "L'année de ce don est clôturée. Il ne peut plus être contrepassé."
+
+msgid "Zur Storno-Buchung"
+msgstr "Vers l'écriture de contrepassation"
+
+msgid "Zur ursprünglichen Buchung"
+msgstr "Vers l'écriture d'origine"
+
+msgid "Storniert am %1 von %2."
+msgstr "Contrepassé le %1 par %2."
+
+msgid "Grund: %1"
+msgstr "Motif : %1"
+
+msgid "Buchung stornieren"
+msgstr "Contrepasser l'écriture"
+
+msgid "Es wird eine Gegenbuchung erzeugt. Die ursprüngliche Buchung bleibt unverändert erhalten."
+msgstr "Une contre-écriture est créée. L'écriture d'origine reste inchangée."
+
+msgid "Für diese Spende wird danach keine Spendenbescheinigung ausgestellt."
+msgstr "Aucune attestation de don ne sera ensuite établie pour ce don."
+
+msgid "Storno buchen"
+msgstr "Comptabiliser la contrepassation"
+
+msgid "Stornodatum"
+msgstr "Date de contrepassation"
+
+msgid "Original"
+msgstr "Original"
+
+msgid "Die Buchung wurde storniert."
+msgstr "L'écriture a été contrepassée."
+
+msgid "Gesperrter Zeitraum"
+msgstr "Période verrouillée"
+
+msgid "Geschäftsjahre"
+msgstr "Exercices"
+
+msgid "Stornierte Buchungen und Stornos ausblenden"
+msgstr "Masquer les écritures contrepassées et les contrepassations"
+
+msgid "Storniert – keine Spendenbescheinigung."
+msgstr "Contrepassé – pas d'attestation de don."
+
+msgid "Für eine stornierte Spende wird keine Spendenbescheinigung ausgestellt."
+msgstr "Aucune attestation de don n'est établie pour un don contrepassé."
+
+msgid "%1 Zeile liegt in einem abgeschlossenen Geschäftsjahr und wurde nicht gebucht. Sie können sie ignorieren."
+msgid_plural "%1 Zeilen liegen in einem abgeschlossenen Geschäftsjahr und wurden nicht gebucht. Sie können sie ignorieren."
+msgstr[0] "%1 ligne appartient à un exercice clôturé et n'a pas été comptabilisée. Vous pouvez l'ignorer."
+msgstr[1] "%1 lignes appartiennent à un exercice clôturé et n'ont pas été comptabilisées. Vous pouvez les ignorer."
+
+msgid "%1 Position liegt mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und kann nicht gebucht werden."
+msgid_plural "%1 Positionen liegen mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und können nicht gebucht werden."
+msgstr[0] "%1 position a une date de règlement dans un exercice clôturé et ne peut pas être comptabilisée."
+msgstr[1] "%1 positions ont une date de règlement dans un exercice clôturé et ne peuvent pas être comptabilisées."

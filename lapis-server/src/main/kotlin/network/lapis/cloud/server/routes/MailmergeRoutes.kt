@@ -22,6 +22,7 @@ import kotlinx.datetime.number
 import kotlinx.serialization.json.Json
 import network.lapis.cloud.server.accounting.journal.JournalEntryOriginResolver
 import network.lapis.cloud.server.accounting.journal.JournalOrigin
+import network.lapis.cloud.server.accounting.journal.ReversedPairs
 import network.lapis.cloud.server.accounting.receipts.DonationAmount
 import network.lapis.cloud.server.accounting.receipts.DonationReceiptRegister
 import network.lapis.cloud.server.accounting.receipts.SingleRegistration
@@ -71,6 +72,7 @@ import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.DonationAlreadyCollectivelyCertifiedException
 import network.lapis.cloud.shared.rpc.NotFoundException
+import network.lapis.cloud.shared.rpc.ReversedDonationReceiptException
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -179,6 +181,13 @@ fun Route.registerMailmergeRoutes(storageRoot: File) {
             call.response.header(HttpHeaders.CacheControl, "no-store")
             call.respondText(
                 text = alreadyCollectivelyCertifiedHtml(),
+                contentType = ContentType.Text.Html.withCharset(Charsets.UTF_8),
+                status = HttpStatusCode.Conflict,
+            )
+        } catch (e: ReversedDonationReceiptException) {
+            call.response.header(HttpHeaders.CacheControl, "no-store")
+            call.respondText(
+                text = reversedDonationReceiptHtml(),
                 contentType = ContentType.Text.Html.withCharset(Charsets.UTF_8),
                 status = HttpStatusCode.Conflict,
             )
@@ -443,7 +452,10 @@ internal fun generateSpendenbescheinigung(
         if (entryRow[JournalEntryTable.status] != JournalEntryStatus.POSTED) {
             throw ConflictException("JournalEntry $journalEntryId is not POSTED")
         }
-        // V1.9.399: a reversal carries the donor of the original but is no donation.
+        // V1.9.404: neither half of a reversal pair is a donation any more. AFTER the row lock above: a reversal locks the same row, so it
+        // cannot slip in between this check and the registration below.
+        if (ReversedPairs.excludedEntryIds(listOf(journalEntryId)).isNotEmpty()) throw ReversedDonationReceiptException()
+        // V1.9.399: a reversal carries the donor of the original but is no donation (kept for entries without a link row).
         if (JournalEntryOriginResolver.resolve(journalEntryId) == JournalOrigin.REVERSAL) {
             throw ConflictException("JournalEntry $journalEntryId is a reversal")
         }
@@ -808,6 +820,11 @@ private fun memberDisplayNameOrEmpty(memberId: Uuid): String =
 private fun alreadyCollectivelyCertifiedHtml(): String =
     "<!doctype html><html lang=\"de\"><head><meta charset=\"utf-8\"><title>Spendenbescheinigung</title></head>" +
         "<body><p>Diese Spende ist bereits in einer Sammelbest\u00e4tigung bescheinigt.</p></body></html>"
+
+/** V1.9.404: fixed German like [alreadyCollectivelyCertifiedHtml]; no value from the request is interpolated. */
+private fun reversedDonationReceiptHtml(): String =
+    "<!doctype html><html lang=\"de\"><head><meta charset=\"utf-8\"><title>Spendenbescheinigung</title></head>" +
+        "<body><p>F\u00fcr eine stornierte Spende wird keine Spendenbescheinigung ausgestellt.</p></body></html>"
 
 private suspend fun ApplicationCall.respondPdf(
     bytes: ByteArray,

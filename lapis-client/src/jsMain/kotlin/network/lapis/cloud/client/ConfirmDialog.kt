@@ -246,7 +246,7 @@ fun confirmWithTypedConfirmationDialog(
 }
 
 /** The confirming button of a dialog: with the icon of its verb when the caller names one, a plain text button otherwise. */
-private fun confirmButtonOf(
+internal fun confirmButtonOf(
     icon: ActionIcon?,
     label: String,
     style: ButtonStyle,

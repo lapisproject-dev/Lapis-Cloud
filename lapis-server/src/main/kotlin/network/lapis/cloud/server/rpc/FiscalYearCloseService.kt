@@ -1,5 +1,6 @@
 package network.lapis.cloud.server.rpc
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.server.application.ApplicationCall
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
@@ -15,6 +16,8 @@ import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.generated.OrganizationSettingsTable
 import network.lapis.cloud.server.db.isUniqueViolation
 import network.lapis.cloud.server.security.CurrentMember
+import network.lapis.cloud.server.security.SessionStepUpGate
+import network.lapis.cloud.server.security.StepUpGate
 import network.lapis.cloud.server.security.requireRole
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.server.time.OrganizationTimeZone
@@ -22,17 +25,22 @@ import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.AuditAction
 import network.lapis.cloud.shared.domain.AuditEntityType
 import network.lapis.cloud.shared.domain.FiscalYearCloseAuditSnapshot
+import network.lapis.cloud.shared.domain.FiscalYearCloseEvent
 import network.lapis.cloud.shared.domain.FiscalYearClosePreviewDto
+import network.lapis.cloud.shared.domain.FiscalYearHistoryDto
+import network.lapis.cloud.shared.domain.FiscalYearHistoryEventDto
 import network.lapis.cloud.shared.domain.FiscalYearOverviewDto
 import network.lapis.cloud.shared.domain.FiscalYearRowDto
 import network.lapis.cloud.shared.domain.FiscalYearState
 import network.lapis.cloud.shared.domain.JournalEntryStatus
+import network.lapis.cloud.shared.domain.StepUpPurpose
 import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.FiscalYearFourEyesException
 import network.lapis.cloud.shared.rpc.FiscalYearNotClosableException
 import network.lapis.cloud.shared.rpc.FiscalYearStateChangedException
 import network.lapis.cloud.shared.rpc.ForbiddenException
 import network.lapis.cloud.shared.rpc.IFiscalYearCloseService
+import network.lapis.cloud.shared.rpc.StepUpRequiredException
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
@@ -55,6 +63,11 @@ private const val MAX_TEXT = 1000
 /** Oldest year offered in the overview, counted back from the current one (bounds the response). */
 private const val MAX_OVERVIEW_YEARS = 100
 
+/** V1.9.404: most history entries of one year returned at once. */
+private const val HISTORY_LIMIT = 200
+
+private val logger = KotlinLogging.logger {}
+
 private const val EVENT_REQUESTED = "REQUESTED"
 private const val EVENT_WITHDRAWN = "WITHDRAWN"
 private const val EVENT_REJECTED = "REJECTED"
@@ -66,10 +79,17 @@ private const val EVENT_REOPENED = "REOPENED"
  *
  * Every change locks the `organization_settings` row first (the row every booking holds `FOR SHARE`), then the year's row, and writes
  * the audit entry last. Each state change is guarded by the row's `version`.
+ *
+ * V1.9.404: reopening additionally needs a fresh step-up ([StepUpPurpose.FISCAL_YEAR_REOPEN], bound to the year). It is consumed only
+ * after every other check passed, so a typo or a stale view does not burn it. Fail closed: if the write then fails anyway, the grant is
+ * gone and the person enters the password again.
  */
-class FiscalYearCloseService(
+class FiscalYearCloseService internal constructor(
     private val call: ApplicationCall,
+    private val stepUpGate: StepUpGate,
 ) : IFiscalYearCloseService {
+    constructor(call: ApplicationCall) : this(call = call, stepUpGate = SessionStepUpGate())
+
     override suspend fun getFiscalYearOverview(): FiscalYearOverviewDto {
         val current = requireCloser()
         return transaction {
@@ -286,14 +306,20 @@ class FiscalYearCloseService(
         requireYear(year)
         if (typedYear != year) throw BadRequestException("The typed year does not match")
         val cleanReason = requireText(text = reason.trim(), min = MIN_REASON)
+        // Read-only precheck so that nothing that would be refused anyway consumes the step-up; the write below repeats it under the locks.
+        transaction {
+            requireReopenable(
+                row = yearRow(year),
+                expectedVersion = expectedVersion,
+                year = year,
+                lockedThrough = FiscalPeriodLock.lockedThroughForRead(),
+            )
+        }
+        requireStepUp(current = current, purpose = StepUpPurpose.FISCAL_YEAR_REOPEN, subject = year.toString())
         return transaction {
             val lockedThrough = lockSettings()
-            val row = lockYearRow(year) ?: throw FiscalYearStateChangedException()
-            if (row[FiscalYearCloseTable.version] != expectedVersion || row[FiscalYearCloseTable.state] != FiscalYearState.CLOSED.name) {
-                throw FiscalYearStateChangedException()
-            }
-            // Gapless: only the latest closed year can be opened again.
-            if (lockedThrough?.year != year) throw FiscalYearNotClosableException(reason = "NOT_LATEST_CLOSED")
+            val row =
+                requireReopenable(row = lockYearRow(year), expectedVersion = expectedVersion, year = year, lockedThrough = lockedThrough)
             val previousClosed = yearRow(year - 1)?.get(FiscalYearCloseTable.state) == FiscalYearState.CLOSED.name
             val newLock = if (previousClosed) lastDay(year - 1) else null
             bump(row = row) {
@@ -314,6 +340,73 @@ class FiscalYearCloseService(
             )
             loadRow(year = year, current = current)
         }
+    }
+
+    private fun requireReopenable(
+        row: ResultRow?,
+        expectedVersion: Int,
+        year: Int,
+        lockedThrough: LocalDate?,
+    ): ResultRow {
+        if (row == null ||
+            row[FiscalYearCloseTable.version] != expectedVersion ||
+            row[FiscalYearCloseTable.state] != FiscalYearState.CLOSED.name
+        ) {
+            throw FiscalYearStateChangedException()
+        }
+        // Gapless: only the latest closed year can be opened again.
+        if (lockedThrough?.year != year) throw FiscalYearNotClosableException(reason = "NOT_LATEST_CLOSED")
+        return row
+    }
+
+    private fun requireStepUp(
+        current: CurrentMember,
+        purpose: StepUpPurpose,
+        subject: String?,
+    ) {
+        if (!stepUpGate.consume(call = call, memberId = current.memberId, purpose = purpose, subject = subject)) {
+            throw StepUpRequiredException(purpose = purpose.name)
+        }
+    }
+
+    override suspend fun getFiscalYearHistory(year: Int): FiscalYearHistoryDto {
+        requireCloser()
+        requireYear(year)
+        return transaction {
+            val rows =
+                FiscalYearCloseEventTable
+                    .selectAll()
+                    .where { FiscalYearCloseEventTable.fiscalYear eq year }
+                    .orderBy(FiscalYearCloseEventTable.occurredAt to SortOrder.DESC, FiscalYearCloseEventTable.id to SortOrder.DESC)
+                    .limit(HISTORY_LIMIT + 1)
+                    .toList()
+            val names = namesById(rows.mapNotNull { it[FiscalYearCloseEventTable.actorMemberId] }.distinct())
+            FiscalYearHistoryDto(
+                year = year,
+                events = rows.take(HISTORY_LIMIT).mapNotNull { historyEvent(row = it, names = names) },
+                truncated = rows.size > HISTORY_LIMIT,
+            )
+        }
+    }
+
+    private fun historyEvent(
+        row: ResultRow,
+        names: Map<Uuid, String>,
+    ): FiscalYearHistoryEventDto? {
+        val event = FiscalYearCloseEvent.entries.firstOrNull { it.name == row[FiscalYearCloseEventTable.event] }
+        if (event == null) {
+            logger.warn { "Skipping a fiscal year history entry with an unknown event" }
+            return null
+        }
+        return FiscalYearHistoryEventDto(
+            event = event,
+            actorDisplayName = row[FiscalYearCloseEventTable.actorMemberId]?.let { names[it] },
+            actorRole = AccountRole.entries.firstOrNull { it.name == row[FiscalYearCloseEventTable.actorRole] },
+            occurredAt = row[FiscalYearCloseEventTable.occurredAt],
+            note = row[FiscalYearCloseEventTable.note],
+            postedCount = row[FiscalYearCloseEventTable.postedCount],
+            draftCount = row[FiscalYearCloseEventTable.draftCount],
+        )
     }
 
     private suspend fun requireCloser(): CurrentMember {
@@ -480,6 +573,10 @@ class FiscalYearCloseService(
                         it[FiscalYearCloseTable.reopenedBy],
                     )
                 }.distinct()
+        return namesById(ids)
+    }
+
+    private fun namesById(ids: List<Uuid>): Map<Uuid, String> {
         if (ids.isEmpty()) return emptyMap()
         return MemberTable
             .select(MemberTable.id, MemberTable.displayName)

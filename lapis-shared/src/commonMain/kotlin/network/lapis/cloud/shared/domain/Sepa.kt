@@ -198,6 +198,8 @@ data class SepaDebitItemDto(
     val settleableAt: LocalDate?,
     val journalEntryId: String?,
     val returnReason: SepaReturnReason?,
+    /** V1.9.404: settleable, but the settlement date lies in a closed fiscal year (derived when read). */
+    val inLockedPeriod: Boolean = false,
 )
 
 /**

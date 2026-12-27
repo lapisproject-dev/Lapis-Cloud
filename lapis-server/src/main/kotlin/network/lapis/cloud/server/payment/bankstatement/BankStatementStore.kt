@@ -1,5 +1,7 @@
 package network.lapis.cloud.server.payment.bankstatement
 
+import kotlinx.datetime.LocalDate
+import network.lapis.cloud.server.accounting.fiscal.FiscalPeriodLock
 import network.lapis.cloud.server.crypto.SecretBox
 import network.lapis.cloud.server.crypto.SecretBoxException
 import network.lapis.cloud.server.db.DbClock
@@ -142,7 +144,10 @@ internal object BankStatementStore {
                     .orderBy(BankStatementLineTable.bookingDate to SortOrder.DESC, BankStatementLineTable.id to SortOrder.ASC)
                     .limit(cappedLimit)
                     .offset(query.offset.toLong())
-                    .map { row -> row.toLineDto(resolverAlias = resolver) }
+                    .let { query ->
+                        val lockedThrough = FiscalPeriodLock.lockedThroughForRead()
+                        query.map { row -> row.toLineDto(resolverAlias = resolver, lockedThrough = lockedThrough) }
+                    }
             BankStatementLinePageDto(rows = rows, totalCount = total.toInt(), limit = cappedLimit, offset = query.offset)
         }
 
@@ -461,7 +466,7 @@ internal object BankStatementStore {
                 .selectAll()
                 .where { BankStatementLineTable.id eq lineId }
                 .single()
-        return row.toLineDto(resolverAlias = resolver)
+        return row.toLineDto(resolverAlias = resolver, lockedThrough = FiscalPeriodLock.lockedThroughForRead())
     }
 
     private fun decryptCounterpartyIban(
@@ -477,7 +482,11 @@ internal object BankStatementStore {
         }
     }
 
-    private fun ResultRow.toLineDto(resolverAlias: Alias<MemberTable>): BankStatementLineDto =
+    /** [lockedThrough]: read once per call; the hint vanishes by itself when the year is reopened. */
+    private fun ResultRow.toLineDto(
+        resolverAlias: Alias<MemberTable>,
+        lockedThrough: LocalDate?,
+    ): BankStatementLineDto =
         BankStatementLineDto(
             id = this[BankStatementLineTable.id].toString(),
             importId = this[BankStatementLineTable.importId].toString(),
@@ -500,6 +509,10 @@ internal object BankStatementStore {
             resolvedByDisplayName = this.getOrNull(resolverAlias[MemberTable.displayName]),
             resolvedAt = this[BankStatementLineTable.resolvedAt],
             resolutionNote = this[BankStatementLineTable.resolutionNote],
+            inLockedPeriod =
+                this[BankStatementLineTable.status] == BankStatementLineStatus.SUGGESTED &&
+                    lockedThrough != null &&
+                    this[BankStatementLineTable.bookingDate] <= lockedThrough,
         )
 
     private fun ResultRow.toCandidateDto(explanation: String): BankStatementMatchCandidateDto =

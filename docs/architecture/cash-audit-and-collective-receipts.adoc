@@ -82,7 +82,8 @@ Reads are not logged.
 A donation is certified at most once: individually (`SINGLE`, a repeated download is allowed) or in one collective receipt. Every writer
 holds the row lock of the journal entry (`FOR NO KEY UPDATE`; a foreign key insert alone takes only `FOR KEY SHARE` and would not block a
 reversal). Reversals lock the same row and are refused for a certified donation (`CertifiedDonationReversalException`, recorded after the
-rollback). A reversed original can still get an individual receipt (unchanged behaviour, open question).
+rollback). Since V1.9.404 neither half of a reversal pair gets a receipt: the individual receipt (PDF route: status 409), the postal dispatch
+(refused before anything is sent) and the collective receipt.
 
 Lock order: journal entries (by id), then register, the audit chain last.
 

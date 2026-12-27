@@ -625,6 +625,19 @@ internal fun renderSepaBatchDetail(
         ) { addCssClasses("text-danger small") }
     }
 
+    // V1.9.404: a fact from the server, no instruction -- there is no action for it yet.
+    val lockedCount = detail.items.count { it.inLockedPeriod }
+    if (lockedCount > 0) {
+        panel.div(
+            ngettext(
+                "%1 Position liegt mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und kann nicht gebucht werden.",
+                "%1 Positionen liegen mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und können nicht gebucht werden.",
+                lockedCount,
+                lockedCount,
+            ),
+        ) { addCssClasses("alert alert-warning small mb-0") }
+    }
+
     // ── Positionen ──────────────────────────────────────────────────────────────────────────────
     if (detail.items.isNotEmpty()) {
         panel.h2(tr("Positionen")) { addCssClass("h6") }
@@ -746,6 +759,7 @@ private fun sepaItemColumns(failedItemIds: List<String>): List<DataColumn<SepaDe
             title = tr("Status"),
             cell = { container, item ->
                 container.statusBadge(sepaItemStatusLabel(item.status), sepaItemStatusColor(item.status))
+                if (item.inLockedPeriod) container.statusBadge(gettext("Gesperrter Zeitraum"), "warning")
                 if (item.id in failedItemIds) {
                     container.div(tr("fehlgeschlagen")) { addCssClasses("text-danger small") }
                 }

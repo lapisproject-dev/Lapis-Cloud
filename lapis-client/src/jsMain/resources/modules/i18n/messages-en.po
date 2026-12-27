@@ -38565,3 +38565,247 @@ msgstr "Partner servers are not the same as the server connections under “Fede
 
 msgid "Für Ihr Konto ist keine Passwort-Bestätigung möglich. Folgenreiche Verwaltungsfunktionen stehen deshalb nicht zur Verfügung."
 msgstr "No password confirmation is possible for your account. Consequential administration functions are therefore unavailable."
+
+msgid "Bitte wählen Sie ein Datum von %1 bis %2."
+msgstr "Please choose a date from %1 to %2."
+
+msgid "Geben Sie zum Bestätigen die Jahreszahl %1 ein."
+msgstr "Type the year %1 to confirm."
+
+msgid "Jahreszahl"
+msgstr "Year"
+
+msgid "Die Angaben wurden nicht angenommen."
+msgstr "The details were not accepted."
+
+msgid "Die Aktion ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+msgstr "The action failed. Please try again."
+
+msgid "Abschluss beantragt"
+msgstr "Close requested"
+
+msgid "Wiedereröffnet"
+msgstr "Reopened"
+
+msgid "Antrag zurückgezogen"
+msgstr "Request withdrawn"
+
+msgid "Antrag abgelehnt"
+msgstr "Request rejected"
+
+msgid "Abschluss bestätigt"
+msgstr "Close confirmed"
+
+msgid "Geschäftsjahre werden der Reihe nach abgeschlossen. Ein früheres Jahr ist noch offen."
+msgstr "Fiscal years are closed in order. An earlier year is still open."
+
+msgid "Ein Geschäftsjahr kann erst nach seinem Ende abgeschlossen werden."
+msgstr "A fiscal year can only be closed after it has ended."
+
+msgid "Es gibt noch keine Buchungen. Es ist nichts abzuschließen."
+msgstr "There are no entries yet. There is nothing to close."
+
+msgid "Nur das zuletzt abgeschlossene Geschäftsjahr kann wiedereröffnet werden."
+msgstr "Only the most recently closed fiscal year can be reopened."
+
+msgid "Gebuchte Buchungen: %1"
+msgstr "Posted entries: %1"
+
+msgid "Entwürfe: %1"
+msgstr "Drafts: %1"
+
+msgid "Nicht ausgeglichene Buchungen: %1"
+msgstr "Unbalanced entries: %1"
+
+msgid "Abschluss %1 beantragen"
+msgstr "Request the close of %1"
+
+msgid "Eine zweite Person muss den Abschluss bestätigen. Bis dahin kann weiter gebucht werden."
+msgstr "A second person has to confirm the close. Until then entries can still be posted."
+
+msgid "Abschluss beantragen"
+msgstr "Request close"
+
+msgid "Der Abschluss wurde beantragt."
+msgstr "The close has been requested."
+
+msgid "Abschluss %1 bestätigen"
+msgstr "Confirm the close of %1"
+
+msgid "Das Geschäftsjahr %1 wird abgeschlossen."
+msgstr "Fiscal year %1 will be closed."
+
+msgid "Danach sind keine Buchungen mit einem Datum in diesem Jahr mehr möglich. Entwürfe bleiben ungebucht."
+msgstr "After this no entries dated in this year are possible. Drafts stay unposted."
+
+msgid "Abschluss bestätigen"
+msgstr "Confirm close"
+
+msgid "Stand bei Antrag und jetzt"
+msgstr "Figures at the request and now"
+
+msgid "Wert"
+msgstr "Value"
+
+msgid "Bei Antrag"
+msgstr "At the request"
+
+msgid "Jetzt"
+msgstr "Now"
+
+msgid "Gebuchte Buchungen"
+msgstr "Posted entries"
+
+msgid "Seit dem Antrag wurde gebucht. Bitte prüfen Sie die Zahlen."
+msgstr "Entries were posted after the request. Please check the figures."
+
+msgid "Das Geschäftsjahr wurde abgeschlossen."
+msgstr "The fiscal year has been closed."
+
+msgid "Antrag für %1 ablehnen"
+msgstr "Reject the request for %1"
+
+msgid "Das Geschäftsjahr bleibt offen. Die Begründung steht im Verlauf."
+msgstr "The fiscal year stays open. The reason appears in the history."
+
+msgid "Antrag ablehnen"
+msgstr "Reject request"
+
+msgid "Der Antrag wurde abgelehnt."
+msgstr "The request has been rejected."
+
+msgid "Antrag für %1 zurückziehen?"
+msgstr "Withdraw the request for %1?"
+
+msgid "Das Geschäftsjahr bleibt offen."
+msgstr "The fiscal year stays open."
+
+msgid "Der Antrag wurde zurückgezogen."
+msgstr "The request has been withdrawn."
+
+msgid "Geschäftsjahr %1 wiedereröffnen"
+msgstr "Reopen fiscal year %1"
+
+msgid "In diesem Jahr kann danach wieder gebucht werden."
+msgstr "Afterwards entries can be posted in this year again."
+
+msgid "Der festgestellte Abschluss verliert seine Gültigkeit und muss erneut in zwei Schritten erfolgen."
+msgstr "The established close loses its validity and has to be done again in two steps."
+
+msgid "Wiedereröffnen"
+msgstr "Reopen"
+
+msgid "Die eingegebene Jahreszahl stimmt nicht."
+msgstr "The year you typed is not correct."
+
+msgid "Das Geschäftsjahr wurde wiedereröffnet."
+msgstr "The fiscal year has been reopened."
+
+msgid "Die Passwortbestätigung ist abgelaufen. Bitte versuchen Sie es erneut."
+msgstr "The password confirmation has expired. Please try again."
+
+msgid "Schatzmeisterei und Administration schließen hier ein Geschäftsjahr im Vier-Augen-Prinzip ab."
+msgstr "Here the treasury and administration close a fiscal year with a second person."
+
+msgid "Es gibt noch kein abgelaufenes Geschäftsjahr mit Buchungen."
+msgstr "There is no ended fiscal year with entries yet."
+
+msgid "Abgeschlossen bis einschließlich %1."
+msgstr "Closed up to and including %1."
+
+msgid "Nächster Schritt"
+msgstr "Next step"
+
+msgid "Der Abschluss für %1 kann beantragt werden."
+msgstr "The close for %1 can be requested."
+
+msgid "Der Antrag für %1 wartet auf Ihre Entscheidung."
+msgstr "The request for %1 is waiting for your decision."
+
+msgid "Der Antrag für %1 wartet auf die Entscheidung einer zweiten Person."
+msgstr "The request for %1 is waiting for the decision of a second person."
+
+msgid "Unbekannte Person"
+msgstr "Unknown person"
+
+msgid "Beantragt am %1 von %2"
+msgstr "Requested on %1 by %2"
+
+msgid "Bestätigt am %1 von %2"
+msgstr "Confirmed on %1 by %2"
+
+msgid "Wiedereröffnet am %1 von %2"
+msgstr "Reopened on %1 by %2"
+
+msgid "Verlauf des Geschäftsjahres %1"
+msgstr "History of fiscal year %1"
+
+msgid "Für dieses Jahr gibt es noch keine Einträge."
+msgstr "There are no entries for this year yet."
+
+msgid "Angezeigt werden nur die neuesten Einträge."
+msgstr "Only the most recent entries are shown."
+
+msgid "Gebuchte Buchungen: %1, Entwürfe: %2"
+msgstr "Posted entries: %1, drafts: %2"
+
+msgid "Das Jahr dieser Spende ist abgeschlossen. Sie kann nicht mehr storniert werden."
+msgstr "The year of this donation is closed. It can no longer be reversed."
+
+msgid "Zur Storno-Buchung"
+msgstr "To the reversal entry"
+
+msgid "Zur ursprünglichen Buchung"
+msgstr "To the original entry"
+
+msgid "Storniert am %1 von %2."
+msgstr "Reversed on %1 by %2."
+
+msgid "Grund: %1"
+msgstr "Reason: %1"
+
+msgid "Buchung stornieren"
+msgstr "Reverse entry"
+
+msgid "Es wird eine Gegenbuchung erzeugt. Die ursprüngliche Buchung bleibt unverändert erhalten."
+msgstr "A counter-entry is created. The original entry is kept unchanged."
+
+msgid "Für diese Spende wird danach keine Spendenbescheinigung ausgestellt."
+msgstr "No donation receipt will be issued for this donation afterwards."
+
+msgid "Storno buchen"
+msgstr "Post reversal"
+
+msgid "Stornodatum"
+msgstr "Reversal date"
+
+msgid "Original"
+msgstr "Original"
+
+msgid "Die Buchung wurde storniert."
+msgstr "The entry has been reversed."
+
+msgid "Gesperrter Zeitraum"
+msgstr "Locked period"
+
+msgid "Geschäftsjahre"
+msgstr "Fiscal years"
+
+msgid "Stornierte Buchungen und Stornos ausblenden"
+msgstr "Hide reversed entries and reversals"
+
+msgid "Storniert – keine Spendenbescheinigung."
+msgstr "Reversed – no donation receipt."
+
+msgid "Für eine stornierte Spende wird keine Spendenbescheinigung ausgestellt."
+msgstr "No donation receipt is issued for a reversed donation."
+
+msgid "%1 Zeile liegt in einem abgeschlossenen Geschäftsjahr und wurde nicht gebucht. Sie können sie ignorieren."
+msgid_plural "%1 Zeilen liegen in einem abgeschlossenen Geschäftsjahr und wurden nicht gebucht. Sie können sie ignorieren."
+msgstr[0] "%1 line is in a closed fiscal year and was not posted. You can ignore it."
+msgstr[1] "%1 lines are in a closed fiscal year and were not posted. You can ignore them."
+
+msgid "%1 Position liegt mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und kann nicht gebucht werden."
+msgid_plural "%1 Positionen liegen mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und können nicht gebucht werden."
+msgstr[0] "%1 item has a settlement date in a closed fiscal year and cannot be posted."
+msgstr[1] "%1 items have a settlement date in a closed fiscal year and cannot be posted."

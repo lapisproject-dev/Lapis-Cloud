@@ -3,11 +3,8 @@
 
 Audit findings F06 (no close, no reversal) and REL-10 (no database rule for amounts, no idempotent posting).
 
-[IMPORTANT]
-====
-Status of this document: the server side is implemented. The screens (fiscal years tab, reversal dialog, "hide reversed" box) are not
-built yet; they wait for the owner decisions listed under <<assumptions>>. Until then nobody can close a year from the web client.
-====
+Server since V1.9.399, web client since V1.9.404 (see <<web-client>>). The screens were not rendered or checked with a screen reader on a
+running instance yet.
 
 == Lock date
 
@@ -36,7 +33,10 @@ stateDiagram(name = "Fiscal year") {
 }
 ----
 
-Roles: TREASURER and ADMIN on the organisation level; reopening ADMIN only. Every change is guarded by the row's `version`, written to
+Roles: TREASURER and ADMIN on the organisation level; reopening ADMIN only and, since V1.9.404, only with a password confirmation
+(`FISCAL_YEAR_REOPEN`, bound to the year, 120 seconds, one use). The server checks version, state, "latest closed year", typed year and
+reason first and consumes the confirmation last. Without a password confirmation (single sign-on without emergency login) nobody can reopen.
+`getFiscalYearHistory` returns the events of one year, newest first, at most 200, without member ids. Every change is guarded by the row's `version`, written to
 `fiscal_year_close_event` and to the audit chain (`FISCAL_YEAR_CLOSE`).
 
 == Tables
@@ -112,10 +112,23 @@ The internal reversals of open items now mirror cost center, VAT and chapter of 
 
 Single-donation lists leave out both halves of a pair (donation duty report, federal donation totals of the party report, member
 financial history); sums net to zero anyway. General ledger, income statement, balance sheet, cash book, cost centers and the PartG
-journal CSV keep both entries: a journal must be complete. A donation receipt cannot be created for a reversal entry.
+journal CSV keep both entries: a journal must be complete. Since V1.9.404 neither half of a pair gets a donation receipt, individually
+(PDF route: status 409; postal dispatch: refused before anything is sent) or collectively.
 
 V1.9.400: a collective receipt never contains either half of a pair, and a donation that already has a receipt cannot be reversed
 (see link:cash-audit-and-collective-receipts.adoc[cash audit and collective receipts]).
+
+[[web-client]]
+== Web client
+
+* Tab "Geschäftsjahre" of the page "Kontenplan & Journal" and the history page `/ledger/fiscal-years/:year`: TREASURER and ADMIN only;
+  others are sent to the journal without a request to the server. Which action is offered follows the `can*` flags of the server.
+* Dialogs request, confirm, reject, withdraw, reopen. They stay open on a refusal (reopen: the form is shown again with its text).
+  Confirm, reject, withdraw and reversal need no password confirmation: the second person and the dialog are the safeguard.
+* Journal: "Stornieren" in the entry page when the server says `reversible`, otherwise a sentence with the reason
+  (`notReversibleReason`); badges and links between the two halves; "Stornierte Buchungen und Stornos ausblenden", off by default.
+* Bank lines and SEPA items carry `inLockedPeriod`, derived by the server when read (bank: status SUGGESTED, SEPA: SETTLEABLE, date on or
+  before the lock date). It disappears when the year is reopened.
 
 == Request id
 
@@ -145,9 +158,10 @@ Assumed, to be confirmed by a tax adviser: calendar year = fiscal year; the lock
 reversal is a valid correction of a closed year; effects on donation receipts, the party report and donation disclosure; reopening after
 discharge of the board; DATEV field 114 stays empty.
 
-Open with the owner (server behaves as proposed): who confirms; whether drafts in closed years are refused; late automatic payments are
-refused (not moved to the first open day); receipts for reversed donations (today only the reversal entry itself is refused, the reversed
-original can still get one); reopening year by year only; export sends the reversal as a new entry; no dashboard signal; double booking
-across two tabs accepted.
+Decided by the owner (2026-12-27): a certified donation cannot be reversed; a second person with the role TREASURER or ADMIN confirms;
+late automatic payments are refused and resolved manually; a reversed donation gets no receipt, both halves, every path.
+
+Built as proposed, open with the owner: drafts in closed years are refused; reopening year by year only; the export sends the reversal as a
+new entry; no dashboard signal; a double booking across two tabs is accepted.
 
 No balance carried forward is booked: balance sheet and annual statement are cumulative from the first booking.

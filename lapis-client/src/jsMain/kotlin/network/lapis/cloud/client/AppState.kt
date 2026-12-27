@@ -175,6 +175,7 @@ import network.lapis.cloud.shared.rpc.RecordingRetryRateLimitedException
 import network.lapis.cloud.shared.rpc.RegionalChapterHasPartyReportValuesException
 import network.lapis.cloud.shared.rpc.ReversalDateInvalidException
 import network.lapis.cloud.shared.rpc.ReversalOfReversalException
+import network.lapis.cloud.shared.rpc.ReversedDonationReceiptException
 import network.lapis.cloud.shared.rpc.SearchRateLimitedException
 import network.lapis.cloud.shared.rpc.ServiceBusyException
 import network.lapis.cloud.shared.rpc.SourceOwnedJournalEntryException
@@ -385,7 +386,7 @@ internal fun typedRefusalText(e: Throwable): String? =
             tr("Der gespeicherte Inhalt dieser Version passt nicht mehr zu ihrer Prüfsumme. Bitte wenden Sie sich an die Administration.")
         is PartyReportVersionDeletionStaleException ->
             tr("Die Liste der zu löschenden Versionen hat sich geändert. Bitte öffnen Sie die Vorschau neu.")
-        is ChapterDonationFederalOnlyException -> tr("Spenden können nur auf Bundesebene gebucht werden.")
+        is ChapterDonationFederalOnlyException -> reversalRefusalText("CHAPTER_DONATION")
         // V1.9.400 cash audit and collective receipts.
         is CashAuditGrantUnavailableException ->
             when (e.reason) {
@@ -399,7 +400,9 @@ internal fun typedRefusalText(e: Throwable): String? =
         is CashAuditGrantChangedException -> tr("Der Zugang wurde inzwischen geändert. Bitte laden Sie die Ansicht neu.")
         is DonationAlreadyCollectivelyCertifiedException ->
             tr("Diese Spende ist bereits in einer Sammelbestätigung bescheinigt.")
-        is CertifiedDonationReversalException -> tr("Diese Spende ist bereits bescheinigt und kann nicht storniert werden.")
+        is CertifiedDonationReversalException -> reversalRefusalText("CERTIFIED")
+        is ReversedDonationReceiptException ->
+            tr("Für eine stornierte Spende wird keine Spendenbescheinigung ausgestellt.")
         is CollectiveReceiptsDisabledException -> tr("Sammelbestätigungen sind ausgeschaltet.")
         is CollectiveReceiptYearNotEndedException -> tr("Sammelbestätigungen gibt es erst nach Ende des Kalenderjahres.")
         is CollectiveReceiptPreviewStaleException -> tr("Die Daten haben sich geändert. Bitte öffnen Sie die Vorschau neu.")
@@ -408,18 +411,12 @@ internal fun typedRefusalText(e: Throwable): String? =
         is FiscalPeriodLockedException -> fiscalPeriodLockedText(e)
         is FiscalYearStateChangedException -> tr("Das Geschäftsjahr wurde inzwischen geändert. Bitte laden Sie die Ansicht neu.")
         is FiscalYearFourEyesException -> tr("Über diesen Antrag muss eine zweite Person entscheiden.")
-        is FiscalYearNotClosableException -> tr("Dieses Geschäftsjahr kann gerade nicht geändert werden.")
+        is FiscalYearNotClosableException -> fiscalYearNotClosableText(e.reason)
         is JournalRequestIdConflictException ->
             tr("Diese Buchung wurde bereits mit anderen Angaben übermittelt. Bitte laden Sie die Seite neu und prüfen Sie das Journal.")
-        is JournalEntryAlreadyReversedException -> tr("Diese Buchung wurde inzwischen bereits storniert.")
-        is ReversalOfReversalException ->
-            tr("Ein Storno kann nicht storniert werden. Ist das Storno falsch, buchen Sie den Vorgang neu.")
-        is SourceOwnedJournalEntryException ->
-            if (e.hasSourceWorkflow) {
-                tr("Diese Buchung gehört zu einem anderen Vorgang. Stornieren Sie sie dort.")
-            } else {
-                tr("Diese Buchung gehört zu einem anderen Vorgang und kann hier nicht storniert werden.")
-            }
+        is JournalEntryAlreadyReversedException -> reversalRefusalText("ALREADY_REVERSED")
+        is ReversalOfReversalException -> reversalRefusalText("IS_REVERSAL")
+        is SourceOwnedJournalEntryException -> reversalRefusalText("SOURCE_OWNED", e.hasSourceWorkflow)
         is ReversalDateInvalidException ->
             when (e.reason) {
                 "BEFORE_ORIGINAL" -> tr("Das Stornodatum darf nicht vor der ursprünglichen Buchung liegen.")

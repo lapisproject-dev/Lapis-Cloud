@@ -8,6 +8,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.serialization.json.Json
+import network.lapis.cloud.server.accounting.fiscal.FiscalPeriodLock
 import network.lapis.cloud.server.accounting.fiscal.LockedPostingRejections
 import network.lapis.cloud.server.audit.AuditLogRecorder
 import network.lapis.cloud.server.config.SecretEnv
@@ -1534,7 +1535,12 @@ class SepaService(
             val batchRow =
                 SepaDebitBatchTable.selectAll().where { SepaDebitBatchTable.id eq id }.singleOrNull()
                     ?: throw NotFoundException("Lauf nicht gefunden.")
-            val items = SepaDebitItemTable.selectAll().where { SepaDebitItemTable.batchId eq id }.map { itemRowToDto(it) }
+            val lockedThrough = FiscalPeriodLock.lockedThroughForRead()
+            val items =
+                SepaDebitItemTable
+                    .selectAll()
+                    .where { SepaDebitItemTable.batchId eq id }
+                    .map { itemRowToDto(row = it, lockedThrough = lockedThrough) }
             SepaDebitBatchDetailDto(batch = batchRowToDto(batchRow), items = items)
         }
     }
@@ -1925,7 +1931,11 @@ class SepaService(
     private fun loadBatchDto(batchId: Uuid): SepaDebitBatchDto =
         batchRowToDto(SepaDebitBatchTable.selectAll().where { SepaDebitBatchTable.id eq batchId }.single())
 
-    private fun itemRowToDto(row: ResultRow): SepaDebitItemDto {
+    private fun itemRowToDto(
+        row: ResultRow,
+        lockedThrough: LocalDate?,
+    ): SepaDebitItemDto {
+        val settleableAt = row[SepaDebitItemTable.settleableAt]
         val itemId = row[SepaDebitItemTable.id]
         val mandateRow = SepaMandateTable.selectAll().where { SepaMandateTable.id eq row[SepaDebitItemTable.mandateId] }.single()
         val returnRow = SepaReturnTable.selectAll().where { SepaReturnTable.debitItemId eq itemId }.singleOrNull()
@@ -1941,7 +1951,12 @@ class SepaService(
             amount = row[SepaDebitItemTable.amount],
             remittanceInformation = row[SepaDebitItemTable.remittanceInformation],
             status = row[SepaDebitItemTable.status],
-            settleableAt = row[SepaDebitItemTable.settleableAt],
+            settleableAt = settleableAt,
+            inLockedPeriod =
+                row[SepaDebitItemTable.status] == SepaDebitItemStatus.SETTLEABLE &&
+                    settleableAt != null &&
+                    lockedThrough != null &&
+                    settleableAt <= lockedThrough,
             journalEntryId = row[SepaDebitItemTable.journalEntryId]?.toString(),
             returnReason = returnRow?.get(SepaReturnTable.reasonCode),
         )

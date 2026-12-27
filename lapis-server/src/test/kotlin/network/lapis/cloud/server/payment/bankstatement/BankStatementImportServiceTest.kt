@@ -29,6 +29,7 @@ import network.lapis.cloud.shared.domain.AuditEntityType
 import network.lapis.cloud.shared.domain.BankAccountInput
 import network.lapis.cloud.shared.domain.BankStatementFormat
 import network.lapis.cloud.shared.domain.BankStatementImportWarningCode
+import network.lapis.cloud.shared.domain.BankStatementLineQuery
 import network.lapis.cloud.shared.domain.BankStatementLineStatus
 import network.lapis.cloud.shared.domain.BankStatementRejectionCode
 import network.lapis.cloud.shared.domain.BillingInterval
@@ -1353,6 +1354,20 @@ class BankStatementImportServiceTest :
                 result.autoPostedCount shouldBe 0
                 result.lockedPeriodCount shouldBe 1
                 result.suggestedCount shouldBe 1
+
+                // V1.9.404: derived when read, from status, date and lock date.
+                fun hint() =
+                    BankStatementStore
+                        .listLines(BankStatementLineQuery(importId = result.importId))
+                        .rows
+                        .single()
+                        .inLockedPeriod
+                hint() shouldBe true
+                setLock(LocalDate(2026, 3, 15))
+                hint() shouldBe false
+                setLock(null)
+                hint() shouldBe false
+                setLock(LocalDate(2026, 3, 31))
                 transaction {
                     val line =
                         BankStatementLineTable

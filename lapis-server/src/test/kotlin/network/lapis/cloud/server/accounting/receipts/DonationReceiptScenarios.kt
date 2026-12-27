@@ -22,6 +22,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.server.accounting.audit.AuditScenarioDb
 import network.lapis.cloud.server.accounting.audit.FinanceAuditFixture
+import network.lapis.cloud.server.accounting.journal.JournalEntryReversalTable
 import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.AuditLogEntryTable
 import network.lapis.cloud.server.db.generated.DocumentTable
@@ -60,7 +61,7 @@ import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.DonationAlreadyCollectivelyCertifiedException
 import network.lapis.cloud.shared.rpc.ForbiddenException
 import network.lapis.cloud.shared.rpc.FormRefusalException
-import org.jetbrains.exposed.v1.core.and
+import network.lapis.cloud.shared.rpc.ReversedDonationReceiptException
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -235,9 +236,14 @@ internal abstract class DonationReceiptScenarios(
             }
         }
 
-        test("an uncertified donation can still be reversed, and its original still gets a single receipt (A1)") {
+        test("V1.9.404: a reversed donation gets no single receipt, neither original nor reversal") {
             fx.app {
                 val reversed = donate(donorB, "99.00")
+                // A receipt from before the register (document archived, no register row), so the donation can still be reversed.
+                generateSpendenbescheinigung(journalEntryId = Uuid.parse(reversed), storageRoot = storage, uploadedBy = treasurer)
+                transaction {
+                    DonationReceiptRegisterTable.deleteWhere { DonationReceiptRegisterTable.journalEntryId eq Uuid.parse(reversed) }
+                }
                 with(fx) {
                     accounting(who = treasurer) {
                         reverseJournalEntry(
@@ -249,7 +255,19 @@ internal abstract class DonationReceiptScenarios(
                         )
                     }.getOrThrow()
                 }
-                generateSpendenbescheinigung(journalEntryId = Uuid.parse(reversed), storageRoot = storage, uploadedBy = treasurer)
+                val reversal =
+                    transaction {
+                        JournalEntryReversalTable
+                            .selectAll()
+                            .where { JournalEntryReversalTable.reversedEntryId eq Uuid.parse(reversed) }
+                            .single()[JournalEntryReversalTable.reversalEntryId]
+                    }
+                listOf(Uuid.parse(reversed), reversal).forEach { entry ->
+                    runCatching { generateSpendenbescheinigung(journalEntryId = entry, storageRoot = storage, uploadedBy = treasurer) }
+                        .exceptionOrNull()
+                        .shouldBeInstanceOf<ReversedDonationReceiptException>()
+                    registerKinds(entry.toString()) shouldBe emptyList()
+                }
             }
         }
 
@@ -589,34 +607,19 @@ internal abstract class DonationReceiptScenarios(
                                 }
                             certify.await() to reverse.await()
                         }
-                    // The receipt is issued either way (A1: also for an already reversed original).
-                    receipt.first.getOrThrow()
-                    registerKinds(raced) shouldBe listOf("SINGLE")
-                    val reversal = receipt.second.getOrNull()
-                    if (reversal != null) {
-                        // A reversal that succeeded must have committed BEFORE the receipt: audit entries are numbered in commit order.
-                        (
-                            auditSequence(type = AuditEntityType.JOURNAL_ENTRY, entity = Uuid.parse(reversal.reversal.id)) <
-                                auditSequence(type = AuditEntityType.DONATION_RECEIPT, entity = Uuid.parse(raced))
-                        ) shouldBe true
-                    } else {
+                    // V1.9.404: exactly one of the two wins; the row lock of the journal entry serialises them.
+                    if (receipt.first.isSuccess) {
+                        registerKinds(raced) shouldBe listOf("SINGLE")
                         receipt.second.exceptionOrNull().shouldBeInstanceOf<CertifiedDonationReversalException>()
+                    } else {
+                        receipt.first.exceptionOrNull().shouldBeInstanceOf<ReversedDonationReceiptException>()
+                        receipt.second.getOrThrow()
+                        registerKinds(raced) shouldBe emptyList()
                     }
                 }
             }
         }
     })
-
-private fun auditSequence(
-    type: AuditEntityType,
-    entity: Uuid,
-): Long =
-    transaction {
-        AuditLogEntryTable
-            .selectAll()
-            .where { (AuditLogEntryTable.entityType eq type) and (AuditLogEntryTable.entityId eq entity) }
-            .single()[AuditLogEntryTable.sequenceNumber]
-    }
 
 private fun shouldThrowCertified(
     storage: File,

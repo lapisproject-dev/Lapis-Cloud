@@ -37982,3 +37982,247 @@ msgstr ""
 
 msgid "Für Ihr Konto ist keine Passwort-Bestätigung möglich. Folgenreiche Verwaltungsfunktionen stehen deshalb nicht zur Verfügung."
 msgstr ""
+
+msgid "Bitte wählen Sie ein Datum von %1 bis %2."
+msgstr ""
+
+msgid "Geben Sie zum Bestätigen die Jahreszahl %1 ein."
+msgstr ""
+
+msgid "Jahreszahl"
+msgstr ""
+
+msgid "Die Angaben wurden nicht angenommen."
+msgstr ""
+
+msgid "Die Aktion ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+msgstr ""
+
+msgid "Abschluss beantragt"
+msgstr ""
+
+msgid "Wiedereröffnet"
+msgstr ""
+
+msgid "Antrag zurückgezogen"
+msgstr ""
+
+msgid "Antrag abgelehnt"
+msgstr ""
+
+msgid "Abschluss bestätigt"
+msgstr ""
+
+msgid "Geschäftsjahre werden der Reihe nach abgeschlossen. Ein früheres Jahr ist noch offen."
+msgstr ""
+
+msgid "Ein Geschäftsjahr kann erst nach seinem Ende abgeschlossen werden."
+msgstr ""
+
+msgid "Es gibt noch keine Buchungen. Es ist nichts abzuschließen."
+msgstr ""
+
+msgid "Nur das zuletzt abgeschlossene Geschäftsjahr kann wiedereröffnet werden."
+msgstr ""
+
+msgid "Gebuchte Buchungen: %1"
+msgstr ""
+
+msgid "Entwürfe: %1"
+msgstr ""
+
+msgid "Nicht ausgeglichene Buchungen: %1"
+msgstr ""
+
+msgid "Abschluss %1 beantragen"
+msgstr ""
+
+msgid "Eine zweite Person muss den Abschluss bestätigen. Bis dahin kann weiter gebucht werden."
+msgstr ""
+
+msgid "Abschluss beantragen"
+msgstr ""
+
+msgid "Der Abschluss wurde beantragt."
+msgstr ""
+
+msgid "Abschluss %1 bestätigen"
+msgstr ""
+
+msgid "Das Geschäftsjahr %1 wird abgeschlossen."
+msgstr ""
+
+msgid "Danach sind keine Buchungen mit einem Datum in diesem Jahr mehr möglich. Entwürfe bleiben ungebucht."
+msgstr ""
+
+msgid "Abschluss bestätigen"
+msgstr ""
+
+msgid "Stand bei Antrag und jetzt"
+msgstr ""
+
+msgid "Wert"
+msgstr ""
+
+msgid "Bei Antrag"
+msgstr ""
+
+msgid "Jetzt"
+msgstr ""
+
+msgid "Gebuchte Buchungen"
+msgstr ""
+
+msgid "Seit dem Antrag wurde gebucht. Bitte prüfen Sie die Zahlen."
+msgstr ""
+
+msgid "Das Geschäftsjahr wurde abgeschlossen."
+msgstr ""
+
+msgid "Antrag für %1 ablehnen"
+msgstr ""
+
+msgid "Das Geschäftsjahr bleibt offen. Die Begründung steht im Verlauf."
+msgstr ""
+
+msgid "Antrag ablehnen"
+msgstr ""
+
+msgid "Der Antrag wurde abgelehnt."
+msgstr ""
+
+msgid "Antrag für %1 zurückziehen?"
+msgstr ""
+
+msgid "Das Geschäftsjahr bleibt offen."
+msgstr ""
+
+msgid "Der Antrag wurde zurückgezogen."
+msgstr ""
+
+msgid "Geschäftsjahr %1 wiedereröffnen"
+msgstr ""
+
+msgid "In diesem Jahr kann danach wieder gebucht werden."
+msgstr ""
+
+msgid "Der festgestellte Abschluss verliert seine Gültigkeit und muss erneut in zwei Schritten erfolgen."
+msgstr ""
+
+msgid "Wiedereröffnen"
+msgstr ""
+
+msgid "Die eingegebene Jahreszahl stimmt nicht."
+msgstr ""
+
+msgid "Das Geschäftsjahr wurde wiedereröffnet."
+msgstr ""
+
+msgid "Die Passwortbestätigung ist abgelaufen. Bitte versuchen Sie es erneut."
+msgstr ""
+
+msgid "Schatzmeisterei und Administration schließen hier ein Geschäftsjahr im Vier-Augen-Prinzip ab."
+msgstr ""
+
+msgid "Es gibt noch kein abgelaufenes Geschäftsjahr mit Buchungen."
+msgstr ""
+
+msgid "Abgeschlossen bis einschließlich %1."
+msgstr ""
+
+msgid "Nächster Schritt"
+msgstr ""
+
+msgid "Der Abschluss für %1 kann beantragt werden."
+msgstr ""
+
+msgid "Der Antrag für %1 wartet auf Ihre Entscheidung."
+msgstr ""
+
+msgid "Der Antrag für %1 wartet auf die Entscheidung einer zweiten Person."
+msgstr ""
+
+msgid "Unbekannte Person"
+msgstr ""
+
+msgid "Beantragt am %1 von %2"
+msgstr ""
+
+msgid "Bestätigt am %1 von %2"
+msgstr ""
+
+msgid "Wiedereröffnet am %1 von %2"
+msgstr ""
+
+msgid "Verlauf des Geschäftsjahres %1"
+msgstr ""
+
+msgid "Für dieses Jahr gibt es noch keine Einträge."
+msgstr ""
+
+msgid "Angezeigt werden nur die neuesten Einträge."
+msgstr ""
+
+msgid "Gebuchte Buchungen: %1, Entwürfe: %2"
+msgstr ""
+
+msgid "Das Jahr dieser Spende ist abgeschlossen. Sie kann nicht mehr storniert werden."
+msgstr ""
+
+msgid "Zur Storno-Buchung"
+msgstr ""
+
+msgid "Zur ursprünglichen Buchung"
+msgstr ""
+
+msgid "Storniert am %1 von %2."
+msgstr ""
+
+msgid "Grund: %1"
+msgstr ""
+
+msgid "Buchung stornieren"
+msgstr ""
+
+msgid "Es wird eine Gegenbuchung erzeugt. Die ursprüngliche Buchung bleibt unverändert erhalten."
+msgstr ""
+
+msgid "Für diese Spende wird danach keine Spendenbescheinigung ausgestellt."
+msgstr ""
+
+msgid "Storno buchen"
+msgstr ""
+
+msgid "Stornodatum"
+msgstr ""
+
+msgid "Original"
+msgstr ""
+
+msgid "Die Buchung wurde storniert."
+msgstr ""
+
+msgid "Gesperrter Zeitraum"
+msgstr ""
+
+msgid "Geschäftsjahre"
+msgstr ""
+
+msgid "Stornierte Buchungen und Stornos ausblenden"
+msgstr ""
+
+msgid "Storniert – keine Spendenbescheinigung."
+msgstr ""
+
+msgid "Für eine stornierte Spende wird keine Spendenbescheinigung ausgestellt."
+msgstr ""
+
+msgid "%1 Zeile liegt in einem abgeschlossenen Geschäftsjahr und wurde nicht gebucht. Sie können sie ignorieren."
+msgid_plural "%1 Zeilen liegen in einem abgeschlossenen Geschäftsjahr und wurden nicht gebucht. Sie können sie ignorieren."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%1 Position liegt mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und kann nicht gebucht werden."
+msgid_plural "%1 Positionen liegen mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und können nicht gebucht werden."
+msgstr[0] ""
+msgstr[1] ""

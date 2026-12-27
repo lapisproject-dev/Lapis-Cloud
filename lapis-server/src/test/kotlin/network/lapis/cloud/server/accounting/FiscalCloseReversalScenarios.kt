@@ -1,11 +1,13 @@
 package network.lapis.cloud.server.accounting
 
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -22,8 +24,12 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.serialization.json.Json
+import network.lapis.cloud.server.accounting.fiscal.FiscalYearCloseEventTable
 import network.lapis.cloud.server.accounting.journal.JournalConsistency
 import network.lapis.cloud.server.accounting.journal.JournalEntryReversalTable
+import network.lapis.cloud.server.accounting.receipts.DonationReceiptRegister
+import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.AccountTable
 import network.lapis.cloud.server.db.generated.JournalEntryTable
 import network.lapis.cloud.server.db.generated.LedgerAccountTable
@@ -34,11 +40,14 @@ import network.lapis.cloud.server.rpc.AccountingService
 import network.lapis.cloud.server.rpc.ContributionPostingBridge
 import network.lapis.cloud.server.rpc.FiscalYearCloseService
 import network.lapis.cloud.server.rpc.ORGANIZATION_SETTINGS_ID
+import network.lapis.cloud.server.security.StepUpGate
 import network.lapis.cloud.server.testdb.legacyAccountRole
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.ContributionPaymentMethod
 import network.lapis.cloud.shared.domain.DonorCategory
+import network.lapis.cloud.shared.domain.FiscalYearCloseEvent
+import network.lapis.cloud.shared.domain.FiscalYearHistoryDto
 import network.lapis.cloud.shared.domain.FiscalYearState
 import network.lapis.cloud.shared.domain.GemeinnuetzigkeitSphere
 import network.lapis.cloud.shared.domain.JournalEntryInput
@@ -49,7 +58,9 @@ import network.lapis.cloud.shared.domain.LedgerAccountType
 import network.lapis.cloud.shared.domain.MemberStatus
 import network.lapis.cloud.shared.domain.PostingInput
 import network.lapis.cloud.shared.domain.PostingSide
+import network.lapis.cloud.shared.domain.StepUpPurpose
 import network.lapis.cloud.shared.rpc.BadRequestException
+import network.lapis.cloud.shared.rpc.CertifiedDonationReversalException
 import network.lapis.cloud.shared.rpc.FiscalPeriodLockedException
 import network.lapis.cloud.shared.rpc.FiscalYearFourEyesException
 import network.lapis.cloud.shared.rpc.FiscalYearNotClosableException
@@ -60,6 +71,7 @@ import network.lapis.cloud.shared.rpc.JournalRequestIdConflictException
 import network.lapis.cloud.shared.rpc.ReversalDateInvalidException
 import network.lapis.cloud.shared.rpc.ReversalOfReversalException
 import network.lapis.cloud.shared.rpc.SourceOwnedJournalEntryException
+import network.lapis.cloud.shared.rpc.StepUpRequiredException
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -87,6 +99,15 @@ abstract class FiscalCloseReversalScenarios(
         lateinit var income: Uuid
         lateinit var expense: Uuid
         var action: suspend (ApplicationCall) -> Unit = {}
+
+        // V1.9.404: test-header authentication has no session, so the step-up is a fake that counts what was consumed.
+        var stepUpGranted = true
+        val consumed = mutableListOf<Pair<StepUpPurpose, String?>>()
+        val gate =
+            StepUpGate { _, _, purpose, subject ->
+                consumed += purpose to subject
+                stepUpGranted
+            }
 
         fun member(
             email: String,
@@ -178,7 +199,7 @@ abstract class FiscalCloseReversalScenarios(
         suspend fun <T> ApplicationTestBuilder.fiscal(
             who: Uuid = treasurer,
             block: suspend FiscalYearCloseService.() -> T,
-        ): Result<T> = attempt(who) { FiscalYearCloseService(it).block() }
+        ): Result<T> = attempt(who) { FiscalYearCloseService(call = it, stepUpGate = gate).block() }
 
         fun input(
             date: LocalDate,
@@ -215,6 +236,14 @@ abstract class FiscalCloseReversalScenarios(
             reason: String = "Falsch gebucht, Korrektur",
             requestId: String? = null,
         ) = JournalEntryReversalInput(entryId = entryId, reversalDate = date, reason = reason, requestId = requestId)
+
+        fun setLock(date: LocalDate?) {
+            transaction {
+                OrganizationSettingsTable.update({ OrganizationSettingsTable.id eq ORGANIZATION_SETTINGS_ID }) {
+                    it[fiscalLockedThrough] = date
+                }
+            }
+        }
 
         fun entryCount(description: String): Long =
             transaction { JournalEntryTable.selectAll().where { JournalEntryTable.description eq description }.count() }
@@ -349,6 +378,43 @@ abstract class FiscalCloseReversalScenarios(
                     )
                 }.exceptionOrNull()
                     .shouldBeInstanceOf<BadRequestException>()
+                // Nothing that is refused anyway consumes the step-up.
+                fiscal(admin) { reopenFiscalYear(year = 2024, reason = "kurz", typedYear = 2024, expectedVersion = closed.version!!) }
+                    .exceptionOrNull()
+                    .shouldBeInstanceOf<BadRequestException>()
+                fiscal(admin) {
+                    reopenFiscalYear(year = 2024, reason = "Nachbuchung erforderlich", typedYear = 2024, expectedVersion = 99)
+                }.exceptionOrNull()
+                    .shouldBeInstanceOf<FiscalYearStateChangedException>()
+                setLock(LocalDate(2025, 12, 31))
+                fiscal(admin) {
+                    reopenFiscalYear(
+                        year = 2024,
+                        reason = "Nachbuchung erforderlich",
+                        typedYear = 2024,
+                        expectedVersion = closed.version!!,
+                    )
+                }.exceptionOrNull()
+                    .shouldBeInstanceOf<FiscalYearNotClosableException>()
+                    .reason shouldBe "NOT_LATEST_CLOSED"
+                setLock(LocalDate(2024, 12, 31))
+                consumed.shouldBeEmpty()
+
+                stepUpGranted = false
+                fiscal(admin) {
+                    reopenFiscalYear(
+                        year = 2024,
+                        reason = "Nachbuchung erforderlich",
+                        typedYear = 2024,
+                        expectedVersion = closed.version!!,
+                    )
+                }.exceptionOrNull()
+                    .shouldBeInstanceOf<StepUpRequiredException>()
+                    .purpose shouldBe "FISCAL_YEAR_REOPEN"
+                accounting { getFiscalLock() }.getOrThrow().lockedThrough shouldBe LocalDate(2024, 12, 31)
+                stepUpGranted = true
+                consumed.clear()
+
                 val reopened =
                     fiscal(admin) {
                         reopenFiscalYear(
@@ -359,6 +425,7 @@ abstract class FiscalCloseReversalScenarios(
                         )
                     }.getOrThrow()
                 reopened.state shouldBe FiscalYearState.REOPENED
+                consumed shouldBe listOf(StepUpPurpose.FISCAL_YEAR_REOPEN to "2024")
                 accounting { getFiscalLock() }.getOrThrow().lockedThrough shouldBe null
                 accounting { postDraftEntry(oldDraft.id) }.getOrThrow().status shouldBe JournalEntryStatus.POSTED
 
@@ -371,6 +438,91 @@ abstract class FiscalCloseReversalScenarios(
                 accounting { getFiscalLock() }.getOrThrow().lockedThrough shouldBe LocalDate(2024, 12, 31)
                 val overview = fiscal { getFiscalYearOverview() }.getOrThrow()
                 overview.years.first { it.year == 2025 }.canRequest shouldBe true
+            }
+        }
+
+        test("history: newest first, without member ids, only for treasurer and admin, cut after 200 entries") {
+            app {
+                val history = fiscal { getFiscalYearHistory(2024) }.getOrThrow()
+                history.truncated shouldBe false
+                history.events.map { it.event }.first() shouldBe FiscalYearCloseEvent.CONFIRMED
+                history.events.map { it.event }.last() shouldBe FiscalYearCloseEvent.REQUESTED
+                history.events.map { it.event } shouldContain FiscalYearCloseEvent.REOPENED
+                history.events.map { it.occurredAt } shouldBe history.events.map { it.occurredAt }.sortedDescending()
+                history.events.first().actorDisplayName shouldBe "fc-second"
+                val wire = Json.encodeToString(FiscalYearHistoryDto.serializer(), history)
+                listOf(treasurer, second, admin).forEach { wire shouldNotContain it.toString() }
+
+                val board = member("fc-board@example.org", AccountRole.BOARD)
+                val plain = member("fc-plain@example.org", AccountRole.MEMBER)
+                listOf(board, plain).forEach { who ->
+                    fiscal(who) { getFiscalYearHistory(2024) }.exceptionOrNull().shouldBeInstanceOf<ForbiddenException>()
+                    fiscal(who) { requestFiscalYearClose(year = 2025, note = null, expectedVersion = null) }
+                        .exceptionOrNull()
+                        .shouldBeInstanceOf<ForbiddenException>()
+                    fiscal(who) { confirmFiscalYearClose(year = 2025, expectedVersion = 1) }
+                        .exceptionOrNull()
+                        .shouldBeInstanceOf<ForbiddenException>()
+                }
+                listOf(1899, 10000).forEach { year ->
+                    fiscal { getFiscalYearHistory(year) }.exceptionOrNull().shouldBeInstanceOf<BadRequestException>()
+                }
+
+                transaction {
+                    repeat(201) { index ->
+                        FiscalYearCloseEventTable.insert {
+                            it[id] = Uuid.random()
+                            it[fiscalYear] = 1950
+                            it[event] = "REQUESTED"
+                            it[actorMemberId] = null
+                            it[actorRole] = null
+                            it[occurredAt] = LocalDateTime(1951, 1, 1, index / 60, index % 60)
+                        }
+                    }
+                }
+                val long = fiscal { getFiscalYearHistory(1950) }.getOrThrow()
+                long.truncated shouldBe true
+                long.events.size shouldBe 200
+                long.events.first().actorDisplayName shouldBe null
+                long.events.first().occurredAt shouldBe LocalDateTime(1951, 1, 1, 3, 20)
+            }
+        }
+
+        test("the refusal reason covers certified donations and donations of a closed year; the server list stays in order") {
+            app {
+                val donor = member("fc-reason-donor@example.org", AccountRole.MEMBER)
+                val donation = accounting { postJournalEntry(input(LocalDate(2025, 2, 1), "reason-don", donor = donor)) }.getOrThrow()
+                val plain = accounting { postJournalEntry(input(LocalDate(2025, 2, 1), "reason-plain")) }.getOrThrow()
+                donation.reversible shouldBe true
+
+                setLock(LocalDate(2025, 12, 31))
+                try {
+                    val closedYear = accounting { getJournalEntry(donation.id) }.getOrThrow()
+                    closedYear.reversible shouldBe false
+                    closedYear.notReversibleReason shouldBe "DONATION_YEAR_CLOSED"
+                    accounting { getJournalEntry(plain.id) }.getOrThrow().reversible shouldBe true
+                } finally {
+                    setLock(LocalDate(2024, 12, 31))
+                }
+
+                transaction {
+                    DonationReceiptRegister.registerSingleLocked(
+                        entryId = Uuid.parse(donation.id),
+                        issuedBy = treasurer,
+                        now = DbClock.nowLocalDateTime(),
+                    )
+                }
+                val certified = accounting { getJournalEntry(donation.id) }.getOrThrow()
+                certified.reversible shouldBe false
+                certified.notReversibleReason shouldBe "CERTIFIED"
+                accounting { listJournalPage(JournalPageQuery(limit = 200)) }
+                    .getOrThrow()
+                    .entries
+                    .single { it.id == donation.id }
+                    .notReversibleReason shouldBe "CERTIFIED"
+                accounting { reverseJournalEntry(reversal(donation.id, LocalDate(2025, 3, 1))) }
+                    .exceptionOrNull()
+                    .shouldBeInstanceOf<CertifiedDonationReversalException>()
             }
         }
 

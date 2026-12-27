@@ -279,6 +279,11 @@ class StepUpRouteTest :
                 send(StepUpPurpose.BACKUP_EXPORT, "x") shouldBe HttpStatusCode.BadRequest
                 send(StepUpPurpose.FEDERATION_POOL_REMOVE, "https://" + "a".repeat(2100)) shouldBe HttpStatusCode.BadRequest
                 send(StepUpPurpose.FEDERATION_RELATIONSHIP_END, "not-a-uuid") shouldBe HttpStatusCode.BadRequest
+                send(StepUpPurpose.FISCAL_YEAR_REOPEN, null) shouldBe HttpStatusCode.BadRequest
+                listOf("25", "1899", "10000", "abcd").forEach {
+                    send(StepUpPurpose.FISCAL_YEAR_REOPEN, it) shouldBe HttpStatusCode.BadRequest
+                }
+                send(StepUpPurpose.FISCAL_YEAR_REOPEN, "2025") shouldBe HttpStatusCode.NoContent
                 send(StepUpPurpose.FEDERATION_POOL_REMOVE, "https://Partner.Example/") shouldBe HttpStatusCode.NoContent
             }
             grants.consume(

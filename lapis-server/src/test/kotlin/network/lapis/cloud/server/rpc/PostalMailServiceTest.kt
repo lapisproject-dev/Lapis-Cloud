@@ -2,6 +2,7 @@ package network.lapis.cloud.server.rpc
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -18,8 +19,10 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
 import kotlinx.datetime.LocalDate
+import network.lapis.cloud.server.accounting.journal.JournalEntryReversalTable
 import network.lapis.cloud.server.accounting.receipts.DonationReceiptRegisterTable
 import network.lapis.cloud.server.db.DatabaseConfig
+import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.AccountTable
 import network.lapis.cloud.server.db.generated.AuditLogEntryTable
 import network.lapis.cloud.server.db.generated.CommitteeTable
@@ -52,6 +55,7 @@ import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.ForbiddenException
 import network.lapis.cloud.shared.rpc.NotFoundException
+import network.lapis.cloud.shared.rpc.ReversedDonationReceiptException
 import network.lapis.cloud.shared.rpc.UnauthenticatedException
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -399,6 +403,47 @@ class PostalMailServiceTest :
                 response.status shouldBe HttpStatusCode.OK
                 response.bodyAsText().split(":")[0] shouldBe PostalDeliveryStatus.SENT.name
                 transaction { DocumentTable.selectAll().count() } shouldBe documentCountBefore + 1
+            }
+        }
+
+        test("V1.9.404: a reversed donation is never posted: no provider call, no log row, no document") {
+            val callCount = AtomicInteger()
+            testApplication {
+                application {
+                    install(StatusPages) { installPostalMailExceptionHandlers() }
+                    routing { registerPostalMailTestRoutes(FakePostalMailProvider(callCounter = callCount)) }
+                }
+                enablePostalMail()
+                val treasurer = createMember("postal-reversed-t@example.org", AccountRole.TREASURER, withAddress = true)
+                val donor = createMember("postal-reversed-d@example.org", AccountRole.MEMBER, withAddress = true)
+                val kasse = createLedgerAccount("9707", LedgerAccountType.ASSET)
+                val spenden = createLedgerAccount("9807", LedgerAccountType.INCOME)
+                val original = postDonationEntry(donor, treasurer, kasse, spenden)
+                val storno = postDonationEntry(donor, treasurer, kasse, spenden)
+                transaction {
+                    JournalEntryReversalTable.insert {
+                        it[reversalEntryId] = storno
+                        it[reversedEntryId] = original
+                        it[reason] = "Falsch gebucht, Korrektur"
+                        it[createdBy] = treasurer
+                        it[createdAt] = DbClock.nowLocalDateTime()
+                    }
+                }
+
+                fun counts() = transaction { DocumentTable.selectAll().count() to PostalDeliveryLogTable.selectAll().count() }
+                val before = counts()
+                try {
+                    val response =
+                        client.post("/test/dispatch-spendenbescheinigung?journalEntryId=$original") {
+                            header("X-Member-Id", treasurer.toString())
+                        }
+                    response.status shouldBe HttpStatusCode.Conflict
+                    response.bodyAsText() shouldContain "reversed donation"
+                    callCount.get() shouldBe 0
+                    counts() shouldBe before
+                } finally {
+                    transaction { JournalEntryReversalTable.deleteWhere { JournalEntryReversalTable.reversalEntryId eq storno } }
+                }
             }
         }
 
@@ -872,6 +917,9 @@ private fun StatusPagesConfig.installPostalMailExceptionHandlers() {
         call.respondText(cause.message, status = HttpStatusCode.NotFound)
     }
     exception<ConflictException> { call, cause ->
+        call.respondText(cause.message, status = HttpStatusCode.Conflict)
+    }
+    exception<ReversedDonationReceiptException> { call, cause ->
         call.respondText(cause.message, status = HttpStatusCode.Conflict)
     }
     exception<BadRequestException> { call, cause ->

@@ -2,6 +2,7 @@ package network.lapis.cloud.server.routes
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.get
@@ -9,12 +10,14 @@ import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsBytes
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import kotlinx.datetime.LocalDate
+import network.lapis.cloud.server.accounting.journal.JournalEntryReversalTable
 import network.lapis.cloud.server.accounting.receipts.DonationReceiptRegisterTable
 import network.lapis.cloud.server.db.DatabaseConfig
 import network.lapis.cloud.server.db.generated.AccountTable
@@ -507,6 +510,50 @@ class MailmergeRoutesTest :
                         )
                     }
                 response.status shouldBe HttpStatusCode.BadRequest
+            }
+        }
+
+        test("V1.9.404: receipt.pdf is 409 with a fixed page for both halves of a reversal pair, nothing is archived or registered") {
+            testApplication {
+                application { module() }
+
+                val treasurer = createMember("mailmerge-reversed-t@example.org", AccountRole.TREASURER, withAddress = true)
+                val donor = createMember("mailmerge-reversed-d@example.org", AccountRole.MEMBER, withAddress = true)
+                val kasse = createLedgerAccount("9507", LedgerAccountType.ASSET)
+                val spenden = createLedgerAccount("9607", LedgerAccountType.INCOME)
+                val original = postDonationEntry(donor, treasurer, JournalEntryStatus.POSTED, kasse, spenden)
+                val storno = postDonationEntry(donor, treasurer, JournalEntryStatus.POSTED, kasse, spenden)
+                transaction {
+                    JournalEntryReversalTable.insert {
+                        it[reversalEntryId] = storno
+                        it[reversedEntryId] = original
+                        it[reason] = "Falsch gebucht, Korrektur"
+                        it[createdBy] = treasurer
+                        it[createdAt] = KotlinLocalDateTime(2026, 6, 16, 12, 0)
+                    }
+                }
+
+                fun counts() =
+                    transaction {
+                        listOf(
+                            DocumentTable.selectAll().count(),
+                            DonationReceiptRegisterTable.selectAll().count(),
+                            AuditLogEntryTable.selectAll().count(),
+                        )
+                    }
+                val before = counts()
+                try {
+                    listOf(original, storno).forEach { entry ->
+                        val response =
+                            client.get("/api/mailmerge/donations/$entry/receipt.pdf") { header("X-Member-Id", treasurer.toString()) }
+                        response.status shouldBe HttpStatusCode.Conflict
+                        response.bodyAsText() shouldContain "F\u00fcr eine stornierte Spende wird keine Spendenbescheinigung ausgestellt."
+                        response.headers[HttpHeaders.CacheControl] shouldBe "no-store"
+                    }
+                    counts() shouldBe before
+                } finally {
+                    transaction { JournalEntryReversalTable.deleteWhere { JournalEntryReversalTable.reversalEntryId eq storno } }
+                }
             }
         }
 

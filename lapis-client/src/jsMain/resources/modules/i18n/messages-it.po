@@ -38470,3 +38470,247 @@ msgstr "I server partner non sono le connessioni tra server di «Federazione»: 
 
 msgid "Für Ihr Konto ist keine Passwort-Bestätigung möglich. Folgenreiche Verwaltungsfunktionen stehen deshalb nicht zur Verfügung."
 msgstr "Per il suo account non è possibile la conferma con password. Le funzioni di amministrazione rilevanti non sono quindi disponibili."
+
+msgid "Bitte wählen Sie ein Datum von %1 bis %2."
+msgstr "Scegli una data dal %1 al %2."
+
+msgid "Geben Sie zum Bestätigen die Jahreszahl %1 ein."
+msgstr "Per confermare, digita l'anno %1."
+
+msgid "Jahreszahl"
+msgstr "Anno"
+
+msgid "Die Angaben wurden nicht angenommen."
+msgstr "I dati non sono stati accettati."
+
+msgid "Die Aktion ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+msgstr "L'azione non è riuscita. Riprova."
+
+msgid "Abschluss beantragt"
+msgstr "Chiusura richiesta"
+
+msgid "Wiedereröffnet"
+msgstr "Riaperto"
+
+msgid "Antrag zurückgezogen"
+msgstr "Richiesta ritirata"
+
+msgid "Antrag abgelehnt"
+msgstr "Richiesta respinta"
+
+msgid "Abschluss bestätigt"
+msgstr "Chiusura confermata"
+
+msgid "Geschäftsjahre werden der Reihe nach abgeschlossen. Ein früheres Jahr ist noch offen."
+msgstr "Gli esercizi si chiudono in ordine. Un anno precedente è ancora aperto."
+
+msgid "Ein Geschäftsjahr kann erst nach seinem Ende abgeschlossen werden."
+msgstr "Un esercizio può essere chiuso solo dopo la sua fine."
+
+msgid "Es gibt noch keine Buchungen. Es ist nichts abzuschließen."
+msgstr "Non ci sono ancora scritture. Non c'è nulla da chiudere."
+
+msgid "Nur das zuletzt abgeschlossene Geschäftsjahr kann wiedereröffnet werden."
+msgstr "Si può riaprire solo l'ultimo esercizio chiuso."
+
+msgid "Gebuchte Buchungen: %1"
+msgstr "Scritture registrate: %1"
+
+msgid "Entwürfe: %1"
+msgstr "Bozze: %1"
+
+msgid "Nicht ausgeglichene Buchungen: %1"
+msgstr "Scritture non quadrate: %1"
+
+msgid "Abschluss %1 beantragen"
+msgstr "Richiedi la chiusura del %1"
+
+msgid "Eine zweite Person muss den Abschluss bestätigen. Bis dahin kann weiter gebucht werden."
+msgstr "Una seconda persona deve confermare la chiusura. Fino ad allora si può ancora registrare."
+
+msgid "Abschluss beantragen"
+msgstr "Richiedi chiusura"
+
+msgid "Der Abschluss wurde beantragt."
+msgstr "La chiusura è stata richiesta."
+
+msgid "Abschluss %1 bestätigen"
+msgstr "Conferma la chiusura del %1"
+
+msgid "Das Geschäftsjahr %1 wird abgeschlossen."
+msgstr "L'esercizio %1 verrà chiuso."
+
+msgid "Danach sind keine Buchungen mit einem Datum in diesem Jahr mehr möglich. Entwürfe bleiben ungebucht."
+msgstr "Dopo non sarà più possibile registrare scritture con data in questo anno. Le bozze restano non registrate."
+
+msgid "Abschluss bestätigen"
+msgstr "Conferma chiusura"
+
+msgid "Stand bei Antrag und jetzt"
+msgstr "Dati alla richiesta e ora"
+
+msgid "Wert"
+msgstr "Valore"
+
+msgid "Bei Antrag"
+msgstr "Alla richiesta"
+
+msgid "Jetzt"
+msgstr "Ora"
+
+msgid "Gebuchte Buchungen"
+msgstr "Scritture registrate"
+
+msgid "Seit dem Antrag wurde gebucht. Bitte prüfen Sie die Zahlen."
+msgstr "Dopo la richiesta sono state registrate scritture. Controlla i dati."
+
+msgid "Das Geschäftsjahr wurde abgeschlossen."
+msgstr "L'esercizio è stato chiuso."
+
+msgid "Antrag für %1 ablehnen"
+msgstr "Respingi la richiesta per il %1"
+
+msgid "Das Geschäftsjahr bleibt offen. Die Begründung steht im Verlauf."
+msgstr "L'esercizio resta aperto. La motivazione compare nella cronologia."
+
+msgid "Antrag ablehnen"
+msgstr "Respingi richiesta"
+
+msgid "Der Antrag wurde abgelehnt."
+msgstr "La richiesta è stata respinta."
+
+msgid "Antrag für %1 zurückziehen?"
+msgstr "Ritirare la richiesta per il %1?"
+
+msgid "Das Geschäftsjahr bleibt offen."
+msgstr "L'esercizio resta aperto."
+
+msgid "Der Antrag wurde zurückgezogen."
+msgstr "La richiesta è stata ritirata."
+
+msgid "Geschäftsjahr %1 wiedereröffnen"
+msgstr "Riapri l'esercizio %1"
+
+msgid "In diesem Jahr kann danach wieder gebucht werden."
+msgstr "In seguito si potrà di nuovo registrare in questo anno."
+
+msgid "Der festgestellte Abschluss verliert seine Gültigkeit und muss erneut in zwei Schritten erfolgen."
+msgstr "La chiusura stabilita perde validità e va rifatta in due passaggi."
+
+msgid "Wiedereröffnen"
+msgstr "Riapri"
+
+msgid "Die eingegebene Jahreszahl stimmt nicht."
+msgstr "L'anno digitato non è corretto."
+
+msgid "Das Geschäftsjahr wurde wiedereröffnet."
+msgstr "L'esercizio è stato riaperto."
+
+msgid "Die Passwortbestätigung ist abgelaufen. Bitte versuchen Sie es erneut."
+msgstr "La conferma con password è scaduta. Riprova."
+
+msgid "Schatzmeisterei und Administration schließen hier ein Geschäftsjahr im Vier-Augen-Prinzip ab."
+msgstr "Qui tesoreria e amministrazione chiudono un esercizio con una seconda persona."
+
+msgid "Es gibt noch kein abgelaufenes Geschäftsjahr mit Buchungen."
+msgstr "Non c'è ancora un esercizio concluso con scritture."
+
+msgid "Abgeschlossen bis einschließlich %1."
+msgstr "Chiuso fino al %1 compreso."
+
+msgid "Nächster Schritt"
+msgstr "Passo successivo"
+
+msgid "Der Abschluss für %1 kann beantragt werden."
+msgstr "Si può richiedere la chiusura del %1."
+
+msgid "Der Antrag für %1 wartet auf Ihre Entscheidung."
+msgstr "La richiesta per il %1 attende la tua decisione."
+
+msgid "Der Antrag für %1 wartet auf die Entscheidung einer zweiten Person."
+msgstr "La richiesta per il %1 attende la decisione di una seconda persona."
+
+msgid "Unbekannte Person"
+msgstr "Persona sconosciuta"
+
+msgid "Beantragt am %1 von %2"
+msgstr "Richiesto il %1 da %2"
+
+msgid "Bestätigt am %1 von %2"
+msgstr "Confermato il %1 da %2"
+
+msgid "Wiedereröffnet am %1 von %2"
+msgstr "Riaperto il %1 da %2"
+
+msgid "Verlauf des Geschäftsjahres %1"
+msgstr "Cronologia dell'esercizio %1"
+
+msgid "Für dieses Jahr gibt es noch keine Einträge."
+msgstr "Per questo anno non ci sono ancora voci."
+
+msgid "Angezeigt werden nur die neuesten Einträge."
+msgstr "Vengono mostrate solo le voci più recenti."
+
+msgid "Gebuchte Buchungen: %1, Entwürfe: %2"
+msgstr "Scritture registrate: %1, bozze: %2"
+
+msgid "Das Jahr dieser Spende ist abgeschlossen. Sie kann nicht mehr storniert werden."
+msgstr "L'anno di questa donazione è chiuso. Non può più essere stornata."
+
+msgid "Zur Storno-Buchung"
+msgstr "Vai alla scrittura di storno"
+
+msgid "Zur ursprünglichen Buchung"
+msgstr "Vai alla scrittura originale"
+
+msgid "Storniert am %1 von %2."
+msgstr "Stornato il %1 da %2."
+
+msgid "Grund: %1"
+msgstr "Motivo: %1"
+
+msgid "Buchung stornieren"
+msgstr "Storna scrittura"
+
+msgid "Es wird eine Gegenbuchung erzeugt. Die ursprüngliche Buchung bleibt unverändert erhalten."
+msgstr "Viene creata una scrittura contraria. La scrittura originale resta invariata."
+
+msgid "Für diese Spende wird danach keine Spendenbescheinigung ausgestellt."
+msgstr "In seguito non verrà rilasciata alcuna ricevuta di donazione per questa donazione."
+
+msgid "Storno buchen"
+msgstr "Registra storno"
+
+msgid "Stornodatum"
+msgstr "Data dello storno"
+
+msgid "Original"
+msgstr "Originale"
+
+msgid "Die Buchung wurde storniert."
+msgstr "La scrittura è stata stornata."
+
+msgid "Gesperrter Zeitraum"
+msgstr "Periodo bloccato"
+
+msgid "Geschäftsjahre"
+msgstr "Esercizi"
+
+msgid "Stornierte Buchungen und Stornos ausblenden"
+msgstr "Nascondi scritture stornate e storni"
+
+msgid "Storniert – keine Spendenbescheinigung."
+msgstr "Stornato – nessuna ricevuta di donazione."
+
+msgid "Für eine stornierte Spende wird keine Spendenbescheinigung ausgestellt."
+msgstr "Per una donazione stornata non viene rilasciata alcuna ricevuta di donazione."
+
+msgid "%1 Zeile liegt in einem abgeschlossenen Geschäftsjahr und wurde nicht gebucht. Sie können sie ignorieren."
+msgid_plural "%1 Zeilen liegen in einem abgeschlossenen Geschäftsjahr und wurden nicht gebucht. Sie können sie ignorieren."
+msgstr[0] "%1 riga rientra in un esercizio chiuso e non è stata registrata. Puoi ignorarla."
+msgstr[1] "%1 righe rientrano in un esercizio chiuso e non sono state registrate. Puoi ignorarle."
+
+msgid "%1 Position liegt mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und kann nicht gebucht werden."
+msgid_plural "%1 Positionen liegen mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und können nicht gebucht werden."
+msgstr[0] "%1 posizione ha una data di regolamento in un esercizio chiuso e non può essere registrata."
+msgstr[1] "%1 posizioni hanno una data di regolamento in un esercizio chiuso e non possono essere registrate."

@@ -870,7 +870,11 @@ private val R24B_JUSTIFIED: Map<String, List<String>> =
             listOf("val box = row.checkBox(value = current().released, label = tr(\"Wissensbasis\"))"),
         // W4c (V1.4.30) -- FILTER_IS_NOT_A_FORM
         "LedgerScreen.kt" to
-            listOf("accountsFilterRow.checkBox(value = showInactiveAccounts, label = tr(\"Inaktive Konten anzeigen\"))"),
+            listOf(
+                "accountsFilterRow.checkBox(value = showInactiveAccounts, label = tr(\"Inaktive Konten anzeigen\"))",
+                // V1.9.404 -- FILTER_IS_NOT_A_FORM: the journal filter that hides reversal pairs.
+                "journalFilterRow.checkBox( [label \"Stornierte Buchungen und Stornos ausblenden\"]",
+            ),
         "OpenItemsScreen.kt" to
             listOf(
                 "filterRow.checkBox(value = status in state.filter.statuses, label = openItemStatusLabel(status))",

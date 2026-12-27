@@ -207,16 +207,13 @@ private fun renderJournal(
         title.recordLink(entry.description, cashAuditJournalBase(grant.id), entry.id)
         textCell(entry.voucherReference)
         numCell { moneySpan(entryAmount(entry)) }
-        cell { journalStateText(entry)?.let { stateText -> statusBadge(stateText, "secondary") } }
+        cell {
+            journalStateText(entry.reversedByEntryId, entry.reversalOfEntryId)?.let { stateText ->
+                statusBadge(stateText, "secondary")
+            }
+        }
     }
 }
-
-private fun journalStateText(entry: CashAuditJournalEntryDto): String? =
-    when {
-        entry.reversedByEntryId != null -> gettext("Storniert")
-        entry.reversalOfEntryId != null -> gettext("Storno")
-        else -> null
-    }
 
 /** The detail page of one journal entry (read only). */
 fun renderCashAuditEntryScreen(
@@ -233,7 +230,7 @@ fun renderCashAuditEntryScreen(
         host.div(formatDate(entry.entryDate))
         host.untrustedDiv(entry.description)
         entry.voucherReference?.let { host.untrustedDiv(gettext("Beleg: %1", it)) }
-        journalStateText(entry)?.let { stateText -> host.statusBadge(stateText, "secondary") }
+        journalStateText(entry.reversedByEntryId, entry.reversalOfEntryId)?.let { stateText -> host.statusBadge(stateText, "secondary") }
         val table =
             host.masterTable(
                 tr("Buchungszeilen"),

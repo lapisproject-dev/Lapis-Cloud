@@ -874,6 +874,12 @@ class SepaServiceTest :
                     response.status shouldBe HttpStatusCode.OK
                     // the batch stays SUBMITTED, only the refused position is reported
                     response.bodyAsText() shouldBe "SUBMITTED|$lockedItemId"
+                    // V1.9.404: the hint also appears on a plain read, not only in the answer of settleBatch.
+                    client
+                        .get("/test/sepa/batch?batchId=$batchId") { header("X-Member-Id", treasurer.toString()) }
+                        .bodyAsText()
+                        .split(",")
+                        .toSet() shouldBe setOf("$lockedItemId=true", "$openItemId=false")
                 } finally {
                     setLock(null)
                 }
@@ -2352,6 +2358,10 @@ private fun Route.registerSepaTestRoutes(sepaConfig: SepaConfig) {
         val q = call.request.queryParameters
         val dto = service(call).cancelBatch(batchId = q["batchId"]!!, reason = q["reason"] ?: "test")
         call.respondText("${dto.status}")
+    }
+    get("/test/sepa/batch") {
+        val detail = service(call).getBatch(call.request.queryParameters["batchId"]!!)
+        call.respondText(detail.items.joinToString(",") { "${it.id}=${it.inLockedPeriod}" })
     }
     post("/test/sepa/settle") {
         val dto = service(call).settleBatch(call.request.queryParameters["batchId"]!!)

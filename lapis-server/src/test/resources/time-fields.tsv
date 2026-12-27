@@ -1405,6 +1405,7 @@ dto:FiscalLockDto.lockedThrough	D	calendar date (LocalDate); never converted
 dto:FiscalYearRowDto.requestedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
 dto:FiscalYearRowDto.confirmedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
 dto:FiscalYearRowDto.reopenedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:FiscalYearHistoryEventDto.occurredAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
 dto:FiscalYearOverviewDto.lockedThrough	D	calendar date (LocalDate); never converted
 dto:OrganizationSettingsDto.fiscalLockedThrough	D	calendar date (LocalDate); never converted
 col:OrganizationSettingsTable.fiscalLockedThrough	D	calendar date (LocalDate); never converted

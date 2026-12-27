@@ -151,6 +151,8 @@ data class BankStatementLineDto(
     val resolvedByDisplayName: String?,
     val resolvedAt: LocalDateTime?,
     val resolutionNote: String?,
+    /** V1.9.404: still SUGGESTED but dated in a closed fiscal year (derived when read). */
+    val inLockedPeriod: Boolean = false,
 )
 
 /** Role: TREASURER/BOARD/ADMIN. `limit` is server-capped at 200 regardless of the requested value. */

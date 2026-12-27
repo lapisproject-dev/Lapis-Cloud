@@ -38473,3 +38473,249 @@ msgstr "Serwery partnerskie to nie to samo co połączenia serwerów w sekcji �
 
 msgid "Für Ihr Konto ist keine Passwort-Bestätigung möglich. Folgenreiche Verwaltungsfunktionen stehen deshalb nicht zur Verfügung."
 msgstr "Dla tego konta nie można potwierdzać hasłem. Istotne funkcje administracyjne są więc niedostępne."
+
+msgid "Bitte wählen Sie ein Datum von %1 bis %2."
+msgstr "Wybierz datę od %1 do %2."
+
+msgid "Geben Sie zum Bestätigen die Jahreszahl %1 ein."
+msgstr "Aby potwierdzić, wpisz rok %1."
+
+msgid "Jahreszahl"
+msgstr "Rok"
+
+msgid "Die Angaben wurden nicht angenommen."
+msgstr "Dane nie zostały przyjęte."
+
+msgid "Die Aktion ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+msgstr "Operacja się nie powiodła. Spróbuj ponownie."
+
+msgid "Abschluss beantragt"
+msgstr "Złożono wniosek o zamknięcie"
+
+msgid "Wiedereröffnet"
+msgstr "Otwarty ponownie"
+
+msgid "Antrag zurückgezogen"
+msgstr "Wniosek wycofany"
+
+msgid "Antrag abgelehnt"
+msgstr "Wniosek odrzucony"
+
+msgid "Abschluss bestätigt"
+msgstr "Zamknięcie potwierdzone"
+
+msgid "Geschäftsjahre werden der Reihe nach abgeschlossen. Ein früheres Jahr ist noch offen."
+msgstr "Lata obrotowe zamyka się po kolei. Wcześniejszy rok jest jeszcze otwarty."
+
+msgid "Ein Geschäftsjahr kann erst nach seinem Ende abgeschlossen werden."
+msgstr "Rok obrotowy można zamknąć dopiero po jego zakończeniu."
+
+msgid "Es gibt noch keine Buchungen. Es ist nichts abzuschließen."
+msgstr "Nie ma jeszcze księgowań. Nie ma czego zamykać."
+
+msgid "Nur das zuletzt abgeschlossene Geschäftsjahr kann wiedereröffnet werden."
+msgstr "Ponownie otworzyć można tylko ostatnio zamknięty rok obrotowy."
+
+msgid "Gebuchte Buchungen: %1"
+msgstr "Zaksięgowane zapisy: %1"
+
+msgid "Entwürfe: %1"
+msgstr "Szkice: %1"
+
+msgid "Nicht ausgeglichene Buchungen: %1"
+msgstr "Niezbilansowane zapisy: %1"
+
+msgid "Abschluss %1 beantragen"
+msgstr "Wniosek o zamknięcie roku %1"
+
+msgid "Eine zweite Person muss den Abschluss bestätigen. Bis dahin kann weiter gebucht werden."
+msgstr "Zamknięcie musi potwierdzić druga osoba. Do tego czasu można nadal księgować."
+
+msgid "Abschluss beantragen"
+msgstr "Złóż wniosek o zamknięcie"
+
+msgid "Der Abschluss wurde beantragt."
+msgstr "Złożono wniosek o zamknięcie."
+
+msgid "Abschluss %1 bestätigen"
+msgstr "Potwierdź zamknięcie roku %1"
+
+msgid "Das Geschäftsjahr %1 wird abgeschlossen."
+msgstr "Rok obrotowy %1 zostanie zamknięty."
+
+msgid "Danach sind keine Buchungen mit einem Datum in diesem Jahr mehr möglich. Entwürfe bleiben ungebucht."
+msgstr "Potem nie będzie można księgować z datą w tym roku. Szkice pozostaną niezaksięgowane."
+
+msgid "Abschluss bestätigen"
+msgstr "Potwierdź zamknięcie"
+
+msgid "Stand bei Antrag und jetzt"
+msgstr "Dane w chwili wniosku i teraz"
+
+msgid "Wert"
+msgstr "Wartość"
+
+msgid "Bei Antrag"
+msgstr "Przy wniosku"
+
+msgid "Jetzt"
+msgstr "Teraz"
+
+msgid "Gebuchte Buchungen"
+msgstr "Zaksięgowane zapisy"
+
+msgid "Seit dem Antrag wurde gebucht. Bitte prüfen Sie die Zahlen."
+msgstr "Po złożeniu wniosku księgowano. Sprawdź dane."
+
+msgid "Das Geschäftsjahr wurde abgeschlossen."
+msgstr "Rok obrotowy został zamknięty."
+
+msgid "Antrag für %1 ablehnen"
+msgstr "Odrzuć wniosek za rok %1"
+
+msgid "Das Geschäftsjahr bleibt offen. Die Begründung steht im Verlauf."
+msgstr "Rok obrotowy pozostaje otwarty. Uzasadnienie znajduje się w historii."
+
+msgid "Antrag ablehnen"
+msgstr "Odrzuć wniosek"
+
+msgid "Der Antrag wurde abgelehnt."
+msgstr "Wniosek został odrzucony."
+
+msgid "Antrag für %1 zurückziehen?"
+msgstr "Wycofać wniosek za rok %1?"
+
+msgid "Das Geschäftsjahr bleibt offen."
+msgstr "Rok obrotowy pozostaje otwarty."
+
+msgid "Der Antrag wurde zurückgezogen."
+msgstr "Wniosek został wycofany."
+
+msgid "Geschäftsjahr %1 wiedereröffnen"
+msgstr "Otwórz ponownie rok obrotowy %1"
+
+msgid "In diesem Jahr kann danach wieder gebucht werden."
+msgstr "Potem w tym roku można będzie ponownie księgować."
+
+msgid "Der festgestellte Abschluss verliert seine Gültigkeit und muss erneut in zwei Schritten erfolgen."
+msgstr "Ustalone zamknięcie traci ważność i trzeba je powtórzyć w dwóch krokach."
+
+msgid "Wiedereröffnen"
+msgstr "Otwórz ponownie"
+
+msgid "Die eingegebene Jahreszahl stimmt nicht."
+msgstr "Wpisany rok jest nieprawidłowy."
+
+msgid "Das Geschäftsjahr wurde wiedereröffnet."
+msgstr "Rok obrotowy został otwarty ponownie."
+
+msgid "Die Passwortbestätigung ist abgelaufen. Bitte versuchen Sie es erneut."
+msgstr "Potwierdzenie hasłem wygasło. Spróbuj ponownie."
+
+msgid "Schatzmeisterei und Administration schließen hier ein Geschäftsjahr im Vier-Augen-Prinzip ab."
+msgstr "Tutaj skarbnik i administracja zamykają rok obrotowy z udziałem drugiej osoby."
+
+msgid "Es gibt noch kein abgelaufenes Geschäftsjahr mit Buchungen."
+msgstr "Nie ma jeszcze zakończonego roku obrotowego z księgowaniami."
+
+msgid "Abgeschlossen bis einschließlich %1."
+msgstr "Zamknięte do %1 włącznie."
+
+msgid "Nächster Schritt"
+msgstr "Następny krok"
+
+msgid "Der Abschluss für %1 kann beantragt werden."
+msgstr "Można złożyć wniosek o zamknięcie roku %1."
+
+msgid "Der Antrag für %1 wartet auf Ihre Entscheidung."
+msgstr "Wniosek za rok %1 czeka na Twoją decyzję."
+
+msgid "Der Antrag für %1 wartet auf die Entscheidung einer zweiten Person."
+msgstr "Wniosek za rok %1 czeka na decyzję drugiej osoby."
+
+msgid "Unbekannte Person"
+msgstr "Nieznana osoba"
+
+msgid "Beantragt am %1 von %2"
+msgstr "Wniosek z %1, autor: %2"
+
+msgid "Bestätigt am %1 von %2"
+msgstr "Potwierdzono %1, osoba: %2"
+
+msgid "Wiedereröffnet am %1 von %2"
+msgstr "Otwarto ponownie %1, osoba: %2"
+
+msgid "Verlauf des Geschäftsjahres %1"
+msgstr "Historia roku obrotowego %1"
+
+msgid "Für dieses Jahr gibt es noch keine Einträge."
+msgstr "Dla tego roku nie ma jeszcze wpisów."
+
+msgid "Angezeigt werden nur die neuesten Einträge."
+msgstr "Wyświetlane są tylko najnowsze wpisy."
+
+msgid "Gebuchte Buchungen: %1, Entwürfe: %2"
+msgstr "Zaksięgowane zapisy: %1, szkice: %2"
+
+msgid "Das Jahr dieser Spende ist abgeschlossen. Sie kann nicht mehr storniert werden."
+msgstr "Rok tej darowizny jest zamknięty. Nie można jej już wystornować."
+
+msgid "Zur Storno-Buchung"
+msgstr "Do zapisu stornującego"
+
+msgid "Zur ursprünglichen Buchung"
+msgstr "Do zapisu pierwotnego"
+
+msgid "Storniert am %1 von %2."
+msgstr "Wystornowano %1, osoba: %2."
+
+msgid "Grund: %1"
+msgstr "Powód: %1"
+
+msgid "Buchung stornieren"
+msgstr "Wystornuj zapis"
+
+msgid "Es wird eine Gegenbuchung erzeugt. Die ursprüngliche Buchung bleibt unverändert erhalten."
+msgstr "Powstanie zapis przeciwstawny. Zapis pierwotny pozostaje bez zmian."
+
+msgid "Für diese Spende wird danach keine Spendenbescheinigung ausgestellt."
+msgstr "Po tym dla tej darowizny nie zostanie wystawione zaświadczenie o darowiźnie."
+
+msgid "Storno buchen"
+msgstr "Zaksięguj storno"
+
+msgid "Stornodatum"
+msgstr "Data storna"
+
+msgid "Original"
+msgstr "Oryginał"
+
+msgid "Die Buchung wurde storniert."
+msgstr "Zapis został wystornowany."
+
+msgid "Gesperrter Zeitraum"
+msgstr "Zablokowany okres"
+
+msgid "Geschäftsjahre"
+msgstr "Lata obrotowe"
+
+msgid "Stornierte Buchungen und Stornos ausblenden"
+msgstr "Ukryj wystornowane zapisy i storna"
+
+msgid "Storniert – keine Spendenbescheinigung."
+msgstr "Wystornowano – brak zaświadczenia o darowiźnie."
+
+msgid "Für eine stornierte Spende wird keine Spendenbescheinigung ausgestellt."
+msgstr "Dla wystornowanej darowizny nie wystawia się zaświadczenia o darowiźnie."
+
+msgid "%1 Zeile liegt in einem abgeschlossenen Geschäftsjahr und wurde nicht gebucht. Sie können sie ignorieren."
+msgid_plural "%1 Zeilen liegen in einem abgeschlossenen Geschäftsjahr und wurden nicht gebucht. Sie können sie ignorieren."
+msgstr[0] "%1 pozycja należy do zamkniętego roku obrotowego i nie została zaksięgowana. Można ją zignorować."
+msgstr[1] "%1 pozycje należą do zamkniętego roku obrotowego i nie zostały zaksięgowane. Można je zignorować."
+msgstr[2] "%1 pozycji należy do zamkniętego roku obrotowego i nie zostało zaksięgowanych. Można je zignorować."
+
+msgid "%1 Position liegt mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und kann nicht gebucht werden."
+msgid_plural "%1 Positionen liegen mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und können nicht gebucht werden."
+msgstr[0] "%1 pozycja ma datę rozliczenia w zamkniętym roku obrotowym i nie można jej zaksięgować."
+msgstr[1] "%1 pozycje mają datę rozliczenia w zamkniętym roku obrotowym i nie można ich zaksięgować."
+msgstr[2] "%1 pozycji ma datę rozliczenia w zamkniętym roku obrotowym i nie można ich zaksięgować."

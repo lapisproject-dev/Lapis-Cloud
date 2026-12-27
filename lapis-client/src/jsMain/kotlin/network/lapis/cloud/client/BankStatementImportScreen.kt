@@ -242,6 +242,8 @@ internal fun renderBankImportDetailScreen(
     val header = root.pageHeader(tr("Kontoauszug"))
     val resultBannerHost = root.vPanel(spacing = 4)
     BankImportResultFlash.take(importId)?.let { renderResultBanner(resultBannerHost, it) }
+    val lockedBannerHost = root.vPanel()
+    var lockedShown = 0
 
     var statusFilter = BankStatementLineStatus.entries.firstOrNull { it.name == parseHashQueryParam(hash, "status") }
     val includeNegative = parseHashQueryParam(hash, "neg") == "1"
@@ -300,6 +302,10 @@ internal fun renderBankImportDetailScreen(
             } ?: return false
         if (claimed != generation) return false
         page.rows.forEach { renderLineRow(lineTable, it, linesBase) { pages } }
+        // V1.9.404: counted over the loaded rows; the banner of a fresh import carries the whole file's number.
+        lockedShown = (if (reset) 0 else lockedShown) + page.rows.count { it.inLockedPeriod }
+        lockedBannerHost.removeAll()
+        if (lockedShown > 0) lockedBannerHost.div(lockedLinesText(lockedShown)) { addCssClasses("alert alert-warning small mb-0") }
         offset += page.rows.size
         pages++
         hasMore = !(offset >= page.totalCount || page.rows.isEmpty())
@@ -438,7 +444,10 @@ internal fun renderBankImportLineScreen(
             line.counterpartyIbanMasked?.let { facts.untrustedDiv(it) { addCssClasses("text-muted small") } }
             line.purpose?.let { facts.untrustedDiv(it) }
             line.matchExplanation?.let { facts.untrustedDiv(it) { addCssClasses("text-muted small") } }
-            facts.hPanel { statusBadge(bankStatementLineStatusLabel(line.status), bankStatementLineStatusColor(line.status)) }
+            facts.hPanel(spacing = 6) {
+                statusBadge(bankStatementLineStatusLabel(line.status), bankStatementLineStatusColor(line.status))
+                if (line.inLockedPeriod) statusBadge(gettext("Gesperrter Zeitraum"), "warning")
+            }
 
             val next = nextOpenLine(context.lines, line.id)
             val nextButton =
@@ -584,6 +593,9 @@ private fun renderResultBanner(
             result.duplicateCount,
         ),
     ) { addCssClass("fw-bold") }
+    if (result.lockedPeriodCount > 0) {
+        banner.div(lockedLinesText(result.lockedPeriodCount)) { addCssClasses("text-danger small") }
+    }
     // Review fix (MAJOR, Welle V1.4.5.1.1 Runde 2): rendered `result.warnings` directly -- raw,
     // untranslated German server prose (one variant even named the internal env var
     // `LAPIS_SECRET_ENCRYPTION_KEY` in the UI). The displayed message now always comes from
@@ -594,6 +606,14 @@ private fun renderResultBanner(
         result.warningCodes.forEach { code -> list.div(bankStatementImportWarningMessage(code)) { addCssClasses("text-muted small") } }
     }
 }
+
+private fun lockedLinesText(count: Int): String =
+    ngettext(
+        "%1 Zeile liegt in einem abgeschlossenen Geschäftsjahr und wurde nicht gebucht. Sie können sie ignorieren.",
+        "%1 Zeilen liegen in einem abgeschlossenen Geschäftsjahr und wurden nicht gebucht. Sie können sie ignorieren.",
+        count,
+        count,
+    )
 
 private fun renderLineRow(
     table: Table,
@@ -620,7 +640,10 @@ private fun renderLineRow(
             // server-side with dynamic data; a translatable replacement needs its own migration.
             line.matchExplanation?.let { explanation -> untrustedDiv(explanation) { addCssClasses("text-muted small") } }
         }
-        cell { statusBadge(bankStatementLineStatusLabel(line.status), bankStatementLineStatusColor(line.status)) }
+        cell {
+            statusBadge(bankStatementLineStatusLabel(line.status), bankStatementLineStatusColor(line.status))
+            if (line.inLockedPeriod) statusBadge(gettext("Gesperrter Zeitraum"), "warning")
+        }
     }
 }
 

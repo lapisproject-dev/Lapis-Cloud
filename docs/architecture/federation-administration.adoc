@@ -92,7 +92,8 @@ never key material. The key of the server *relationship* actor cannot be rotated
 | Connection requests per administrator | 20 per hour
 | Trust chain checks per administrator | 10 per minute, 20 seconds for all anchors together
 | Pool members / trusted anchors | 1000 / 20
-| Relationship list / events per relationship | 200 (the list says when it is cut)
+| Relationship list | the server accepts up to 500 per request (`MAX_RELATIONSHIP_PAGE`); the screen asks for 200 and says when the list is cut
+| Events per relationship | 200
 |===
 
 The rate limits are held in memory and reset with a restart.
