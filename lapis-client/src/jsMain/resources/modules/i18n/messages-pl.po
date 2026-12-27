@@ -38719,3 +38719,6 @@ msgid_plural "%1 Positionen liegen mit ihrem Abrechnungsdatum in einem abgeschlo
 msgstr[0] "%1 pozycja ma datę rozliczenia w zamkniętym roku obrotowym i nie można jej zaksięgować."
 msgstr[1] "%1 pozycje mają datę rozliczenia w zamkniętym roku obrotowym i nie można ich zaksięgować."
 msgstr[2] "%1 pozycji ma datę rozliczenia w zamkniętym roku obrotowym i nie można ich zaksięgować."
+
+msgid "Achtung: Im Dokumentenarchiv liegt eine ältere Spendenbescheinigung, die zu dieser Spende passen könnte. Prüfen Sie vor dem Stornieren den Ordner „Spendenbescheinigungen“."
+msgstr "Uwaga: w archiwum dokumentów znajduje się starsze poświadczenie darowizny, które może dotyczyć tej darowizny. Przed stornowaniem proszę sprawdzić folder „Spendenbescheinigungen”."

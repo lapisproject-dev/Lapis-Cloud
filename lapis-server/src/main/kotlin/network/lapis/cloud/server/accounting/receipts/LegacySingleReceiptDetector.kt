@@ -1,5 +1,6 @@
 package network.lapis.cloud.server.accounting.receipts
 
+import kotlinx.datetime.LocalDate
 import network.lapis.cloud.server.db.generated.DocumentFolderTable
 import network.lapis.cloud.server.db.generated.DocumentTable
 import org.jetbrains.exposed.v1.core.and
@@ -26,18 +27,32 @@ internal object LegacySingleReceiptDetector {
         val titles: Map<String, Set<Uuid>> =
             candidates.byDonor
                 .flatMap { (donor, entries) ->
-                    entries.map { "Spendenbescheinigung ${displayNames[donor]} ${it.entryDate}" to donor }
+                    entries.map { archiveTitle(displayNames[donor], it.entryDate) to donor }
                 }.groupBy(keySelector = { it.first }, valueTransform = { it.second })
                 .mapValues { it.value.toSet() }
-        if (titles.isEmpty()) return emptySet()
-        return titles.keys
+        return archived(titles.keys).flatMap { titles[it].orEmpty() }.toSet()
+    }
+
+    /** V1.9.404: the donation entries (id to donor name and date) a fuzzy archive match exists for. Same caveat: a warning only. */
+    fun warnedEntries(entries: Map<Uuid, Pair<String, LocalDate>>): Set<Uuid> {
+        val titles = entries.mapValues { (_, donation) -> archiveTitle(donation.first, donation.second) }
+        val found = archived(titles.values.toSet())
+        return titles.filterValues { it in found }.keys
+    }
+
+    private fun archiveTitle(
+        donorName: String?,
+        entryDate: LocalDate,
+    ): String = "Spendenbescheinigung $donorName $entryDate"
+
+    private fun archived(titles: Set<String>): Set<String> =
+        titles
             .toList()
             .chunked(CHUNK)
             .flatMap { chunk ->
                 (DocumentTable innerJoin DocumentFolderTable)
                     .select(DocumentTable.title)
                     .where { (DocumentFolderTable.name inList listOf(SINGLE_RECEIPT_FOLDER)) and (DocumentTable.title inList chunk) }
-                    .flatMap { titles[it[DocumentTable.title]].orEmpty() }
+                    .map { it[DocumentTable.title] }
             }.toSet()
-    }
 }

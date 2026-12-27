@@ -38714,3 +38714,6 @@ msgid "%1 Position liegt mit ihrem Abrechnungsdatum in einem abgeschlossenen Ges
 msgid_plural "%1 Positionen liegen mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und können nicht gebucht werden."
 msgstr[0] "%1 posizione ha una data di regolamento in un esercizio chiuso e non può essere registrata."
 msgstr[1] "%1 posizioni hanno una data di regolamento in un esercizio chiuso e non possono essere registrate."
+
+msgid "Achtung: Im Dokumentenarchiv liegt eine ältere Spendenbescheinigung, die zu dieser Spende passen könnte. Prüfen Sie vor dem Stornieren den Ordner „Spendenbescheinigungen“."
+msgstr "Attenzione: nell'archivio dei documenti c'è una ricevuta di donazione precedente che potrebbe riferirsi a questa donazione. Prima di stornare controlli la cartella “Spendenbescheinigungen”."

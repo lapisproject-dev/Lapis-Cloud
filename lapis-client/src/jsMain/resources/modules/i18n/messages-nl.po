@@ -38854,3 +38854,6 @@ msgid "%1 Position liegt mit ihrem Abrechnungsdatum in einem abgeschlossenen Ges
 msgid_plural "%1 Positionen liegen mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und können nicht gebucht werden."
 msgstr[0] "%1 post heeft een verwerkingsdatum in een afgesloten boekjaar en kan niet worden geboekt."
 msgstr[1] "%1 posten hebben een verwerkingsdatum in een afgesloten boekjaar en kunnen niet worden geboekt."
+
+msgid "Achtung: Im Dokumentenarchiv liegt eine ältere Spendenbescheinigung, die zu dieser Spende passen könnte. Prüfen Sie vor dem Stornieren den Ordner „Spendenbescheinigungen“."
+msgstr "Let op: in het documentarchief staat een oudere giftenverklaring die bij deze gift kan horen. Controleer vóór het storneren de map “Spendenbescheinigungen”."

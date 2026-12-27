@@ -16,6 +16,7 @@ import network.lapis.cloud.server.accounting.journal.JournalRequestFingerprint
 import network.lapis.cloud.server.accounting.journal.JournalReversal
 import network.lapis.cloud.server.accounting.journal.PostingWrite
 import network.lapis.cloud.server.accounting.journal.ReversedPairs
+import network.lapis.cloud.server.accounting.receipts.LegacySingleReceiptDetector
 import network.lapis.cloud.server.accounting.receipts.CertifiedReversalRejections
 import network.lapis.cloud.server.accounting.receipts.DonationReceiptStatusLoader
 import network.lapis.cloud.server.audit.AuditLogRecorder
@@ -1174,14 +1175,15 @@ class AccountingService(
         val extras = loadJournalExtras(rows)
         val receipts = DonationReceiptStatusLoader.load(rows.map { it[JournalEntryTable.id] })
         val context = ReversalContext(lockedThrough = FiscalPeriodLock.lockedThroughForRead(), certified = receipts.keys)
-        return rows.map {
-            val id = it[JournalEntryTable.id]
-            it
-                .toJournalEntryDto(postings = postings[id].orEmpty(), names = names)
-                .withReversalState(extras = extras.getValue(id), context = context)
-                .copy(receiptStatus = receipts[id])
-                .forScope(scope)
-        }
+        val entries =
+            rows.map {
+                val id = it[JournalEntryTable.id]
+                it
+                    .toJournalEntryDto(postings = postings[id].orEmpty(), names = names)
+                    .withReversalState(extras = extras.getValue(id), context = context)
+                    .copy(receiptStatus = receipts[id])
+            }
+        return withEarlierReceiptHint(entries).map { it.forScope(scope) }
     }
 
     override suspend fun getGeneralLedgerAccount(
@@ -2355,10 +2357,26 @@ class AccountingService(
         val postings = loadPostingsFor(listOf(id))[id].orEmpty()
         val receipts = DonationReceiptStatusLoader.load(listOf(id))
         val context = ReversalContext(lockedThrough = FiscalPeriodLock.lockedThroughForRead(), certified = receipts.keys)
-        return entryRow
-            .toJournalEntryDto(postings = postings, names = loadJournalNames(listOf(entryRow)))
-            .withReversalState(extras = loadJournalExtras(listOf(entryRow)).getValue(id), context = context)
-            .copy(receiptStatus = receipts[id])
+        val entry =
+            entryRow
+                .toJournalEntryDto(postings = postings, names = loadJournalNames(listOf(entryRow)))
+                .withReversalState(extras = loadJournalExtras(listOf(entryRow)).getValue(id), context = context)
+                .copy(receiptStatus = receipts[id])
+        return withEarlierReceiptHint(listOf(entry)).single()
+    }
+
+    /**
+     * V1.9.404: individual receipts issued before the register (V1.9.400) do not block a reversal. A reversible donation whose donor name
+     * and date match an archived receipt is flagged, so the treasurer can check first. Deliberately no refusal: the match is fuzzy.
+     */
+    private fun withEarlierReceiptHint(entries: List<JournalEntryDto>): List<JournalEntryDto> {
+        val donations =
+            entries
+                .filter { it.reversible && it.donorMemberDisplayName != null }
+                .associate { Uuid.parse(it.id) to (it.donorMemberDisplayName.orEmpty() to it.entryDate) }
+        if (donations.isEmpty()) return entries
+        val warned = LegacySingleReceiptDetector.warnedEntries(donations)
+        return entries.map { if (Uuid.parse(it.id) in warned) it.copy(possibleEarlierReceipt = true) else it }
     }
 
     /** V1.9.399: the reversal link and origin of one entry, loaded in bulk. */
@@ -2611,6 +2629,7 @@ class AccountingService(
                 externalDonorId = null,
                 externalDonorDisplayName = null,
                 receiptStatus = null,
+                possibleEarlierReceipt = false,
             )
         } else {
             this

@@ -90,6 +90,18 @@ private fun renderPairInfo(
     }
 }
 
+/** What the reversal of a donation means, plus the warning about a possible receipt from before the register (V1.9.404). */
+internal fun reversalDangerNote(entry: JournalEntryDto): String? {
+    if (entry.donorCategory == null && entry.donorMemberId == null && entry.externalDonorId == null) return null
+    val note = gettext("Für diese Spende wird danach keine Spendenbescheinigung ausgestellt.")
+    if (!entry.possibleEarlierReceipt) return note
+    val warning =
+        gettext(
+            "Achtung: Im Dokumentenarchiv liegt eine ältere Spendenbescheinigung, die zu dieser Spende passen könnte. Prüfen Sie vor dem Stornieren den Ordner „Spendenbescheinigungen“.",
+        )
+    return "$note $warning"
+}
+
 private fun openReversalDialog(
     entry: JournalEntryDto,
     onChanged: () -> Unit,
@@ -104,12 +116,7 @@ private fun openReversalDialog(
         reasonFormDialog(
             title = tr("Buchung stornieren"),
             body = tr("Es wird eine Gegenbuchung erzeugt. Die ursprüngliche Buchung bleibt unverändert erhalten."),
-            dangerNote =
-                if (entry.donorCategory != null || entry.donorMemberId != null || entry.externalDonorId != null) {
-                    tr("Für diese Spende wird danach keine Spendenbescheinigung ausgestellt.")
-                } else {
-                    null
-                },
+            dangerNote = reversalDangerNote(entry),
             confirmLabel = tr("Storno buchen"),
             confirmStyle = ButtonStyle.DANGER,
             initialFocus = DialogFocus.FIRST_FIELD,

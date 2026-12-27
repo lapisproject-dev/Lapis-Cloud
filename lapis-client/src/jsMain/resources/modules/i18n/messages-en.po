@@ -38809,3 +38809,6 @@ msgid "%1 Position liegt mit ihrem Abrechnungsdatum in einem abgeschlossenen Ges
 msgid_plural "%1 Positionen liegen mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und können nicht gebucht werden."
 msgstr[0] "%1 item has a settlement date in a closed fiscal year and cannot be posted."
 msgstr[1] "%1 items have a settlement date in a closed fiscal year and cannot be posted."
+
+msgid "Achtung: Im Dokumentenarchiv liegt eine ältere Spendenbescheinigung, die zu dieser Spende passen könnte. Prüfen Sie vor dem Stornieren den Ordner „Spendenbescheinigungen“."
+msgstr "Caution: the document archive holds an older donation receipt that may belong to this donation. Check the folder “Spendenbescheinigungen” before reversing."

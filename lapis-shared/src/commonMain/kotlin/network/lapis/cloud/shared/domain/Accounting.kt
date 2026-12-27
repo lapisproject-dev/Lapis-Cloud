@@ -268,6 +268,11 @@ data class JournalEntryDto(
     val notReversibleReason: String? = null,
     /** V1.9.400: set when a donation receipt exists for this entry; `null` also for chapter treasurers. Defaulted for compatibility. */
     val receiptStatus: DonationReceiptStatusDto? = null,
+    /**
+     * V1.9.404: an archived receipt from before the register may belong to this donation (fuzzy match by donor name and date). A warning
+     * in the reversal dialog only, never a refusal; `false` for chapter treasurers.
+     */
+    val possibleEarlierReceipt: Boolean = false,
 )
 
 /**

@@ -162,8 +162,9 @@ Decided by the owner (2026-12-27): a certified donation cannot be reversed; a se
 late automatic payments are refused and resolved manually; a reversed donation gets no receipt, both halves, every path.
 
 Known limit: "certified" means an entry in the receipt register (V1.9.400). Individual receipts issued before that version were not
-back-filled, so such a donation can still be reversed. Check the archive folder "Spendenbescheinigungen" before reversing an older
-donation.
+back-filled, so such a donation can still be reversed. Decided by the owner (2026-12-27): warn only. The reversal dialog shows a
+warning when an archived receipt in the folder "Spendenbescheinigungen" matches donor name and date (`possibleEarlierReceipt`). The match
+is fuzzy: a renamed donor gets no warning, and a warning can be wrong.
 
 Built as proposed, open with the owner: drafts in closed years are refused; reopening year by year only; the export sends the reversal as a
 new entry; no dashboard signal; a double booking across two tabs is accepted.

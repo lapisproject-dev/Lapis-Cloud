@@ -38310,3 +38310,6 @@ msgid "%1 Position liegt mit ihrem Abrechnungsdatum in einem abgeschlossenen Ges
 msgid_plural "%1 Positionen liegen mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und können nicht gebucht werden."
 msgstr[0] "%1 posición tiene una fecha de liquidación en un ejercicio cerrado y no se puede contabilizar."
 msgstr[1] "%1 posiciones tienen una fecha de liquidación en un ejercicio cerrado y no se pueden contabilizar."
+
+msgid "Achtung: Im Dokumentenarchiv liegt eine ältere Spendenbescheinigung, die zu dieser Spende passen könnte. Prüfen Sie vor dem Stornieren den Ordner „Spendenbescheinigungen“."
+msgstr "Atención: en el archivo de documentos hay un certificado de donación anterior que podría corresponder a esta donación. Antes de anular, revise la carpeta “Spendenbescheinigungen”."

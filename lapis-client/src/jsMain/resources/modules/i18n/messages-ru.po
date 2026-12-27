@@ -38711,3 +38711,6 @@ msgid_plural "%1 Positionen liegen mit ihrem Abrechnungsdatum in einem abgeschlo
 msgstr[0] "%1 позиция имеет дату расчёта в закрытом финансовом году и не может быть проведена."
 msgstr[1] "%1 позиции имеют дату расчёта в закрытом финансовом году и не могут быть проведены."
 msgstr[2] "%1 позиций имеют дату расчёта в закрытом финансовом году и не могут быть проведены."
+
+msgid "Achtung: Im Dokumentenarchiv liegt eine ältere Spendenbescheinigung, die zu dieser Spende passen könnte. Prüfen Sie vor dem Stornieren den Ordner „Spendenbescheinigungen“."
+msgstr "Внимание: в архиве документов есть более старая справка о пожертвовании, которая может относиться к этому пожертвованию. Перед сторнированием проверьте папку «Spendenbescheinigungen»."

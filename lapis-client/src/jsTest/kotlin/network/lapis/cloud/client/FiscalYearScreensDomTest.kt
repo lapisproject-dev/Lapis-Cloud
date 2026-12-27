@@ -224,6 +224,14 @@ class FiscalYearScreensDomTest {
         }
 
     @Test
+    fun reversalDangerNote_warnsAboutAPossibleEarlierReceipt() {
+        val donation = entry(reversible = true, reason = null).copy(donorMemberId = "m-2")
+        assertNull(reversalDangerNote(entry(reversible = true, reason = null)))
+        assertFalse(reversalDangerNote(donation).orEmpty().contains("Dokumentenarchiv"))
+        assertTrue(reversalDangerNote(donation.copy(possibleEarlierReceipt = true)).orEmpty().contains("Dokumentenarchiv"))
+    }
+
+    @Test
     fun tabRoute_dateBounds_andRefusalTexts() {
         assertEquals(LedgerTab.FISCAL_YEARS, parseLedgerTab("#/ledger?tab=geschaeftsjahre"))
         assertEquals("/ledger?tab=geschaeftsjahre", ledgerListRoute(LedgerTab.FISCAL_YEARS))

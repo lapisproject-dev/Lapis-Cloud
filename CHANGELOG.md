@@ -27,7 +27,7 @@ Changed:
   open year before ignoring the line.
 
 Known limit: individual donation receipts issued before V1.9.400 are not in the receipt register, so such a donation can still be
-reversed.
+reversed. The reversal dialog warns when an archived receipt matches donor name and date.
 
 Not verified: rendering, contrast, screen reader, a real two-person run, Polish and Russian text lengths, any running instance.
 

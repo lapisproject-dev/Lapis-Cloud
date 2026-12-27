@@ -31,6 +31,8 @@ import network.lapis.cloud.server.accounting.journal.JournalEntryReversalTable
 import network.lapis.cloud.server.accounting.receipts.DonationReceiptRegister
 import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.AccountTable
+import network.lapis.cloud.server.db.generated.DocumentFolderTable
+import network.lapis.cloud.server.db.generated.DocumentTable
 import network.lapis.cloud.server.db.generated.JournalEntryTable
 import network.lapis.cloud.server.db.generated.LedgerAccountTable
 import network.lapis.cloud.server.db.generated.MemberTable
@@ -45,6 +47,7 @@ import network.lapis.cloud.server.testdb.legacyAccountRole
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.shared.domain.AccountRole
 import network.lapis.cloud.shared.domain.ContributionPaymentMethod
+import network.lapis.cloud.shared.domain.DocumentAccessLevel
 import network.lapis.cloud.shared.domain.DonorCategory
 import network.lapis.cloud.shared.domain.FiscalYearCloseEvent
 import network.lapis.cloud.shared.domain.FiscalYearHistoryDto
@@ -108,6 +111,35 @@ abstract class FiscalCloseReversalScenarios(
                 consumed += purpose to subject
                 stepUpGranted
             }
+
+        /** The archived document an individual receipt left behind before the register existed. */
+        fun archiveSingleReceipt(
+            title: String,
+            uploadedBy: Uuid,
+        ) {
+            val folder =
+                DocumentFolderTable
+                    .selectAll()
+                    .where { DocumentFolderTable.name eq "Spendenbescheinigungen" }
+                    .firstOrNull()
+                    ?.get(DocumentFolderTable.id)
+                    ?: Uuid.random().also { id ->
+                        DocumentFolderTable.insert {
+                            it[DocumentFolderTable.id] = id
+                            it[name] = "Spendenbescheinigungen"
+                            it[parentFolderId] = null
+                        }
+                    }
+            DocumentTable.insert {
+                it[id] = Uuid.random()
+                it[folderId] = folder
+                it[DocumentTable.title] = title
+                it[createdBy] = uploadedBy
+                it[createdAt] = DbClock.nowLocalDateTime()
+                it[accessLevel] = DocumentAccessLevel.BOARD_ONLY
+                it[isDeleted] = false
+            }
+        }
 
         fun member(
             email: String,
@@ -504,6 +536,17 @@ abstract class FiscalCloseReversalScenarios(
                 } finally {
                     setLock(LocalDate(2024, 12, 31))
                 }
+
+                // A receipt from before the register only warns: the archived title matches donor name and date.
+                donation.possibleEarlierReceipt shouldBe false
+                transaction {
+                    val name = MemberTable.selectAll().where { MemberTable.id eq donor }.single()[MemberTable.displayName]
+                    archiveSingleReceipt(title = "Spendenbescheinigung $name 2025-02-01", uploadedBy = treasurer)
+                }
+                val warned = accounting { getJournalEntry(donation.id) }.getOrThrow()
+                warned.possibleEarlierReceipt shouldBe true
+                warned.reversible shouldBe true
+                accounting { getJournalEntry(plain.id) }.getOrThrow().possibleEarlierReceipt shouldBe false
 
                 transaction {
                     DonationReceiptRegister.registerSingleLocked(
