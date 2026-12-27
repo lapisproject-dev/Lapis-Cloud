@@ -27,7 +27,7 @@ internal object LegacySingleReceiptDetector {
         val titles: Map<String, Set<Uuid>> =
             candidates.byDonor
                 .flatMap { (donor, entries) ->
-                    entries.map { archiveTitle(displayNames[donor], it.entryDate) to donor }
+                    entries.map { archiveTitle(donorName = displayNames[donor], entryDate = it.entryDate) to donor }
                 }.groupBy(keySelector = { it.first }, valueTransform = { it.second })
                 .mapValues { it.value.toSet() }
         return archived(titles.keys).flatMap { titles[it].orEmpty() }.toSet()
@@ -35,7 +35,7 @@ internal object LegacySingleReceiptDetector {
 
     /** V1.9.404: the donation entries (id to donor name and date) a fuzzy archive match exists for. Same caveat: a warning only. */
     fun warnedEntries(entries: Map<Uuid, Pair<String, LocalDate>>): Set<Uuid> {
-        val titles = entries.mapValues { (_, donation) -> archiveTitle(donation.first, donation.second) }
+        val titles = entries.mapValues { (_, donation) -> archiveTitle(donorName = donation.first, entryDate = donation.second) }
         val found = archived(titles.values.toSet())
         return titles.filterValues { it in found }.keys
     }
