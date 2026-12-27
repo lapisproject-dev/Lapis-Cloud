@@ -25,12 +25,15 @@ class CountryCodeAccessTripwireTest :
                     "owns member_nationality (Art. 15 export / Art. 17 erasure)",
                 "network/lapis/cloud/server/dsgvo/FoundationPersonalData.kt" to
                     "Art. 15 export and Art. 17 anonymisation of the member row",
-                "network/lapis/cloud/server/bootstrap/MemberCsvImport.kt" to "operator console: inserts NEW members",
+                "network/lapis/cloud/server/member/importing/MemberImportWriter.kt" to
+                    "V1.9.401: the one insert block of the PdV CLI and the web import (ADMIN only), NEW members",
                 "network/lapis/cloud/server/lupabb/LupaBbMemberLoader.kt" to
                     "V1.9.226: reads the country code for the LupaBB comparison (ADMIN only, never leaves the server except as a code in the preview)",
                 "network/lapis/cloud/server/db/StagingSeedData.kt" to "staging seed, NEW members in an empty database",
                 "network/lapis/cloud/server/rpc/MemberService.kt" to "peer-guarded writes; the caller's own / privileged projections",
                 "network/lapis/cloud/server/rpc/BoardMemberMapService.kt" to "aggregate counts only, no value leaves",
+                "network/lapis/cloud/server/rpc/MemberAdminFilter.kt" to
+                    "V1.9.401: the country filter moved out of MemberService: BOARD/ADMIN only, ADMIN accounts excluded for a BOARD caller",
                 "network/lapis/cloud/server/rpc/BoardMembershipService.kt" to "presence flag only (missingCountry), no value leaves",
                 "network/lapis/cloud/server/routes/MailmergeRoutes.kt" to "the recipient's postal address is the purpose of a mail merge",
                 "network/lapis/cloud/server/partg/PartgDonorMasterData.kt" to
@@ -49,7 +52,7 @@ class CountryCodeAccessTripwireTest :
                     "registration stores the applicant's own optional input on a brand-new row; rejection erases it",
                 "network/lapis/cloud/server/member/CountryLegacyMappingEngine.kt" to "reconciliation",
                 "network/lapis/cloud/server/dsgvo/MemberNationalityPersonalData.kt" to "erasure",
-                "network/lapis/cloud/server/bootstrap/MemberCsvImport.kt" to "import of NEW members",
+                "network/lapis/cloud/server/member/importing/MemberImportWriter.kt" to "V1.9.401: import of NEW members",
                 "network/lapis/cloud/server/lupabb/LupaBbApplier.kt" to
                     "V1.9.226 LupaBB sync: new members and record-by-record updates under the member row lock; members with a management role are never changed",
             )

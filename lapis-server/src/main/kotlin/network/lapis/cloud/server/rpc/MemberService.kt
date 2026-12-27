@@ -7,7 +7,6 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.json.Json
 import network.lapis.cloud.server.audit.AuditLogRecorder
 import network.lapis.cloud.server.db.DbClock
-import network.lapis.cloud.server.db.containsLikePattern
 import network.lapis.cloud.server.db.forMemberUpdate
 import network.lapis.cloud.server.db.generated.AccountTable
 import network.lapis.cloud.server.db.generated.MemberEmailChangeTable
@@ -115,16 +114,10 @@ import network.lapis.cloud.shared.rpc.PeerProtectionDeniedException
 import org.jetbrains.exposed.v1.core.ColumnSet
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.JoinType
-import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
-import org.jetbrains.exposed.v1.core.like
-import org.jetbrains.exposed.v1.core.lowerCase
-import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
@@ -976,43 +969,8 @@ class MemberService(
 
         val limit = query.limit.coerceIn(1, MemberAdminQuery.MAX_LIMIT)
         val offset = query.offset.coerceAtLeast(0)
-        val searchTerm =
-            query.search
-                ?.take(MemberAdminQuery.MAX_SEARCH_LENGTH)
-                ?.trim()
-                ?.lowercase()
-                ?.takeIf { it.isNotBlank() }
-
-        // Welle V1.9.13 "Gliederungsverwaltung (Landesverbände)" -- validated up front, BEFORE the
-        // transaction even opens, same "reject malformed input before touching the DB" posture
-        // this method already applies to limit/search. Both filters only make sense for `All`
-        // visibility (see below) -- validating them unconditionally here, regardless of the
-        // caller's eventual visibility, means a chapter-scoped officer who happens to pass one
-        // gets the SAME BadRequestException a BOARD caller would, not a silently-ignored value
-        // followed by success (see interface KDoc "ignored").
-        if (query.regionalChapterId != null && query.unassignedOnly) {
-            throw BadRequestException("regionalChapterId and unassignedOnly are mutually exclusive")
-        }
-        val queriedChapterId =
-            query.regionalChapterId?.let {
-                runCatching { Uuid.parse(it) }.getOrElse { throw BadRequestException("regionalChapterId is not a valid id") }
-            }
-
-        // The `?member=` deep link (e.g. from the LupaBB comparison): one member, same visibility and peer projection as the list.
-        val queriedMemberId =
-            query.memberId?.let {
-                runCatching { Uuid.parse(it) }.getOrElse { throw BadRequestException("memberId is not a valid id") }
-            }
-
-        // V1.9.141 -- the country filter: syntax check up front (value-free); BOARD/ADMIN only, checked right after the visibility
-        // gate below (a caller without roster access still gets Forbidden first). Anyone else with roster access gets a
-        // BadRequestException -- no silent ignoring, that would be an existence/value oracle.
-        val queriedCountry =
-            query.countryCode?.let {
-                val code = CountryCodes.normalizeCode(it)
-                if (code == null || CountryCodes.validateCountry(code) != null) throw BadRequestException("invalid country selection")
-                code
-            }
+        // Validated BEFORE the transaction opens (reject malformed input before touching the database).
+        val parsed = parseMemberAdminQuery(query)
 
         return transaction {
             // Welle V1.9.13 -- see `network.lapis.cloud.server.security.memberVisibility` KDoc.
@@ -1020,99 +978,17 @@ class MemberService(
             // row is read.
             val visibility = current.memberVisibility()
             if (visibility is MemberVisibility.None) throw ForbiddenException()
-            val chapterScopeId = (visibility as? MemberVisibility.Chapter)?.chapterId
-            if (queriedCountry != null && !current.isPrivileged) throw BadRequestException("country filter is not available")
+            // V1.9.401 -- the predicate is shared with the CSV export (`MemberAdminFilter.kt`), so the two can never diverge.
+            val filter = parsed.toFilter(current = current, visibility = visibility)
+            val chapterScopeId = filter.chapterScopeId
 
-            // Plain function -- `eq`/`like`/`and`/`or`/`inList` are all top-level functions in this
-            // pinned Exposed version (the interface-member overloads are deprecated in favor of these),
-            // so this predicate builder needs no special receiver scope.
-            fun predicate(includeStatusFilter: Boolean): Op<Boolean> {
-                if (chapterScopeId != null) {
-                    // Chapter-scoped officer: hard-fixed to their own chapter's ACTIVE,
-                    // non-anonymized members. regionalChapterId/unassignedOnly are ignored (see
-                    // interface KDoc), statuses is intersected with {ACTIVE} (an empty intersection
-                    // yields Op.FALSE, i.e. a correctly-empty page with correct zero counters,
-                    // rather than silently falling back to "no status filter at all").
-                    var predicate: Op<Boolean> =
-                        (MemberTable.regionalChapterId eq chapterScopeId) and
-                            (MemberTable.status eq MemberStatus.ACTIVE) and
-                            (MemberTable.anonymizedAt.isNull())
-                    if (searchTerm != null) {
-                        // Deliberately NOT externalReference here -- see
-                        // `RegionalChapterVisibility` KDoc / Befund 7 (a match/no-match on that
-                        // field would leak which PdV-CSV-Import person-number belongs to whom).
-                        val pattern = containsLikePattern(searchTerm)
-                        predicate =
-                            predicate and
-                            ((MemberTable.displayName.lowerCase() like pattern) or (MemberTable.email.lowerCase() like pattern))
-                    }
-                    if (includeStatusFilter && query.statuses.isNotEmpty() && MemberStatus.ACTIVE !in query.statuses) {
-                        predicate = Op.FALSE
-                    }
-                    if (queriedMemberId != null) predicate = predicate and (MemberTable.id eq queriedMemberId)
-                    if (query.foundingMemberOnly) predicate = predicate and (MemberTable.foundingMember eq true)
-                    return predicate
-                }
-
-                var predicate: Op<Boolean> = Op.TRUE
-                if (searchTerm != null) {
-                    val pattern = containsLikePattern(searchTerm)
-                    predicate =
-                        predicate and
-                        (
-                            (MemberTable.displayName.lowerCase() like pattern) or
-                                (MemberTable.email.lowerCase() like pattern) or
-                                (MemberTable.externalReference.lowerCase() like pattern)
-                        )
-                }
-                if (includeStatusFilter && query.statuses.isNotEmpty()) {
-                    predicate = predicate and (MemberTable.status inList query.statuses)
-                }
-                if (queriedChapterId != null) predicate = predicate and (MemberTable.regionalChapterId eq queriedChapterId)
-                if (query.unassignedOnly) predicate = predicate and (MemberTable.regionalChapterId.isNull())
-                if (queriedCountry != null) {
-                    predicate = predicate and (MemberTable.countryCode eq queriedCountry)
-                    // A BOARD caller must not find an ADMIN account by its country (the column is masked for it, so a hit would
-                    // be a value oracle): ADMIN accounts are excluded from the match whenever the filter is active. The same
-                    // predicate feeds the status chips, so the chip numbers stay consistent with the list.
-                    if (current.role != AccountRole.ADMIN) {
-                        predicate = predicate and AccountRights.notAdminOrNoAccountPredicate()
-                    }
-                }
-                if (queriedMemberId != null) predicate = predicate and (MemberTable.id eq queriedMemberId)
-                if (query.foundingMemberOnly) predicate = predicate and (MemberTable.foundingMember eq true)
-                return predicate
-            }
-
-            // Deterministic pagination requires a stable, two-column sort -- name/joinedAt alone is
-            // not unique (two members can share a display name or a joined date), so a row could
-            // otherwise be skipped or duplicated across page boundaries. id is always unique.
-            // V1.9.207 -- the last-login sort is ADMIN-only; anyone else silently falls back to NAME_ASC (no exception, no oracle).
-            val effectiveSort =
-                if (query.sort in LAST_LOGIN_SORTS &&
-                    !canSeeLastLogin(current = current, chapterScopeId = chapterScopeId)
-                ) {
-                    MemberAdminSort.NAME_ASC
-                } else {
-                    query.sort
-                }
-            val orderColumns: Array<Pair<Expression<*>, SortOrder>> =
-                when (effectiveSort) {
-                    MemberAdminSort.NAME_ASC -> arrayOf(MemberTable.displayName to SortOrder.ASC, MemberTable.id to SortOrder.ASC)
-                    MemberAdminSort.NAME_DESC -> arrayOf(MemberTable.displayName to SortOrder.DESC, MemberTable.id to SortOrder.ASC)
-                    MemberAdminSort.JOINED_DESC -> arrayOf(MemberTable.joinedAt to SortOrder.DESC, MemberTable.id to SortOrder.ASC)
-                    MemberAdminSort.JOINED_ASC -> arrayOf(MemberTable.joinedAt to SortOrder.ASC, MemberTable.id to SortOrder.ASC)
-                    MemberAdminSort.LAST_LOGIN_ASC ->
-                        arrayOf(AccountTable.lastLoginAt to SortOrder.ASC_NULLS_FIRST, MemberTable.id to SortOrder.ASC)
-                    MemberAdminSort.LAST_LOGIN_DESC ->
-                        arrayOf(AccountTable.lastLoginAt to SortOrder.DESC_NULLS_LAST, MemberTable.id to SortOrder.ASC)
-                }
+            val orderColumns = memberAdminOrderColumns(sort = query.sort, current = current, chapterScopeId = chapterScopeId)
 
             val revokeTargets = if (current.role == AccountRole.ADMIN) PrivilegedActionStore.openRevokeTargets() else emptySet()
             val rows =
                 adminRosterSource
                     .selectAll()
-                    .where { predicate(true) }
+                    .where { filter.predicate(current = current, includeStatusFilter = true) }
                     .orderBy(*orderColumns)
                     .limit(limit)
                     .offset(offset.toLong())
@@ -1130,7 +1006,7 @@ class MemberService(
             val totalCount =
                 adminRosterSource
                     .selectAll()
-                    .where { predicate(true) }
+                    .where { filter.predicate(current = current, includeStatusFilter = true) }
                     .count()
                     .toInt()
 
@@ -1143,7 +1019,7 @@ class MemberService(
             val statusCounts =
                 adminRosterSource
                     .select(MemberTable.status)
-                    .where { predicate(false) }
+                    .where { filter.predicate(current = current, includeStatusFilter = false) }
                     .map { it[MemberTable.status] }
                     .groupingBy { it }
                     .eachCount()
@@ -2306,6 +2182,77 @@ const val MEMBER_DISPLAY_NAME_MAX_LENGTH = 200
 const val MEMBER_EMAIL_MAX_LENGTH = 320
 private val LAST_LOGIN_SORTS = setOf(MemberAdminSort.LAST_LOGIN_ASC, MemberAdminSort.LAST_LOGIN_DESC)
 
+/**
+ * Deterministic pagination requires a stable, two-column sort -- name/joinedAt alone is not unique, so a row could otherwise be skipped or
+ * duplicated across page boundaries; id is always unique. V1.9.207: the last-login sort is ADMIN-only, anyone else silently falls back to
+ * NAME_ASC (no exception, no oracle).
+ */
+private fun memberAdminOrderColumns(
+    sort: MemberAdminSort,
+    current: CurrentMember,
+    chapterScopeId: Uuid?,
+): Array<Pair<Expression<*>, SortOrder>> {
+    val effectiveSort =
+        if (sort in LAST_LOGIN_SORTS && !canSeeLastLogin(current = current, chapterScopeId = chapterScopeId)) {
+            MemberAdminSort.NAME_ASC
+        } else {
+            sort
+        }
+    return when (effectiveSort) {
+        MemberAdminSort.NAME_ASC -> arrayOf(MemberTable.displayName to SortOrder.ASC, MemberTable.id to SortOrder.ASC)
+        MemberAdminSort.NAME_DESC -> arrayOf(MemberTable.displayName to SortOrder.DESC, MemberTable.id to SortOrder.ASC)
+        MemberAdminSort.JOINED_DESC -> arrayOf(MemberTable.joinedAt to SortOrder.DESC, MemberTable.id to SortOrder.ASC)
+        MemberAdminSort.JOINED_ASC -> arrayOf(MemberTable.joinedAt to SortOrder.ASC, MemberTable.id to SortOrder.ASC)
+        MemberAdminSort.LAST_LOGIN_ASC -> arrayOf(AccountTable.lastLoginAt to SortOrder.ASC_NULLS_FIRST, MemberTable.id to SortOrder.ASC)
+        MemberAdminSort.LAST_LOGIN_DESC -> arrayOf(AccountTable.lastLoginAt to SortOrder.DESC_NULLS_LAST, MemberTable.id to SortOrder.ASC)
+    }
+}
+
+/** One member of the CSV export: the SAME masked projection as the list, plus the postal address where the viewer may read it. */
+internal data class MemberExportRow(
+    val member: MemberAdminRowDto,
+    val street: String?,
+    val postalCode: String?,
+    val city: String?,
+)
+
+/**
+ * V1.9.401 -- at most [limit] rows of the list the caller sees, for the CSV export. Call inside an open transaction with the [visibility]
+ * read in it. Masking is [toMemberAdminRowDto] (the list's own); the address follows the boundary of `getMemberAddressForAdministration`
+ * (BOARD/ADMIN only, and never an ADMIN account's row for a BOARD viewer).
+ */
+internal fun selectMemberExportRows(
+    current: CurrentMember,
+    visibility: MemberVisibility,
+    query: ParsedMemberAdminQuery,
+    sort: MemberAdminSort,
+    votingPolicy: VotingRightPolicy,
+    limit: Int,
+): List<MemberExportRow> {
+    val filter = query.toFilter(current = current, visibility = visibility)
+    val chapterScopeId = filter.chapterScopeId
+    return adminRosterSource
+        .selectAll()
+        .where { filter.predicate(current = current, includeStatusFilter = true) }
+        .orderBy(*memberAdminOrderColumns(sort = sort, current = current, chapterScopeId = chapterScopeId))
+        .limit(limit)
+        .map { row ->
+            val addressVisible = chapterScopeId == null && row.protectedDataVisibleTo(current)
+            MemberExportRow(
+                member =
+                    row.toMemberAdminRowDto(
+                        votingPolicy = votingPolicy,
+                        includeFamilyDetails = current.isPrivileged,
+                        chapterScoped = chapterScopeId != null,
+                        countryViewer = current,
+                    ),
+                street = if (addressVisible) row[MemberTable.street] else null,
+                postalCode = if (addressVisible) row[MemberTable.postalCode] else null,
+                city = if (addressVisible) row[MemberTable.city] else null,
+            )
+        }
+}
+
 /** V1.9.207 -- the single rule for the last-login column and its sort: ADMIN with unscoped visibility only. */
 private fun canSeeLastLogin(
     current: CurrentMember,
@@ -2448,9 +2395,12 @@ private fun ResultRow.toMemberAdminRowDto(
             includeFamilyDetails && !chapterScoped && votingPolicy.suspendedForMissingExternalId(this),
     )
 
-/** V1.9.141 -- see [toMemberAdminRowDto] `countryViewer`. `null` for non-privileged viewers and for peer-masked rows. */
-private fun ResultRow.rosterCountryCodeFor(viewer: CurrentMember?): String? {
-    if (viewer == null || !viewer.isPrivileged) return null
+/**
+ * BOARD/ADMIN only and, for a BOARD viewer, never the row of an ADMIN account (`PeerPolicy` `READ_PROTECTED_DATA` = Mask). Decides the
+ * country column of the list and the address columns of the export.
+ */
+private fun ResultRow.protectedDataVisibleTo(viewer: CurrentMember): Boolean {
+    if (!viewer.isPrivileged) return false
     val decision =
         PeerPolicy.decide(
             actorRole = viewer.role,
@@ -2461,8 +2411,12 @@ private fun ResultRow.rosterCountryCodeFor(viewer: CurrentMember?): String? {
             eligibleApprovers = 0,
             mailConfigured = false,
         )
-    return if (decision is PeerDecision.Allow) this[MemberTable.countryCode] else null
+    return decision is PeerDecision.Allow
 }
+
+/** V1.9.141 -- see [toMemberAdminRowDto] `countryViewer`. `null` for non-privileged viewers and for peer-masked rows. */
+private fun ResultRow.rosterCountryCodeFor(viewer: CurrentMember?): String? =
+    if (viewer != null && protectedDataVisibleTo(viewer)) this[MemberTable.countryCode] else null
 
 private fun loadMemberAdminRow(
     votingPolicy: VotingRightPolicy,

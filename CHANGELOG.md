@@ -6,6 +6,32 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.401 Member import and export
+
+Audit wave 13 (F04). Migration V206.
+
+Added:
+
+* Web import of members from CSV for administrators of any instance (`/members/import`): file, column mapping, check report, apply. Existing
+  members are never changed; imported persons get no account, role, member number, mail or webhook.
+* CSV export of the filtered member list for every roster viewer, with the list's own masking; address columns for board and ADMIN only.
+* Audit entry types `MEMBER_IMPORT` and `MEMBER_EXPORT` (counts and names of fields only).
+
+Changed:
+
+* The member list filter is one shared function for the list and the export; the PdV CLI shares row rules and the insert block with the web
+  import. CLI behaviour is unchanged.
+* CSV only: no XLSX library is available, so XLSX is not offered.
+
+Operator notes:
+
+* V206 only widens the allowed audit entity types. The backup schema checksum is computed from tables and columns and does not change.
+* Imported persons with status active or friend can be linked by the external sign-in through their e-mail address.
+* The new rate limits are per process and in memory.
+
+Not verified: no file of a real other organisation, no sign-in auto-link run with imported persons, no rendered or screen reader check in a
+running instance, demo and staging not checked.
+
 ### V1.9.400 Auditor grant and annual receipts
 
 Audit wave 12 part B (F07, F08). Migration V205.

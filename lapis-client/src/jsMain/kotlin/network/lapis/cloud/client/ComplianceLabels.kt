@@ -273,6 +273,8 @@ fun auditEntityTypeLabel(entityType: AuditEntityType): String =
         AuditEntityType.COLLECTIVE_RECEIPT_RUN -> gettext("Lauf der Sammelbestätigungen")
         AuditEntityType.COLLECTIVE_RECEIPT -> gettext("Sammelbestätigung")
         AuditEntityType.CERTIFIED_REVERSAL_REJECTION -> gettext("Storno einer bescheinigten Spende abgelehnt")
+        AuditEntityType.MEMBER_IMPORT -> gettext("Mitgliederimport")
+        AuditEntityType.MEMBER_EXPORT -> gettext("Export der Mitgliederliste")
     }
 
 fun auditEntityTypeColor(entityType: AuditEntityType): String =
@@ -460,6 +462,8 @@ fun auditEntityTypeColor(entityType: AuditEntityType): String =
         AuditEntityType.COLLECTIVE_RECEIPT_RUN -> "primary"
         AuditEntityType.COLLECTIVE_RECEIPT -> "success"
         AuditEntityType.CERTIFIED_REVERSAL_REJECTION -> "warning"
+        AuditEntityType.MEMBER_IMPORT -> "primary"
+        AuditEntityType.MEMBER_EXPORT -> "warning"
     }
 
 // ------------------------------------------------------------------------------------------------

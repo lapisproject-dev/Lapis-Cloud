@@ -37517,3 +37517,310 @@ msgstr[1] "%1 attestations sélectionnées"
 
 msgid "Ein Prüfvermerk ist noch offen"
 msgstr "Une note de vérification est en attente"
+
+msgid "Mitglieder importieren"
+msgstr "Importer des membres"
+
+msgid "Importieren Sie Mitglieder aus einer CSV-Datei. Vor dem Import sehen Sie einen Prüfbericht."
+msgstr "Importez des membres à partir d'un fichier CSV. Vous verrez un rapport de contrôle avant l'importation."
+
+msgid "1. Datei"
+msgstr "1. Fichier"
+
+msgid "CSV-Datei"
+msgstr "Fichier CSV"
+
+msgid "CSV mit Kopfzeile, höchstens 5 MiB und 10000 Zeilen. Excel-Dateien bitte zuerst als CSV speichern."
+msgstr "CSV avec ligne d'en-tête, au maximum 5 MiB et 10000 lignes. Veuillez d'abord enregistrer les fichiers Excel au format CSV."
+
+msgid "Datei analysieren"
+msgstr "Analyser le fichier"
+
+msgid "Die Datei ist zu groß (maximal 5 MiB)."
+msgstr "Le fichier est trop volumineux (5 MiB au maximum)."
+
+msgid "Vollständiger Name"
+msgstr "Nom complet"
+
+msgid "E-Mail (Pflicht)"
+msgstr "E-mail (obligatoire)"
+
+msgid "Eintrittsdatum (Pflicht)"
+msgstr "Date d'adhésion (obligatoire)"
+
+msgid "Hausnummer"
+msgstr "Numéro"
+
+msgid "Tag.Monat.Jahr (31.12.2020)"
+msgstr "Jour.Mois.Année (31.12.2020)"
+
+msgid "Jahr-Monat-Tag (2020-12-31)"
+msgstr "Année-Mois-Jour (2020-12-31)"
+
+msgid "Tag/Monat/Jahr (31/12/2020)"
+msgstr "Jour/Mois/Année (31/12/2020)"
+
+msgid "2. Zuordnung"
+msgstr "2. Correspondance"
+
+msgid "Die Datei ist nicht in UTF-8 gespeichert und wurde als Windows-1252 gelesen. Bitte prüfen Sie die Umlaute."
+msgstr "Le fichier n'est pas enregistré en UTF-8 et a été lu en Windows-1252. Vérifiez les caractères accentués."
+
+msgid "Nicht übernehmen"
+msgstr "Ne pas importer"
+
+msgid "Status für alle Zeilen"
+msgstr "Statut pour toutes les lignes"
+
+msgid "Die Status-Spalte enthält mehr als 50 verschiedene Werte."
+msgstr "La colonne de statut contient plus de 50 valeurs différentes."
+
+msgid "(leer)"
+msgstr "(vide)"
+
+msgid "Status für „%1“"
+msgstr "Statut pour « %1 »"
+
+msgid "Zeile nicht übernehmen"
+msgstr "Ne pas importer la ligne"
+
+msgid "Datumsformat"
+msgstr "Format de date"
+
+msgid "Prüfbericht erstellen"
+msgstr "Créer le rapport de contrôle"
+
+msgid "Unzulässige Steuerzeichen oder Zeilenumbruch in einem Feld"
+msgstr "Caractères de contrôle ou saut de ligne non autorisés dans un champ"
+
+msgid "Falsche Anzahl von Spalten"
+msgstr "Nombre de colonnes incorrect"
+
+msgid "Wert zu lang oder unzulässig"
+msgstr "Valeur trop longue ou non autorisée"
+
+msgid "E-Mail fehlt"
+msgstr "E-mail manquant"
+
+msgid "E-Mail ist ungültig"
+msgstr "E-mail non valide"
+
+msgid "E-Mail kommt in der Datei mehrfach vor"
+msgstr "E-mail présent plusieurs fois dans le fichier"
+
+msgid "Personennummer kommt in der Datei mehrfach vor"
+msgstr "Numéro de personne présent plusieurs fois dans le fichier"
+
+msgid "E-Mail ist bereits vorhanden"
+msgstr "L'e-mail existe déjà"
+
+msgid "Personennummer ist bereits vorhanden"
+msgstr "Le numéro de personne existe déjà"
+
+msgid "Status wird nicht übernommen"
+msgstr "Statut non importé"
+
+msgid "Eintrittsdatum fehlt"
+msgstr "Date d'adhésion manquante"
+
+msgid "Eintrittsdatum ist nicht lesbar"
+msgstr "Date d'adhésion illisible"
+
+msgid "Eintrittsdatum liegt in der Zukunft"
+msgstr "La date d'adhésion est dans le futur"
+
+msgid "Geburtsdatum ist nicht lesbar"
+msgstr "Date de naissance illisible"
+
+msgid "Geburtsdatum liegt in der Zukunft"
+msgstr "La date de naissance est dans le futur"
+
+msgid "Name fehlt"
+msgstr "Nom manquant"
+
+msgid "Landesverband ist unbekannt"
+msgstr "Section régionale inconnue"
+
+msgid "Land nicht erkannt, bleibt leer"
+msgstr "Pays non reconnu, reste vide"
+
+msgid "Staatsangehörigkeit nicht erkannt, bleibt leer"
+msgstr "Nationalité non reconnue, reste vide"
+
+msgid "Möglicherweise doppelt: gleicher Name und Geburtsdatum"
+msgstr "Doublon possible : même nom et même date de naissance"
+
+msgid "Kann sich später anmelden"
+msgstr "Pourra se connecter plus tard"
+
+msgid "%1 (Feld: %2)"
+msgstr "%1 (champ : %2)"
+
+msgid "3. Prüfbericht"
+msgstr "3. Rapport de contrôle"
+
+msgid "Bericht herunterladen"
+msgstr "Télécharger le rapport"
+
+msgid "Grund oder Hinweis"
+msgstr "Motif ou remarque"
+
+msgid "Wird importiert"
+msgstr "Sera importé"
+
+msgid "Nicht übernommen"
+msgstr "Non importé"
+
+msgid "Angezeigt werden die ersten %1 Zeilen. Der heruntergeladene Bericht enthält alle."
+msgstr "Les %1 premières lignes sont affichées. Le rapport téléchargé les contient toutes."
+
+msgid "Prüfbericht"
+msgstr "Rapport de contrôle"
+
+msgid "Keine Zeile kann importiert werden."
+msgstr "Aucune ligne ne peut être importée."
+
+msgid "Der Import kann nicht rückgängig gemacht werden."
+msgstr "L'importation ne peut pas être annulée."
+
+msgid "Die Zuordnung ist unvollständig: E-Mail, Eintrittsdatum, ein Name und der Status sind Pflicht."
+msgstr "La correspondance est incomplète : l'e-mail, la date d'adhésion, un nom et le statut sont obligatoires."
+
+msgid "Die Zuordnung ist ungültig. Jede Spalte darf nur einmal verwendet werden."
+msgstr "La correspondance n'est pas valide. Chaque colonne ne peut être utilisée qu'une fois."
+
+msgid "Die Daten haben sich seit der Prüfung geändert. Es wurde nichts importiert. Bitte prüfen Sie erneut."
+msgstr "Les données ont changé depuis le contrôle. Rien n'a été importé. Veuillez contrôler à nouveau."
+
+msgid "Der Import ist fehlgeschlagen. Es wurde nichts importiert."
+msgstr "L'importation a échoué. Rien n'a été importé."
+
+msgid "Die Datei enthält keine Datenzeilen."
+msgstr "Le fichier ne contient aucune ligne de données."
+
+msgid "Excel- und ZIP-Dateien werden nicht unterstützt. Bitte speichern Sie die Tabelle als CSV."
+msgstr "Les fichiers Excel et ZIP ne sont pas pris en charge. Enregistrez le tableau au format CSV."
+
+msgid "Die Datei ist keine Textdatei."
+msgstr "Le fichier n'est pas un fichier texte."
+
+msgid "Die Zeichenkodierung wird nicht unterstützt. Bitte als UTF-8 speichern."
+msgstr "L'encodage des caractères n'est pas pris en charge. Enregistrez en UTF-8."
+
+msgid "Die Datei hat mehr als 10000 Zeilen."
+msgstr "Le fichier compte plus de 10000 lignes."
+
+msgid "Die Datei hat mehr als 60 Spalten."
+msgstr "Le fichier compte plus de 60 colonnes."
+
+msgid "Ein Feld der Datei ist zu lang (höchstens 1000 Zeichen)."
+msgstr "Un champ du fichier est trop long (1000 caractères au maximum)."
+
+msgid "Die Kopfzeile enthält eine Spaltenüberschrift doppelt."
+msgstr "La ligne d'en-tête contient un titre de colonne en double."
+
+msgid "In der Datei fehlt ein schließendes Anführungszeichen."
+msgstr "Il manque un guillemet fermant dans le fichier."
+
+msgid "Eintrittsdatum"
+msgstr "Date d'adhésion"
+
+msgid "Mitgliederliste als CSV exportieren"
+msgstr "Exporter la liste des membres en CSV"
+
+msgid "Exportiert wird die aktuell gefilterte Liste. Die Datei enthält personenbezogene Daten."
+msgstr "La liste filtrée actuelle est exportée. Le fichier contient des données personnelles."
+
+msgid "Anschrift mit exportieren (Straße, Postleitzahl, Ort)"
+msgstr "Exporter aussi l'adresse (rue, code postal, ville)"
+
+msgid "Ein Export umfasst höchstens 10000 Einträge. Bitte grenzen Sie die Liste mit den Filtern ein."
+msgstr "Une exportation contient au maximum 10000 entrées. Réduisez la liste avec les filtres."
+
+msgid "Exportieren"
+msgstr "Exporter"
+
+msgid "Bitte mindestens eine Spalte auswählen."
+msgstr "Veuillez sélectionner au moins une colonne."
+
+msgid "Export erstellt."
+msgstr "Exportation créée."
+
+msgid "Der Export ist fehlgeschlagen."
+msgstr "L'exportation a échoué."
+
+msgid "Mitgliederimport"
+msgstr "Importation de membres"
+
+msgid "Export der Mitgliederliste"
+msgstr "Exportation de la liste des membres"
+
+msgid "%1 Datenzeile gefunden."
+msgid_plural "%1 Datenzeilen gefunden."
+msgstr[0] "%1 ligne de données trouvée."
+msgstr[1] "%1 lignes de données trouvées."
+
+msgid "%1 Person wurde importiert."
+msgid_plural "%1 Personen wurden importiert."
+msgstr[0] "%1 personne a été importée."
+msgstr[1] "%1 personnes ont été importées."
+
+msgid "%1 aktives Mitglied"
+msgid_plural "%1 aktive Mitglieder"
+msgstr[0] "%1 membre actif"
+msgstr[1] "%1 membres actifs"
+
+msgid "%1 Freund"
+msgid_plural "%1 Freunde"
+msgstr[0] "%1 ami"
+msgstr[1] "%1 amis"
+
+msgid "%1 Spender"
+msgid_plural "%1 Spender"
+msgstr[0] "%1 donateur"
+msgstr[1] "%1 donateurs"
+
+msgid "%1 ausgetretenes Mitglied"
+msgid_plural "%1 ausgetretene Mitglieder"
+msgstr[0] "%1 membre démissionnaire"
+msgstr[1] "%1 membres démissionnaires"
+
+msgid "%1 Person wird importiert."
+msgid_plural "%1 Personen werden importiert."
+msgstr[0] "%1 personne sera importée."
+msgstr[1] "%1 personnes seront importées."
+
+msgid "%1 Zeile wird nicht übernommen."
+msgid_plural "%1 Zeilen werden nicht übernommen."
+msgstr[0] "%1 ligne ne sera pas importée."
+msgstr[1] "%1 lignes ne seront pas importées."
+
+msgid "%1 Person wird ohne Landesverband angelegt."
+msgid_plural "%1 Personen werden ohne Landesverband angelegt."
+msgstr[0] "%1 personne sera créée sans section régionale."
+msgstr[1] "%1 personnes seront créées sans section régionale."
+
+msgid "%1 Person importieren"
+msgid_plural "%1 Personen importieren"
+msgstr[0] "Importer %1 personne"
+msgstr[1] "Importer %1 personnes"
+
+msgid "%1 Person wird jetzt angelegt."
+msgid_plural "%1 Personen werden jetzt angelegt."
+msgstr[0] "%1 personne va être créée."
+msgstr[1] "%1 personnes vont être créées."
+
+msgid "%1 Person kann sich später mit dieser E-Mail-Adresse über die externe Anmeldung verknüpfen, sofern diese eingerichtet ist."
+msgid_plural "%1 Personen können sich später mit ihrer E-Mail-Adresse über die externe Anmeldung verknüpfen, sofern diese eingerichtet ist."
+msgstr[0] "%1 personne pourra être reliée plus tard via la connexion externe avec cette adresse e-mail, si elle est configurée."
+msgstr[1] "%1 personnes pourront être reliées plus tard via la connexion externe avec leur adresse e-mail, si elle est configurée."
+
+msgid "%1 Eintrag exportieren"
+msgid_plural "%1 Einträge exportieren"
+msgstr[0] "Exporter %1 entrée"
+msgstr[1] "Exporter %1 entrées"
+
+msgid "Export erstellt (%1 Eintrag)."
+msgid_plural "Export erstellt (%1 Einträge)."
+msgstr[0] "Exportation créée (%1 entrée)."
+msgstr[1] "Exportation créée (%1 entrées)."

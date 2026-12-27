@@ -37481,3 +37481,324 @@ msgstr[2] "Выбрано %1 подтверждений"
 
 msgid "Ein Prüfvermerk ist noch offen"
 msgstr "Есть неподанная отметка о проверке"
+
+msgid "Mitglieder importieren"
+msgstr "Импортировать участников"
+
+msgid "Importieren Sie Mitglieder aus einer CSV-Datei. Vor dem Import sehen Sie einen Prüfbericht."
+msgstr "Импортируйте участников из CSV-файла. Перед импортом вы увидите отчёт о проверке."
+
+msgid "1. Datei"
+msgstr "1. Файл"
+
+msgid "CSV-Datei"
+msgstr "CSV-файл"
+
+msgid "CSV mit Kopfzeile, höchstens 5 MiB und 10000 Zeilen. Excel-Dateien bitte zuerst als CSV speichern."
+msgstr "CSV со строкой заголовка, не более 5 МиБ и 10000 строк. Файлы Excel сначала сохраните как CSV."
+
+msgid "Datei analysieren"
+msgstr "Проанализировать файл"
+
+msgid "Die Datei ist zu groß (maximal 5 MiB)."
+msgstr "Файл слишком велик (не более 5 МиБ)."
+
+msgid "Vollständiger Name"
+msgstr "Полное имя"
+
+msgid "E-Mail (Pflicht)"
+msgstr "Эл. почта (обязательно)"
+
+msgid "Eintrittsdatum (Pflicht)"
+msgstr "Дата вступления (обязательно)"
+
+msgid "Hausnummer"
+msgstr "Номер дома"
+
+msgid "Tag.Monat.Jahr (31.12.2020)"
+msgstr "День.Месяц.Год (31.12.2020)"
+
+msgid "Jahr-Monat-Tag (2020-12-31)"
+msgstr "Год-Месяц-День (2020-12-31)"
+
+msgid "Tag/Monat/Jahr (31/12/2020)"
+msgstr "День/Месяц/Год (31/12/2020)"
+
+msgid "2. Zuordnung"
+msgstr "2. Сопоставление"
+
+msgid "Die Datei ist nicht in UTF-8 gespeichert und wurde als Windows-1252 gelesen. Bitte prüfen Sie die Umlaute."
+msgstr "Файл сохранён не в UTF-8 и прочитан как Windows-1252. Проверьте специальные символы."
+
+msgid "Nicht übernehmen"
+msgstr "Не переносить"
+
+msgid "Status für alle Zeilen"
+msgstr "Статус для всех строк"
+
+msgid "Die Status-Spalte enthält mehr als 50 verschiedene Werte."
+msgstr "Столбец статуса содержит более 50 разных значений."
+
+msgid "(leer)"
+msgstr "(пусто)"
+
+msgid "Status für „%1“"
+msgstr "Статус для «%1»"
+
+msgid "Zeile nicht übernehmen"
+msgstr "Не переносить строку"
+
+msgid "Datumsformat"
+msgstr "Формат даты"
+
+msgid "Prüfbericht erstellen"
+msgstr "Создать отчёт о проверке"
+
+msgid "Unzulässige Steuerzeichen oder Zeilenumbruch in einem Feld"
+msgstr "Недопустимые управляющие символы или перенос строки в поле"
+
+msgid "Falsche Anzahl von Spalten"
+msgstr "Неверное число столбцов"
+
+msgid "Wert zu lang oder unzulässig"
+msgstr "Значение слишком длинное или недопустимое"
+
+msgid "E-Mail fehlt"
+msgstr "Нет адреса эл. почты"
+
+msgid "E-Mail ist ungültig"
+msgstr "Недействительный адрес эл. почты"
+
+msgid "E-Mail kommt in der Datei mehrfach vor"
+msgstr "Эл. почта встречается в файле несколько раз"
+
+msgid "Personennummer kommt in der Datei mehrfach vor"
+msgstr "Номер лица встречается в файле несколько раз"
+
+msgid "E-Mail ist bereits vorhanden"
+msgstr "Эл. почта уже есть"
+
+msgid "Personennummer ist bereits vorhanden"
+msgstr "Номер лица уже есть"
+
+msgid "Status wird nicht übernommen"
+msgstr "Статус не переносится"
+
+msgid "Eintrittsdatum fehlt"
+msgstr "Нет даты вступления"
+
+msgid "Eintrittsdatum ist nicht lesbar"
+msgstr "Дату вступления не удалось прочитать"
+
+msgid "Eintrittsdatum liegt in der Zukunft"
+msgstr "Дата вступления в будущем"
+
+msgid "Geburtsdatum ist nicht lesbar"
+msgstr "Дату рождения не удалось прочитать"
+
+msgid "Geburtsdatum liegt in der Zukunft"
+msgstr "Дата рождения в будущем"
+
+msgid "Name fehlt"
+msgstr "Нет имени"
+
+msgid "Landesverband ist unbekannt"
+msgstr "Неизвестное региональное отделение"
+
+msgid "Land nicht erkannt, bleibt leer"
+msgstr "Страна не распознана, поле останется пустым"
+
+msgid "Staatsangehörigkeit nicht erkannt, bleibt leer"
+msgstr "Гражданство не распознано, поле останется пустым"
+
+msgid "Möglicherweise doppelt: gleicher Name und Geburtsdatum"
+msgstr "Возможный дубликат: совпадают имя и дата рождения"
+
+msgid "Kann sich später anmelden"
+msgstr "Сможет войти позже"
+
+msgid "%1 (Feld: %2)"
+msgstr "%1 (поле: %2)"
+
+msgid "3. Prüfbericht"
+msgstr "3. Отчёт о проверке"
+
+msgid "Bericht herunterladen"
+msgstr "Скачать отчёт"
+
+msgid "Grund oder Hinweis"
+msgstr "Причина или примечание"
+
+msgid "Wird importiert"
+msgstr "Будет импортировано"
+
+msgid "Nicht übernommen"
+msgstr "Не переносится"
+
+msgid "Angezeigt werden die ersten %1 Zeilen. Der heruntergeladene Bericht enthält alle."
+msgstr "Показаны первые %1 строк. Скачанный отчёт содержит все."
+
+msgid "Prüfbericht"
+msgstr "Отчёт о проверке"
+
+msgid "Keine Zeile kann importiert werden."
+msgstr "Ни одну строку нельзя импортировать."
+
+msgid "Der Import kann nicht rückgängig gemacht werden."
+msgstr "Импорт нельзя отменить."
+
+msgid "Die Zuordnung ist unvollständig: E-Mail, Eintrittsdatum, ein Name und der Status sind Pflicht."
+msgstr "Сопоставление неполное: обязательны эл. почта, дата вступления, имя и статус."
+
+msgid "Die Zuordnung ist ungültig. Jede Spalte darf nur einmal verwendet werden."
+msgstr "Сопоставление недопустимо. Каждый столбец можно использовать только один раз."
+
+msgid "Die Daten haben sich seit der Prüfung geändert. Es wurde nichts importiert. Bitte prüfen Sie erneut."
+msgstr "Данные изменились после проверки. Ничего не импортировано. Проверьте ещё раз."
+
+msgid "Der Import ist fehlgeschlagen. Es wurde nichts importiert."
+msgstr "Импорт не удался. Ничего не импортировано."
+
+msgid "Die Datei enthält keine Datenzeilen."
+msgstr "В файле нет строк данных."
+
+msgid "Excel- und ZIP-Dateien werden nicht unterstützt. Bitte speichern Sie die Tabelle als CSV."
+msgstr "Файлы Excel и ZIP не поддерживаются. Сохраните таблицу как CSV."
+
+msgid "Die Datei ist keine Textdatei."
+msgstr "Это не текстовый файл."
+
+msgid "Die Zeichenkodierung wird nicht unterstützt. Bitte als UTF-8 speichern."
+msgstr "Кодировка не поддерживается. Сохраните в UTF-8."
+
+msgid "Die Datei hat mehr als 10000 Zeilen."
+msgstr "В файле более 10000 строк."
+
+msgid "Die Datei hat mehr als 60 Spalten."
+msgstr "В файле более 60 столбцов."
+
+msgid "Ein Feld der Datei ist zu lang (höchstens 1000 Zeichen)."
+msgstr "Поле в файле слишком длинное (не более 1000 символов)."
+
+msgid "Die Kopfzeile enthält eine Spaltenüberschrift doppelt."
+msgstr "В строке заголовка повторяется название столбца."
+
+msgid "In der Datei fehlt ein schließendes Anführungszeichen."
+msgstr "В файле не хватает закрывающей кавычки."
+
+msgid "Eintrittsdatum"
+msgstr "Дата вступления"
+
+msgid "Mitgliederliste als CSV exportieren"
+msgstr "Экспортировать список участников в CSV"
+
+msgid "Exportiert wird die aktuell gefilterte Liste. Die Datei enthält personenbezogene Daten."
+msgstr "Экспортируется текущий отфильтрованный список. Файл содержит персональные данные."
+
+msgid "Anschrift mit exportieren (Straße, Postleitzahl, Ort)"
+msgstr "Также экспортировать адрес (улица, индекс, город)"
+
+msgid "Ein Export umfasst höchstens 10000 Einträge. Bitte grenzen Sie die Liste mit den Filtern ein."
+msgstr "Экспорт содержит не более 10000 записей. Сузьте список с помощью фильтров."
+
+msgid "Exportieren"
+msgstr "Экспортировать"
+
+msgid "Bitte mindestens eine Spalte auswählen."
+msgstr "Выберите хотя бы один столбец."
+
+msgid "Export erstellt."
+msgstr "Экспорт создан."
+
+msgid "Der Export ist fehlgeschlagen."
+msgstr "Экспорт не удался."
+
+msgid "Mitgliederimport"
+msgstr "Импорт участников"
+
+msgid "Export der Mitgliederliste"
+msgstr "Экспорт списка участников"
+
+msgid "%1 Datenzeile gefunden."
+msgid_plural "%1 Datenzeilen gefunden."
+msgstr[0] "Найдена %1 строка данных."
+msgstr[1] "Найдены %1 строки данных."
+msgstr[2] "Найдено %1 строк данных."
+
+msgid "%1 Person wurde importiert."
+msgid_plural "%1 Personen wurden importiert."
+msgstr[0] "Импортирован %1 человек."
+msgstr[1] "Импортированы %1 человека."
+msgstr[2] "Импортировано %1 человек."
+
+msgid "%1 aktives Mitglied"
+msgid_plural "%1 aktive Mitglieder"
+msgstr[0] "%1 активный участник"
+msgstr[1] "%1 активных участника"
+msgstr[2] "%1 активных участников"
+
+msgid "%1 Freund"
+msgid_plural "%1 Freunde"
+msgstr[0] "%1 друг"
+msgstr[1] "%1 друга"
+msgstr[2] "%1 друзей"
+
+msgid "%1 Spender"
+msgid_plural "%1 Spender"
+msgstr[0] "%1 жертвователь"
+msgstr[1] "%1 жертвователя"
+msgstr[2] "%1 жертвователей"
+
+msgid "%1 ausgetretenes Mitglied"
+msgid_plural "%1 ausgetretene Mitglieder"
+msgstr[0] "%1 выбывший участник"
+msgstr[1] "%1 выбывших участника"
+msgstr[2] "%1 выбывших участников"
+
+msgid "%1 Person wird importiert."
+msgid_plural "%1 Personen werden importiert."
+msgstr[0] "Будет импортирован %1 человек."
+msgstr[1] "Будут импортированы %1 человека."
+msgstr[2] "Будет импортировано %1 человек."
+
+msgid "%1 Zeile wird nicht übernommen."
+msgid_plural "%1 Zeilen werden nicht übernommen."
+msgstr[0] "%1 строка не будет перенесена."
+msgstr[1] "%1 строки не будут перенесены."
+msgstr[2] "%1 строк не будет перенесено."
+
+msgid "%1 Person wird ohne Landesverband angelegt."
+msgid_plural "%1 Personen werden ohne Landesverband angelegt."
+msgstr[0] "%1 человек будет создан без регионального отделения."
+msgstr[1] "%1 человека будут созданы без регионального отделения."
+msgstr[2] "%1 человек будет создано без регионального отделения."
+
+msgid "%1 Person importieren"
+msgid_plural "%1 Personen importieren"
+msgstr[0] "Импортировать %1 человека"
+msgstr[1] "Импортировать %1 человека"
+msgstr[2] "Импортировать %1 человек"
+
+msgid "%1 Person wird jetzt angelegt."
+msgid_plural "%1 Personen werden jetzt angelegt."
+msgstr[0] "Сейчас будет создан %1 человек."
+msgstr[1] "Сейчас будут созданы %1 человека."
+msgstr[2] "Сейчас будет создано %1 человек."
+
+msgid "%1 Person kann sich später mit dieser E-Mail-Adresse über die externe Anmeldung verknüpfen, sofern diese eingerichtet ist."
+msgid_plural "%1 Personen können sich später mit ihrer E-Mail-Adresse über die externe Anmeldung verknüpfen, sofern diese eingerichtet ist."
+msgstr[0] "%1 человек сможет позже привязаться через внешний вход по этому адресу эл. почты, если он настроен."
+msgstr[1] "%1 человека смогут позже привязаться через внешний вход по своему адресу эл. почты, если он настроен."
+msgstr[2] "%1 человек смогут позже привязаться через внешний вход по своему адресу эл. почты, если он настроен."
+
+msgid "%1 Eintrag exportieren"
+msgid_plural "%1 Einträge exportieren"
+msgstr[0] "Экспортировать %1 запись"
+msgstr[1] "Экспортировать %1 записи"
+msgstr[2] "Экспортировать %1 записей"
+
+msgid "Export erstellt (%1 Eintrag)."
+msgid_plural "Export erstellt (%1 Einträge)."
+msgstr[0] "Экспорт создан (%1 запись)."
+msgstr[1] "Экспорт создан (%1 записи)."
+msgstr[2] "Экспорт создан (%1 записей)."

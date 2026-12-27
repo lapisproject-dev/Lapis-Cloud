@@ -37598,3 +37598,310 @@ msgstr[1] "%1 receipts selected"
 
 msgid "Ein Prüfvermerk ist noch offen"
 msgstr "An audit note is still open"
+
+msgid "Mitglieder importieren"
+msgstr "Import members"
+
+msgid "Importieren Sie Mitglieder aus einer CSV-Datei. Vor dem Import sehen Sie einen Prüfbericht."
+msgstr "Import members from a CSV file. You see a check report before the import."
+
+msgid "1. Datei"
+msgstr "1. File"
+
+msgid "CSV-Datei"
+msgstr "CSV file"
+
+msgid "CSV mit Kopfzeile, höchstens 5 MiB und 10000 Zeilen. Excel-Dateien bitte zuerst als CSV speichern."
+msgstr "CSV with a header row, at most 5 MiB and 10000 rows. Please save Excel files as CSV first."
+
+msgid "Datei analysieren"
+msgstr "Analyse file"
+
+msgid "Die Datei ist zu groß (maximal 5 MiB)."
+msgstr "The file is too large (at most 5 MiB)."
+
+msgid "Vollständiger Name"
+msgstr "Full name"
+
+msgid "E-Mail (Pflicht)"
+msgstr "E-mail (required)"
+
+msgid "Eintrittsdatum (Pflicht)"
+msgstr "Joining date (required)"
+
+msgid "Hausnummer"
+msgstr "House number"
+
+msgid "Tag.Monat.Jahr (31.12.2020)"
+msgstr "Day.Month.Year (31.12.2020)"
+
+msgid "Jahr-Monat-Tag (2020-12-31)"
+msgstr "Year-Month-Day (2020-12-31)"
+
+msgid "Tag/Monat/Jahr (31/12/2020)"
+msgstr "Day/Month/Year (31/12/2020)"
+
+msgid "2. Zuordnung"
+msgstr "2. Column mapping"
+
+msgid "Die Datei ist nicht in UTF-8 gespeichert und wurde als Windows-1252 gelesen. Bitte prüfen Sie die Umlaute."
+msgstr "The file is not saved as UTF-8 and was read as Windows-1252. Please check special characters."
+
+msgid "Nicht übernehmen"
+msgstr "Do not import"
+
+msgid "Status für alle Zeilen"
+msgstr "Status for all rows"
+
+msgid "Die Status-Spalte enthält mehr als 50 verschiedene Werte."
+msgstr "The status column holds more than 50 different values."
+
+msgid "(leer)"
+msgstr "(empty)"
+
+msgid "Status für „%1“"
+msgstr "Status for “%1”"
+
+msgid "Zeile nicht übernehmen"
+msgstr "Do not import row"
+
+msgid "Datumsformat"
+msgstr "Date format"
+
+msgid "Prüfbericht erstellen"
+msgstr "Create check report"
+
+msgid "Unzulässige Steuerzeichen oder Zeilenumbruch in einem Feld"
+msgstr "Invalid control characters or line break in a field"
+
+msgid "Falsche Anzahl von Spalten"
+msgstr "Wrong number of columns"
+
+msgid "Wert zu lang oder unzulässig"
+msgstr "Value too long or not allowed"
+
+msgid "E-Mail fehlt"
+msgstr "E-mail missing"
+
+msgid "E-Mail ist ungültig"
+msgstr "E-mail is invalid"
+
+msgid "E-Mail kommt in der Datei mehrfach vor"
+msgstr "E-mail appears more than once in the file"
+
+msgid "Personennummer kommt in der Datei mehrfach vor"
+msgstr "Person number appears more than once in the file"
+
+msgid "E-Mail ist bereits vorhanden"
+msgstr "E-mail already exists"
+
+msgid "Personennummer ist bereits vorhanden"
+msgstr "Person number already exists"
+
+msgid "Status wird nicht übernommen"
+msgstr "Status is not imported"
+
+msgid "Eintrittsdatum fehlt"
+msgstr "Joining date missing"
+
+msgid "Eintrittsdatum ist nicht lesbar"
+msgstr "Joining date cannot be read"
+
+msgid "Eintrittsdatum liegt in der Zukunft"
+msgstr "Joining date is in the future"
+
+msgid "Geburtsdatum ist nicht lesbar"
+msgstr "Date of birth cannot be read"
+
+msgid "Geburtsdatum liegt in der Zukunft"
+msgstr "Date of birth is in the future"
+
+msgid "Name fehlt"
+msgstr "Name missing"
+
+msgid "Landesverband ist unbekannt"
+msgstr "Regional chapter is unknown"
+
+msgid "Land nicht erkannt, bleibt leer"
+msgstr "Country not recognised, stays empty"
+
+msgid "Staatsangehörigkeit nicht erkannt, bleibt leer"
+msgstr "Nationality not recognised, stays empty"
+
+msgid "Möglicherweise doppelt: gleicher Name und Geburtsdatum"
+msgstr "Possible duplicate: same name and date of birth"
+
+msgid "Kann sich später anmelden"
+msgstr "Can sign in later"
+
+msgid "%1 (Feld: %2)"
+msgstr "%1 (field: %2)"
+
+msgid "3. Prüfbericht"
+msgstr "3. Check report"
+
+msgid "Bericht herunterladen"
+msgstr "Download report"
+
+msgid "Grund oder Hinweis"
+msgstr "Reason or note"
+
+msgid "Wird importiert"
+msgstr "Will be imported"
+
+msgid "Nicht übernommen"
+msgstr "Not imported"
+
+msgid "Angezeigt werden die ersten %1 Zeilen. Der heruntergeladene Bericht enthält alle."
+msgstr "The first %1 rows are shown. The downloaded report contains all of them."
+
+msgid "Prüfbericht"
+msgstr "Check report"
+
+msgid "Keine Zeile kann importiert werden."
+msgstr "No row can be imported."
+
+msgid "Der Import kann nicht rückgängig gemacht werden."
+msgstr "The import cannot be undone."
+
+msgid "Die Zuordnung ist unvollständig: E-Mail, Eintrittsdatum, ein Name und der Status sind Pflicht."
+msgstr "The mapping is incomplete: e-mail, joining date, a name and the status are required."
+
+msgid "Die Zuordnung ist ungültig. Jede Spalte darf nur einmal verwendet werden."
+msgstr "The mapping is invalid. Each column may be used only once."
+
+msgid "Die Daten haben sich seit der Prüfung geändert. Es wurde nichts importiert. Bitte prüfen Sie erneut."
+msgstr "The data has changed since the check. Nothing was imported. Please check again."
+
+msgid "Der Import ist fehlgeschlagen. Es wurde nichts importiert."
+msgstr "The import failed. Nothing was imported."
+
+msgid "Die Datei enthält keine Datenzeilen."
+msgstr "The file has no data rows."
+
+msgid "Excel- und ZIP-Dateien werden nicht unterstützt. Bitte speichern Sie die Tabelle als CSV."
+msgstr "Excel and ZIP files are not supported. Please save the sheet as CSV."
+
+msgid "Die Datei ist keine Textdatei."
+msgstr "The file is not a text file."
+
+msgid "Die Zeichenkodierung wird nicht unterstützt. Bitte als UTF-8 speichern."
+msgstr "The character encoding is not supported. Please save as UTF-8."
+
+msgid "Die Datei hat mehr als 10000 Zeilen."
+msgstr "The file has more than 10000 rows."
+
+msgid "Die Datei hat mehr als 60 Spalten."
+msgstr "The file has more than 60 columns."
+
+msgid "Ein Feld der Datei ist zu lang (höchstens 1000 Zeichen)."
+msgstr "A field of the file is too long (at most 1000 characters)."
+
+msgid "Die Kopfzeile enthält eine Spaltenüberschrift doppelt."
+msgstr "The header row contains a column title twice."
+
+msgid "In der Datei fehlt ein schließendes Anführungszeichen."
+msgstr "A closing quotation mark is missing in the file."
+
+msgid "Eintrittsdatum"
+msgstr "Joining date"
+
+msgid "Mitgliederliste als CSV exportieren"
+msgstr "Export member list as CSV"
+
+msgid "Exportiert wird die aktuell gefilterte Liste. Die Datei enthält personenbezogene Daten."
+msgstr "The currently filtered list is exported. The file contains personal data."
+
+msgid "Anschrift mit exportieren (Straße, Postleitzahl, Ort)"
+msgstr "Also export the address (street, postal code, city)"
+
+msgid "Ein Export umfasst höchstens 10000 Einträge. Bitte grenzen Sie die Liste mit den Filtern ein."
+msgstr "An export holds at most 10000 entries. Please narrow the list with the filters."
+
+msgid "Exportieren"
+msgstr "Export"
+
+msgid "Bitte mindestens eine Spalte auswählen."
+msgstr "Please select at least one column."
+
+msgid "Export erstellt."
+msgstr "Export created."
+
+msgid "Der Export ist fehlgeschlagen."
+msgstr "The export failed."
+
+msgid "Mitgliederimport"
+msgstr "Member import"
+
+msgid "Export der Mitgliederliste"
+msgstr "Member list export"
+
+msgid "%1 Datenzeile gefunden."
+msgid_plural "%1 Datenzeilen gefunden."
+msgstr[0] "%1 data row found."
+msgstr[1] "%1 data rows found."
+
+msgid "%1 Person wurde importiert."
+msgid_plural "%1 Personen wurden importiert."
+msgstr[0] "%1 person was imported."
+msgstr[1] "%1 persons were imported."
+
+msgid "%1 aktives Mitglied"
+msgid_plural "%1 aktive Mitglieder"
+msgstr[0] "%1 active member"
+msgstr[1] "%1 active members"
+
+msgid "%1 Freund"
+msgid_plural "%1 Freunde"
+msgstr[0] "%1 friend"
+msgstr[1] "%1 friends"
+
+msgid "%1 Spender"
+msgid_plural "%1 Spender"
+msgstr[0] "%1 donor"
+msgstr[1] "%1 donors"
+
+msgid "%1 ausgetretenes Mitglied"
+msgid_plural "%1 ausgetretene Mitglieder"
+msgstr[0] "%1 withdrawn member"
+msgstr[1] "%1 withdrawn members"
+
+msgid "%1 Person wird importiert."
+msgid_plural "%1 Personen werden importiert."
+msgstr[0] "%1 person will be imported."
+msgstr[1] "%1 persons will be imported."
+
+msgid "%1 Zeile wird nicht übernommen."
+msgid_plural "%1 Zeilen werden nicht übernommen."
+msgstr[0] "%1 row will not be imported."
+msgstr[1] "%1 rows will not be imported."
+
+msgid "%1 Person wird ohne Landesverband angelegt."
+msgid_plural "%1 Personen werden ohne Landesverband angelegt."
+msgstr[0] "%1 person will be created without a regional chapter."
+msgstr[1] "%1 persons will be created without a regional chapter."
+
+msgid "%1 Person importieren"
+msgid_plural "%1 Personen importieren"
+msgstr[0] "Import %1 person"
+msgstr[1] "Import %1 persons"
+
+msgid "%1 Person wird jetzt angelegt."
+msgid_plural "%1 Personen werden jetzt angelegt."
+msgstr[0] "%1 person will now be created."
+msgstr[1] "%1 persons will now be created."
+
+msgid "%1 Person kann sich später mit dieser E-Mail-Adresse über die externe Anmeldung verknüpfen, sofern diese eingerichtet ist."
+msgid_plural "%1 Personen können sich später mit ihrer E-Mail-Adresse über die externe Anmeldung verknüpfen, sofern diese eingerichtet ist."
+msgstr[0] "%1 person can later be linked through external sign-in with this e-mail address, if that is set up."
+msgstr[1] "%1 persons can later be linked through external sign-in with their e-mail address, if that is set up."
+
+msgid "%1 Eintrag exportieren"
+msgid_plural "%1 Einträge exportieren"
+msgstr[0] "Export %1 entry"
+msgstr[1] "Export %1 entries"
+
+msgid "Export erstellt (%1 Eintrag)."
+msgid_plural "Export erstellt (%1 Einträge)."
+msgstr[0] "Export created (%1 entry)."
+msgstr[1] "Export created (%1 entries)."

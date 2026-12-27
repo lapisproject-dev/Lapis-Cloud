@@ -126,6 +126,17 @@ For `Chapter` visibility, `listMembersForAdministration` narrows the result:
 * `statusCounts`/`totalCount` are likewise scaled to the caller's own, already-narrowed data set --
   a regional-chapter officer cannot derive anything about the organization as a whole from them.
 
+The CSV export of the list (V1.9.401) uses the same filter and masking:
+
+[cols="2,1,1,1", options="header"]
+|===
+| Export column | BOARD/ADMIN | TREASURER | Chapter officer
+| Name, e-mail, status, joining date, chapter, title, founding member | yes | yes | yes
+| Role, membership tier, personnel number, date of death | yes | yes | no
+| Country | yes (empty for ADMIN rows seen by BOARD) | no | no
+| Street, postal code, city | yes (empty for ADMIN rows seen by BOARD) | no | no
+|===
+
 Client-side the SAME boundary is enforced once more as pure UX hardening (NEVER the actual security
 boundary): `ChapterRosterScreen.kt` never sends `regionalChapterId`/`unassignedOnly`/`statuses` at
 all (`chapterRosterQuery`), and filters/caches nothing client-side.

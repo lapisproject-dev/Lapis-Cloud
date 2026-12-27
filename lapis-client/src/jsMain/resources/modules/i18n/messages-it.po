@@ -37503,3 +37503,310 @@ msgstr[1] "%1 attestazioni selezionate"
 
 msgid "Ein Prüfvermerk ist noch offen"
 msgstr "Una nota di revisione è in sospeso"
+
+msgid "Mitglieder importieren"
+msgstr "Importa membri"
+
+msgid "Importieren Sie Mitglieder aus einer CSV-Datei. Vor dem Import sehen Sie einen Prüfbericht."
+msgstr "Importa membri da un file CSV. Prima dell'importazione vedrai un rapporto di controllo."
+
+msgid "1. Datei"
+msgstr "1. File"
+
+msgid "CSV-Datei"
+msgstr "File CSV"
+
+msgid "CSV mit Kopfzeile, höchstens 5 MiB und 10000 Zeilen. Excel-Dateien bitte zuerst als CSV speichern."
+msgstr "CSV con riga di intestazione, al massimo 5 MiB e 10000 righe. Salva prima i file Excel come CSV."
+
+msgid "Datei analysieren"
+msgstr "Analizza file"
+
+msgid "Die Datei ist zu groß (maximal 5 MiB)."
+msgstr "Il file è troppo grande (massimo 5 MiB)."
+
+msgid "Vollständiger Name"
+msgstr "Nome completo"
+
+msgid "E-Mail (Pflicht)"
+msgstr "E-mail (obbligatorio)"
+
+msgid "Eintrittsdatum (Pflicht)"
+msgstr "Data di adesione (obbligatorio)"
+
+msgid "Hausnummer"
+msgstr "Numero civico"
+
+msgid "Tag.Monat.Jahr (31.12.2020)"
+msgstr "Giorno.Mese.Anno (31.12.2020)"
+
+msgid "Jahr-Monat-Tag (2020-12-31)"
+msgstr "Anno-Mese-Giorno (2020-12-31)"
+
+msgid "Tag/Monat/Jahr (31/12/2020)"
+msgstr "Giorno/Mese/Anno (31/12/2020)"
+
+msgid "2. Zuordnung"
+msgstr "2. Corrispondenza"
+
+msgid "Die Datei ist nicht in UTF-8 gespeichert und wurde als Windows-1252 gelesen. Bitte prüfen Sie die Umlaute."
+msgstr "Il file non è salvato in UTF-8 ed è stato letto come Windows-1252. Controlla i caratteri speciali."
+
+msgid "Nicht übernehmen"
+msgstr "Non importare"
+
+msgid "Status für alle Zeilen"
+msgstr "Stato per tutte le righe"
+
+msgid "Die Status-Spalte enthält mehr als 50 verschiedene Werte."
+msgstr "La colonna dello stato contiene più di 50 valori diversi."
+
+msgid "(leer)"
+msgstr "(vuoto)"
+
+msgid "Status für „%1“"
+msgstr "Stato per «%1»"
+
+msgid "Zeile nicht übernehmen"
+msgstr "Non importare la riga"
+
+msgid "Datumsformat"
+msgstr "Formato data"
+
+msgid "Prüfbericht erstellen"
+msgstr "Crea rapporto di controllo"
+
+msgid "Unzulässige Steuerzeichen oder Zeilenumbruch in einem Feld"
+msgstr "Caratteri di controllo o interruzione di riga non ammessi in un campo"
+
+msgid "Falsche Anzahl von Spalten"
+msgstr "Numero di colonne errato"
+
+msgid "Wert zu lang oder unzulässig"
+msgstr "Valore troppo lungo o non ammesso"
+
+msgid "E-Mail fehlt"
+msgstr "E-mail mancante"
+
+msgid "E-Mail ist ungültig"
+msgstr "E-mail non valido"
+
+msgid "E-Mail kommt in der Datei mehrfach vor"
+msgstr "E-mail presente più volte nel file"
+
+msgid "Personennummer kommt in der Datei mehrfach vor"
+msgstr "Numero di persona presente più volte nel file"
+
+msgid "E-Mail ist bereits vorhanden"
+msgstr "L'e-mail esiste già"
+
+msgid "Personennummer ist bereits vorhanden"
+msgstr "Il numero di persona esiste già"
+
+msgid "Status wird nicht übernommen"
+msgstr "Stato non importato"
+
+msgid "Eintrittsdatum fehlt"
+msgstr "Data di adesione mancante"
+
+msgid "Eintrittsdatum ist nicht lesbar"
+msgstr "Data di adesione non leggibile"
+
+msgid "Eintrittsdatum liegt in der Zukunft"
+msgstr "La data di adesione è nel futuro"
+
+msgid "Geburtsdatum ist nicht lesbar"
+msgstr "Data di nascita non leggibile"
+
+msgid "Geburtsdatum liegt in der Zukunft"
+msgstr "La data di nascita è nel futuro"
+
+msgid "Name fehlt"
+msgstr "Nome mancante"
+
+msgid "Landesverband ist unbekannt"
+msgstr "Sezione regionale sconosciuta"
+
+msgid "Land nicht erkannt, bleibt leer"
+msgstr "Paese non riconosciuto, resta vuoto"
+
+msgid "Staatsangehörigkeit nicht erkannt, bleibt leer"
+msgstr "Cittadinanza non riconosciuta, resta vuota"
+
+msgid "Möglicherweise doppelt: gleicher Name und Geburtsdatum"
+msgstr "Possibile duplicato: stesso nome e data di nascita"
+
+msgid "Kann sich später anmelden"
+msgstr "Potrà accedere in seguito"
+
+msgid "%1 (Feld: %2)"
+msgstr "%1 (campo: %2)"
+
+msgid "3. Prüfbericht"
+msgstr "3. Rapporto di controllo"
+
+msgid "Bericht herunterladen"
+msgstr "Scarica rapporto"
+
+msgid "Grund oder Hinweis"
+msgstr "Motivo o nota"
+
+msgid "Wird importiert"
+msgstr "Verrà importato"
+
+msgid "Nicht übernommen"
+msgstr "Non importato"
+
+msgid "Angezeigt werden die ersten %1 Zeilen. Der heruntergeladene Bericht enthält alle."
+msgstr "Sono mostrate le prime %1 righe. Il rapporto scaricato le contiene tutte."
+
+msgid "Prüfbericht"
+msgstr "Rapporto di controllo"
+
+msgid "Keine Zeile kann importiert werden."
+msgstr "Nessuna riga può essere importata."
+
+msgid "Der Import kann nicht rückgängig gemacht werden."
+msgstr "L'importazione non può essere annullata."
+
+msgid "Die Zuordnung ist unvollständig: E-Mail, Eintrittsdatum, ein Name und der Status sind Pflicht."
+msgstr "La corrispondenza è incompleta: e-mail, data di adesione, un nome e lo stato sono obbligatori."
+
+msgid "Die Zuordnung ist ungültig. Jede Spalte darf nur einmal verwendet werden."
+msgstr "La corrispondenza non è valida. Ogni colonna può essere usata una sola volta."
+
+msgid "Die Daten haben sich seit der Prüfung geändert. Es wurde nichts importiert. Bitte prüfen Sie erneut."
+msgstr "I dati sono cambiati dopo il controllo. Non è stato importato nulla. Controlla di nuovo."
+
+msgid "Der Import ist fehlgeschlagen. Es wurde nichts importiert."
+msgstr "L'importazione non è riuscita. Non è stato importato nulla."
+
+msgid "Die Datei enthält keine Datenzeilen."
+msgstr "Il file non contiene righe di dati."
+
+msgid "Excel- und ZIP-Dateien werden nicht unterstützt. Bitte speichern Sie die Tabelle als CSV."
+msgstr "I file Excel e ZIP non sono supportati. Salva la tabella come CSV."
+
+msgid "Die Datei ist keine Textdatei."
+msgstr "Il file non è un file di testo."
+
+msgid "Die Zeichenkodierung wird nicht unterstützt. Bitte als UTF-8 speichern."
+msgstr "La codifica dei caratteri non è supportata. Salva in UTF-8."
+
+msgid "Die Datei hat mehr als 10000 Zeilen."
+msgstr "Il file ha più di 10000 righe."
+
+msgid "Die Datei hat mehr als 60 Spalten."
+msgstr "Il file ha più di 60 colonne."
+
+msgid "Ein Feld der Datei ist zu lang (höchstens 1000 Zeichen)."
+msgstr "Un campo del file è troppo lungo (massimo 1000 caratteri)."
+
+msgid "Die Kopfzeile enthält eine Spaltenüberschrift doppelt."
+msgstr "La riga di intestazione contiene un titolo di colonna duplicato."
+
+msgid "In der Datei fehlt ein schließendes Anführungszeichen."
+msgstr "Nel file manca una virgoletta di chiusura."
+
+msgid "Eintrittsdatum"
+msgstr "Data di adesione"
+
+msgid "Mitgliederliste als CSV exportieren"
+msgstr "Esporta l'elenco dei membri in CSV"
+
+msgid "Exportiert wird die aktuell gefilterte Liste. Die Datei enthält personenbezogene Daten."
+msgstr "Viene esportato l'elenco filtrato attuale. Il file contiene dati personali."
+
+msgid "Anschrift mit exportieren (Straße, Postleitzahl, Ort)"
+msgstr "Esporta anche l'indirizzo (via, CAP, città)"
+
+msgid "Ein Export umfasst höchstens 10000 Einträge. Bitte grenzen Sie die Liste mit den Filtern ein."
+msgstr "Un'esportazione contiene al massimo 10000 voci. Restringi l'elenco con i filtri."
+
+msgid "Exportieren"
+msgstr "Esporta"
+
+msgid "Bitte mindestens eine Spalte auswählen."
+msgstr "Seleziona almeno una colonna."
+
+msgid "Export erstellt."
+msgstr "Esportazione creata."
+
+msgid "Der Export ist fehlgeschlagen."
+msgstr "L'esportazione non è riuscita."
+
+msgid "Mitgliederimport"
+msgstr "Importazione membri"
+
+msgid "Export der Mitgliederliste"
+msgstr "Esportazione dell'elenco membri"
+
+msgid "%1 Datenzeile gefunden."
+msgid_plural "%1 Datenzeilen gefunden."
+msgstr[0] "%1 riga di dati trovata."
+msgstr[1] "%1 righe di dati trovate."
+
+msgid "%1 Person wurde importiert."
+msgid_plural "%1 Personen wurden importiert."
+msgstr[0] "È stata importata %1 persona."
+msgstr[1] "Sono state importate %1 persone."
+
+msgid "%1 aktives Mitglied"
+msgid_plural "%1 aktive Mitglieder"
+msgstr[0] "%1 membro attivo"
+msgstr[1] "%1 membri attivi"
+
+msgid "%1 Freund"
+msgid_plural "%1 Freunde"
+msgstr[0] "%1 amico"
+msgstr[1] "%1 amici"
+
+msgid "%1 Spender"
+msgid_plural "%1 Spender"
+msgstr[0] "%1 donatore"
+msgstr[1] "%1 donatori"
+
+msgid "%1 ausgetretenes Mitglied"
+msgid_plural "%1 ausgetretene Mitglieder"
+msgstr[0] "%1 membro receduto"
+msgstr[1] "%1 membri receduti"
+
+msgid "%1 Person wird importiert."
+msgid_plural "%1 Personen werden importiert."
+msgstr[0] "Verrà importata %1 persona."
+msgstr[1] "Verranno importate %1 persone."
+
+msgid "%1 Zeile wird nicht übernommen."
+msgid_plural "%1 Zeilen werden nicht übernommen."
+msgstr[0] "%1 riga non verrà importata."
+msgstr[1] "%1 righe non verranno importate."
+
+msgid "%1 Person wird ohne Landesverband angelegt."
+msgid_plural "%1 Personen werden ohne Landesverband angelegt."
+msgstr[0] "%1 persona verrà creata senza sezione regionale."
+msgstr[1] "%1 persone verranno create senza sezione regionale."
+
+msgid "%1 Person importieren"
+msgid_plural "%1 Personen importieren"
+msgstr[0] "Importa %1 persona"
+msgstr[1] "Importa %1 persone"
+
+msgid "%1 Person wird jetzt angelegt."
+msgid_plural "%1 Personen werden jetzt angelegt."
+msgstr[0] "Ora verrà creata %1 persona."
+msgstr[1] "Ora verranno create %1 persone."
+
+msgid "%1 Person kann sich später mit dieser E-Mail-Adresse über die externe Anmeldung verknüpfen, sofern diese eingerichtet ist."
+msgid_plural "%1 Personen können sich später mit ihrer E-Mail-Adresse über die externe Anmeldung verknüpfen, sofern diese eingerichtet ist."
+msgstr[0] "%1 persona potrà collegarsi in seguito tramite l'accesso esterno con questo indirizzo e-mail, se configurato."
+msgstr[1] "%1 persone potranno collegarsi in seguito tramite l'accesso esterno con il loro indirizzo e-mail, se configurato."
+
+msgid "%1 Eintrag exportieren"
+msgid_plural "%1 Einträge exportieren"
+msgstr[0] "Esporta %1 voce"
+msgstr[1] "Esporta %1 voci"
+
+msgid "Export erstellt (%1 Eintrag)."
+msgid_plural "Export erstellt (%1 Einträge)."
+msgstr[0] "Esportazione creata (%1 voce)."
+msgstr[1] "Esportazione creata (%1 voci)."

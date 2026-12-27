@@ -33,7 +33,8 @@ class MemberStatusWriteTripwireTest :
                             "registerApplication, approveApplication, rejectApplication, createMemberDirect, leaveMembership, " +
                             "registerFriend, applyForMembership"
                     ),
-                "network/lapis/cloud/server/bootstrap/MemberCsvImport.kt" to (1 to "CSV import (source IMPORT)"),
+                "network/lapis/cloud/server/member/importing/MemberImportWriter.kt" to
+                    (1 to "CSV import of NEW members, PdV CLI and web importer (source IMPORT)"),
                 "network/lapis/cloud/server/lupabb/LupaBbApplier.kt" to
                     (1 to "LupaBB sync, insert of a NEW member (source LUPABB_SYNC); a status CHANGE goes through applyStatusChangeLocked"),
                 "network/lapis/cloud/server/bootstrap/AdminBootstrap.kt" to (1 to "first-admin bootstrap"),

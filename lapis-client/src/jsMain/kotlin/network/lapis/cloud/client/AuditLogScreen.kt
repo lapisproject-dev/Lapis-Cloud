@@ -484,6 +484,8 @@ fun decodeAuditSnapshot(
             AuditEntityType.COLLECTIVE_RECEIPT_RUN -> null
             AuditEntityType.COLLECTIVE_RECEIPT -> null
             AuditEntityType.CERTIFIED_REVERSAL_REJECTION -> null
+            AuditEntityType.MEMBER_IMPORT -> null
+            AuditEntityType.MEMBER_EXPORT -> null
             // V1.0 Videokonferenzen, Wave 3 "Externes Streaming" -- same "no dedicated snapshot
             // type yet" reasoning as CONFERENCE_RECORDING above; the streaming RPC/audit-write
             // step (a later wave step) may introduce one.

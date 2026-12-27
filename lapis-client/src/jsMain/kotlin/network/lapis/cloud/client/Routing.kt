@@ -589,6 +589,10 @@ object Routes {
     // abgleichen" on [MEMBERS]; no sidebar entry of its own. A sub-path of [MEMBERS], so the "Mitgliederverwaltung" link stays highlighted.
     const val MEMBER_LUPABB_SYNC = "/members/lupabb-sync"
 
+    // V1.9.401 member import -- ADMIN only (the three server routes require the role). Reached from the button "Mitglieder importieren" on
+    // [MEMBERS]; no sidebar entry of its own. A sub-path of [MEMBERS], so the "Mitgliederverwaltung" link stays highlighted.
+    const val MEMBER_IMPORT = "/members/import"
+
     // Welle V1.9.82 "Veranstaltungs-Feed, Archiv und Import" -- BOARD/ADMIN, `IEventImportService` calls
     // `current.requireRole(BOARD, ADMIN)` first in both methods. Reached from a secondary button on [EVENT_MANAGEMENT].
     const val EVENT_IMPORT = "/events/import"
@@ -1572,6 +1576,11 @@ fun initRouting(pageContainer: SimplePanel) {
     routing.kvOn(Routes.MEMBER_LUPABB_SYNC) {
         requireRole(routing, AccountRole.ADMIN) {
             show(Routes.MEMBER_LUPABB_SYNC, ::renderLupaSyncScreen)
+        }
+    }
+    routing.kvOn(Routes.MEMBER_IMPORT) {
+        requireRole(routing, AccountRole.ADMIN) {
+            show(Routes.MEMBER_IMPORT, ::renderMemberImportScreen)
         }
     }
     routing.kvOn(Routes.EVENT_MANAGEMENT) {

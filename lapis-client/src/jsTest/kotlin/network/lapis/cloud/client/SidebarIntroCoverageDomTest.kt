@@ -59,6 +59,7 @@ class SidebarIntroCoverageDomTest {
             Routes.EVENT_IMPORT to "no sidebar link; reachable only from the event management screen (a sub-flow, not a view of its own)",
             Routes.MEMBER_LUPABB_SYNC to
                 "no sidebar link; reachable only from the member administration (a sub-flow, not a view of its own)",
+            Routes.MEMBER_IMPORT to "no sidebar link; reachable only from the member administration (a sub-flow, not a view of its own)",
             Routes.ARTICLE_IMPORT to "no sidebar link; reachable only from the articles screen (a sub-flow, not a view of its own)",
         )
 

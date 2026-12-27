@@ -73,7 +73,7 @@ and no DTO or document of the voting code reads the id (`ExternalMemberIdWriterT
 == Where it appears
 
 Member administration (BOARD/ADMIN: the card, the stored id and source, the badge "Stimmrecht ruht: externe ID fehlt") and "Meine Daten" (read only). Not in the member
-card, the public profiles, the embed feeds, the member finder, the REST API v1 or MCP. There is no per-member roster export in the application, so none was extended;
+card, the public profiles, the embed feeds, the member finder, the REST API v1 or MCP. The member list CSV export (link:member-import-export.adoc[]) has no column for it;
 the whole-organization backup carries both columns, and a backup made before V156 is refused by the schema checksum.
 
 == Open decisions of this wave

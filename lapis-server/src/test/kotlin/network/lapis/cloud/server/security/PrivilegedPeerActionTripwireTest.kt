@@ -84,10 +84,15 @@ class PrivilegedPeerActionTripwireTest :
             mapOf(
                 "network/lapis/cloud/server/rpc/MemberService.kt#requirePlausibleDeathDate" to
                     "date of birth only feeds the plausibility check",
-                "network/lapis/cloud/server/rpc/MemberService.kt#predicate" to
-                    "V1.9.141 country filter (local predicate() of listMembersForAdministration): BOARD/ADMIN only (others get " +
+                "network/lapis/cloud/server/rpc/MemberAdminFilter.kt#predicate" to
+                    "V1.9.141 country filter of the roster list and, since V1.9.401, its CSV export: BOARD/ADMIN only (others get " +
                     "BadRequest), ADMIN accounts are excluded from the match for a BOARD caller, and the value of a row is " +
                     "projected through the peer decision (rosterCountryCodeFor)",
+                "network/lapis/cloud/server/rpc/MemberService.kt#rosterCountryCodeFor" to
+                    "returns the code only after protectedDataVisibleTo (PeerPolicy READ_PROTECTED_DATA)",
+                "network/lapis/cloud/server/rpc/MemberService.kt#selectMemberExportRows" to
+                    "V1.9.401 export: the address is taken only if protectedDataVisibleTo (BOARD/ADMIN, PeerPolicy) and the caller is " +
+                    "not chapter-scoped",
                 "network/lapis/cloud/server/rpc/MemberService.kt#toMemberDto" to
                     "projection used for the caller's OWN view and for writers who already passed the peer decision",
                 "network/lapis/cloud/server/rpc/BoardMemberMapService.kt" to

@@ -1,0 +1,75 @@
+= Member import and export
+:toc:
+
+V1.9.401 (audit wave 13, finding F04). An administrator imports members from a CSV file in the browser; everyone who may see the member
+list can export it as CSV. Only CSV is offered: the project has no XLSX library.
+
+== Import flow
+
+Page `/members/import`, ADMIN only, reached from the member administration. Three steps: file, column mapping, check report. Nothing is
+written before the confirm dialog. The server stores nothing of the file: the browser sends it again with every step.
+
+[source,kuml,name="member-import-steps"]
+----
+sequenceDiagram(name = "Member import") {
+    val browser = lifeline(name = "Browser (MemberImportScreen)")
+    val server = lifeline(name = "Import routes")
+    val db = lifeline(name = "Database")
+
+    message(from = browser, to = server, label = "analyse(file)")
+    reply(from = server, to = browser, label = "headers, suggestions")
+    message(from = browser, to = server, label = "check(file, mapping)")
+    message(from = server, to = db, label = "read existing e-mails, references, chapters")
+    reply(from = server, to = browser, label = "row report, plan token")
+    message(from = browser, to = server, label = "apply(file, mapping, token)")
+    message(from = server, to = db, label = "lock settings row, plan again, compare token, insert, audit")
+    reply(from = server, to = browser, label = "created and skipped counts")
+}
+----
+
+Rules of the import:
+
+* Required: e-mail, joining date, a name, and a status (a mapped status column, or one status for all rows).
+* Possible statuses: active, friend, donor, withdrawn. Never deceased, application, rejected or guest.
+* Existing members are never changed. A row whose e-mail (case-insensitive) or external reference exists is skipped.
+* Imported persons get no account, password, role, member number, mail or webhook event. A status history row with source `IMPORT` starts
+  at the joining date.
+* A friend gets the joining date as `friend_since`; no acknowledgement of the friend terms is recorded.
+* A person without a regional chapter is created without one, also while chapter enforcement is on (same as the PdV CLI).
+* An active or friend record can later be linked by the external sign-in (Keycloak auto-link) through the e-mail address.
+* A country or nationality text that is not recognised is not stored.
+* If the database changes between check and apply, the apply is refused and nothing is written.
+
+== Limits
+
+[cols="2,1", options="header"]
+|===
+| Limit | Value
+| File size | 5 MiB
+| Data rows / columns | 10000 / 60
+| Characters per field | 1000
+| Different status values | 50
+| Analyse / check / apply per administrator and hour | 60 / 60 / 5
+| Export: rows | 10000
+| Export per member and hour | 10
+| Export with address per member and 24 hours | 3
+|===
+
+The rate limits are held in memory per process; a restart resets them.
+
+== Export
+
+The button "CSV exportieren" on the member administration and on the chapter roster exports the currently filtered list
+(`POST /api/members/export.csv`). It uses the same filter and the same masking as the list:
+
+* A chapter officer gets the active members of the own chapter, without role, tier, personnel number, date of death, country or address.
+* A treasurer gets no address and no country.
+* The address columns are BOARD/ADMIN only, off by default; a board member gets empty cells for administrator accounts.
+* There is no column for bank data, passwords, tokens, sign-in times, photos or biographies.
+
+The file is UTF-8 with a byte order mark, `;` separated, with a formula guard on every cell and header. The file name holds the date only.
+
+== Privacy
+
+The audit entries `MEMBER_IMPORT` and `MEMBER_EXPORT` hold counts, field or column names and the shape of the filter. They never hold a
+value from the file, a search text or a member id. Logs hold counts only.

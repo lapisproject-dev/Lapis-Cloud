@@ -37643,3 +37643,310 @@ msgstr[1] "%1 bevestigingen geselecteerd"
 
 msgid "Ein Prüfvermerk ist noch offen"
 msgstr "Er is nog een controleverklaring open"
+
+msgid "Mitglieder importieren"
+msgstr "Leden importeren"
+
+msgid "Importieren Sie Mitglieder aus einer CSV-Datei. Vor dem Import sehen Sie einen Prüfbericht."
+msgstr "Importeer leden uit een CSV-bestand. Vóór het importeren ziet u een controlerapport."
+
+msgid "1. Datei"
+msgstr "1. Bestand"
+
+msgid "CSV-Datei"
+msgstr "CSV-bestand"
+
+msgid "CSV mit Kopfzeile, höchstens 5 MiB und 10000 Zeilen. Excel-Dateien bitte zuerst als CSV speichern."
+msgstr "CSV met kopregel, maximaal 5 MiB en 10000 regels. Sla Excel-bestanden eerst op als CSV."
+
+msgid "Datei analysieren"
+msgstr "Bestand analyseren"
+
+msgid "Die Datei ist zu groß (maximal 5 MiB)."
+msgstr "Het bestand is te groot (maximaal 5 MiB)."
+
+msgid "Vollständiger Name"
+msgstr "Volledige naam"
+
+msgid "E-Mail (Pflicht)"
+msgstr "E-mail (verplicht)"
+
+msgid "Eintrittsdatum (Pflicht)"
+msgstr "Toetredingsdatum (verplicht)"
+
+msgid "Hausnummer"
+msgstr "Huisnummer"
+
+msgid "Tag.Monat.Jahr (31.12.2020)"
+msgstr "Dag.Maand.Jaar (31.12.2020)"
+
+msgid "Jahr-Monat-Tag (2020-12-31)"
+msgstr "Jaar-Maand-Dag (2020-12-31)"
+
+msgid "Tag/Monat/Jahr (31/12/2020)"
+msgstr "Dag/Maand/Jaar (31/12/2020)"
+
+msgid "2. Zuordnung"
+msgstr "2. Toewijzing"
+
+msgid "Die Datei ist nicht in UTF-8 gespeichert und wurde als Windows-1252 gelesen. Bitte prüfen Sie die Umlaute."
+msgstr "Het bestand is niet als UTF-8 opgeslagen en is als Windows-1252 gelezen. Controleer de speciale tekens."
+
+msgid "Nicht übernehmen"
+msgstr "Niet overnemen"
+
+msgid "Status für alle Zeilen"
+msgstr "Status voor alle regels"
+
+msgid "Die Status-Spalte enthält mehr als 50 verschiedene Werte."
+msgstr "De statuskolom bevat meer dan 50 verschillende waarden."
+
+msgid "(leer)"
+msgstr "(leeg)"
+
+msgid "Status für „%1“"
+msgstr "Status voor ‘%1’"
+
+msgid "Zeile nicht übernehmen"
+msgstr "Regel niet overnemen"
+
+msgid "Datumsformat"
+msgstr "Datumnotatie"
+
+msgid "Prüfbericht erstellen"
+msgstr "Controlerapport maken"
+
+msgid "Unzulässige Steuerzeichen oder Zeilenumbruch in einem Feld"
+msgstr "Ongeldige stuurtekens of regeleinde in een veld"
+
+msgid "Falsche Anzahl von Spalten"
+msgstr "Verkeerd aantal kolommen"
+
+msgid "Wert zu lang oder unzulässig"
+msgstr "Waarde te lang of niet toegestaan"
+
+msgid "E-Mail fehlt"
+msgstr "E-mail ontbreekt"
+
+msgid "E-Mail ist ungültig"
+msgstr "E-mail is ongeldig"
+
+msgid "E-Mail kommt in der Datei mehrfach vor"
+msgstr "E-mail komt meerdere keren in het bestand voor"
+
+msgid "Personennummer kommt in der Datei mehrfach vor"
+msgstr "Persoonsnummer komt meerdere keren in het bestand voor"
+
+msgid "E-Mail ist bereits vorhanden"
+msgstr "E-mail bestaat al"
+
+msgid "Personennummer ist bereits vorhanden"
+msgstr "Persoonsnummer bestaat al"
+
+msgid "Status wird nicht übernommen"
+msgstr "Status wordt niet overgenomen"
+
+msgid "Eintrittsdatum fehlt"
+msgstr "Toetredingsdatum ontbreekt"
+
+msgid "Eintrittsdatum ist nicht lesbar"
+msgstr "Toetredingsdatum is niet leesbaar"
+
+msgid "Eintrittsdatum liegt in der Zukunft"
+msgstr "Toetredingsdatum ligt in de toekomst"
+
+msgid "Geburtsdatum ist nicht lesbar"
+msgstr "Geboortedatum is niet leesbaar"
+
+msgid "Geburtsdatum liegt in der Zukunft"
+msgstr "Geboortedatum ligt in de toekomst"
+
+msgid "Name fehlt"
+msgstr "Naam ontbreekt"
+
+msgid "Landesverband ist unbekannt"
+msgstr "Regionale afdeling is onbekend"
+
+msgid "Land nicht erkannt, bleibt leer"
+msgstr "Land niet herkend, blijft leeg"
+
+msgid "Staatsangehörigkeit nicht erkannt, bleibt leer"
+msgstr "Nationaliteit niet herkend, blijft leeg"
+
+msgid "Möglicherweise doppelt: gleicher Name und Geburtsdatum"
+msgstr "Mogelijk dubbel: zelfde naam en geboortedatum"
+
+msgid "Kann sich später anmelden"
+msgstr "Kan later inloggen"
+
+msgid "%1 (Feld: %2)"
+msgstr "%1 (veld: %2)"
+
+msgid "3. Prüfbericht"
+msgstr "3. Controlerapport"
+
+msgid "Bericht herunterladen"
+msgstr "Rapport downloaden"
+
+msgid "Grund oder Hinweis"
+msgstr "Reden of opmerking"
+
+msgid "Wird importiert"
+msgstr "Wordt geïmporteerd"
+
+msgid "Nicht übernommen"
+msgstr "Niet overgenomen"
+
+msgid "Angezeigt werden die ersten %1 Zeilen. Der heruntergeladene Bericht enthält alle."
+msgstr "De eerste %1 regels worden getoond. Het gedownloade rapport bevat ze allemaal."
+
+msgid "Prüfbericht"
+msgstr "Controlerapport"
+
+msgid "Keine Zeile kann importiert werden."
+msgstr "Geen enkele regel kan worden geïmporteerd."
+
+msgid "Der Import kann nicht rückgängig gemacht werden."
+msgstr "De import kan niet ongedaan worden gemaakt."
+
+msgid "Die Zuordnung ist unvollständig: E-Mail, Eintrittsdatum, ein Name und der Status sind Pflicht."
+msgstr "De toewijzing is onvolledig: e-mail, toetredingsdatum, een naam en de status zijn verplicht."
+
+msgid "Die Zuordnung ist ungültig. Jede Spalte darf nur einmal verwendet werden."
+msgstr "De toewijzing is ongeldig. Elke kolom mag maar één keer worden gebruikt."
+
+msgid "Die Daten haben sich seit der Prüfung geändert. Es wurde nichts importiert. Bitte prüfen Sie erneut."
+msgstr "De gegevens zijn sinds de controle gewijzigd. Er is niets geïmporteerd. Controleer opnieuw."
+
+msgid "Der Import ist fehlgeschlagen. Es wurde nichts importiert."
+msgstr "De import is mislukt. Er is niets geïmporteerd."
+
+msgid "Die Datei enthält keine Datenzeilen."
+msgstr "Het bestand bevat geen gegevensregels."
+
+msgid "Excel- und ZIP-Dateien werden nicht unterstützt. Bitte speichern Sie die Tabelle als CSV."
+msgstr "Excel- en ZIP-bestanden worden niet ondersteund. Sla de tabel op als CSV."
+
+msgid "Die Datei ist keine Textdatei."
+msgstr "Het bestand is geen tekstbestand."
+
+msgid "Die Zeichenkodierung wird nicht unterstützt. Bitte als UTF-8 speichern."
+msgstr "De tekencodering wordt niet ondersteund. Sla op als UTF-8."
+
+msgid "Die Datei hat mehr als 10000 Zeilen."
+msgstr "Het bestand heeft meer dan 10000 regels."
+
+msgid "Die Datei hat mehr als 60 Spalten."
+msgstr "Het bestand heeft meer dan 60 kolommen."
+
+msgid "Ein Feld der Datei ist zu lang (höchstens 1000 Zeichen)."
+msgstr "Een veld in het bestand is te lang (maximaal 1000 tekens)."
+
+msgid "Die Kopfzeile enthält eine Spaltenüberschrift doppelt."
+msgstr "De kopregel bevat een kolomtitel dubbel."
+
+msgid "In der Datei fehlt ein schließendes Anführungszeichen."
+msgstr "In het bestand ontbreekt een sluitend aanhalingsteken."
+
+msgid "Eintrittsdatum"
+msgstr "Toetredingsdatum"
+
+msgid "Mitgliederliste als CSV exportieren"
+msgstr "Ledenlijst als CSV exporteren"
+
+msgid "Exportiert wird die aktuell gefilterte Liste. Die Datei enthält personenbezogene Daten."
+msgstr "De huidige gefilterde lijst wordt geëxporteerd. Het bestand bevat persoonsgegevens."
+
+msgid "Anschrift mit exportieren (Straße, Postleitzahl, Ort)"
+msgstr "Ook het adres exporteren (straat, postcode, plaats)"
+
+msgid "Ein Export umfasst höchstens 10000 Einträge. Bitte grenzen Sie die Liste mit den Filtern ein."
+msgstr "Een export bevat maximaal 10000 vermeldingen. Beperk de lijst met de filters."
+
+msgid "Exportieren"
+msgstr "Exporteren"
+
+msgid "Bitte mindestens eine Spalte auswählen."
+msgstr "Selecteer minstens één kolom."
+
+msgid "Export erstellt."
+msgstr "Export gemaakt."
+
+msgid "Der Export ist fehlgeschlagen."
+msgstr "De export is mislukt."
+
+msgid "Mitgliederimport"
+msgstr "Ledenimport"
+
+msgid "Export der Mitgliederliste"
+msgstr "Export van de ledenlijst"
+
+msgid "%1 Datenzeile gefunden."
+msgid_plural "%1 Datenzeilen gefunden."
+msgstr[0] "%1 gegevensregel gevonden."
+msgstr[1] "%1 gegevensregels gevonden."
+
+msgid "%1 Person wurde importiert."
+msgid_plural "%1 Personen wurden importiert."
+msgstr[0] "%1 persoon is geïmporteerd."
+msgstr[1] "%1 personen zijn geïmporteerd."
+
+msgid "%1 aktives Mitglied"
+msgid_plural "%1 aktive Mitglieder"
+msgstr[0] "%1 actief lid"
+msgstr[1] "%1 actieve leden"
+
+msgid "%1 Freund"
+msgid_plural "%1 Freunde"
+msgstr[0] "%1 vriend"
+msgstr[1] "%1 vrienden"
+
+msgid "%1 Spender"
+msgid_plural "%1 Spender"
+msgstr[0] "%1 donateur"
+msgstr[1] "%1 donateurs"
+
+msgid "%1 ausgetretenes Mitglied"
+msgid_plural "%1 ausgetretene Mitglieder"
+msgstr[0] "%1 uitgetreden lid"
+msgstr[1] "%1 uitgetreden leden"
+
+msgid "%1 Person wird importiert."
+msgid_plural "%1 Personen werden importiert."
+msgstr[0] "%1 persoon wordt geïmporteerd."
+msgstr[1] "%1 personen worden geïmporteerd."
+
+msgid "%1 Zeile wird nicht übernommen."
+msgid_plural "%1 Zeilen werden nicht übernommen."
+msgstr[0] "%1 regel wordt niet overgenomen."
+msgstr[1] "%1 regels worden niet overgenomen."
+
+msgid "%1 Person wird ohne Landesverband angelegt."
+msgid_plural "%1 Personen werden ohne Landesverband angelegt."
+msgstr[0] "%1 persoon wordt zonder regionale afdeling aangemaakt."
+msgstr[1] "%1 personen worden zonder regionale afdeling aangemaakt."
+
+msgid "%1 Person importieren"
+msgid_plural "%1 Personen importieren"
+msgstr[0] "%1 persoon importeren"
+msgstr[1] "%1 personen importeren"
+
+msgid "%1 Person wird jetzt angelegt."
+msgid_plural "%1 Personen werden jetzt angelegt."
+msgstr[0] "%1 persoon wordt nu aangemaakt."
+msgstr[1] "%1 personen worden nu aangemaakt."
+
+msgid "%1 Person kann sich später mit dieser E-Mail-Adresse über die externe Anmeldung verknüpfen, sofern diese eingerichtet ist."
+msgid_plural "%1 Personen können sich später mit ihrer E-Mail-Adresse über die externe Anmeldung verknüpfen, sofern diese eingerichtet ist."
+msgstr[0] "%1 persoon kan later met dit e-mailadres via de externe aanmelding worden gekoppeld, als die is ingericht."
+msgstr[1] "%1 personen kunnen later met hun e-mailadres via de externe aanmelding worden gekoppeld, als die is ingericht."
+
+msgid "%1 Eintrag exportieren"
+msgid_plural "%1 Einträge exportieren"
+msgstr[0] "%1 vermelding exporteren"
+msgstr[1] "%1 vermeldingen exporteren"
+
+msgid "Export erstellt (%1 Eintrag)."
+msgid_plural "Export erstellt (%1 Einträge)."
+msgstr[0] "Export gemaakt (%1 vermelding)."
+msgstr[1] "Export gemaakt (%1 vermeldingen)."

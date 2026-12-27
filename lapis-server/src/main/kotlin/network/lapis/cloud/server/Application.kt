@@ -381,6 +381,8 @@ import network.lapis.cloud.server.routes.registerMcpRoutes
 import network.lapis.cloud.server.routes.registerMeetingProtocolRoutes
 import network.lapis.cloud.server.routes.registerMemberCardPublicRoutes
 import network.lapis.cloud.server.routes.registerMemberCardRoutes
+import network.lapis.cloud.server.routes.registerMemberExportRoutes
+import network.lapis.cloud.server.routes.registerMemberImportRoutes
 import network.lapis.cloud.server.routes.registerMemberMapRoutes
 import network.lapis.cloud.server.routes.registerMemberPhotoRoutes
 import network.lapis.cloud.server.routes.registerMobileConferenceRoutes
@@ -2140,6 +2142,12 @@ internal fun Application.module(
     val datevExportRateLimiter = FederationInboxRateLimiter(maxRequests = 10, window = 1.minutes)
     // V1.9.204 -- own budget for the event registration CSV export (names, guest addresses, messages).
     val eventRegistrationExportRateLimiter = FederationInboxRateLimiter(maxRequests = 10, window = 1.minutes)
+    // V1.9.401 -- member import and export. In memory and per process: a restart resets the counts.
+    val memberImportAnalyseRateLimiter = FederationInboxRateLimiter(maxRequests = 60, window = 60.minutes)
+    val memberImportCheckRateLimiter = FederationInboxRateLimiter(maxRequests = 60, window = 60.minutes)
+    val memberImportApplyRateLimiter = FederationInboxRateLimiter(maxRequests = 5, window = 60.minutes)
+    val memberExportRateLimiter = FederationInboxRateLimiter(maxRequests = 10, window = 60.minutes)
+    val memberExportAddressRateLimiter = FederationInboxRateLimiter(maxRequests = 3, window = 24.hours)
 
     // Welle V1.4.5.3 "lexoffice-Live-Anbindung" -- deliberately NOT fail-fast (see
     // AccountingExportConfig KDoc). accountingExportSecretBox is `null` whenever
@@ -3873,6 +3881,19 @@ internal fun Application.module(
         registerDunningRoutes(storageRoot = documentStorageRoot, previewRateLimiter = dunningPreviewRateLimiter)
         // Welle V1.4.5.2 "DATEV-Format-Export".
         registerDatevRoutes(exportRateLimiter = datevExportRateLimiter)
+        // V1.9.401 -- member import (ADMIN) and member list export (every roster viewer, with the list's masking).
+        registerMemberImportRoutes(
+            baseUrl = FederationConfig.publicBaseUrl.trimEnd('/'),
+            analyseRateLimiter = memberImportAnalyseRateLimiter,
+            checkRateLimiter = memberImportCheckRateLimiter,
+            applyRateLimiter = memberImportApplyRateLimiter,
+        )
+        registerMemberExportRoutes(
+            baseUrl = FederationConfig.publicBaseUrl.trimEnd('/'),
+            votingPolicy = votingRightPolicy,
+            exportRateLimiter = memberExportRateLimiter,
+            addressRateLimiter = memberExportAddressRateLimiter,
+        )
         // V1.9.204 -- CSV export of an event's registrations (BOARD/ADMIN).
         registerEventRegistrationCsvRoutes(exportRateLimiter = eventRegistrationExportRateLimiter)
         registerBackupRoutes(

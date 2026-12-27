@@ -27,6 +27,8 @@ class RegionalChapterVisibilityAllowlistScanTest :
                 setOf(
                     "network/lapis/cloud/server/rpc/MemberService.kt",
                     "network/lapis/cloud/server/rpc/AuthService.kt",
+                    // V1.9.401: the member CSV export applies the list's own predicate and masking.
+                    "network/lapis/cloud/server/routes/MemberExportRoutes.kt",
                     // The declaration site itself (the extension function's own body/KDoc mention
                     // the name in prose, not as a call).
                     "network/lapis/cloud/server/security/RegionalChapterVisibility.kt",

@@ -79,8 +79,25 @@ fun renderMemberAdministrationScreen(
     val createHost = if (isBoardOrAdmin) root.vPanel(spacing = 6) else null
     // V1.9.226 "LupaBB-Abgleich": ADMIN only (the server gates every call of the sync service on the role as well). A secondary action in its own
     // row under the header -- the action slot of the header holds exactly ONE button, "Mitglied direkt anlegen" (R36).
+    // V1.9.401: the same row holds the CSV export (every role of this screen; the server masks what the caller may not see) and, for ADMIN,
+    // the import.
+    val exportContext = RosterExportContext()
+    val secondaryRow = root.buttonRow()
+    secondaryRow.actionButton(ActionIcon.DOWNLOAD, tr("CSV exportieren"), style = ButtonStyle.OUTLINESECONDARY) {
+        onClick {
+            openMemberExportDialog(
+                query = exportContext.query(),
+                totalCount = exportContext.totalCount,
+                privileged = isBoardOrAdmin,
+                chapterScoped = false,
+            )
+        }
+    }
     if (callerRole == AccountRole.ADMIN) {
-        root.buttonRow().actionButton(ActionIcon.REFRESH, tr("Mit LupaBB abgleichen"), style = ButtonStyle.OUTLINESECONDARY) {
+        secondaryRow.actionButton(ActionIcon.UPLOAD, tr("Mitglieder importieren"), style = ButtonStyle.OUTLINESECONDARY) {
+            onClick { navigateTo(Routes.MEMBER_IMPORT) }
+        }
+        secondaryRow.actionButton(ActionIcon.REFRESH, tr("Mit LupaBB abgleichen"), style = ButtonStyle.OUTLINESECONDARY) {
             onClick { navigateTo(Routes.MEMBER_LUPABB_SYNC) }
         }
     }
@@ -91,8 +108,23 @@ fun renderMemberAdministrationScreen(
     // `loadRegionalChapterOptionsOrEmpty` KDoc.
     AppScope.launch {
         val chapters = loadRegionalChapterOptionsOrEmpty()
-        renderMemberAdministrationSections(root, chapters, callerRole, isBoardOrAdmin, header, createHost, requestedMemberId)
+        renderMemberAdministrationSections(
+            root,
+            chapters,
+            callerRole,
+            isBoardOrAdmin,
+            header,
+            createHost,
+            requestedMemberId,
+            exportContext,
+        )
     }
+}
+
+/** What the export button above the roster needs from it: the current filter and the number of entries it matches. */
+internal class RosterExportContext {
+    var query: () -> MemberAdminQuery = { MemberAdminQuery() }
+    var totalCount: Int? = null
 }
 
 private fun renderMemberAdministrationSections(
@@ -103,6 +135,7 @@ private fun renderMemberAdministrationSections(
     header: PageHeader,
     createHost: SimplePanel?,
     requestedMemberId: String? = null,
+    exportContext: RosterExportContext = RosterExportContext(),
 ) {
     // Welle V1.9.57 "Admin-Peer-Schutz" -- the card "Ausstehende Freigaben" sits on top, ADMIN only, and exists only while something is
     // in it. A request made from a roster dialog reloads it (`afterChange`); an approval that changed a role/status reloads the roster.
@@ -121,6 +154,7 @@ private fun renderMemberAdministrationSections(
             isBoardOrAdmin = isBoardOrAdmin,
             afterChange = { reloadCard() },
             requestedMemberId = requestedMemberId,
+            exportContext = exportContext,
         )
     reloadRosterOfCard = reloadRoster
     // Built exactly once: the sections are assembled once, after the chapter options loaded (or fell back to an empty list).
@@ -583,6 +617,7 @@ private fun renderMemberRoster(
     isBoardOrAdmin: Boolean = false,
     afterChange: () -> Unit = {},
     requestedMemberId: String? = null,
+    exportContext: RosterExportContext = RosterExportContext(),
 ): () -> Unit {
     root.h2(tr("Mitgliederverzeichnis")) { addCssClass("h5") }
     if (requestedMemberId != null) {
@@ -596,6 +631,7 @@ private fun renderMemberRoster(
     var openRequestedOnce = requestedMemberId == null
 
     var state = RosterState(memberId = requestedMemberId)
+    exportContext.query = { rosterQuery(state) }
     // Set by a sort click, consumed by the render of THAT click's load: hands the keyboard focus back to
     // the header button of the clicked column (the re-render destroys the one the user just pressed).
     // Expires when that load fails, is superseded or renders no table (see [SortFocusRequest]).
@@ -689,6 +725,7 @@ private fun renderMemberRoster(
             onSettled = { page ->
                 sortFocus.settled(rendersTable = page != null && page.rows.isNotEmpty())
                 // Also for an empty page: the status counters must reflect an empty result, too.
+                exportContext.totalCount = page?.totalCount
                 if (page != null) {
                     chipButtons.forEach { (status, button) ->
                         val count = if (status == null) page.statusCounts.values.sum() else page.statusCounts[status] ?: 0

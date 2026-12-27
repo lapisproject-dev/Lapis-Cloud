@@ -37489,3 +37489,324 @@ msgstr[2] "Wybrano %1 potwierdzeń"
 
 msgid "Ein Prüfvermerk ist noch offen"
 msgstr "Nota z kontroli czeka na wystawienie"
+
+msgid "Mitglieder importieren"
+msgstr "Importuj członków"
+
+msgid "Importieren Sie Mitglieder aus einer CSV-Datei. Vor dem Import sehen Sie einen Prüfbericht."
+msgstr "Zaimportuj członków z pliku CSV. Przed importem zobaczysz raport kontrolny."
+
+msgid "1. Datei"
+msgstr "1. Plik"
+
+msgid "CSV-Datei"
+msgstr "Plik CSV"
+
+msgid "CSV mit Kopfzeile, höchstens 5 MiB und 10000 Zeilen. Excel-Dateien bitte zuerst als CSV speichern."
+msgstr "CSV z wierszem nagłówka, maksymalnie 5 MiB i 10000 wierszy. Pliki Excel najpierw zapisz jako CSV."
+
+msgid "Datei analysieren"
+msgstr "Przeanalizuj plik"
+
+msgid "Die Datei ist zu groß (maximal 5 MiB)."
+msgstr "Plik jest za duży (maksymalnie 5 MiB)."
+
+msgid "Vollständiger Name"
+msgstr "Pełne imię i nazwisko"
+
+msgid "E-Mail (Pflicht)"
+msgstr "E-mail (wymagane)"
+
+msgid "Eintrittsdatum (Pflicht)"
+msgstr "Data przystąpienia (wymagane)"
+
+msgid "Hausnummer"
+msgstr "Numer domu"
+
+msgid "Tag.Monat.Jahr (31.12.2020)"
+msgstr "Dzień.Miesiąc.Rok (31.12.2020)"
+
+msgid "Jahr-Monat-Tag (2020-12-31)"
+msgstr "Rok-Miesiąc-Dzień (2020-12-31)"
+
+msgid "Tag/Monat/Jahr (31/12/2020)"
+msgstr "Dzień/Miesiąc/Rok (31/12/2020)"
+
+msgid "2. Zuordnung"
+msgstr "2. Przypisanie"
+
+msgid "Die Datei ist nicht in UTF-8 gespeichert und wurde als Windows-1252 gelesen. Bitte prüfen Sie die Umlaute."
+msgstr "Plik nie jest zapisany w UTF-8 i został odczytany jako Windows-1252. Sprawdź znaki specjalne."
+
+msgid "Nicht übernehmen"
+msgstr "Nie przejmuj"
+
+msgid "Status für alle Zeilen"
+msgstr "Status dla wszystkich wierszy"
+
+msgid "Die Status-Spalte enthält mehr als 50 verschiedene Werte."
+msgstr "Kolumna statusu zawiera więcej niż 50 różnych wartości."
+
+msgid "(leer)"
+msgstr "(puste)"
+
+msgid "Status für „%1“"
+msgstr "Status dla „%1”"
+
+msgid "Zeile nicht übernehmen"
+msgstr "Nie przejmuj wiersza"
+
+msgid "Datumsformat"
+msgstr "Format daty"
+
+msgid "Prüfbericht erstellen"
+msgstr "Utwórz raport kontrolny"
+
+msgid "Unzulässige Steuerzeichen oder Zeilenumbruch in einem Feld"
+msgstr "Niedozwolone znaki sterujące lub podział wiersza w polu"
+
+msgid "Falsche Anzahl von Spalten"
+msgstr "Nieprawidłowa liczba kolumn"
+
+msgid "Wert zu lang oder unzulässig"
+msgstr "Wartość zbyt długa lub niedozwolona"
+
+msgid "E-Mail fehlt"
+msgstr "Brak adresu e-mail"
+
+msgid "E-Mail ist ungültig"
+msgstr "Adres e-mail jest nieprawidłowy"
+
+msgid "E-Mail kommt in der Datei mehrfach vor"
+msgstr "E-mail występuje w pliku więcej niż raz"
+
+msgid "Personennummer kommt in der Datei mehrfach vor"
+msgstr "Numer osoby występuje w pliku więcej niż raz"
+
+msgid "E-Mail ist bereits vorhanden"
+msgstr "Adres e-mail już istnieje"
+
+msgid "Personennummer ist bereits vorhanden"
+msgstr "Numer osoby już istnieje"
+
+msgid "Status wird nicht übernommen"
+msgstr "Status nie jest przejmowany"
+
+msgid "Eintrittsdatum fehlt"
+msgstr "Brak daty przystąpienia"
+
+msgid "Eintrittsdatum ist nicht lesbar"
+msgstr "Nie można odczytać daty przystąpienia"
+
+msgid "Eintrittsdatum liegt in der Zukunft"
+msgstr "Data przystąpienia jest w przyszłości"
+
+msgid "Geburtsdatum ist nicht lesbar"
+msgstr "Nie można odczytać daty urodzenia"
+
+msgid "Geburtsdatum liegt in der Zukunft"
+msgstr "Data urodzenia jest w przyszłości"
+
+msgid "Name fehlt"
+msgstr "Brak nazwiska"
+
+msgid "Landesverband ist unbekannt"
+msgstr "Nieznany oddział regionalny"
+
+msgid "Land nicht erkannt, bleibt leer"
+msgstr "Kraj nierozpoznany, pozostaje pusty"
+
+msgid "Staatsangehörigkeit nicht erkannt, bleibt leer"
+msgstr "Obywatelstwo nierozpoznane, pozostaje puste"
+
+msgid "Möglicherweise doppelt: gleicher Name und Geburtsdatum"
+msgstr "Możliwy duplikat: to samo nazwisko i data urodzenia"
+
+msgid "Kann sich später anmelden"
+msgstr "Będzie można się później zalogować"
+
+msgid "%1 (Feld: %2)"
+msgstr "%1 (pole: %2)"
+
+msgid "3. Prüfbericht"
+msgstr "3. Raport kontrolny"
+
+msgid "Bericht herunterladen"
+msgstr "Pobierz raport"
+
+msgid "Grund oder Hinweis"
+msgstr "Powód lub uwaga"
+
+msgid "Wird importiert"
+msgstr "Zostanie zaimportowany"
+
+msgid "Nicht übernommen"
+msgstr "Nie przejęto"
+
+msgid "Angezeigt werden die ersten %1 Zeilen. Der heruntergeladene Bericht enthält alle."
+msgstr "Wyświetlanych jest pierwszych %1 wierszy. Pobrany raport zawiera wszystkie."
+
+msgid "Prüfbericht"
+msgstr "Raport kontrolny"
+
+msgid "Keine Zeile kann importiert werden."
+msgstr "Nie można zaimportować żadnego wiersza."
+
+msgid "Der Import kann nicht rückgängig gemacht werden."
+msgstr "Importu nie można cofnąć."
+
+msgid "Die Zuordnung ist unvollständig: E-Mail, Eintrittsdatum, ein Name und der Status sind Pflicht."
+msgstr "Przypisanie jest niepełne: e-mail, data przystąpienia, nazwa i status są wymagane."
+
+msgid "Die Zuordnung ist ungültig. Jede Spalte darf nur einmal verwendet werden."
+msgstr "Przypisanie jest nieprawidłowe. Każdej kolumny można użyć tylko raz."
+
+msgid "Die Daten haben sich seit der Prüfung geändert. Es wurde nichts importiert. Bitte prüfen Sie erneut."
+msgstr "Dane zmieniły się od czasu kontroli. Nic nie zaimportowano. Sprawdź ponownie."
+
+msgid "Der Import ist fehlgeschlagen. Es wurde nichts importiert."
+msgstr "Import nie powiódł się. Nic nie zaimportowano."
+
+msgid "Die Datei enthält keine Datenzeilen."
+msgstr "Plik nie zawiera wierszy z danymi."
+
+msgid "Excel- und ZIP-Dateien werden nicht unterstützt. Bitte speichern Sie die Tabelle als CSV."
+msgstr "Pliki Excel i ZIP nie są obsługiwane. Zapisz arkusz jako CSV."
+
+msgid "Die Datei ist keine Textdatei."
+msgstr "Plik nie jest plikiem tekstowym."
+
+msgid "Die Zeichenkodierung wird nicht unterstützt. Bitte als UTF-8 speichern."
+msgstr "Kodowanie znaków nie jest obsługiwane. Zapisz jako UTF-8."
+
+msgid "Die Datei hat mehr als 10000 Zeilen."
+msgstr "Plik ma więcej niż 10000 wierszy."
+
+msgid "Die Datei hat mehr als 60 Spalten."
+msgstr "Plik ma więcej niż 60 kolumn."
+
+msgid "Ein Feld der Datei ist zu lang (höchstens 1000 Zeichen)."
+msgstr "Pole w pliku jest za długie (maksymalnie 1000 znaków)."
+
+msgid "Die Kopfzeile enthält eine Spaltenüberschrift doppelt."
+msgstr "Wiersz nagłówka zawiera powtórzony tytuł kolumny."
+
+msgid "In der Datei fehlt ein schließendes Anführungszeichen."
+msgstr "W pliku brakuje zamykającego cudzysłowu."
+
+msgid "Eintrittsdatum"
+msgstr "Data przystąpienia"
+
+msgid "Mitgliederliste als CSV exportieren"
+msgstr "Eksportuj listę członków jako CSV"
+
+msgid "Exportiert wird die aktuell gefilterte Liste. Die Datei enthält personenbezogene Daten."
+msgstr "Eksportowana jest aktualnie przefiltrowana lista. Plik zawiera dane osobowe."
+
+msgid "Anschrift mit exportieren (Straße, Postleitzahl, Ort)"
+msgstr "Eksportuj także adres (ulica, kod pocztowy, miejscowość)"
+
+msgid "Ein Export umfasst höchstens 10000 Einträge. Bitte grenzen Sie die Liste mit den Filtern ein."
+msgstr "Eksport obejmuje najwyżej 10000 pozycji. Zawęź listę za pomocą filtrów."
+
+msgid "Exportieren"
+msgstr "Eksportuj"
+
+msgid "Bitte mindestens eine Spalte auswählen."
+msgstr "Wybierz co najmniej jedną kolumnę."
+
+msgid "Export erstellt."
+msgstr "Utworzono eksport."
+
+msgid "Der Export ist fehlgeschlagen."
+msgstr "Eksport nie powiódł się."
+
+msgid "Mitgliederimport"
+msgstr "Import członków"
+
+msgid "Export der Mitgliederliste"
+msgstr "Eksport listy członków"
+
+msgid "%1 Datenzeile gefunden."
+msgid_plural "%1 Datenzeilen gefunden."
+msgstr[0] "Znaleziono %1 wiersz danych."
+msgstr[1] "Znaleziono %1 wiersze danych."
+msgstr[2] "Znaleziono %1 wierszy danych."
+
+msgid "%1 Person wurde importiert."
+msgid_plural "%1 Personen wurden importiert."
+msgstr[0] "Zaimportowano %1 osobę."
+msgstr[1] "Zaimportowano %1 osoby."
+msgstr[2] "Zaimportowano %1 osób."
+
+msgid "%1 aktives Mitglied"
+msgid_plural "%1 aktive Mitglieder"
+msgstr[0] "%1 aktywny członek"
+msgstr[1] "%1 aktywnych członków"
+msgstr[2] "%1 aktywnych członków"
+
+msgid "%1 Freund"
+msgid_plural "%1 Freunde"
+msgstr[0] "%1 znajomy"
+msgstr[1] "%1 znajomych"
+msgstr[2] "%1 znajomych"
+
+msgid "%1 Spender"
+msgid_plural "%1 Spender"
+msgstr[0] "%1 darczyńca"
+msgstr[1] "%1 darczyńców"
+msgstr[2] "%1 darczyńców"
+
+msgid "%1 ausgetretenes Mitglied"
+msgid_plural "%1 ausgetretene Mitglieder"
+msgstr[0] "%1 wypisany członek"
+msgstr[1] "%1 wypisanych członków"
+msgstr[2] "%1 wypisanych członków"
+
+msgid "%1 Person wird importiert."
+msgid_plural "%1 Personen werden importiert."
+msgstr[0] "Zostanie zaimportowana %1 osoba."
+msgstr[1] "Zostaną zaimportowane %1 osoby."
+msgstr[2] "Zostanie zaimportowanych %1 osób."
+
+msgid "%1 Zeile wird nicht übernommen."
+msgid_plural "%1 Zeilen werden nicht übernommen."
+msgstr[0] "%1 wiersz nie zostanie przejęty."
+msgstr[1] "%1 wiersze nie zostaną przejęte."
+msgstr[2] "%1 wierszy nie zostanie przejętych."
+
+msgid "%1 Person wird ohne Landesverband angelegt."
+msgid_plural "%1 Personen werden ohne Landesverband angelegt."
+msgstr[0] "%1 osoba zostanie utworzona bez oddziału regionalnego."
+msgstr[1] "%1 osoby zostaną utworzone bez oddziału regionalnego."
+msgstr[2] "%1 osób zostanie utworzonych bez oddziału regionalnego."
+
+msgid "%1 Person importieren"
+msgid_plural "%1 Personen importieren"
+msgstr[0] "Importuj %1 osobę"
+msgstr[1] "Importuj %1 osoby"
+msgstr[2] "Importuj %1 osób"
+
+msgid "%1 Person wird jetzt angelegt."
+msgid_plural "%1 Personen werden jetzt angelegt."
+msgstr[0] "Teraz zostanie utworzona %1 osoba."
+msgstr[1] "Teraz zostaną utworzone %1 osoby."
+msgstr[2] "Teraz zostanie utworzonych %1 osób."
+
+msgid "%1 Person kann sich später mit dieser E-Mail-Adresse über die externe Anmeldung verknüpfen, sofern diese eingerichtet ist."
+msgid_plural "%1 Personen können sich später mit ihrer E-Mail-Adresse über die externe Anmeldung verknüpfen, sofern diese eingerichtet ist."
+msgstr[0] "%1 osoba będzie mogła później powiązać się przez logowanie zewnętrzne tym adresem e-mail, jeśli jest ono skonfigurowane."
+msgstr[1] "%1 osoby będą mogły później powiązać się przez logowanie zewnętrzne swoim adresem e-mail, jeśli jest ono skonfigurowane."
+msgstr[2] "%1 osób będzie mogło później powiązać się przez logowanie zewnętrzne swoim adresem e-mail, jeśli jest ono skonfigurowane."
+
+msgid "%1 Eintrag exportieren"
+msgid_plural "%1 Einträge exportieren"
+msgstr[0] "Eksportuj %1 pozycję"
+msgstr[1] "Eksportuj %1 pozycje"
+msgstr[2] "Eksportuj %1 pozycji"
+
+msgid "Export erstellt (%1 Eintrag)."
+msgid_plural "Export erstellt (%1 Einträge)."
+msgstr[0] "Utworzono eksport (%1 pozycja)."
+msgstr[1] "Utworzono eksport (%1 pozycje)."
+msgstr[2] "Utworzono eksport (%1 pozycji)."

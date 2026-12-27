@@ -123,7 +123,8 @@ A drift guard (`StagingSeedCoverageDocTest`) fails the build when a route of `Na
 [cols="2,2,3,2,2,4", options="header"]
 |===
 | Entry | Route | Backing data | Seed | Status | Demo and note
-| Mitgliederverwaltung | `MEMBERS` (`/members`) | `member`, `member_status_history`, `account` | Initial seed | filled | same seed (not verified on the instance). 40 fictitious members with 24 months of status history.
+| Mitgliederverwaltung | `MEMBERS` (`/members`) | `member`, `member_status_history`, `account` | Initial seed | filled | same seed (not verified on the instance). 40 fictitious members with 24 months of status history. The CSV export of the filtered list writes only an audit entry.
+| Mitglieder importieren | `MEMBER_IMPORT` (`/members/import`) | `member`, `member_status_history`, `audit_log_entry` | Not written by any seed part | operator-dependent | deep link from the member administration, ADMIN only; needs a file, which a seed must not supply.
 | Gliederungsverwaltung | `REGIONAL_CHAPTERS` (`/regional-chapters`) | `regional_chapter`, `regional_chapter_officer` | Initial seed (chapters area) | filled | same seed (not verified on the instance). 
 | DSGVO-Compliance | `DSGVO_COMPLIANCE` (`/dsgvo-compliance`) | GDPR register tables | Not written by any seed part | partly | same seed (not verified on the instance). Only what the migrations insert is there; the seed adds no processing records.
 | Vorstand & Transparenzregister | `BOARD_MEMBERSHIP` (`/board-membership`) | `board_membership` | Not written by any seed part | empty | same seed (not verified on the instance). Board terms and the transparency register are empty.

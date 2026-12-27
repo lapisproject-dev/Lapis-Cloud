@@ -37015,3 +37015,310 @@ msgstr[1] ""
 
 msgid "Ein Prüfvermerk ist noch offen"
 msgstr ""
+
+msgid "Mitglieder importieren"
+msgstr ""
+
+msgid "Importieren Sie Mitglieder aus einer CSV-Datei. Vor dem Import sehen Sie einen Prüfbericht."
+msgstr ""
+
+msgid "1. Datei"
+msgstr ""
+
+msgid "CSV-Datei"
+msgstr ""
+
+msgid "CSV mit Kopfzeile, höchstens 5 MiB und 10000 Zeilen. Excel-Dateien bitte zuerst als CSV speichern."
+msgstr ""
+
+msgid "Datei analysieren"
+msgstr ""
+
+msgid "Die Datei ist zu groß (maximal 5 MiB)."
+msgstr ""
+
+msgid "Vollständiger Name"
+msgstr ""
+
+msgid "E-Mail (Pflicht)"
+msgstr ""
+
+msgid "Eintrittsdatum (Pflicht)"
+msgstr ""
+
+msgid "Hausnummer"
+msgstr ""
+
+msgid "Tag.Monat.Jahr (31.12.2020)"
+msgstr ""
+
+msgid "Jahr-Monat-Tag (2020-12-31)"
+msgstr ""
+
+msgid "Tag/Monat/Jahr (31/12/2020)"
+msgstr ""
+
+msgid "2. Zuordnung"
+msgstr ""
+
+msgid "Die Datei ist nicht in UTF-8 gespeichert und wurde als Windows-1252 gelesen. Bitte prüfen Sie die Umlaute."
+msgstr ""
+
+msgid "Nicht übernehmen"
+msgstr ""
+
+msgid "Status für alle Zeilen"
+msgstr ""
+
+msgid "Die Status-Spalte enthält mehr als 50 verschiedene Werte."
+msgstr ""
+
+msgid "(leer)"
+msgstr ""
+
+msgid "Status für „%1“"
+msgstr ""
+
+msgid "Zeile nicht übernehmen"
+msgstr ""
+
+msgid "Datumsformat"
+msgstr ""
+
+msgid "Prüfbericht erstellen"
+msgstr ""
+
+msgid "Unzulässige Steuerzeichen oder Zeilenumbruch in einem Feld"
+msgstr ""
+
+msgid "Falsche Anzahl von Spalten"
+msgstr ""
+
+msgid "Wert zu lang oder unzulässig"
+msgstr ""
+
+msgid "E-Mail fehlt"
+msgstr ""
+
+msgid "E-Mail ist ungültig"
+msgstr ""
+
+msgid "E-Mail kommt in der Datei mehrfach vor"
+msgstr ""
+
+msgid "Personennummer kommt in der Datei mehrfach vor"
+msgstr ""
+
+msgid "E-Mail ist bereits vorhanden"
+msgstr ""
+
+msgid "Personennummer ist bereits vorhanden"
+msgstr ""
+
+msgid "Status wird nicht übernommen"
+msgstr ""
+
+msgid "Eintrittsdatum fehlt"
+msgstr ""
+
+msgid "Eintrittsdatum ist nicht lesbar"
+msgstr ""
+
+msgid "Eintrittsdatum liegt in der Zukunft"
+msgstr ""
+
+msgid "Geburtsdatum ist nicht lesbar"
+msgstr ""
+
+msgid "Geburtsdatum liegt in der Zukunft"
+msgstr ""
+
+msgid "Name fehlt"
+msgstr ""
+
+msgid "Landesverband ist unbekannt"
+msgstr ""
+
+msgid "Land nicht erkannt, bleibt leer"
+msgstr ""
+
+msgid "Staatsangehörigkeit nicht erkannt, bleibt leer"
+msgstr ""
+
+msgid "Möglicherweise doppelt: gleicher Name und Geburtsdatum"
+msgstr ""
+
+msgid "Kann sich später anmelden"
+msgstr ""
+
+msgid "%1 (Feld: %2)"
+msgstr ""
+
+msgid "3. Prüfbericht"
+msgstr ""
+
+msgid "Bericht herunterladen"
+msgstr ""
+
+msgid "Grund oder Hinweis"
+msgstr ""
+
+msgid "Wird importiert"
+msgstr ""
+
+msgid "Nicht übernommen"
+msgstr ""
+
+msgid "Angezeigt werden die ersten %1 Zeilen. Der heruntergeladene Bericht enthält alle."
+msgstr ""
+
+msgid "Prüfbericht"
+msgstr ""
+
+msgid "Keine Zeile kann importiert werden."
+msgstr ""
+
+msgid "Der Import kann nicht rückgängig gemacht werden."
+msgstr ""
+
+msgid "Die Zuordnung ist unvollständig: E-Mail, Eintrittsdatum, ein Name und der Status sind Pflicht."
+msgstr ""
+
+msgid "Die Zuordnung ist ungültig. Jede Spalte darf nur einmal verwendet werden."
+msgstr ""
+
+msgid "Die Daten haben sich seit der Prüfung geändert. Es wurde nichts importiert. Bitte prüfen Sie erneut."
+msgstr ""
+
+msgid "Der Import ist fehlgeschlagen. Es wurde nichts importiert."
+msgstr ""
+
+msgid "Die Datei enthält keine Datenzeilen."
+msgstr ""
+
+msgid "Excel- und ZIP-Dateien werden nicht unterstützt. Bitte speichern Sie die Tabelle als CSV."
+msgstr ""
+
+msgid "Die Datei ist keine Textdatei."
+msgstr ""
+
+msgid "Die Zeichenkodierung wird nicht unterstützt. Bitte als UTF-8 speichern."
+msgstr ""
+
+msgid "Die Datei hat mehr als 10000 Zeilen."
+msgstr ""
+
+msgid "Die Datei hat mehr als 60 Spalten."
+msgstr ""
+
+msgid "Ein Feld der Datei ist zu lang (höchstens 1000 Zeichen)."
+msgstr ""
+
+msgid "Die Kopfzeile enthält eine Spaltenüberschrift doppelt."
+msgstr ""
+
+msgid "In der Datei fehlt ein schließendes Anführungszeichen."
+msgstr ""
+
+msgid "Eintrittsdatum"
+msgstr ""
+
+msgid "Mitgliederliste als CSV exportieren"
+msgstr ""
+
+msgid "Exportiert wird die aktuell gefilterte Liste. Die Datei enthält personenbezogene Daten."
+msgstr ""
+
+msgid "Anschrift mit exportieren (Straße, Postleitzahl, Ort)"
+msgstr ""
+
+msgid "Ein Export umfasst höchstens 10000 Einträge. Bitte grenzen Sie die Liste mit den Filtern ein."
+msgstr ""
+
+msgid "Exportieren"
+msgstr ""
+
+msgid "Bitte mindestens eine Spalte auswählen."
+msgstr ""
+
+msgid "Export erstellt."
+msgstr ""
+
+msgid "Der Export ist fehlgeschlagen."
+msgstr ""
+
+msgid "Mitgliederimport"
+msgstr ""
+
+msgid "Export der Mitgliederliste"
+msgstr ""
+
+msgid "%1 Datenzeile gefunden."
+msgid_plural "%1 Datenzeilen gefunden."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%1 Person wurde importiert."
+msgid_plural "%1 Personen wurden importiert."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%1 aktives Mitglied"
+msgid_plural "%1 aktive Mitglieder"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%1 Freund"
+msgid_plural "%1 Freunde"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%1 Spender"
+msgid_plural "%1 Spender"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%1 ausgetretenes Mitglied"
+msgid_plural "%1 ausgetretene Mitglieder"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%1 Person wird importiert."
+msgid_plural "%1 Personen werden importiert."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%1 Zeile wird nicht übernommen."
+msgid_plural "%1 Zeilen werden nicht übernommen."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%1 Person wird ohne Landesverband angelegt."
+msgid_plural "%1 Personen werden ohne Landesverband angelegt."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%1 Person importieren"
+msgid_plural "%1 Personen importieren"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%1 Person wird jetzt angelegt."
+msgid_plural "%1 Personen werden jetzt angelegt."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%1 Person kann sich später mit dieser E-Mail-Adresse über die externe Anmeldung verknüpfen, sofern diese eingerichtet ist."
+msgid_plural "%1 Personen können sich später mit ihrer E-Mail-Adresse über die externe Anmeldung verknüpfen, sofern diese eingerichtet ist."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%1 Eintrag exportieren"
+msgid_plural "%1 Einträge exportieren"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Export erstellt (%1 Eintrag)."
+msgid_plural "Export erstellt (%1 Einträge)."
+msgstr[0] ""
+msgstr[1] ""

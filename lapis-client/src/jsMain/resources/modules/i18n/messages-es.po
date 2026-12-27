@@ -37099,3 +37099,310 @@ msgstr[1] "%1 certificados seleccionados"
 
 msgid "Ein Prüfvermerk ist noch offen"
 msgstr "Hay una nota de auditoría pendiente"
+
+msgid "Mitglieder importieren"
+msgstr "Importar miembros"
+
+msgid "Importieren Sie Mitglieder aus einer CSV-Datei. Vor dem Import sehen Sie einen Prüfbericht."
+msgstr "Importe miembros desde un archivo CSV. Antes de importar verá un informe de comprobación."
+
+msgid "1. Datei"
+msgstr "1. Archivo"
+
+msgid "CSV-Datei"
+msgstr "Archivo CSV"
+
+msgid "CSV mit Kopfzeile, höchstens 5 MiB und 10000 Zeilen. Excel-Dateien bitte zuerst als CSV speichern."
+msgstr "CSV con fila de encabezado, como máximo 5 MiB y 10000 filas. Guarde primero los archivos de Excel como CSV."
+
+msgid "Datei analysieren"
+msgstr "Analizar archivo"
+
+msgid "Die Datei ist zu groß (maximal 5 MiB)."
+msgstr "El archivo es demasiado grande (máximo 5 MiB)."
+
+msgid "Vollständiger Name"
+msgstr "Nombre completo"
+
+msgid "E-Mail (Pflicht)"
+msgstr "Correo electrónico (obligatorio)"
+
+msgid "Eintrittsdatum (Pflicht)"
+msgstr "Fecha de ingreso (obligatorio)"
+
+msgid "Hausnummer"
+msgstr "Número"
+
+msgid "Tag.Monat.Jahr (31.12.2020)"
+msgstr "Día.Mes.Año (31.12.2020)"
+
+msgid "Jahr-Monat-Tag (2020-12-31)"
+msgstr "Año-Mes-Día (2020-12-31)"
+
+msgid "Tag/Monat/Jahr (31/12/2020)"
+msgstr "Día/Mes/Año (31/12/2020)"
+
+msgid "2. Zuordnung"
+msgstr "2. Asignación"
+
+msgid "Die Datei ist nicht in UTF-8 gespeichert und wurde als Windows-1252 gelesen. Bitte prüfen Sie die Umlaute."
+msgstr "El archivo no está guardado en UTF-8 y se ha leído como Windows-1252. Compruebe los caracteres especiales."
+
+msgid "Nicht übernehmen"
+msgstr "No importar"
+
+msgid "Status für alle Zeilen"
+msgstr "Estado para todas las filas"
+
+msgid "Die Status-Spalte enthält mehr als 50 verschiedene Werte."
+msgstr "La columna de estado contiene más de 50 valores distintos."
+
+msgid "(leer)"
+msgstr "(vacío)"
+
+msgid "Status für „%1“"
+msgstr "Estado para «%1»"
+
+msgid "Zeile nicht übernehmen"
+msgstr "No importar la fila"
+
+msgid "Datumsformat"
+msgstr "Formato de fecha"
+
+msgid "Prüfbericht erstellen"
+msgstr "Crear informe de comprobación"
+
+msgid "Unzulässige Steuerzeichen oder Zeilenumbruch in einem Feld"
+msgstr "Caracteres de control o salto de línea no permitidos en un campo"
+
+msgid "Falsche Anzahl von Spalten"
+msgstr "Número de columnas incorrecto"
+
+msgid "Wert zu lang oder unzulässig"
+msgstr "Valor demasiado largo o no permitido"
+
+msgid "E-Mail fehlt"
+msgstr "Falta el correo electrónico"
+
+msgid "E-Mail ist ungültig"
+msgstr "El correo electrónico no es válido"
+
+msgid "E-Mail kommt in der Datei mehrfach vor"
+msgstr "El correo aparece varias veces en el archivo"
+
+msgid "Personennummer kommt in der Datei mehrfach vor"
+msgstr "El número de persona aparece varias veces en el archivo"
+
+msgid "E-Mail ist bereits vorhanden"
+msgstr "El correo electrónico ya existe"
+
+msgid "Personennummer ist bereits vorhanden"
+msgstr "El número de persona ya existe"
+
+msgid "Status wird nicht übernommen"
+msgstr "El estado no se importa"
+
+msgid "Eintrittsdatum fehlt"
+msgstr "Falta la fecha de ingreso"
+
+msgid "Eintrittsdatum ist nicht lesbar"
+msgstr "La fecha de ingreso no se puede leer"
+
+msgid "Eintrittsdatum liegt in der Zukunft"
+msgstr "La fecha de ingreso está en el futuro"
+
+msgid "Geburtsdatum ist nicht lesbar"
+msgstr "La fecha de nacimiento no se puede leer"
+
+msgid "Geburtsdatum liegt in der Zukunft"
+msgstr "La fecha de nacimiento está en el futuro"
+
+msgid "Name fehlt"
+msgstr "Falta el nombre"
+
+msgid "Landesverband ist unbekannt"
+msgstr "La sección regional es desconocida"
+
+msgid "Land nicht erkannt, bleibt leer"
+msgstr "País no reconocido, queda vacío"
+
+msgid "Staatsangehörigkeit nicht erkannt, bleibt leer"
+msgstr "Nacionalidad no reconocida, queda vacía"
+
+msgid "Möglicherweise doppelt: gleicher Name und Geburtsdatum"
+msgstr "Posible duplicado: mismo nombre y fecha de nacimiento"
+
+msgid "Kann sich später anmelden"
+msgstr "Podrá iniciar sesión más adelante"
+
+msgid "%1 (Feld: %2)"
+msgstr "%1 (campo: %2)"
+
+msgid "3. Prüfbericht"
+msgstr "3. Informe de comprobación"
+
+msgid "Bericht herunterladen"
+msgstr "Descargar informe"
+
+msgid "Grund oder Hinweis"
+msgstr "Motivo o nota"
+
+msgid "Wird importiert"
+msgstr "Se importará"
+
+msgid "Nicht übernommen"
+msgstr "No se importa"
+
+msgid "Angezeigt werden die ersten %1 Zeilen. Der heruntergeladene Bericht enthält alle."
+msgstr "Se muestran las primeras %1 filas. El informe descargado las contiene todas."
+
+msgid "Prüfbericht"
+msgstr "Informe de comprobación"
+
+msgid "Keine Zeile kann importiert werden."
+msgstr "No se puede importar ninguna fila."
+
+msgid "Der Import kann nicht rückgängig gemacht werden."
+msgstr "La importación no se puede deshacer."
+
+msgid "Die Zuordnung ist unvollständig: E-Mail, Eintrittsdatum, ein Name und der Status sind Pflicht."
+msgstr "La asignación está incompleta: el correo, la fecha de ingreso, un nombre y el estado son obligatorios."
+
+msgid "Die Zuordnung ist ungültig. Jede Spalte darf nur einmal verwendet werden."
+msgstr "La asignación no es válida. Cada columna solo puede usarse una vez."
+
+msgid "Die Daten haben sich seit der Prüfung geändert. Es wurde nichts importiert. Bitte prüfen Sie erneut."
+msgstr "Los datos han cambiado desde la comprobación. No se ha importado nada. Vuelva a comprobar."
+
+msgid "Der Import ist fehlgeschlagen. Es wurde nichts importiert."
+msgstr "La importación ha fallado. No se ha importado nada."
+
+msgid "Die Datei enthält keine Datenzeilen."
+msgstr "El archivo no contiene filas de datos."
+
+msgid "Excel- und ZIP-Dateien werden nicht unterstützt. Bitte speichern Sie die Tabelle als CSV."
+msgstr "Los archivos Excel y ZIP no son compatibles. Guarde la tabla como CSV."
+
+msgid "Die Datei ist keine Textdatei."
+msgstr "El archivo no es un archivo de texto."
+
+msgid "Die Zeichenkodierung wird nicht unterstützt. Bitte als UTF-8 speichern."
+msgstr "La codificación de caracteres no es compatible. Guarde como UTF-8."
+
+msgid "Die Datei hat mehr als 10000 Zeilen."
+msgstr "El archivo tiene más de 10000 filas."
+
+msgid "Die Datei hat mehr als 60 Spalten."
+msgstr "El archivo tiene más de 60 columnas."
+
+msgid "Ein Feld der Datei ist zu lang (höchstens 1000 Zeichen)."
+msgstr "Un campo del archivo es demasiado largo (máximo 1000 caracteres)."
+
+msgid "Die Kopfzeile enthält eine Spaltenüberschrift doppelt."
+msgstr "La fila de encabezado contiene un título de columna repetido."
+
+msgid "In der Datei fehlt ein schließendes Anführungszeichen."
+msgstr "Falta una comilla de cierre en el archivo."
+
+msgid "Eintrittsdatum"
+msgstr "Fecha de ingreso"
+
+msgid "Mitgliederliste als CSV exportieren"
+msgstr "Exportar la lista de miembros como CSV"
+
+msgid "Exportiert wird die aktuell gefilterte Liste. Die Datei enthält personenbezogene Daten."
+msgstr "Se exporta la lista filtrada actual. El archivo contiene datos personales."
+
+msgid "Anschrift mit exportieren (Straße, Postleitzahl, Ort)"
+msgstr "Exportar también la dirección (calle, código postal, localidad)"
+
+msgid "Ein Export umfasst höchstens 10000 Einträge. Bitte grenzen Sie die Liste mit den Filtern ein."
+msgstr "Una exportación contiene como máximo 10000 entradas. Reduzca la lista con los filtros."
+
+msgid "Exportieren"
+msgstr "Exportar"
+
+msgid "Bitte mindestens eine Spalte auswählen."
+msgstr "Seleccione al menos una columna."
+
+msgid "Export erstellt."
+msgstr "Exportación creada."
+
+msgid "Der Export ist fehlgeschlagen."
+msgstr "La exportación ha fallado."
+
+msgid "Mitgliederimport"
+msgstr "Importación de miembros"
+
+msgid "Export der Mitgliederliste"
+msgstr "Exportación de la lista de miembros"
+
+msgid "%1 Datenzeile gefunden."
+msgid_plural "%1 Datenzeilen gefunden."
+msgstr[0] "%1 fila de datos encontrada."
+msgstr[1] "%1 filas de datos encontradas."
+
+msgid "%1 Person wurde importiert."
+msgid_plural "%1 Personen wurden importiert."
+msgstr[0] "Se ha importado %1 persona."
+msgstr[1] "Se han importado %1 personas."
+
+msgid "%1 aktives Mitglied"
+msgid_plural "%1 aktive Mitglieder"
+msgstr[0] "%1 miembro activo"
+msgstr[1] "%1 miembros activos"
+
+msgid "%1 Freund"
+msgid_plural "%1 Freunde"
+msgstr[0] "%1 amigo"
+msgstr[1] "%1 amigos"
+
+msgid "%1 Spender"
+msgid_plural "%1 Spender"
+msgstr[0] "%1 donante"
+msgstr[1] "%1 donantes"
+
+msgid "%1 ausgetretenes Mitglied"
+msgid_plural "%1 ausgetretene Mitglieder"
+msgstr[0] "%1 miembro dado de baja"
+msgstr[1] "%1 miembros dados de baja"
+
+msgid "%1 Person wird importiert."
+msgid_plural "%1 Personen werden importiert."
+msgstr[0] "Se importará %1 persona."
+msgstr[1] "Se importarán %1 personas."
+
+msgid "%1 Zeile wird nicht übernommen."
+msgid_plural "%1 Zeilen werden nicht übernommen."
+msgstr[0] "%1 fila no se importará."
+msgstr[1] "%1 filas no se importarán."
+
+msgid "%1 Person wird ohne Landesverband angelegt."
+msgid_plural "%1 Personen werden ohne Landesverband angelegt."
+msgstr[0] "%1 persona se creará sin sección regional."
+msgstr[1] "%1 personas se crearán sin sección regional."
+
+msgid "%1 Person importieren"
+msgid_plural "%1 Personen importieren"
+msgstr[0] "Importar %1 persona"
+msgstr[1] "Importar %1 personas"
+
+msgid "%1 Person wird jetzt angelegt."
+msgid_plural "%1 Personen werden jetzt angelegt."
+msgstr[0] "Ahora se creará %1 persona."
+msgstr[1] "Ahora se crearán %1 personas."
+
+msgid "%1 Person kann sich später mit dieser E-Mail-Adresse über die externe Anmeldung verknüpfen, sofern diese eingerichtet ist."
+msgid_plural "%1 Personen können sich später mit ihrer E-Mail-Adresse über die externe Anmeldung verknüpfen, sofern diese eingerichtet ist."
+msgstr[0] "%1 persona podrá vincularse más adelante mediante el acceso externo con esta dirección de correo, si está configurado."
+msgstr[1] "%1 personas podrán vincularse más adelante mediante el acceso externo con su dirección de correo, si está configurado."
+
+msgid "%1 Eintrag exportieren"
+msgid_plural "%1 Einträge exportieren"
+msgstr[0] "Exportar %1 entrada"
+msgstr[1] "Exportar %1 entradas"
+
+msgid "Export erstellt (%1 Eintrag)."
+msgid_plural "Export erstellt (%1 Einträge)."
+msgstr[0] "Exportación creada (%1 entrada)."
+msgstr[1] "Exportación creada (%1 entradas)."

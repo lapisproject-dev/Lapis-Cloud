@@ -138,7 +138,15 @@ fun shouldCancelSidebarShow(
  * list screen. Not part of [NavRegistry], so the dashboard shows no tile for them.
  */
 private val GROUP_DEEP_LINK_ONLY_ROUTES: Map<SidebarGroupId, List<String>> =
-    mapOf(SidebarGroupId.ADMINISTRATION to listOf(Routes.EVENT_IMPORT, Routes.ARTICLE_IMPORT, Routes.MEMBER_LUPABB_SYNC))
+    mapOf(
+        SidebarGroupId.ADMINISTRATION to
+            listOf(
+                Routes.EVENT_IMPORT,
+                Routes.ARTICLE_IMPORT,
+                Routes.MEMBER_LUPABB_SYNC,
+                Routes.MEMBER_IMPORT,
+            ),
+    )
 
 /**
  * Route -> owning sidebar group. Derived from [NavRegistry] (the list [buildSidebar] builds from), so "which routes trigger forcing a

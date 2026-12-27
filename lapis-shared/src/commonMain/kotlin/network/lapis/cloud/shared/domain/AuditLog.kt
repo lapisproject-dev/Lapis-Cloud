@@ -793,6 +793,15 @@ enum class AuditEntityType {
 
     /** V1.9.400 -- a reversal of an already certified donation was refused. entityId = the journal entry. */
     CERTIFIED_REVERSAL_REJECTION,
+
+    /**
+     * V1.9.401 -- one member import run through the web importer. The entity id is a random run id (no table), the snapshot holds only counts
+     * and field names, never a value from the file.
+     */
+    MEMBER_IMPORT,
+
+    /** V1.9.401 -- one member list CSV export. The snapshot holds row count, column names and filter shape, never a search text or an id. */
+    MEMBER_EXPORT,
 }
 
 /** V1.9.322 -- after-snapshot of an [AuditEntityType.AUCTION_FEDERATION_FEED] entry: numbers only, never a title, price or id. */

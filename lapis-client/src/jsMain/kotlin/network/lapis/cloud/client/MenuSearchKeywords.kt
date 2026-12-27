@@ -84,6 +84,11 @@ object MenuSearchKeywords {
             Routes.VOLUNTEER_ALLOWANCE_APPROVALS to listOf("genehmigung", "freigabe", "pauschale", "ehrenamt"),
             Routes.MEMBERS to
                 listOf(
+                    // The import screen has no sidebar entry: these words lead to the member administration, which links it and the export.
+                    "import",
+                    "importieren",
+                    "export",
+                    "exportieren",
                     "mitglied",
                     "stammdaten",
                     "adresse",
@@ -145,6 +150,7 @@ object MenuSearchKeywords {
         mapOf(
             Routes.EVENT_IMPORT to "no sidebar link: reachable only from the event management screen, so there is nothing to find",
             Routes.ARTICLE_IMPORT to "no sidebar link: reachable only from the articles screen, so there is nothing to find",
+            Routes.MEMBER_IMPORT to "no sidebar link: reachable only from the member administration",
             Routes.MEMBER_LUPABB_SYNC to "no sidebar link: reachable only from the member administration (its search words include lupabb)",
             Routes.ACTIVISM_NEW to "no sidebar link: reachable only from the list of actions (the search words of Aktionen cover it)",
             Routes.ACTIVISM_SETTINGS to "no sidebar link: reachable only from the list of actions (BOARD and ADMIN)",

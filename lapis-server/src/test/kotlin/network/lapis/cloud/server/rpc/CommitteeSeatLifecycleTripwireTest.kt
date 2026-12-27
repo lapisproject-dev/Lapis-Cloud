@@ -31,7 +31,8 @@ class CommitteeSeatLifecycleTripwireTest :
                     (1 to "the central status path (admin UI, four-eyes execution, operator console)"),
                 "network/lapis/cloud/server/rpc/RegistrationService.kt" to
                     (2 to "leaveMembership and rejectApplication end seats; the other writers there create or promote members"),
-                "network/lapis/cloud/server/bootstrap/MemberCsvImport.kt" to (0 to "inserts new members only: a new member has no seats"),
+                "network/lapis/cloud/server/member/importing/MemberImportWriter.kt" to
+                    (0 to "inserts new members only: a new member has no seats"),
                 "network/lapis/cloud/server/lupabb/LupaBbApplier.kt" to
                     (
                         0 to

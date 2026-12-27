@@ -44,7 +44,20 @@ fun renderChapterRosterScreen(container: SimplePanel) {
 
     var sessionChecked = false
     var state = ChapterRosterState()
+    var totalCount: Int? = null
     val sortFocus = SortFocusRequest()
+
+    // V1.9.401: the officer's export of the same list; the server fixes the scope to the own chapter's active members.
+    root.buttonRow().actionButton(ActionIcon.DOWNLOAD, tr("CSV exportieren"), style = ButtonStyle.OUTLINESECONDARY) {
+        onClick {
+            openMemberExportDialog(
+                query = chapterRosterQuery(state.search, state.sort, state.offset),
+                totalCount = totalCount,
+                privileged = false,
+                chapterScoped = true,
+            )
+        }
+    }
 
     val filterRow = root.hPanel(spacing = 8)
     val searchInput = filterRow.text(label = tr("Suche nach Name oder E-Mail"))
@@ -120,6 +133,7 @@ fun renderChapterRosterScreen(container: SimplePanel) {
             onSettled = { loaded ->
                 sortFocus.settled(rendersTable = loaded is ChapterRosterLoad.Page && loaded.page.rows.isNotEmpty())
                 noticeSlot.removeAll()
+                totalCount = (loaded as? ChapterRosterLoad.Page)?.page?.totalCount
                 when (loaded) {
                     is ChapterRosterLoad.Page -> {
                         val notice = noticeSlot.div { addCssClasses("alert alert-info") }

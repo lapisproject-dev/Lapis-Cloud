@@ -208,6 +208,9 @@ class AuditLogSchemaDriftTest :
                             "COLLECTIVE_RECEIPT_RUN",
                             "COLLECTIVE_RECEIPT",
                             "CERTIFIED_REVERSAL_REJECTION",
+                            // V1.9.401 (V206)
+                            "MEMBER_IMPORT",
+                            "MEMBER_EXPORT",
                         ),
                     externalFqName = "network.lapis.cloud.shared.domain.AuditEntityType",
                 )

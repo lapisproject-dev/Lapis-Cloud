@@ -3,26 +3,19 @@ package network.lapis.cloud.server.bootstrap
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toKotlinLocalDate
-import kotlinx.datetime.toLocalDateTime
 import network.lapis.cloud.server.config.SecretEnv
 import network.lapis.cloud.server.csv.SpreadsheetCsv
 import network.lapis.cloud.server.db.DatabaseConfig
 import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.generated.OrganizationSettingsTable
-import network.lapis.cloud.server.member.LegacyCountryDictionary
-import network.lapis.cloud.server.member.MemberCountryStore
-import network.lapis.cloud.server.member.MemberStatusHistory
-import network.lapis.cloud.server.member.MemberStatusHistorySource
-import network.lapis.cloud.server.rpc.MEMBER_DISPLAY_NAME_MAX_LENGTH
-import network.lapis.cloud.server.rpc.MEMBER_EMAIL_MAX_LENGTH
+import network.lapis.cloud.server.member.importing.MemberImportRowRules
+import network.lapis.cloud.server.member.importing.insertImportedMember
 import network.lapis.cloud.server.time.OrganizationTimeZoneRules
 import network.lapis.cloud.shared.domain.MemberStatus
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.jdbc.Database
-import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -35,7 +28,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.time.format.ResolverStyle
 import kotlin.io.path.exists
-import kotlin.uuid.Uuid
 
 private val logger = KotlinLogging.logger {}
 
@@ -51,6 +43,10 @@ private val logger = KotlinLogging.logger {}
  * shell history / `ps` output, same reasoning those two classes' own KDocs give). **Deliberately
  * NOT a network-reachable endpoint** -- the same trust boundary as running a one-off `psql`
  * command directly against the production database, not a new attack surface.
+ *
+ * **Web importer (V1.9.401).** Administrators of any instance import a CSV through `/members/import`
+ * (`network.lapis.cloud.server.member.importing`), which shares the row rules and the insert block with this tool. This CLI stays the
+ * fixed-header PdV migration tool.
  *
  * **Nur PdV.** This tool is scoped to the PdV production instance specifically -- the ELB instance
  * has no comparable legacy membership list and is never imported (see the CHANGELOG entry for this
@@ -106,6 +102,22 @@ object MemberCsvImport
 // dependency graph; not worth adding one for a single-use operator tool).
 // =====================================================================================================
 
+/** V1.9.401 -- hard limits of [DelimitedCsvParser.parse]; parsing aborts as soon as one is reached. */
+internal data class ParseLimits(
+    /** Highest number of logical rows INCLUDING the header row. */
+    val maxRows: Int,
+    val maxColumns: Int,
+    val maxFieldChars: Int,
+)
+
+internal enum class CsvLimitKind { ROWS, COLUMNS, FIELD_CHARS, UNTERMINATED_QUOTE }
+
+/** Value-free: names the limit and the 1-based logical row, never a cell. */
+internal class CsvLimitExceeded(
+    val kind: CsvLimitKind,
+    val recordNumber: Int,
+) : RuntimeException("CSV limit $kind at logical row $recordNumber")
+
 /**
  * A small, RFC-4180-near, character-by-character parser: [delimiter]-separated, doubled quote
  * characters escape a literal quote (`""` -> `"`), a field delimiter or newline INSIDE a quoted
@@ -125,11 +137,15 @@ internal object DelimitedCsvParser {
      * `List<List<String>>` proportional to a multi-megabyte upload. `null` (the default, and every
      * pre-existing caller e.g. `MemberCsvImport`/`BankCsvParser`) preserves the original
      * whole-file behavior exactly.
+     *
+     * [limits] (V1.9.401, web importer only): abort with [CsvLimitExceeded] as soon as a limit is reached, so a hostile file never fully
+     * materialises, and refuse a quoted field that is still open at the end of the input. `null` keeps the behaviour above unchanged.
      */
     fun parse(
         text: String,
         delimiter: Char = ';',
         maxRows: Int? = null,
+        limits: ParseLimits? = null,
     ): List<List<String>> {
         val input = if (text.isNotEmpty() && text[0] == '\uFEFF') text.substring(1) else text
         val rows = mutableListOf<List<String>>()
@@ -139,13 +155,25 @@ internal object DelimitedCsvParser {
         var i = 0
         var sawAnyFieldOnCurrentLine = false
 
+        fun checkFieldLength() {
+            if (limits != null && field.length > limits.maxFieldChars) {
+                throw CsvLimitExceeded(kind = CsvLimitKind.FIELD_CHARS, recordNumber = rows.size + 1)
+            }
+        }
+
         fun endField() {
+            if (limits != null && row.size >= limits.maxColumns) {
+                throw CsvLimitExceeded(kind = CsvLimitKind.COLUMNS, recordNumber = rows.size + 1)
+            }
             row.add(field.toString())
             field.clear()
             sawAnyFieldOnCurrentLine = true
         }
 
         fun endRow() {
+            if (limits != null && rows.size >= limits.maxRows) {
+                throw CsvLimitExceeded(kind = CsvLimitKind.ROWS, recordNumber = rows.size + 1)
+            }
             // A genuinely blank line -- nothing consumed on it at all (no delimiter, no quote, no
             // character) -- must become an EMPTY row (`[]`), not a one-element row holding a single
             // empty string (`[""]`). Python's `csv.reader` makes the same distinction: `''` (blank
@@ -171,6 +199,7 @@ internal object DelimitedCsvParser {
                 if (c == '"') {
                     if (i + 1 < input.length && input[i + 1] == '"') {
                         field.append('"')
+                        checkFieldLength()
                         i += 2
                         continue
                     }
@@ -179,6 +208,7 @@ internal object DelimitedCsvParser {
                     continue
                 }
                 field.append(c)
+                checkFieldLength()
                 i++
                 continue
             }
@@ -208,9 +238,13 @@ internal object DelimitedCsvParser {
 
                 else -> {
                     field.append(c)
+                    checkFieldLength()
                     i++
                 }
             }
+        }
+        if (limits != null && inQuotes) {
+            throw CsvLimitExceeded(kind = CsvLimitKind.UNTERMINATED_QUOTE, recordNumber = rows.size + 1)
         }
         // Final field/row, if the input didn't end on a line break.
         if (field.isNotEmpty() || sawAnyFieldOnCurrentLine || row.isNotEmpty()) {
@@ -295,23 +329,25 @@ internal data class MemberCsvRow(
  * [runImport]'s `MemberTable.insert`.
  */
 internal fun MemberCsvRow.containsControlCharacter(): Boolean =
-    listOf(
-        personNumber,
-        firstName,
-        lastName,
-        nameAffix,
-        company,
-        street,
-        houseNumber,
-        postalCode,
-        city,
-        country,
-        dateOfBirth,
-        nationality,
-        sourceStatus,
-        joinedAt,
-        email,
-    ).any { field -> field.any { c -> (c.code in 0x00..0x1F || c.code == 0x7F) && c != '\t' && c != '\n' && c != '\r' } }
+    MemberImportRowRules.containsControlCharacter(
+        listOf(
+            personNumber,
+            firstName,
+            lastName,
+            nameAffix,
+            company,
+            street,
+            houseNumber,
+            postalCode,
+            city,
+            country,
+            dateOfBirth,
+            nationality,
+            sourceStatus,
+            joinedAt,
+            email,
+        ),
+    )
 
 internal enum class MemberImportSkipReason {
     /**
@@ -377,6 +413,8 @@ internal data class PreparedMember(
     val country: String?,
     val dateOfBirth: LocalDate?,
     val nationality: String?,
+    /** V1.9.401 -- only the web importer fills it; the PdV CLI has no title column. */
+    val title: String? = null,
 )
 
 internal data class SkippedMember(
@@ -450,23 +488,6 @@ internal fun parseGermanDate(raw: String): LocalDate? {
     }
 }
 
-// Target column widths -- see V1__baseline.sql / 00-foundation.kuml.kts for the authoritative
-// column definitions this table mirrors. A violation is a skip (FIELD_TOO_LONG), never a silent
-// truncation. "display_name"/"email" reuse MemberService's own MEMBER_DISPLAY_NAME_MAX_LENGTH/
-// MEMBER_EMAIL_MAX_LENGTH constants (Review Runde 3 dedup) instead of a second, independently literal
-// 200/320 -- see those constants' own KDoc.
-private val FIELD_MAX_LENGTHS: Map<String, Int> =
-    mapOf(
-        "display_name" to MEMBER_DISPLAY_NAME_MAX_LENGTH,
-        "email" to MEMBER_EMAIL_MAX_LENGTH,
-        "street" to 200,
-        "postal_code" to 20,
-        "city" to 200,
-        "country" to 100,
-        "nationality" to 100,
-        "external_reference" to 50,
-    )
-
 /**
  * Applies the five filter/mapping rules to every row, IN THIS ORDER -- the order is what produces
  * the documented 581 -> 408 split (210 ACTIVE / 102 WITHDRAWN / 75 DONOR / 21 DECEASED), and must
@@ -539,7 +560,7 @@ internal fun buildImportPlan(rows: List<MemberCsvRow>): MemberCsvPlan {
             }
 
         // Rule 3
-        val normalizedEmail = row.email.trim().lowercase()
+        val normalizedEmail = MemberImportRowRules.normalizeEmail(row.email)
         if (normalizedEmail.isEmpty()) {
             skip(reason = MemberImportSkipReason.MISSING_EMAIL)
             continue
@@ -591,16 +612,16 @@ internal fun buildImportPlan(rows: List<MemberCsvRow>): MemberCsvPlan {
         val externalReference = row.personNumber.trim().ifEmpty { null }
 
         val tooLong =
-            listOfNotNull(
-                "display_name".takeIf { displayName.length > FIELD_MAX_LENGTHS.getValue(it) },
-                "email".takeIf { normalizedEmail.length > FIELD_MAX_LENGTHS.getValue(it) },
-                "street".takeIf { street != null && street.length > FIELD_MAX_LENGTHS.getValue(it) },
-                "postal_code".takeIf { postalCode != null && postalCode.length > FIELD_MAX_LENGTHS.getValue(it) },
-                "city".takeIf { city != null && city.length > FIELD_MAX_LENGTHS.getValue(it) },
-                "country".takeIf { country != null && country.length > FIELD_MAX_LENGTHS.getValue(it) },
-                "nationality".takeIf { nationality != null && nationality.length > FIELD_MAX_LENGTHS.getValue(it) },
-                "external_reference".takeIf { externalReference != null && externalReference.length > FIELD_MAX_LENGTHS.getValue(it) },
-            ).firstOrNull()
+            MemberImportRowRules.firstTooLongColumn(
+                displayName = displayName,
+                email = normalizedEmail,
+                street = street,
+                postalCode = postalCode,
+                city = city,
+                country = country,
+                nationality = nationality,
+                externalReference = externalReference,
+            )
         if (tooLong != null) {
             skip(reason = MemberImportSkipReason.FIELD_TOO_LONG, detail = tooLong)
             continue
@@ -627,21 +648,18 @@ internal fun buildImportPlan(rows: List<MemberCsvRow>): MemberCsvPlan {
     return MemberCsvPlan(totalRecords = rows.size, prepared = prepared, skipped = skipped)
 }
 
-/** `Vorname Namenszusatz Nachname` (e.g. "Max von Mustermann"), skipping blank parts so there is never a doubled space; falls back to `Firma` if all three name parts are blank (a company-only CRM row), or `""` if that too is blank -- callers turn a blank result into [MemberImportSkipReason.DISPLAY_NAME_BLANK]. */
-internal fun deriveDisplayName(row: MemberCsvRow): String {
-    val fromNameParts =
-        listOf(row.firstName, row.nameAffix, row.lastName)
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .joinToString(" ")
-    return fromNameParts.ifBlank { row.company.trim() }
-}
+/** `Vorname Namenszusatz Nachname` with company fallback, see [MemberImportRowRules.deriveDisplayName]; a blank result becomes [MemberImportSkipReason.DISPLAY_NAME_BLANK]. */
+internal fun deriveDisplayName(row: MemberCsvRow): String =
+    MemberImportRowRules.deriveDisplayName(
+        firstName = row.firstName,
+        nameAffix = row.nameAffix,
+        lastName = row.lastName,
+        company = row.company,
+    )
 
 /** `Strasse Hausnummer`, trimmed, never a doubled space when one part is blank. */
 internal fun combineStreet(row: MemberCsvRow): String =
-    listOf(row.street.trim(), row.houseNumber.trim())
-        .filter { it.isNotEmpty() }
-        .joinToString(" ")
+    MemberImportRowRules.combineStreet(street = row.street, houseNumber = row.houseNumber)
 
 // =====================================================================================================
 // CSV -> MemberCsvRow (still pure -- no DB, no IO beyond what the caller already read).
@@ -820,44 +838,7 @@ internal fun runImport(
                 // later wave wants this closed, the two options are: reject rows without a
                 // resolvable chapter column, or run a bulk `assignMemberToChapter` pass right
                 // after import.
-                val importedMemberId = Uuid.random()
-                // Welle V1.9.121: an unambiguous country / nationality text becomes a code (row) and the text is not stored;
-                // anything doubtful stays as the legacy text for a human (or the board's reconciliation) to settle.
-                val countryResolution = LegacyCountryDictionary.resolveCountry(member.country)
-                val countryCodeValue = (countryResolution as? LegacyCountryDictionary.Resolution.Recognised)?.codes?.single()
-                val nationalityResolution = LegacyCountryDictionary.resolveNationality(member.nationality)
-                val nationalityCodeValues = (nationalityResolution as? LegacyCountryDictionary.Resolution.Recognised)?.codes.orEmpty()
-                MemberTable.insert {
-                    it[id] = importedMemberId
-                    it[displayName] = member.displayName
-                    it[email] = member.email
-                    it[status] = member.status
-                    it[joinedAt] = member.joinedAt
-                    it[membershipTierId] = null
-                    it[street] = member.street
-                    it[postalCode] = member.postalCode
-                    it[city] = member.city
-                    it[country] = if (countryCodeValue == null) member.country else null
-                    it[countryCode] = countryCodeValue
-                    it[dateOfBirth] = member.dateOfBirth
-                    it[nationality] = if (nationalityCodeValues.isEmpty()) member.nationality else null
-                    it[externalReference] = member.externalReference
-                }
-                if (nationalityCodeValues.isNotEmpty()) {
-                    MemberCountryStore.replaceNationalities(
-                        memberId = importedMemberId,
-                        codes = nationalityCodeValues,
-                    )
-                }
-                // Welle V1.9.59 -- the status history starts with the member row: IMPORT, effective from the start of the join day in
-                // the organization zone (capped at now), so the member counts from the day they joined.
-                MemberStatusHistory.recordLocked(
-                    memberId = importedMemberId,
-                    newStatus = member.status,
-                    now = importNow,
-                    source = MemberStatusHistorySource.IMPORT,
-                    effectiveFrom = member.joinedAt.atStartOfDayIn(importZone).toLocalDateTime(TimeZone.UTC),
-                )
+                insertImportedMember(prepared = member, chapterId = null, importZone = importZone, now = importNow)
             } catch (e: Exception) {
                 // Deliberately no `cause = e` -- see MemberImportWriteException KDoc: the underlying
                 // exception (e.g. ExposedSQLException) may render this row's bound PII values into
