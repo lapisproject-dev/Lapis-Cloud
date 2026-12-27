@@ -1387,6 +1387,16 @@ class BankStatementImportServiceTest :
                                 (AuditLogEntryTable.entityId eq line[BankStatementLineTable.id])
                         }.count() shouldBe 1L
                 }
+
+                // Every state that can still be booked from carries the hint, a finished one does not.
+                BankStatementLineStatus.entries.forEach { status ->
+                    transaction {
+                        BankStatementLineTable.update({ BankStatementLineTable.importId eq Uuid.parse(result.importId) }) {
+                            it[BankStatementLineTable.status] = status
+                        }
+                    }
+                    hint() shouldBe (status != BankStatementLineStatus.POSTED && status != BankStatementLineStatus.IGNORED)
+                }
             } finally {
                 setLock(null)
             }

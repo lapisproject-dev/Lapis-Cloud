@@ -609,8 +609,8 @@ private fun renderResultBanner(
 
 private fun lockedLinesText(count: Int): String =
     ngettext(
-        "%1 Zeile liegt in einem abgeschlossenen Geschäftsjahr und wurde nicht gebucht. Sie können sie ignorieren.",
-        "%1 Zeilen liegen in einem abgeschlossenen Geschäftsjahr und wurden nicht gebucht. Sie können sie ignorieren.",
+        "%1 Zeile liegt in einem abgeschlossenen Geschäftsjahr und kann nicht mit ihrem Datum gebucht werden. Erfassen Sie den Betrag von Hand mit einem Datum in einem offenen Jahr und ignorieren Sie erst danach die Zeile.",
+        "%1 Zeilen liegen in einem abgeschlossenen Geschäftsjahr und können nicht mit ihrem Datum gebucht werden. Erfassen Sie die Beträge von Hand mit einem Datum in einem offenen Jahr und ignorieren Sie erst danach die Zeilen.",
         count,
         count,
     )

@@ -68,6 +68,10 @@ private const val VOUCHER_MAX_LENGTH = 100
  * wird, und die Disposition-Methoden -- anders als reine Lesezugriffe -- Mehrfach-Statement-
  * Transaktionen brauchen, deren Grenze hier, nicht beim Aufrufer, liegt).
  */
+/** V1.9.404: states a line can still be booked from, so a closed booking date matters. */
+private val OPEN_LINE_STATUSES =
+    setOf(BankStatementLineStatus.UNMATCHED, BankStatementLineStatus.SUGGESTED, BankStatementLineStatus.AMBIGUOUS)
+
 internal object BankStatementStore {
     fun listImports(
         limit: Int,
@@ -510,7 +514,7 @@ internal object BankStatementStore {
             resolvedAt = this[BankStatementLineTable.resolvedAt],
             resolutionNote = this[BankStatementLineTable.resolutionNote],
             inLockedPeriod =
-                this[BankStatementLineTable.status] == BankStatementLineStatus.SUGGESTED &&
+                this[BankStatementLineTable.status] in OPEN_LINE_STATUSES &&
                     lockedThrough != null &&
                     this[BankStatementLineTable.bookingDate] <= lockedThrough,
         )

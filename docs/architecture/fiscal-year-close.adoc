@@ -127,7 +127,7 @@ V1.9.400: a collective receipt never contains either half of a pair, and a donat
   Confirm, reject, withdraw and reversal need no password confirmation: the second person and the dialog are the safeguard.
 * Journal: "Stornieren" in the entry page when the server says `reversible`, otherwise a sentence with the reason
   (`notReversibleReason`); badges and links between the two halves; "Stornierte Buchungen und Stornos ausblenden", off by default.
-* Bank lines and SEPA items carry `inLockedPeriod`, derived by the server when read (bank: status SUGGESTED, SEPA: SETTLEABLE, date on or
+* Bank lines and SEPA items carry `inLockedPeriod`, derived by the server when read (bank: status UNMATCHED, SUGGESTED or AMBIGUOUS, SEPA: SETTLEABLE, date on or
   before the lock date). It disappears when the year is reopened.
 
 == Request id
@@ -160,6 +160,10 @@ discharge of the board; DATEV field 114 stays empty.
 
 Decided by the owner (2026-12-27): a certified donation cannot be reversed; a second person with the role TREASURER or ADMIN confirms;
 late automatic payments are refused and resolved manually; a reversed donation gets no receipt, both halves, every path.
+
+Known limit: "certified" means an entry in the receipt register (V1.9.400). Individual receipts issued before that version were not
+back-filled, so such a donation can still be reversed. Check the archive folder "Spendenbescheinigungen" before reversing an older
+donation.
 
 Built as proposed, open with the owner: drafts in closed years are refused; reopening year by year only; the export sends the reversal as a
 new entry; no dashboard signal; a double booking across two tabs is accepted.

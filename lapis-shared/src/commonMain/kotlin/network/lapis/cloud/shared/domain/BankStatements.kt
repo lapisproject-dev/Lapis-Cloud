@@ -151,7 +151,7 @@ data class BankStatementLineDto(
     val resolvedByDisplayName: String?,
     val resolvedAt: LocalDateTime?,
     val resolutionNote: String?,
-    /** V1.9.404: still SUGGESTED but dated in a closed fiscal year (derived when read). */
+    /** V1.9.404: not yet posted or ignored, but dated in a closed fiscal year (derived when read). */
     val inLockedPeriod: Boolean = false,
 )
 

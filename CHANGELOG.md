@@ -23,6 +23,11 @@ Changed:
 * Reopening a fiscal year now needs a password confirmation. With single sign-on and no emergency login it is not available.
 * Neither half of a reversal pair gets a donation receipt (individual, postal or collective).
 * `notReversibleReason` additionally reports `CHAPTER_DONATION`, `CERTIFIED` and `DONATION_YEAR_CLOSED`.
+* Bank lines dated in a closed year are marked in every state that can still be booked; the text asks to enter the amount by hand in an
+  open year before ignoring the line.
+
+Known limit: individual donation receipts issued before V1.9.400 are not in the receipt register, so such a donation can still be
+reversed.
 
 Not verified: rendering, contrast, screen reader, a real two-person run, Polish and Russian text lengths, any running instance.
 

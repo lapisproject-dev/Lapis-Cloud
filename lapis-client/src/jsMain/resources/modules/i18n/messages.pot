@@ -38217,8 +38217,8 @@ msgstr ""
 msgid "Für eine stornierte Spende wird keine Spendenbescheinigung ausgestellt."
 msgstr ""
 
-msgid "%1 Zeile liegt in einem abgeschlossenen Geschäftsjahr und wurde nicht gebucht. Sie können sie ignorieren."
-msgid_plural "%1 Zeilen liegen in einem abgeschlossenen Geschäftsjahr und wurden nicht gebucht. Sie können sie ignorieren."
+msgid "%1 Zeile liegt in einem abgeschlossenen Geschäftsjahr und kann nicht mit ihrem Datum gebucht werden. Erfassen Sie den Betrag von Hand mit einem Datum in einem offenen Jahr und ignorieren Sie erst danach die Zeile."
+msgid_plural "%1 Zeilen liegen in einem abgeschlossenen Geschäftsjahr und können nicht mit ihrem Datum gebucht werden. Erfassen Sie die Beträge von Hand mit einem Datum in einem offenen Jahr und ignorieren Sie erst danach die Zeilen."
 msgstr[0] ""
 msgstr[1] ""
 

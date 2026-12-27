@@ -38700,11 +38700,11 @@ msgstr "Сторнировано – без справки о пожертвов
 msgid "Für eine stornierte Spende wird keine Spendenbescheinigung ausgestellt."
 msgstr "По сторнированному пожертвованию справка о пожертвовании не выдаётся."
 
-msgid "%1 Zeile liegt in einem abgeschlossenen Geschäftsjahr und wurde nicht gebucht. Sie können sie ignorieren."
-msgid_plural "%1 Zeilen liegen in einem abgeschlossenen Geschäftsjahr und wurden nicht gebucht. Sie können sie ignorieren."
-msgstr[0] "%1 строка относится к закрытому финансовому году и не проведена. Её можно проигнорировать."
-msgstr[1] "%1 строки относятся к закрытому финансовому году и не проведены. Их можно проигнорировать."
-msgstr[2] "%1 строк относится к закрытому финансовому году и не проведено. Их можно проигнорировать."
+msgid "%1 Zeile liegt in einem abgeschlossenen Geschäftsjahr und kann nicht mit ihrem Datum gebucht werden. Erfassen Sie den Betrag von Hand mit einem Datum in einem offenen Jahr und ignorieren Sie erst danach die Zeile."
+msgid_plural "%1 Zeilen liegen in einem abgeschlossenen Geschäftsjahr und können nicht mit ihrem Datum gebucht werden. Erfassen Sie die Beträge von Hand mit einem Datum in einem offenen Jahr und ignorieren Sie erst danach die Zeilen."
+msgstr[0] "%1 строка относится к закрытому финансовому году и не может быть проведена со своей датой. Внесите сумму вручную с датой в открытом году и только после этого проигнорируйте строку."
+msgstr[1] "%1 строки относятся к закрытому финансовому году и не могут быть проведены со своими датами. Внесите суммы вручную с датой в открытом году и только после этого проигнорируйте строки."
+msgstr[2] "%1 строк относится к закрытому финансовому году и не может быть проведено со своими датами. Внесите суммы вручную с датой в открытом году и только после этого проигнорируйте строки."
 
 msgid "%1 Position liegt mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und kann nicht gebucht werden."
 msgid_plural "%1 Positionen liegen mit ihrem Abrechnungsdatum in einem abgeschlossenen Geschäftsjahr und können nicht gebucht werden."
