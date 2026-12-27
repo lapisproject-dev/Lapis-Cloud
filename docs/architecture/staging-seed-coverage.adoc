@@ -95,12 +95,14 @@ A drift guard (`StagingSeedCoverageDocTest`) fails the build when a route of `Na
 |===
 | Entry | Route | Backing data | Seed | Status | Demo and note
 | Kontenplan & Journal | `LEDGER` (`/ledger`) | `ledger_account`, `journal_entry`, `posting` | Initial seed (finance area) | filled | same seed (not verified on the instance). Chart of accounts plus bookings made through the posting bridges, never by direct writes.
+| Kassenprüfung | `CASH_AUDIT` (`/cash-audit`) | `cash_audit_grant` | Not written by any seed part | empty | same seed (not verified on the instance). The entry is only visible to a member with a usable grant; a grant is a decision of the board about a person.
 | Offene Posten | `OPEN_ITEMS` (`/open-items`) | `open_item` | Initial seed (finance area) | filled | same seed (not verified on the instance). 
 | Finanzberichte | `FINANCIAL_REPORTS` (`/financial-reports`) | derived from the journal | Initial seed (finance area) | partly | same seed (not verified on the instance). Fills from the bookings above.
 | Gemeinnützigkeits-Berichte | `COMPLIANCE_REPORTS` (`/compliance-reports`) | derived from the journal | Initial seed (finance area) | partly | same seed (not verified on the instance). Fills from the bookings above.
 | Rechenschaftsbericht (PartG) | `PARTY_REPORT` (`/rechenschaftsbericht`) | `partg_report_*` | Not written by any seed part | empty | same seed (not verified on the instance). The entry is visible only for an organization marked as political party; the seed sets it to false.
 | Kostenstellen | `COST_CENTERS` (`/cost-centers`) | `cost_center` | Not written by any seed part | empty | same seed (not verified on the instance). Not added in V1.9.296 (listed on purpose).
 | Spender | `DONORS` (`/donors`) | `external_donor` | Not written by any seed part | partly | same seed (not verified on the instance). One member has the status DONOR; no external donor rows.
+| Sammelbestätigungen | `COLLECTIVE_RECEIPTS` (`/collective-receipts`) | `donation_receipt_register`, collective receipt runs | Not written by any seed part | operator-dependent | operator setting, not verified on the instance. The function is off by default until the wording has been checked; a seed must not issue receipts.
 | Prüfprotokoll | `AUDIT_LOG` (`/audit-log`) | `audit_log_entry` | Written by the services and bridges the seed calls | filled | same seed (not verified on the instance). Never written directly by the seed.
 | Postversand | `POSTAL_MAIL` (`/postal-mail`) | `postal_delivery_log` | Not written by any seed part | empty | same seed (not verified on the instance). Postal mail is switched off in the seeded organization settings.
 | Price-Oracle | `PRICE_ORACLE` (`/price-oracle`) | `price_oracle_snapshot` | V1.9.205 top-up part `oracle` | filled | same seed (not verified on the instance). Written only into an empty table.
@@ -167,6 +169,7 @@ A drift guard (`StagingSeedCoverageDocTest`) fails the build when a route of `Na
 * *Messages, mailing lists, CRM contacts*: written by people during use; nothing to show on day zero.
 * *Donors (external), donations, payment transactions*: only one member with the status DONOR exists; money flows need a payment gateway.
 * *Travel expenses and volunteer allowances*: reports and payments carry receipts and declarations.
+* *Cash audit access, collective donation receipts*: an access is a decision about a person; receipts are off by default.
 * *Volunteer shifts, catering, event rooms*: planned per event in the UI.
 * *Bank accounts and statement imports*: bank data is never seeded; an import needs an uploaded file.
 * *Postal mail*: switched off in the seeded organization settings.
