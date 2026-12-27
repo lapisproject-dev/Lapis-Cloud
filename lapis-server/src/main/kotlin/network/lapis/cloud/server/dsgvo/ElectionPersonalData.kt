@@ -157,6 +157,21 @@ object ElectionPersonalData : MemberPersonalDataContributor {
                         )
                     }
             }
+            // V1.9.402 -- ballots this person cast for somebody else (open elections only).
+            putJsonArray("electionBallotsCastForOthers") {
+                ElectionBallotTable
+                    .selectAll()
+                    .where { ElectionBallotTable.castByMemberId eq memberId }
+                    .forEach { row ->
+                        add(
+                            buildJsonObject {
+                                put("electionId", row[ElectionBallotTable.electionId].toString())
+                                put("grantorMemberId", row[ElectionBallotTable.memberId]?.toString())
+                                put("castAt", row[ElectionBallotTable.castAt].toString())
+                            },
+                        )
+                    }
+            }
             putJsonArray("ballotsNonSecret") {
                 // Only the non-secret path ever has a non-null member_id here -- a secret Election's
                 // ballots are unreachable from this export by design (see ElectionTable KDoc).

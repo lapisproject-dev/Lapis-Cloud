@@ -414,6 +414,7 @@ import network.lapis.cloud.server.routes.registerTravelExpenseReceiptRoutes
 import network.lapis.cloud.server.routes.registerTravelExpenseSepaRoutes
 import network.lapis.cloud.server.routes.registerTrustAnchorRoutes
 import network.lapis.cloud.server.routes.registerVideoOverlayRoutes
+import network.lapis.cloud.server.routes.registerWrittenResolutionPdfRoutes
 import network.lapis.cloud.server.routes.respondPublicCanonicalRedirect
 import network.lapis.cloud.server.rpc.AccountingExportService
 import network.lapis.cloud.server.rpc.AccountingService
@@ -524,7 +525,9 @@ import network.lapis.cloud.server.rpc.TrustAnchorService
 import network.lapis.cloud.server.rpc.VatService
 import network.lapis.cloud.server.rpc.VideoOverlayService
 import network.lapis.cloud.server.rpc.VolunteerAllowanceService
+import network.lapis.cloud.server.rpc.VotingProxyService
 import network.lapis.cloud.server.rpc.WebhookService
+import network.lapis.cloud.server.rpc.WrittenResolutionService
 import network.lapis.cloud.server.rpc.installArticleImportBodyLimit
 import network.lapis.cloud.server.rpc.installEventImportBodyLimit
 import network.lapis.cloud.server.rpc.installRpcErrorSanitizer
@@ -664,7 +667,9 @@ import network.lapis.cloud.shared.rpc.ITrustAnchorService
 import network.lapis.cloud.shared.rpc.IVatService
 import network.lapis.cloud.shared.rpc.IVideoOverlayService
 import network.lapis.cloud.shared.rpc.IVolunteerAllowanceService
+import network.lapis.cloud.shared.rpc.IVotingProxyService
 import network.lapis.cloud.shared.rpc.IWebhookService
+import network.lapis.cloud.shared.rpc.IWrittenResolutionService
 import network.lapis.cloud.shared.rpc.ServiceBusyException
 import network.lapis.cloud.shared.rpc.UnauthenticatedException
 import org.jetbrains.exposed.v1.core.eq
@@ -3131,6 +3136,16 @@ internal fun Application.module(
         registerService(IElectionService::class) { call ->
             ElectionService(call = call, streamGuard = secretBallotStreamGuard, votingRightPolicy = votingRightPolicy)
         }
+        registerService(IVotingProxyService::class) { call ->
+            VotingProxyService(
+                call = call,
+                votingRightPolicy = votingRightPolicy,
+                searchRateLimiter = directMessageRateLimiter,
+            )
+        }
+        registerService(IWrittenResolutionService::class) { call ->
+            WrittenResolutionService(call = call, votingRightPolicy = votingRightPolicy)
+        }
         registerService(IPollService::class) { call -> PollService(call = call) }
         registerService(
             ISystemicConsensusService::class,
@@ -3792,6 +3807,7 @@ internal fun Application.module(
         }
         registerDocumentRoutes(documentStorageRoot)
         registerMeetingProtocolRoutes(documentStorageRoot)
+        registerWrittenResolutionPdfRoutes(votingRightPolicy)
         // V1.9.244: the public event feed for partner servers (no login, rate limited, memoised, ETag).
         registerPartnerFeedRoutes(rateLimiter = partnerFeedRateLimiter)
         // V1.9.312: the signed carpool teaser feed for direct partners (default off, authenticated, refusals are one uniform answer).

@@ -36,6 +36,7 @@ object PersonalDataRegistry {
             MeetingPreparationNotePersonalData,
             LtrPersonalData,
             ElectionPersonalData,
+            DecisionPathsPersonalData,
             SystemicConsensusPersonalData,
             AccountingPersonalData,
             PostalMailPersonalData,

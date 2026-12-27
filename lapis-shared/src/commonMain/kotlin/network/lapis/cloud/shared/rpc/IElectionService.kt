@@ -2,6 +2,7 @@ package network.lapis.cloud.shared.rpc
 
 import dev.kilua.rpc.annotations.RpcService
 import kotlinx.datetime.LocalDateTime
+import network.lapis.cloud.shared.domain.BallotSlotDto
 import network.lapis.cloud.shared.domain.CandidacyDto
 import network.lapis.cloud.shared.domain.CandidacyInput
 import network.lapis.cloud.shared.domain.ElectionBallotCastResultDto
@@ -190,4 +191,7 @@ interface IElectionService {
         subjectKind: String,
         subjectId: String,
     ): OpeningNoticeStatusDto
+
+    /** V1.9.402 -- the caller's own vote plus the votes carried for others in an open election. Appended (Kilua indices). */
+    suspend fun getMyBallotSlots(electionId: String): List<BallotSlotDto>
 }

@@ -2,6 +2,7 @@
 
 package network.lapis.cloud.server.db.generated
 
+import network.lapis.cloud.shared.domain.ProxyAdmissionDecision
 import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalDate
@@ -55,6 +56,14 @@ public object MeetingTable : Table("meeting") {
     public val invitationConfirmedBy: Column<Uuid?> = optReference("invitation_confirmed_by", MemberTable.id)
     public val invitationChannel: Column<MeetingInvitationChannel?> = enumerationByName<MeetingInvitationChannel>("invitation_channel", 10).nullable()
     public val invitationSentOn: Column<LocalDate?> = date("invitation_sent_on").nullable()
+
+    // V1.9.402 -- hand-edited (V207__voting_proxy.sql). proxy_admission_resolution_id has NO foreign key (meeting <-> resolution would be a cycle the backup cannot restore).
+    public val proxyAdmissionDecision: Column<ProxyAdmissionDecision?> = enumerationByName<ProxyAdmissionDecision>("proxy_admission_decision", 12).nullable()
+    public val proxyAdmissionMax: Column<Int?> = integer("proxy_admission_max").nullable()
+    public val proxyAdmissionResolutionId: Column<Uuid?> = uuid("proxy_admission_resolution_id").nullable()
+    public val proxyAdmissionWithoutResolution: Column<Boolean> = bool("proxy_admission_without_resolution").default(false)
+    public val proxyAdmissionDecidedAt: Column<LocalDateTime?> = datetime("proxy_admission_decided_at").nullable()
+    public val proxyAdmissionDecidedBy: Column<Uuid?> = optReference("proxy_admission_decided_by", MemberTable.id)
 
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 

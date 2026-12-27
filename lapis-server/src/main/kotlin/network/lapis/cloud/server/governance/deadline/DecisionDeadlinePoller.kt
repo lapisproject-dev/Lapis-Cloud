@@ -7,6 +7,7 @@ import network.lapis.cloud.server.conference.SecretBallotStreamGuard
 import network.lapis.cloud.server.db.generated.ElectionTable
 import network.lapis.cloud.server.db.generated.SystemicConsensusTable
 import network.lapis.cloud.server.db.generated.VoteTable
+import network.lapis.cloud.server.governance.written.WrittenResolutionOperations
 import network.lapis.cloud.server.member.VotingRightPolicy
 import network.lapis.cloud.server.ops.ManagedBackgroundTask
 import network.lapis.cloud.server.ops.ManagedPoller
@@ -53,6 +54,8 @@ internal class DecisionDeadlinePoller(
         ManagedPoller(taskName = "DecisionDeadlinePoller", scope = scope, liveness = liveness) { stop() }
     private var loopJob: Job? = null
 
+    private val writtenResolutions = WrittenResolutionOperations(votingRightPolicy)
+
     /** Decisions already warned about, so a blocked one does not fill the log every minute. */
     private val warned = ConcurrentHashMap.newKeySet<Uuid>()
 
@@ -73,6 +76,15 @@ internal class DecisionDeadlinePoller(
             } catch (e: Exception) {
                 // A guard (pending amendment, running election) keeps it open; the ballots stay locked and the chair closes it by hand.
                 if (warned.add(id)) logger.warn { "deadline close of $kind $id not possible: ${e::class.simpleName}" }
+            }
+        }
+        // V1.9.402: written resolutions are not a DecisionKind (no meeting, no notice). All open ones are looked at, so a change of the
+        // frozen circle (R14) ends one within a tick; bounded by the number of open ones.
+        for (id in transaction { writtenResolutions.openIds() }) {
+            try {
+                writtenResolutions.settle(id)
+            } catch (e: Exception) {
+                if (warned.add(id)) logger.warn { "settling written resolution $id not possible: ${e::class.simpleName}" }
             }
         }
     }

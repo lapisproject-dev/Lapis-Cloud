@@ -14,6 +14,8 @@ import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.isNotNull
+import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import kotlin.uuid.Uuid
 
@@ -111,16 +113,9 @@ internal object GovernanceReads {
         meetingId: Uuid? = null,
         limit: Int? = null,
         offset: Int = 0,
+        meetingResolutionsOnly: Boolean = false,
     ): List<ResolutionDto> {
-        val base =
-            when {
-                meetingId != null -> ResolutionTable.selectAll().where { ResolutionTable.meetingId eq meetingId }
-                committeeId != null ->
-                    (ResolutionTable innerJoin MeetingTable)
-                        .selectAll()
-                        .where { MeetingTable.committeeId eq committeeId }
-                else -> ResolutionTable.selectAll()
-            }
+        val base = resolutionQuery(committeeId = committeeId, meetingId = meetingId, meetingResolutionsOnly = meetingResolutionsOnly)
         val paged = if (limit != null) base.limit(limit).offset(offset.toLong()) else base
         return paged.toList().toResolutionDtos()
     }
@@ -128,16 +123,28 @@ internal object GovernanceReads {
     fun countResolutions(
         committeeId: Uuid? = null,
         meetingId: Uuid? = null,
-    ): Long =
-        when {
-            meetingId != null -> ResolutionTable.selectAll().where { ResolutionTable.meetingId eq meetingId }.count()
-            committeeId != null ->
-                (ResolutionTable innerJoin MeetingTable)
-                    .selectAll()
-                    .where { MeetingTable.committeeId eq committeeId }
-                    .count()
-            else -> ResolutionTable.selectAll().count()
-        }
+        meetingResolutionsOnly: Boolean = false,
+    ): Long = resolutionQuery(committeeId = committeeId, meetingId = meetingId, meetingResolutionsOnly = meetingResolutionsOnly).count()
+
+    /**
+     * V1.9.402 -- [meetingResolutionsOnly] leaves out written resolutions: the public API keeps its contract (a resolution always has a
+     * meeting).
+     */
+    private fun resolutionQuery(
+        committeeId: Uuid?,
+        meetingId: Uuid?,
+        meetingResolutionsOnly: Boolean,
+    ): Query {
+        val scope: Op<Boolean> =
+            when {
+                meetingId != null -> ResolutionTable.meetingId eq meetingId
+                committeeId != null -> resolutionOfCommittee(committeeId)
+                else -> Op.TRUE
+            }
+        return ResolutionTable
+            .selectAll()
+            .where { if (meetingResolutionsOnly) scope and ResolutionTable.meetingId.isNotNull() else scope }
+    }
 
     /** Welle V1.3.2 "Webhooks" (ausgehend), plan §8.3 -- `null` = not found. No filter, same as [listResolutions] (the list variant shows every Resolution unconditionally). */
     fun getResolution(id: Uuid): ResolutionDto? =

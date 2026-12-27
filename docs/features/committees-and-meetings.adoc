@@ -225,3 +225,10 @@ No automatic creation of a whole chain, no "split chain" or "re-link" tool, no c
 The chair and the minute taker of a Sitzung share one preparation note per agenda item: both can read and edit the same text. The note sits in a collapsed section "Vorbereitungsnotiz" under the item, is limited to 8000 characters and is saved only on request ("Notiz speichern", or Ctrl/Cmd+Enter). Nobody else sees it in the application, not even the board or an administrator (but see the note on backups below). It never appears in the Protokoll, the invitation or any export.
 
 If both roles edit the same note, the later save is refused with the other text shown; your own text stays and a second save overwrites on purpose. After the Sitzung is held, the note is read-only. During a conference the notes are available in one collapsed, read-only section that loads its text only when opened, so a shared screen shows nothing by accident. Deleting an agenda item deletes its note.
+
+== Voting proxy and written resolution (V1.9.402)
+
+A decision can be reached in five ways: headcount resolution, meritocratic vote, election, systemic consensus and, without a meeting, the
+link:written-resolution.adoc[written resolution]. link:voting-proxy.adoc[Voting proxies] apply to the headcount quorum and to open elections.
+Both are off by default and switched on per committee. Whether these procedures are admissible depends on your statutes and the law; Lapis
+Cloud does not assess it.

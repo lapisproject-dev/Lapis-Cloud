@@ -1,8 +1,12 @@
 package network.lapis.cloud.server.governance.session
 
 import kotlinx.datetime.LocalDateTime
+import network.lapis.cloud.server.db.forNonKeyUpdate
 import network.lapis.cloud.server.db.generated.AttendanceTable
+import network.lapis.cloud.server.db.generated.MeetingTable
+import network.lapis.cloud.server.governance.proxy.VotingProxyStore
 import network.lapis.cloud.shared.domain.AttendanceStatus
+import network.lapis.cloud.shared.rpc.ConflictException
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.insert
@@ -23,6 +27,16 @@ internal object AttendanceWriter {
         note: String?,
         now: LocalDateTime,
     ): Uuid {
+        // V1.9.402 (W4): "represented" and a transferred vote exclude each other. The ONE write path of an attendance status.
+        // The meeting row is locked first (order: meeting -> voting_proxy -> attendance), as a declaration does, so the check cannot race.
+        MeetingTable
+            .selectAll()
+            .where { MeetingTable.id eq meetingId }
+            .forNonKeyUpdate()
+            .singleOrNull()
+        if (status == AttendanceStatus.REPRESENTED && VotingProxyStore.hasOpenProxy(meetingId = meetingId, grantorId = memberId)) {
+            throw ConflictException("Für diese Person besteht eine Stimmrechtsübertragung; 'vertreten' ist dann nicht möglich.")
+        }
         val existing =
             AttendanceTable
                 .selectAll()

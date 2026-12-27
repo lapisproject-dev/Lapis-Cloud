@@ -117,6 +117,9 @@ internal fun renderConferenceMeetingPanel(
     // V1.9.387: the preparation notes of the chair and the minute taker -- one collapsed, read-only section; no node for anybody else
     val prepNotesSection = body.vPanel(spacing = 4) { addCssClass("conference-meeting-prep-notes") }
     val attendanceSection = body.vPanel(spacing = 4) { addCssClass("conference-meeting-attendance") }
+    // V1.9.402: its own host, never rebuilt by the state ticks (it holds forms), filled once per Sitzung.
+    val proxySection = body.vPanel(spacing = 4) { addCssClass("conference-meeting-proxies") }
+    var proxyMeetingId: String? = null
     body.hide()
     var prepNotesMeetingId: String? = null
 
@@ -711,6 +714,11 @@ internal fun renderConferenceMeetingPanel(
                             rpc = prepNoteRpc,
                         )
                     }
+                }
+                if (state.meetingId != proxyMeetingId) {
+                    proxySection.removeAll()
+                    proxyMeetingId = state.meetingId
+                    proxySection.votingProxySection(state.meetingId)
                 }
                 val role = state.callerRole
                 val newHead = listOf(state.meetingTitle, state.phase, state.openedAt, role, state.nextStepHint)

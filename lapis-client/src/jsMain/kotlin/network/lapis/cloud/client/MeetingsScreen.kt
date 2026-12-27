@@ -1421,6 +1421,7 @@ internal fun renderAttendanceSection(
     var controller: CollapsibleCreateFormController<Nothing>? = null
     val editable = canManage && audience is MeetingAudience.Derived
     renderQuorumRow(panel, quorum, explanationCollapsed = true)
+    panel.votingProxySection(detail.meeting.id, onChanged)
 
     if (detail.attendance.isEmpty()) {
         panel.p(tr("Noch keine Anwesenheit erfasst."))
@@ -1431,7 +1432,13 @@ internal fun renderAttendanceSection(
                 row.untrustedDiv(attendance.memberDisplayName, className = "flex-grow-1")
                 row.statusBadge(attendanceStatusLabel(attendance.status), attendanceStatusColor(attendance.status))
                 attendance.representedByDisplayName?.let { representative ->
-                    row.div(gettext("vertreten durch %1", representative)) { addCssClasses("text-muted small") }
+                    val standIn =
+                        if (quorum.representedExcluded) {
+                            gettext("vertreten durch %1 (ohne Stimme)", representative)
+                        } else {
+                            gettext("vertreten durch %1", representative)
+                        }
+                    row.div(standIn) { addCssClasses("text-muted small") }
                 }
                 attendance.note?.takeIf { it.isNotBlank() }?.let { note ->
                     row.div(note) { addCssClasses("text-muted small") }
@@ -1599,6 +1606,9 @@ fun renderResolutionRow(
     headerRow.statusBadge(resolutionStatusLabel(resolution.status), resolutionStatusColor(resolution.status))
     headerRow.typeBadge(resolutionModeLabel(resolution.resolutionMode), resolutionModeColor(resolution.resolutionMode))
     row.untrustedP(resolution.text, className = "mb-0")
+    resolution.proxyVoteCount?.takeIf { it > 0 }?.let { count ->
+        row.div(ngettext("davon %1 übertragene Stimme", "davon %1 übertragene Stimmen", count, count)) { addCssClasses("small") }
+    }
     val quorumText = if (resolution.quorumMet) gettext("erreicht") else gettext("nicht erreicht")
     val decisionLine =
         if (resolution.figuresWithheld) {
@@ -1790,6 +1800,18 @@ private fun renderProtocolPreview(
         }
     }
 
+    if (draft.proxies.isNotEmpty()) {
+        printArea.p(tr("Stimmrechtsübertragungen")) { addCssClasses("fw-bold mb-1 mt-2") }
+        draft.proxies.forEach { proxy ->
+            printArea.div(
+                sanitizeUntrustedI18nText(
+                    gettext("%1 an %2", proxy.grantorDisplayName, proxy.holderDisplayName) +
+                        " (${votingProxyChannelLabel(proxy.channel)}, ${votingProxyStatusLabel(proxy.status)})",
+                ),
+            ) { addCssClass("small") }
+        }
+    }
+
     printArea.p(tr("Tagesordnung")) { addCssClasses("fw-bold mb-1 mt-2") }
     if (draft.agenda.isEmpty()) {
         printArea.p(tr("Keine Tagesordnungspunkte.")) { addCssClass("small") }
@@ -1841,14 +1863,30 @@ private fun renderQuorumRow(
         quorumBadgeColor(quorum.met),
     )
     row.div(
-        gettext(
-            "%1 von %2 anwesend (erforderlich: %3, %4%).",
-            quorum.presentCount,
-            quorum.eligibleMemberCount,
-            quorum.requiredCount,
-            quorum.quorumPercent,
-        ),
+        if (quorum.proxyCount > 0) {
+            gettext(
+                "%1 von %2 Stimmrechten vertreten: %3 anwesend, %4 übertragen (erforderlich: %5).",
+                quorum.presentCount,
+                quorum.eligibleMemberCount,
+                quorum.personsPresent,
+                quorum.proxyCount,
+                quorum.requiredCount,
+            )
+        } else {
+            gettext(
+                "%1 von %2 anwesend (erforderlich: %3, %4%).",
+                quorum.presentCount,
+                quorum.eligibleMemberCount,
+                quorum.requiredCount,
+                quorum.quorumPercent,
+            )
+        },
     )
+    if (quorum.representedExcluded) {
+        panel.div(tr("Einträge \"vertreten\" zählen hier nicht. Es zählen die Stimmrechtsübertragungen.")) {
+            addCssClasses("text-muted small")
+        }
+    }
     // V1.9.112: once a vote of the meeting was opened the circle (the denominator) no longer moves
     if (quorum.frozen) panel.div(tr("Festgeschrieben zum Start der ersten Abstimmung")) { addCssClasses("text-muted small") }
     // V1.9.182: on the meeting page the explanation sits behind "Was bedeutet Quorum?" (closed); the protocol preview keeps it open.
@@ -1929,6 +1967,7 @@ fun resolutionModeLabel(mode: ResolutionMode): String =
         ResolutionMode.MERITOCRATIC -> gettext("Meritokratische Abstimmung")
         ResolutionMode.DEMOCRATIC -> gettext("Demokratische Wahl")
         ResolutionMode.SYSTEMIC_CONSENSUS -> gettext("Systemisches Konsensieren")
+        ResolutionMode.WRITTEN_RESOLUTION -> gettext("Umlaufbeschluss")
     }
 
 fun resolutionModeColor(mode: ResolutionMode): String =
@@ -1937,6 +1976,7 @@ fun resolutionModeColor(mode: ResolutionMode): String =
         ResolutionMode.MERITOCRATIC -> "primary"
         ResolutionMode.DEMOCRATIC -> "info"
         ResolutionMode.SYSTEMIC_CONSENSUS -> "dark"
+        ResolutionMode.WRITTEN_RESOLUTION -> "secondary"
     }
 
 /** V1.9.396 -- the RPC side of [renderMeetingRsvp]. */

@@ -34,6 +34,7 @@ import io.kvision.panel.vPanel
 import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.launch
+import network.lapis.cloud.shared.domain.CommitteeCandidateSearch
 import network.lapis.cloud.shared.domain.MemberPickDto
 import network.lapis.cloud.shared.domain.MemberPickPageDto
 import org.w3c.dom.Element
@@ -437,9 +438,10 @@ class LapisForm internal constructor(
         host: Container = panel,
         requiredMessage: String? = null,
         rule: (String) -> FieldCheck = { FieldCheck.Ok },
+        minQueryLength: Int = CommitteeCandidateSearch.MIN_QUERY_LENGTH,
         init: ((RemoteMemberPicker) -> Unit)? = null,
     ): LapisField {
-        val control = host.remoteMemberPicker(search = search, initial = initial, label = label)
+        val control = host.remoteMemberPicker(search = search, initial = initial, label = label, minQueryLength = minQueryLength)
         init?.invoke(control)
         return wire(control = control, label = label, required = required, hint = hint, requiredMessage = requiredMessage, rule = rule)
     }

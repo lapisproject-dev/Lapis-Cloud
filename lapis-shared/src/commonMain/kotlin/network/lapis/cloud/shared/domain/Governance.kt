@@ -191,7 +191,7 @@ enum class ResolutionStatus { ADOPTED, REJECTED, POSTPONED }
  * Resolution at all (purely advisory).
  */
 @Serializable
-enum class ResolutionMode { COMMITTEE_QUORUM, MERITOCRATIC, DEMOCRATIC, SYSTEMIC_CONSENSUS }
+enum class ResolutionMode { COMMITTEE_QUORUM, MERITOCRATIC, DEMOCRATIC, SYSTEMIC_CONSENSUS, WRITTEN_RESOLUTION }
 
 /**
  * Welle V1.9.112 -- how the members of a committee are determined. [MANUAL]: explicit seat rows (the behaviour up to V1.9.111).
@@ -241,6 +241,13 @@ data class CommitteeDto(
     val ruleJson: String? = null,
     /** V1.9.386 -- whether new Sitzungen of this committee get the "Sonstiges" item by default. */
     val otherBusinessDefault: Boolean = true,
+    /** V1.9.402 -- decision-path settings, see [CommitteeDecisionSettingsInput]. */
+    val proxyEnabled: Boolean = false,
+    val proxyMaxPerHolder: Int = 1,
+    val proxyAdmission: ProxyAdmissionMode = ProxyAdmissionMode.PER_MEETING,
+    val writtenResolutionEnabled: Boolean = false,
+    val writtenResolutionDefaultRule: WrittenResolutionRule = WrittenResolutionRule.UNANIMOUS_CONSENT,
+    val writtenResolutionDefaultMajority: WrittenResolutionMajority? = null,
 )
 
 @Serializable
@@ -507,12 +514,19 @@ data class QuorumResultDto(
     val met: Boolean,
     /** Welle V1.9.112 -- true when [eligibleMemberCount] comes from the electorate frozen at the start of the first vote of the meeting. */
     val frozen: Boolean = false,
+    /** V1.9.402 -- applying voting proxies counted into [presentCount] (0 for a committee without the function). */
+    val proxyCount: Int = 0,
+    /** V1.9.402 -- [presentCount] without the proxies. */
+    val personsPresent: Int = presentCount,
+    /** V1.9.402 -- true when entries "represented" were left out because the committee counts voting proxies instead. */
+    val representedExcluded: Boolean = false,
 )
 
 @Serializable
 data class ResolutionDto(
     val id: String,
-    val meetingId: String,
+    /** `null` exactly for a written resolution ([writtenResolutionId] is set then). */
+    val meetingId: String?,
     val agendaItemId: String?,
     val number: String,
     val title: String,
@@ -541,6 +555,10 @@ data class ResolutionDto(
      * "not disclosed" -- never evaluate them without this flag.
      */
     val figuresWithheld: Boolean = false,
+    /** V1.9.402 -- set exactly when [resolutionMode] is [ResolutionMode.WRITTEN_RESOLUTION]. */
+    val writtenResolutionId: String? = null,
+    /** V1.9.402 -- how many of the votes were carried by proxy; `null` when the committee has no voting proxy. */
+    val proxyVoteCount: Int? = null,
 )
 
 @Serializable
@@ -595,6 +613,8 @@ data class ProtocolDraftDto(
     val resolutions: List<ResolutionDto>,
     val quorum: QuorumResultDto,
     val generatedAt: LocalDateTime,
+    /** V1.9.402 -- voting proxies declared for the meeting. */
+    val proxies: List<ProtocolProxyDto> = emptyList(),
 )
 
 /**

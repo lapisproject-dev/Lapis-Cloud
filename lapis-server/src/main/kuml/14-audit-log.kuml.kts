@@ -264,6 +264,8 @@ classDiagram(name = "AuditLog") {
         literal(name = "CERTIFIED_REVERSAL_REJECTION") // V1.9.400 (V205)
         literal(name = "MEMBER_IMPORT") // V1.9.401 (V206)
         literal(name = "MEMBER_EXPORT") // V1.9.401 (V206)
+        literal(name = "VOTING_PROXY") // V1.9.402 (V207)
+        literal(name = "WRITTEN_RESOLUTION") // V1.9.402 (V208)
     }
 
     // Genesis-singleton row (see file header) -- gapless sequence_number + hash-chain

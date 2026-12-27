@@ -43,6 +43,9 @@ import network.lapis.cloud.server.governance.deadline.DecisionKind
 import network.lapis.cloud.server.governance.deadline.auditDeadlineChanged
 import network.lapis.cloud.server.governance.meetingevent.MeetingEventLinkOperations
 import network.lapis.cloud.server.governance.meetingevent.MeetingEventLinkStore
+import network.lapis.cloud.server.governance.proxy.VotingProxyLifecycle
+import network.lapis.cloud.server.governance.proxy.protocolProxies
+import network.lapis.cloud.server.governance.proxy.record
 import network.lapis.cloud.server.governance.series.MeetingAudit
 import network.lapis.cloud.server.governance.series.MeetingChain
 import network.lapis.cloud.server.governance.series.MeetingCreation
@@ -87,6 +90,7 @@ import network.lapis.cloud.shared.domain.AttendanceStatus
 import network.lapis.cloud.shared.domain.CommitteeAutoEndEntryDto
 import network.lapis.cloud.shared.domain.CommitteeAutoEndNoticeDto
 import network.lapis.cloud.shared.domain.CommitteeCandidateSearch
+import network.lapis.cloud.shared.domain.CommitteeDecisionSettingsInput
 import network.lapis.cloud.shared.domain.CommitteeDto
 import network.lapis.cloud.shared.domain.CommitteeElectionSeatChangeDto
 import network.lapis.cloud.shared.domain.CommitteeInput
@@ -392,6 +396,17 @@ class GovernanceService(
                 .single()
                 .toCommitteeDto(revealRule = true)
         }
+    }
+
+    override suspend fun setCommitteeDecisionSettings(
+        committeeId: String,
+        input: CommitteeDecisionSettingsInput,
+    ): CommitteeDto {
+        val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
+        current.requireRole(*BOARD_ROLES)
+        val id = committeeId.toCommitteeUuid()
+        return transaction { CommitteeDecisionSettings.apply(current = current, committeeId = id, input = input) }
     }
 
     override suspend fun listCommitteeMembers(
@@ -1026,6 +1041,13 @@ class GovernanceService(
                 MeetingMinorityOperations.assertNotMarkedHeldUnopened(lockedRow)
             }
             MeetingTable.update({ MeetingTable.id eq sId }) { it[MeetingTable.status] = status }
+            // V1.9.402: open voting proxies end with the meeting; their audit entries are written with the meeting's below.
+            val proxyAudits =
+                if (status != MeetingStatus.PLANNED && previousStatus == MeetingStatus.PLANNED) {
+                    VotingProxyLifecycle.onMeetingClosedOrCancelled(meetingId = sId, cancelled = status == MeetingStatus.CANCELLED)
+                } else {
+                    emptyList()
+                }
             if (status == MeetingStatus.HELD && previousStatus != MeetingStatus.HELD) {
                 WebhookEventPublisher.publish(eventType = WebhookEventType.MEETING_HELD, entityId = sId, occurredAt = nowLocalDateTime())
             }
@@ -1037,6 +1059,7 @@ class GovernanceService(
                 MeetingEventLinkOperations.Lifecycle.onMeetingCancelled(actor = current, meetingId = sId)
                 approvalAudits.forEach { MeetingSessionAudit.record(actor = current, snapshot = it) }
             }
+            proxyAudits.record(current)
             if (previousStatus != status) {
                 MeetingAudit.record(
                     actor = current,
@@ -1292,6 +1315,7 @@ class GovernanceService(
             MeetingAttendanceVisibility.requireVisibleMeetingRow(current = current, meetingId = sId)
             val meeting = loadMeeting(sId)
             ProtocolDraftDto(
+                proxies = protocolProxies(sId),
                 meeting = meeting,
                 attendance = loadAttendance(sId),
                 agenda = loadAgenda(meetingId = sId),
@@ -1898,7 +1922,10 @@ class GovernanceService(
                 excludedMemberIds = tenderConflictedMemberIdsForMotion(aId),
             )
             DecisionNoticePlanner.onOpenedInTx(kind = DecisionKind.VOTE, refId = id, round = 1, meetingId = sId, policy = votingRightPolicy)
-            loadVote(id)
+            val opened = loadVote(id)
+            // V1.9.402: waiting voting proxies are settled by the first ballot; its audit entries come last.
+            VotingProxyLifecycle.onFirstBallotOpened(sId).record(current)
+            opened
         }
     }
 
@@ -2775,6 +2802,12 @@ internal fun ResultRow.toCommitteeDto(revealRule: Boolean = false): CommitteeDto
         // V1.9.112: the rule only ever reaches BOARD/ADMIN callers (the public REST API never calls with revealRule)
         ruleJson = if (revealRule) this[CommitteeTable.ruleJson] else null,
         otherBusinessDefault = this[CommitteeTable.otherBusinessDefault],
+        proxyEnabled = this[CommitteeTable.proxyEnabled],
+        proxyMaxPerHolder = this[CommitteeTable.proxyMaxPerHolder],
+        proxyAdmission = this[CommitteeTable.proxyAdmission],
+        writtenResolutionEnabled = this[CommitteeTable.writtenResolutionEnabled],
+        writtenResolutionDefaultRule = this[CommitteeTable.writtenResolutionDefaultRule],
+        writtenResolutionDefaultMajority = this[CommitteeTable.writtenResolutionDefaultMajority],
     )
 
 /** V1.3.1 -- hoisted to top-level, `internal`, see [memberDisplayName] KDoc for the reasoning. */

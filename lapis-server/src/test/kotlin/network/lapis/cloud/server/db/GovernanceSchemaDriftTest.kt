@@ -67,6 +67,11 @@ class GovernanceSchemaDriftTest :
                     "agenda_item",
                     "attendance",
                     "resolution",
+                    // V1.9.402 (V207/V208)
+                    "voting_proxy",
+                    "written_resolution",
+                    "written_resolution_eligible_voter",
+                    "written_resolution_ballot",
                     "motion",
                     "protocol_draft",
                     "meeting_series",
@@ -584,7 +589,7 @@ class GovernanceSchemaDriftTest :
             resolutionMode?.type shouldBe
                 ErmDataType.Enum(
                     name = "ResolutionMode",
-                    values = listOf("COMMITTEE_QUORUM", "MERITOCRATIC", "DEMOCRATIC", "SYSTEMIC_CONSENSUS"),
+                    values = listOf("COMMITTEE_QUORUM", "MERITOCRATIC", "DEMOCRATIC", "SYSTEMIC_CONSENSUS", "WRITTEN_RESOLUTION"),
                     externalFqName = "network.lapis.cloud.shared.domain.ResolutionMode",
                 )
         }

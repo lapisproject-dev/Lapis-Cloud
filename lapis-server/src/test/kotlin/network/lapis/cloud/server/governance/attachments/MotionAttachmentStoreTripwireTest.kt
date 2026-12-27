@@ -71,8 +71,9 @@ class MotionAttachmentStoreTripwireTest :
             // V1.9.376: scheduleMotionUrgent is appended after submitMotionWithAttachments (new RPC methods go at the END);
             // V1.9.386 then appended listPredecessorCandidates and appendOtherBusinessItem after it.
             // V1.9.397 appended recordAttendanceBatch and openingNoticeStatus.
-            methods.takeLast(2) shouldBe listOf("recordAttendanceBatch", "openingNoticeStatus")
-            val before = methods.dropLast(2)
+            // V1.9.402 appended setCommitteeDecisionSettings.
+            methods.takeLast(3) shouldBe listOf("recordAttendanceBatch", "openingNoticeStatus", "setCommitteeDecisionSettings")
+            val before = methods.dropLast(3)
             before.takeLast(3) shouldBe listOf("extendVoteDeadline", "setMeetingRsvp", "getMeetingRsvp")
             before.dropLast(3).takeLast(3) shouldBe listOf("scheduleMotionUrgent", "listPredecessorCandidates", "appendOtherBusinessItem")
             before.dropLast(6).last() shouldBe "submitMotionWithAttachments"

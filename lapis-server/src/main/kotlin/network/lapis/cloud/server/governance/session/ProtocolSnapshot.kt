@@ -2,6 +2,8 @@ package network.lapis.cloud.server.governance.session
 
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -18,6 +20,7 @@ import network.lapis.cloud.shared.domain.ProtocolApprovalResult
 import network.lapis.cloud.shared.domain.ProtocolAttendanceDto
 import network.lapis.cloud.shared.domain.ProtocolDraftPhase
 import network.lapis.cloud.shared.domain.ProtocolHeaderDto
+import network.lapis.cloud.shared.domain.ProtocolProxyDto
 import network.lapis.cloud.shared.domain.ProtocolQuorumDto
 import network.lapis.cloud.shared.domain.ProtocolResolutionDto
 import network.lapis.cloud.shared.domain.ProtocolTaskDto
@@ -44,6 +47,10 @@ internal data class ProtocolSnapshotV1(
     val quorum: ProtocolQuorumDto?,
     val items: List<SnapshotItem>,
     val unassignedResolutions: List<ProtocolResolutionDto>,
+    /** V1.9.402 -- left out of the JSON when empty, so snapshots (and hashes) of Sitzungen without proxies are unchanged. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val proxies: List<ProtocolProxyDto> = emptyList(),
 )
 
 @Serializable
@@ -134,6 +141,7 @@ internal object ProtocolSnapshots {
                     )
                 },
             unassignedResolutions = draft.unassignedResolutions,
+            proxies = draft.proxies,
         )
 
     /** The canonical JSON text: fixed field order, no whitespace, every string NFC-normalised. */
@@ -201,6 +209,7 @@ internal object ProtocolSnapshots {
                     )
                 },
             unassignedResolutions = snapshot.unassignedResolutions,
+            proxies = snapshot.proxies,
             taskCount = snapshot.items.sumOf { it.tasks.size },
             serverNow = serverNow,
             roles = roles,

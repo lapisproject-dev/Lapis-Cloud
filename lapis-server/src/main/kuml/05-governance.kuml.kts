@@ -239,6 +239,7 @@ classDiagram(name = "Governance") {
         literal(name = "MERITOCRATIC")
         literal(name = "DEMOCRATIC")
         literal(name = "SYSTEMIC_CONSENSUS")
+        literal(name = "WRITTEN_RESOLUTION") // V1.9.402 (V208)
     }
 
     val motionStatus = enumOf(name = "MotionStatus") {
@@ -255,6 +256,26 @@ classDiagram(name = "Governance") {
     val committee = classOf(name = "Committee") {
         stereotype("Entity") { "tableName" to "committee"; "kotlinObjectName" to "CommitteeTable" }
 
+        // V1.9.402 (V207/V208): decision paths, both off by default.
+        attribute(name = "proxyEnabled", type = "Boolean") {
+            stereotype("Column") { "columnName" to "proxy_enabled" }
+        }
+        attribute(name = "proxyMaxPerHolder", type = "Int") {
+            stereotype("Column") { "columnName" to "proxy_max_per_holder" }
+        }
+        attribute(name = "proxyAdmission", type = "String") {
+            stereotype("Column") { "columnName" to "proxy_admission"; "sqlType" to "VARCHAR(12)"; "enumType" to "network.lapis.cloud.shared.domain.ProxyAdmissionMode" }
+        }
+        attribute(name = "writtenResolutionEnabled", type = "Boolean") {
+            stereotype("Column") { "columnName" to "written_resolution_enabled" }
+        }
+        attribute(name = "writtenResolutionDefaultRule", type = "String") {
+            stereotype("Column") { "columnName" to "written_resolution_default_rule"; "sqlType" to "VARCHAR(18)"; "enumType" to "network.lapis.cloud.shared.domain.WrittenResolutionRule" }
+        }
+        attribute(name = "writtenResolutionDefaultMajority", type = "String") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "written_resolution_default_majority"; "sqlType" to "VARCHAR(14)"; "enumType" to "network.lapis.cloud.shared.domain.WrittenResolutionMajority" }
+        }
         attribute(name = "id", type = "UUID") {
             stereotype("Id")
             stereotype("Column") { "columnName" to "id" }
@@ -487,6 +508,30 @@ classDiagram(name = "Governance") {
         stereotype("Index") { "columns" to listOf("committee_id"); "name" to "idx_meeting_committee" }
         stereotype("Index") { "columns" to listOf("previous_meeting_id"); "name" to "idx_meeting_previous" }
 
+        // V1.9.402 (V207): the admission decision on voting proxies.
+        attribute(name = "proxyAdmissionDecision", type = "String") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "proxy_admission_decision"; "sqlType" to "VARCHAR(12)"; "enumType" to "network.lapis.cloud.shared.domain.ProxyAdmissionDecision" }
+        }
+        attribute(name = "proxyAdmissionMax", type = "Int") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "proxy_admission_max" }
+        }
+        attribute(name = "proxyAdmissionResolutionId", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "proxy_admission_resolution_id" }
+        }
+        attribute(name = "proxyAdmissionWithoutResolution", type = "Boolean") {
+            stereotype("Column") { "columnName" to "proxy_admission_without_resolution" }
+        }
+        attribute(name = "proxyAdmissionDecidedAt", type = "LocalDateTime") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "proxy_admission_decided_at" }
+        }
+        attribute(name = "proxyAdmissionDecidedBy", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "proxy_admission_decided_by" }
+        }
         attribute(name = "id", type = "UUID") {
             stereotype("Id")
             stereotype("Column") { "columnName" to "id" }
@@ -785,6 +830,15 @@ classDiagram(name = "Governance") {
         stereotype("Entity") { "tableName" to "resolution"; "kotlinObjectName" to "ResolutionTable" }
         stereotype("Index") { "columns" to listOf("meeting_id"); "name" to "idx_resolution_meeting" }
 
+        // V1.9.402 (V207/V208): meeting_id is nullable; a written resolution points here instead.
+        attribute(name = "writtenResolutionId", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "written_resolution_id" }
+        }
+        attribute(name = "proxyVoteCount", type = "Int") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "proxy_vote_count" }
+        }
         attribute(name = "id", type = "UUID") {
             stereotype("Id")
             stereotype("Column") { "columnName" to "id" }
@@ -849,8 +903,9 @@ classDiagram(name = "Governance") {
     }
 
     // resolution.meeting_id -> meeting (id): association-derived default matches.
+    // V1.9.402 (V208): nullable -- a written resolution has no meeting.
     association(source = meeting, target = resolution, id = "assoc-meeting-resolution") {
-        source { multiplicity("1") }
+        source { multiplicity("0..1") }
         target { multiplicity("0..*"); role = "meetingId" }
     }
 
@@ -1320,6 +1375,163 @@ classDiagram(name = "Governance") {
         // Class A (server clock).
         attribute(name = "createdAt", type = "LocalDateTime") {
             stereotype("Column") { "columnName" to "created_at" }
+        }
+    }
+
+    val votingProxy = classOf(name = "VotingProxy") {
+        stereotype("Entity") { "tableName" to "voting_proxy"; "kotlinObjectName" to "VotingProxyTable" }
+
+        attribute(name = "id", type = "UUID") {
+            stereotype("Id")
+            stereotype("Column") { "columnName" to "id" }
+        }
+        attribute(name = "meetingId", type = "UUID") {
+            stereotype("Column") { "columnName" to "meeting_id" }
+        }
+        attribute(name = "grantorMemberId", type = "UUID") {
+            stereotype("Column") { "columnName" to "grantor_member_id" }
+        }
+        attribute(name = "holderMemberId", type = "UUID") {
+            stereotype("Column") { "columnName" to "holder_member_id" }
+        }
+        attribute(name = "status", type = "String") {
+            stereotype("Column") { "columnName" to "status" }
+        }
+        attribute(name = "statusReason", type = "String") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "status_reason" }
+        }
+        attribute(name = "channel", type = "String") {
+            stereotype("Column") { "columnName" to "channel" }
+        }
+        attribute(name = "declaredAt", type = "LocalDateTime") {
+            stereotype("Column") { "columnName" to "declared_at" }
+        }
+        attribute(name = "paperPresentedAt", type = "LocalDateTime") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "paper_presented_at" }
+        }
+        attribute(name = "recordedBy", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "recorded_by" }
+        }
+        attribute(name = "statusChangedAt", type = "LocalDateTime") {
+            stereotype("Column") { "columnName" to "status_changed_at" }
+        }
+        attribute(name = "statusChangedBy", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "status_changed_by" }
+        }
+        attribute(name = "openGrantorKey", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "open_grantor_key" }
+        }
+    }
+
+    val writtenResolution = classOf(name = "WrittenResolution") {
+        stereotype("Entity") { "tableName" to "written_resolution"; "kotlinObjectName" to "WrittenResolutionTable" }
+
+        attribute(name = "id", type = "UUID") {
+            stereotype("Id")
+            stereotype("Column") { "columnName" to "id" }
+        }
+        attribute(name = "committeeId", type = "UUID") {
+            stereotype("Column") { "columnName" to "committee_id" }
+        }
+        attribute(name = "title", type = "String") {
+            stereotype("Column") { "columnName" to "title" }
+        }
+        attribute(name = "text", type = "String") {
+            stereotype("Column") { "columnName" to "text" }
+        }
+        attribute(name = "rule", type = "String") {
+            stereotype("Column") { "columnName" to "rule" }
+        }
+        attribute(name = "majority", type = "String") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "majority" }
+        }
+        attribute(name = "status", type = "String") {
+            stereotype("Column") { "columnName" to "status" }
+        }
+        attribute(name = "notReachedReason", type = "String") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "not_reached_reason" }
+        }
+        attribute(name = "startedBy", type = "UUID") {
+            stereotype("Column") { "columnName" to "started_by" }
+        }
+        attribute(name = "startedAt", type = "LocalDateTime") {
+            stereotype("Column") { "columnName" to "started_at" }
+        }
+        attribute(name = "closesAt", type = "LocalDateTime") {
+            stereotype("Column") { "columnName" to "closes_at" }
+        }
+        attribute(name = "electorateFrozenAt", type = "LocalDateTime") {
+            stereotype("Column") { "columnName" to "electorate_frozen_at" }
+        }
+        attribute(name = "electorateCount", type = "Int") {
+            stereotype("Column") { "columnName" to "electorate_count" }
+        }
+        attribute(name = "decidedAt", type = "LocalDateTime") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "decided_at" }
+        }
+        attribute(name = "votesYes", type = "Int") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "votes_yes" }
+        }
+        attribute(name = "votesNo", type = "Int") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "votes_no" }
+        }
+        attribute(name = "votesAbstain", type = "Int") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "votes_abstain" }
+        }
+        attribute(name = "votesMissing", type = "Int") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "votes_missing" }
+        }
+        attribute(name = "resolutionId", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "resolution_id" }
+        }
+    }
+
+    val writtenResolutionEligibleVoter = classOf(name = "WrittenResolutionEligibleVoter") {
+        stereotype("Entity") { "tableName" to "written_resolution_eligible_voter"; "kotlinObjectName" to "WrittenResolutionEligibleVoterTable" }
+
+        attribute(name = "id", type = "UUID") {
+            stereotype("Id")
+            stereotype("Column") { "columnName" to "id" }
+        }
+        attribute(name = "writtenResolutionId", type = "UUID") {
+            stereotype("Column") { "columnName" to "written_resolution_id" }
+        }
+        attribute(name = "memberId", type = "UUID") {
+            stereotype("Column") { "columnName" to "member_id" }
+        }
+    }
+
+    val writtenResolutionBallot = classOf(name = "WrittenResolutionBallot") {
+        stereotype("Entity") { "tableName" to "written_resolution_ballot"; "kotlinObjectName" to "WrittenResolutionBallotTable" }
+
+        attribute(name = "id", type = "UUID") {
+            stereotype("Id")
+            stereotype("Column") { "columnName" to "id" }
+        }
+        attribute(name = "writtenResolutionId", type = "UUID") {
+            stereotype("Column") { "columnName" to "written_resolution_id" }
+        }
+        attribute(name = "memberId", type = "UUID") {
+            stereotype("Column") { "columnName" to "member_id" }
+        }
+        attribute(name = "answer", type = "String") {
+            stereotype("Column") { "columnName" to "answer" }
+        }
+        attribute(name = "castAt", type = "LocalDateTime") {
+            stereotype("Column") { "columnName" to "cast_at" }
         }
     }
 }

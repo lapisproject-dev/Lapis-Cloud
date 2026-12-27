@@ -357,6 +357,7 @@ fun renderCommitteeDetail(
             editHost.disclosure(tr("Gremium bearbeiten"), "lapis-edit-committee", initiallyOpen = editRequested) {
                 renderCommitteeEditForm(this, committee, reload)
                 renderCommitteeMembershipSection(this, committee, reload)
+                renderCommitteeDecisionSettings(this, committee, reload)
             }
         }
     }

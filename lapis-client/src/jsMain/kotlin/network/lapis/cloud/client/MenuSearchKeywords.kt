@@ -37,6 +37,7 @@ object MenuSearchKeywords {
             Routes.COMMITTEES to listOf("ausschuss", "vorstand", "kommission", "arbeitsgruppe"),
             Routes.MEETINGS to listOf("protokoll", "tagesordnung", "versammlung", "termin"),
             Routes.MOTIONS to listOf("antrag", "beschluss", "vorschlag", "abstimmen"),
+            Routes.WRITTEN_RESOLUTIONS to listOf("umlaufbeschluss", "umlauf", "schriftlich", "beschluss"),
             Routes.ELECTIONS to listOf("wahl", "abstimmung", "stimmzettel", "kandidat", "wählen"),
             Routes.CONSENSUS to listOf("konsens", "widerstand", "systemisch", "abstimmung", "entscheidung"),
             Routes.POLLS to listOf("umfrage", "abstimmung", "meinungsbild", "befragung"),

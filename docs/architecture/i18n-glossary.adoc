@@ -24,6 +24,26 @@ for every German msgid that contains a core term as a whole word (or one of its 
 |===
 | German forms | en | es | fr | it | nl | pl | ru | Notes
 
+| Umlaufbeschluss, Umlaufbeschlüsse
+| written resolution
+| por escrito
+| écrite
+| scritt
+| schriftelijk
+| obiegow
+| заочн
+| V1.9.402. The written resolution taken without a meeting (ru заочное решение).
+
+| Stimmrechtsübertragung, Stimmrechtsübertragungen
+| proxy, proxies
+| delegaci
+| procuration
+| deleg
+| volmacht
+| pełnomocnictw
+| передач
+| V1.9.402. The voting proxy. The two sides are "Übertragende Person" and the holder; the status "Gilt in dieser Sitzung" never says "valid".
+
 | Antrag, Anträge, Anträgen
 | motion, request
 | moci, solicitud

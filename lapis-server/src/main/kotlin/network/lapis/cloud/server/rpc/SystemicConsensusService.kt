@@ -18,6 +18,8 @@ import network.lapis.cloud.server.governance.deadline.DecisionCloseActor
 import network.lapis.cloud.server.governance.deadline.DecisionDeadline
 import network.lapis.cloud.server.governance.deadline.DecisionKind
 import network.lapis.cloud.server.governance.deadline.auditDeadlineChanged
+import network.lapis.cloud.server.governance.proxy.VotingProxyLifecycle
+import network.lapis.cloud.server.governance.proxy.record
 import network.lapis.cloud.server.member.VotingRightPolicy
 import network.lapis.cloud.server.notice.DecisionNoticePlanner
 import network.lapis.cloud.server.security.canManageSystemicConsensus
@@ -381,6 +383,7 @@ class SystemicConsensusService(
                     meetingId = meetingId,
                     round = row[SystemicConsensusTable.round],
                 )
+                val proxyAudits = VotingProxyLifecycle.onFirstBallotOpened(meetingId)
                 val affectedRooms =
                     if (!secret) {
                         emptyList()
@@ -410,6 +413,7 @@ class SystemicConsensusService(
                         actorRole = current.role,
                     )
                 }
+                proxyAudits.record(current)
                 OpenRatingPrep(meetingId = meetingId, secret = secret)
             }
         if (prep.secret) streamGuard.quiesceStreamsForMeeting(prep.meetingId)

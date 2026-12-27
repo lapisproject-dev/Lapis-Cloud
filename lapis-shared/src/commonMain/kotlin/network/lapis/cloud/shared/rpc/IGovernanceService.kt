@@ -8,6 +8,7 @@ import network.lapis.cloud.shared.domain.AgendaItemInput
 import network.lapis.cloud.shared.domain.AttendanceDto
 import network.lapis.cloud.shared.domain.AttendanceInput
 import network.lapis.cloud.shared.domain.CommitteeAutoEndNoticeDto
+import network.lapis.cloud.shared.domain.CommitteeDecisionSettingsInput
 import network.lapis.cloud.shared.domain.CommitteeDto
 import network.lapis.cloud.shared.domain.CommitteeInput
 import network.lapis.cloud.shared.domain.CommitteeMembershipDto
@@ -527,4 +528,10 @@ interface IGovernanceService {
         subjectKind: String,
         subjectId: String,
     ): OpeningNoticeStatusDto
+
+    /** V1.9.402 -- switches voting proxy and written resolution of a committee. Same right as `updateCommittee`. Appended (Kilua indices). */
+    suspend fun setCommitteeDecisionSettings(
+        committeeId: String,
+        input: CommitteeDecisionSettingsInput,
+    ): CommitteeDto
 }

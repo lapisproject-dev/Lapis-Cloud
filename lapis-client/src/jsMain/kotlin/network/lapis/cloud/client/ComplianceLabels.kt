@@ -275,6 +275,8 @@ fun auditEntityTypeLabel(entityType: AuditEntityType): String =
         AuditEntityType.CERTIFIED_REVERSAL_REJECTION -> gettext("Storno einer bescheinigten Spende abgelehnt")
         AuditEntityType.MEMBER_IMPORT -> gettext("Mitgliederimport")
         AuditEntityType.MEMBER_EXPORT -> gettext("Export der Mitgliederliste")
+        AuditEntityType.VOTING_PROXY -> gettext("Stimmrechtsübertragung")
+        AuditEntityType.WRITTEN_RESOLUTION -> gettext("Umlaufbeschluss")
     }
 
 fun auditEntityTypeColor(entityType: AuditEntityType): String =
@@ -464,6 +466,8 @@ fun auditEntityTypeColor(entityType: AuditEntityType): String =
         AuditEntityType.CERTIFIED_REVERSAL_REJECTION -> "warning"
         AuditEntityType.MEMBER_IMPORT -> "primary"
         AuditEntityType.MEMBER_EXPORT -> "warning"
+        AuditEntityType.VOTING_PROXY -> "primary"
+        AuditEntityType.WRITTEN_RESOLUTION -> "primary"
     }
 
 // ------------------------------------------------------------------------------------------------

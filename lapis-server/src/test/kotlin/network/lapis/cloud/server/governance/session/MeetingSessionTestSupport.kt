@@ -34,6 +34,10 @@ import network.lapis.cloud.server.db.generated.ProtocolVersionTaskTable
 import network.lapis.cloud.server.db.generated.ResolutionTable
 import network.lapis.cloud.server.db.generated.SystemicConsensusTable
 import network.lapis.cloud.server.db.generated.VoteTable
+import network.lapis.cloud.server.db.generated.VotingProxyTable
+import network.lapis.cloud.server.db.generated.WrittenResolutionBallotTable
+import network.lapis.cloud.server.db.generated.WrittenResolutionEligibleVoterTable
+import network.lapis.cloud.server.db.generated.WrittenResolutionTable
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.member.VotingRightPolicy
 import network.lapis.cloud.server.security.CurrentMember
@@ -289,8 +293,33 @@ internal class SessionFixture {
         if (motionIds.isNotEmpty()) MotionTable.deleteWhere { MotionTable.id inList motionIds }
     }
 
+    /** V1.9.402 -- voting proxies and written resolutions of this fixture, before the rows they point to. */
+    private fun removeDecisionPathRows() {
+        if (meetingIds.isNotEmpty()) {
+            VotingProxyTable.deleteWhere { VotingProxyTable.meetingId inList meetingIds }
+            MeetingTable.update({ MeetingTable.id inList meetingIds }) {
+                it[proxyAdmissionDecision] = null
+                it[proxyAdmissionMax] = null
+                it[proxyAdmissionResolutionId] = null
+                it[proxyAdmissionWithoutResolution] = false
+            }
+        }
+        if (committeeIds.isEmpty()) return
+        val written =
+            WrittenResolutionTable
+                .selectAll()
+                .where { WrittenResolutionTable.committeeId inList committeeIds }
+                .map { it[WrittenResolutionTable.id] }
+        if (written.isEmpty()) return
+        ResolutionTable.deleteWhere { ResolutionTable.writtenResolutionId inList written }
+        WrittenResolutionBallotTable.deleteWhere { WrittenResolutionBallotTable.writtenResolutionId inList written }
+        WrittenResolutionEligibleVoterTable.deleteWhere { WrittenResolutionEligibleVoterTable.writtenResolutionId inList written }
+        WrittenResolutionTable.deleteWhere { WrittenResolutionTable.id inList written }
+    }
+
     fun cleanup() {
         transaction {
+            removeDecisionPathRows()
             removeMotionRows()
             if (memberIds.isNotEmpty()) {
                 AuditLogEntryTable.update({ AuditLogEntryTable.actorMemberId inList memberIds }) { it[actorMemberId] = null }

@@ -37905,3 +37905,309 @@ msgid "Export erstellt (%1 Eintrag)."
 msgid_plural "Export erstellt (%1 Einträge)."
 msgstr[0] "Export created (%1 entry)."
 msgstr[1] "Export created (%1 entries)."
+
+msgid "Entscheidungswege"
+msgstr "Decision paths"
+
+msgid "Ob dieses Verfahren zulässig ist, richtet sich nach der Satzung und dem Gesetz."
+msgstr "Whether this procedure is admissible depends on your statutes and the law."
+
+msgid "Stimmrechtsübertragung"
+msgstr "Voting proxy"
+
+msgid "Höchstzahl je Person"
+msgstr "Maximum per person"
+
+msgid "Zulassung"
+msgstr "Admission"
+
+msgid "Je Sitzung durch Beschluss"
+msgstr "By resolution in each meeting"
+
+msgid "Für alle Sitzungen"
+msgstr "For all meetings"
+
+msgid "Bei geheimen Wahlen und im Umlaufbeschluss gibt es keine Stimmrechtsübertragung."
+msgstr "There is no voting proxy in secret elections or in written resolutions."
+
+msgid "Umlaufbeschluss"
+msgstr "Written resolution"
+
+msgid "Standardregel"
+msgstr "Default rule"
+
+msgid "Mehrheit"
+msgstr "Majority"
+
+msgid "Entscheidungswege speichern"
+msgstr "Save decision paths"
+
+msgid "Die Entscheidungswege wurden gespeichert."
+msgstr "The decision paths were saved."
+
+msgid "Die Frist muss mindestens %1 Stunden in der Zukunft liegen."
+msgstr "The deadline must be at least %1 hours ahead."
+
+msgid "Stimme von %1 (übertragen)"
+msgstr "Vote of %1 (by proxy)"
+
+msgid "Die übertragene Stimme konnte nicht abgegeben werden. Die Liste Ihrer Stimmen zeigt den aktuellen Stand."
+msgstr "The proxy vote could not be cast. The list of your votes shows the current state."
+
+msgid "Die übertragene Stimme wurde gespeichert, mit dem Namen der übertragenden Person und Ihrem Namen."
+msgstr "The proxy vote was stored with the name of the person who transferred it and your name."
+
+msgid "Ihre Stimmen"
+msgstr "Your votes"
+
+msgid "Wählen"
+msgstr "Vote"
+
+msgid "vertreten durch %1 (ohne Stimme)"
+msgstr "represented by %1 (without vote)"
+
+msgid "%1 von %2 Stimmrechten vertreten: %3 anwesend, %4 übertragen (erforderlich: %5)."
+msgstr "%1 of %2 voting rights represented: %3 present, %4 by proxy (required: %5)."
+
+msgid "Einträge \"vertreten\" zählen hier nicht. Es zählen die Stimmrechtsübertragungen."
+msgstr "Entries marked \"represented\" do not count here. Voting proxies count."
+
+msgid "Umlaufbeschlüsse"
+msgstr "Written resolutions"
+
+msgid "Ein Umlaufbeschluss wird ohne Sitzung gefasst: Alle Mitglieder des festgeschriebenen Kreises stimmen bis zur Frist ab."
+msgstr "A written resolution is taken without a meeting: all members of the fixed circle vote by the deadline."
+
+msgid "Wartet auf Zulassung"
+msgstr "Awaiting admission"
+
+msgid "Gilt in dieser Sitzung"
+msgstr "Applies in this meeting"
+
+msgid "Nicht zugelassen"
+msgstr "Not admitted"
+
+msgid "Die Höchstzahl je Person ist erreicht."
+msgstr "The maximum per person has been reached."
+
+msgid "Das Gremium hat Übertragungen nicht zugelassen."
+msgstr "The body did not admit proxies."
+
+msgid "Vor der ersten Abstimmung wurde nicht über die Zulassung entschieden."
+msgstr "Admission was not decided before the first vote."
+
+msgid "Die Sitzung wurde abgesagt."
+msgstr "The meeting was cancelled."
+
+msgid "Die Sitzung ist beendet."
+msgstr "The meeting has ended."
+
+msgid "Von der übertragenden Person widerrufen."
+msgstr "Revoked by the person who transferred the vote."
+
+msgid "Von der Sitzungsleitung oder Protokollführung widerrufen."
+msgstr "Revoked by the chair or the minute taker."
+
+msgid "Im Portal"
+msgstr "In the portal"
+
+msgid "Schriftlich"
+msgstr "In writing"
+
+msgid "Die übertragende Person ist anwesend und stimmt selbst ab."
+msgstr "The person who transferred the vote is present and votes themselves."
+
+msgid "Für diese Person wurde schon abgestimmt."
+msgstr "A vote has already been cast for this person."
+
+msgid "Die übertragende Person ist bei dieser Wahl nicht stimmberechtigt."
+msgstr "The person who transferred the vote may not vote in this election."
+
+msgid "Sie sind in der Anwesenheit nicht als anwesend eingetragen."
+msgstr "You are not recorded as present."
+
+msgid "Sie sind bei dieser Wahl nicht stimmberechtigt."
+msgstr "You may not vote in this election."
+
+msgid "Bei geheimen Wahlen gibt es keine Stimmrechtsübertragung."
+msgstr "There is no voting proxy in secret elections."
+
+msgid "Die Übertragung gilt nicht."
+msgstr "The proxy does not apply."
+
+msgid "Sie haben Ihre Stimme für diese Sitzung übertragen."
+msgstr "You have transferred your vote for this meeting."
+
+msgid "Stimmrechtsübertragungen"
+msgstr "Voting proxies"
+
+msgid "Für diese Sitzung wurde keine Stimme übertragen."
+msgstr "No vote has been transferred for this meeting."
+
+msgid "Zugelassen mit Beschluss %1, höchstens %2 je Person."
+msgstr "Admitted by resolution %1, at most %2 per person."
+
+msgid "Für diese Sitzung nicht zugelassen."
+msgstr "Not admitted for this meeting."
+
+msgid "Für alle Sitzungen zugelassen, höchstens %1 je Person. Gilt ab Eröffnung der Sitzung."
+msgstr "Admitted for all meetings, at most %1 per person. Applies from the opening of the meeting."
+
+msgid "Über die Zulassung muss vor der ersten Abstimmung beschlossen werden."
+msgstr "Admission must be decided before the first vote."
+
+msgid "Übertragung widerrufen"
+msgstr "Revoke proxy"
+
+msgid "Bereits abgegebene Stimmen bleiben bestehen. Ab jetzt kann die andere Person nicht mehr für diese Stimme abstimmen."
+msgstr "Votes already cast remain. From now on the other person can no longer vote with this vote."
+
+msgid "Die Übertragung wurde widerrufen."
+msgstr "The proxy was revoked."
+
+msgid "Meine Stimme übertragen"
+msgstr "Transfer my vote"
+
+msgid "Stimme übertragen an"
+msgstr "Transfer vote to"
+
+msgid "Die Übertragung muss vor Eröffnung der Sitzung erklärt werden."
+msgstr "The proxy must be declared before the meeting is opened."
+
+msgid "Höchstens %1 übertragene Stimmen je Person."
+msgstr "At most %1 proxy votes per person."
+
+msgid "Stimme übertragen"
+msgstr "Transfer vote"
+
+msgid "Die Übertragung wurde erfasst."
+msgstr "The proxy was recorded."
+
+msgid "Schriftliche Übertragung erfassen"
+msgstr "Record a written proxy"
+
+msgid "Übertragende Person"
+msgstr "Person transferring"
+
+msgid "Stimme geht an"
+msgstr "Vote goes to"
+
+msgid "Schriftlich vorgelegt am"
+msgstr "Presented in writing on"
+
+msgid "Über die Zulassung entscheiden"
+msgstr "Decide on admission"
+
+msgid "Zugelassen"
+msgstr "Admitted"
+
+msgid "Beschluss dieser Sitzung"
+msgstr "Resolution of this meeting"
+
+msgid "Ohne eigenen Beschluss (nur bei \"Nicht zugelassen\")"
+msgstr "Without a resolution (only for \"Not admitted\")"
+
+msgid "Entscheidung speichern"
+msgstr "Save decision"
+
+msgid "Diese Entscheidung kann für diese Sitzung nicht mehr geändert werden."
+msgstr "This decision cannot be changed for this meeting afterwards."
+
+msgid "Die Entscheidung wurde gespeichert."
+msgstr "The decision was saved."
+
+msgid "Zustimmung aller"
+msgstr "Consent of all"
+
+msgid "Alle stimmen ab, dann Mehrheit"
+msgstr "Everyone votes, then majority"
+
+msgid "Einfache Mehrheit"
+msgstr "Simple majority"
+
+msgid "Zweidrittelmehrheit"
+msgstr "Two-thirds majority"
+
+msgid "Dreiviertelmehrheit"
+msgstr "Three-quarters majority"
+
+msgid "Nicht zustande gekommen"
+msgstr "Not reached"
+
+msgid "Es gab ein Nein oder eine Enthaltung, obwohl die Zustimmung aller nötig ist."
+msgstr "There was a no or an abstention although the consent of all is required."
+
+msgid "Bei Ablauf der Frist fehlten Stimmen."
+msgstr "Votes were missing when the deadline passed."
+
+msgid "Der festgeschriebene Kreis hat sich geändert."
+msgstr "The fixed circle has changed."
+
+msgid "Zur Übersicht der Umlaufbeschlüsse"
+msgstr "Back to written resolutions"
+
+msgid "Der Umlaufbeschluss konnte nicht geladen werden."
+msgstr "The written resolution could not be loaded."
+
+msgid "Noch keine Umlaufbeschlüsse. Ein Umlaufbeschluss ist möglich, wenn er beim Gremium eingeschaltet ist; starten können ihn Vorsitz, Stellvertretung, Schriftführung und Vorstand."
+msgstr "No written resolutions yet. A written resolution is possible when it is switched on for the committee; the chair, deputy chair, secretary and board can start one."
+
+msgid "Umlaufbeschluss starten"
+msgstr "Start written resolution"
+
+msgid "Fehlt noch"
+msgstr "Still missing"
+
+msgid "Umlaufbeschluss öffnen"
+msgstr "Open written resolution"
+
+msgid "Text, Regel und Frist können danach nicht mehr geändert werden."
+msgstr "Text, rule and deadline cannot be changed afterwards."
+
+msgid "Der Umlaufbeschluss wurde gestartet."
+msgstr "The written resolution was started."
+
+msgid "Festgeschriebener Kreis: %1"
+msgstr "Fixed circle: %1"
+
+msgid "Beteiligung: %1 von %2"
+msgstr "Participation: %1 of %2"
+
+msgid "Ihre Stimme: %1"
+msgstr "Your vote: %1"
+
+msgid "Ja %1, Nein %2, Enthaltung %3, keine Stimme %4"
+msgstr "Yes %1, no %2, abstention %3, no vote %4"
+
+msgid "Beschlussnummer: %1"
+msgstr "Resolution number: %1"
+
+msgid "Niederschrift als PDF"
+msgstr "Record as PDF"
+
+msgid "Eine Enthaltung zählt hier wie ein Nein: Der Umlaufbeschluss kommt dann nicht zustande."
+msgstr "An abstention counts like a no here: the written resolution is then not reached."
+
+msgid "Stimmen Sie diesem Beschlusstext zu?"
+msgstr "Do you agree with this resolution text?"
+
+msgid "Stimme abgeben"
+msgstr "Cast vote"
+
+msgid "Nach der Abgabe kann Ihre Stimme nicht mehr geändert oder zurückgezogen werden."
+msgstr "After casting, your vote cannot be changed or withdrawn."
+
+msgid "Sie führen %1 übertragene Stimme."
+msgid_plural "Sie führen %1 übertragene Stimmen."
+msgstr[0] "You hold %1 proxy vote."
+msgstr[1] "You hold %1 proxy votes."
+
+msgid "Der Kreis wird jetzt festgeschrieben: %1 Mitglied."
+msgid_plural "Der Kreis wird jetzt festgeschrieben: %1 Mitglieder."
+msgstr[0] "The circle is fixed now: %1 member."
+msgstr[1] "The circle is fixed now: %1 members."
+
+msgid "davon %1 übertragene Stimme"
+msgid_plural "davon %1 übertragene Stimmen"
+msgstr[0] "of which %1 proxy vote"
+msgstr[1] "of which %1 proxy votes"

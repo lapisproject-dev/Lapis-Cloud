@@ -197,6 +197,8 @@ data class ElectionBallotInput(
     val electionId: String,
     val answer: ElectionAnswer? = null,
     val selectedOptionIds: List<String> = emptyList(),
+    /** V1.9.402 -- cast the ballot carried for this member (open elections only). */
+    val onBehalfOfMemberId: String? = null,
 )
 
 /**

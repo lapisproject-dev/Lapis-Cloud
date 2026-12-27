@@ -59,7 +59,7 @@ private val OPTION_DTO = Regex("""\bElectionOptionDto\s*\(""")
 private val RESOLUTION_DTO = Regex("""\bResolutionDto\s*\(""")
 private val PUBLIC_RESOLUTION_DTO = Regex("""\bPublicApiResolutionDto\s*\(""")
 private val RESOLUTION_SNAPSHOT = Regex("""\bResolutionSnapshot\s*\(""")
-private val RESOLUTION_FIGURE_READ = Regex("""ResolutionTable\.votes(Yes|No|Abstain)\b""")
+private val RESOLUTION_FIGURE_READ = Regex("""\bResolutionTable\.votes(Yes|No|Abstain)\b""")
 
 /** The text of the function that starts at [signature] up to the next top-level or member `fun` declaration at the same indent. */
 internal fun functionBody(

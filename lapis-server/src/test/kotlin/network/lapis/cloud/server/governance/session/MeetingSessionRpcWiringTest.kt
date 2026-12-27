@@ -223,6 +223,7 @@ class MeetingSessionRpcWiringTest :
                         it == "scheduleMotionUrgent" ||
                         it == "listPredecessorCandidates" ||
                         it == "appendOtherBusinessItem" ||
+                        it == "setCommitteeDecisionSettings" ||
                         it == "extendVoteDeadline" ||
                         it == "setMeetingRsvp" ||
                         // V1.9.397: the attendance batch and the throttle status.

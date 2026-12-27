@@ -70,7 +70,8 @@ class AgendaItemAttachmentStoreTripwireTest :
             val source = SourceScan.blank(sharedSource("IGovernanceService.kt").readText())
             val methods = Regex("""suspend fun (\w+)""").findAll(source).map { it.groupValues[1] }.toList()
             // V1.9.397 appended recordAttendanceBatch and openingNoticeStatus.
-            val before = methods.dropLast(2)
+            // V1.9.402 appended setCommitteeDecisionSettings.
+            val before = methods.dropLast(3)
             before.dropLast(3).takeLast(3) shouldBe listOf("scheduleMotionUrgent", "listPredecessorCandidates", "appendOtherBusinessItem")
             before.takeLast(3) shouldBe listOf("extendVoteDeadline", "setMeetingRsvp", "getMeetingRsvp")
             methods.none { it.contains("AgendaAttachment", ignoreCase = true) } shouldBe true

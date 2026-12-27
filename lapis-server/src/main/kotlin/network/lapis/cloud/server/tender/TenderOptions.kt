@@ -38,7 +38,7 @@ internal object TenderOptions {
         val meetingCommittees =
             MeetingTable
                 .selectAll()
-                .where { MeetingTable.id inList resolutions.values.map { it[ResolutionTable.meetingId] }.distinct() }
+                .where { MeetingTable.id inList resolutions.values.mapNotNull { it[ResolutionTable.meetingId] }.distinct() }
                 .associate { it[MeetingTable.id] to it[MeetingTable.committeeId] }
         val committeeNames =
             CommitteeTable

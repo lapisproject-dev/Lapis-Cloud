@@ -296,7 +296,7 @@ object GovernancePersonalData : MemberPersonalDataContributor {
                         add(
                             buildJsonObject {
                                 put("id", row[ResolutionTable.id].toString())
-                                put("meetingId", row[ResolutionTable.meetingId].toString())
+                                put("meetingId", row[ResolutionTable.meetingId]?.toString())
                                 put("number", row[ResolutionTable.number])
                                 put("title", row[ResolutionTable.title])
                                 put("status", row[ResolutionTable.status].name)

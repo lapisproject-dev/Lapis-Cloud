@@ -37810,3 +37810,309 @@ msgid "Export erstellt (%1 Eintrag)."
 msgid_plural "Export erstellt (%1 Einträge)."
 msgstr[0] "Esportazione creata (%1 voce)."
 msgstr[1] "Esportazione creata (%1 voci)."
+
+msgid "Entscheidungswege"
+msgstr "Modalità di decisione"
+
+msgid "Ob dieses Verfahren zulässig ist, richtet sich nach der Satzung und dem Gesetz."
+msgstr "L'ammissibilità di questa procedura dipende dallo statuto e dalla legge."
+
+msgid "Stimmrechtsübertragung"
+msgstr "Delega di voto"
+
+msgid "Höchstzahl je Person"
+msgstr "Massimo per persona"
+
+msgid "Zulassung"
+msgstr "Ammissione"
+
+msgid "Je Sitzung durch Beschluss"
+msgstr "Con delibera in ogni riunione"
+
+msgid "Für alle Sitzungen"
+msgstr "Per tutte le riunioni"
+
+msgid "Bei geheimen Wahlen und im Umlaufbeschluss gibt es keine Stimmrechtsübertragung."
+msgstr "Nelle elezioni segrete e nelle delibere scritte non c'è delega di voto."
+
+msgid "Umlaufbeschluss"
+msgstr "Delibera scritta"
+
+msgid "Standardregel"
+msgstr "Regola predefinita"
+
+msgid "Mehrheit"
+msgstr "Maggioranza"
+
+msgid "Entscheidungswege speichern"
+msgstr "Salva le modalità di decisione"
+
+msgid "Die Entscheidungswege wurden gespeichert."
+msgstr "Le modalità di decisione sono state salvate."
+
+msgid "Die Frist muss mindestens %1 Stunden in der Zukunft liegen."
+msgstr "La scadenza deve essere tra almeno %1 ore."
+
+msgid "Stimme von %1 (übertragen)"
+msgstr "Voto di %1 (delegato)"
+
+msgid "Die übertragene Stimme konnte nicht abgegeben werden. Die Liste Ihrer Stimmen zeigt den aktuellen Stand."
+msgstr "Il voto delegato non è stato espresso. L'elenco dei suoi voti mostra lo stato attuale."
+
+msgid "Die übertragene Stimme wurde gespeichert, mit dem Namen der übertragenden Person und Ihrem Namen."
+msgstr "Il voto delegato è stato salvato con il nome del delegante e il suo."
+
+msgid "Ihre Stimmen"
+msgstr "I suoi voti"
+
+msgid "Wählen"
+msgstr "Vota"
+
+msgid "vertreten durch %1 (ohne Stimme)"
+msgstr "rappresentato da %1 (senza voto)"
+
+msgid "%1 von %2 Stimmrechten vertreten: %3 anwesend, %4 übertragen (erforderlich: %5)."
+msgstr "%1 di %2 diritti di voto rappresentati: %3 presenti, %4 delegati (richiesti: %5)."
+
+msgid "Einträge \"vertreten\" zählen hier nicht. Es zählen die Stimmrechtsübertragungen."
+msgstr "Le voci \"rappresentato\" qui non contano. Contano le deleghe di voto."
+
+msgid "Umlaufbeschlüsse"
+msgstr "Delibere scritte"
+
+msgid "Ein Umlaufbeschluss wird ohne Sitzung gefasst: Alle Mitglieder des festgeschriebenen Kreises stimmen bis zur Frist ab."
+msgstr "Una delibera scritta si adotta senza riunione: tutti i membri della cerchia fissata votano entro la scadenza."
+
+msgid "Wartet auf Zulassung"
+msgstr "In attesa di ammissione"
+
+msgid "Gilt in dieser Sitzung"
+msgstr "Si applica in questa riunione"
+
+msgid "Nicht zugelassen"
+msgstr "Non ammessa"
+
+msgid "Die Höchstzahl je Person ist erreicht."
+msgstr "È stato raggiunto il massimo per persona."
+
+msgid "Das Gremium hat Übertragungen nicht zugelassen."
+msgstr "L'organo non ha ammesso le deleghe."
+
+msgid "Vor der ersten Abstimmung wurde nicht über die Zulassung entschieden."
+msgstr "L'ammissione non è stata decisa prima della prima votazione."
+
+msgid "Die Sitzung wurde abgesagt."
+msgstr "La riunione è stata annullata."
+
+msgid "Die Sitzung ist beendet."
+msgstr "La riunione è terminata."
+
+msgid "Von der übertragenden Person widerrufen."
+msgstr "Revocata dal delegante."
+
+msgid "Von der Sitzungsleitung oder Protokollführung widerrufen."
+msgstr "Revocata dalla presidenza o dal verbalizzante."
+
+msgid "Im Portal"
+msgstr "Nel portale"
+
+msgid "Schriftlich"
+msgstr "Per iscritto"
+
+msgid "Die übertragende Person ist anwesend und stimmt selbst ab."
+msgstr "Il delegante è presente e vota personalmente."
+
+msgid "Für diese Person wurde schon abgestimmt."
+msgstr "Per questa persona si è già votato."
+
+msgid "Die übertragende Person ist bei dieser Wahl nicht stimmberechtigt."
+msgstr "Il delegante non ha diritto di voto in questa elezione."
+
+msgid "Sie sind in der Anwesenheit nicht als anwesend eingetragen."
+msgstr "Lei non risulta presente."
+
+msgid "Sie sind bei dieser Wahl nicht stimmberechtigt."
+msgstr "Lei non ha diritto di voto in questa elezione."
+
+msgid "Bei geheimen Wahlen gibt es keine Stimmrechtsübertragung."
+msgstr "Nelle elezioni segrete non c'è delega di voto."
+
+msgid "Die Übertragung gilt nicht."
+msgstr "La delega non si applica."
+
+msgid "Sie haben Ihre Stimme für diese Sitzung übertragen."
+msgstr "Ha delegato il suo voto per questa riunione."
+
+msgid "Stimmrechtsübertragungen"
+msgstr "Deleghe di voto"
+
+msgid "Für diese Sitzung wurde keine Stimme übertragen."
+msgstr "Per questa riunione non è stato delegato alcun voto."
+
+msgid "Zugelassen mit Beschluss %1, höchstens %2 je Person."
+msgstr "Ammesse con delibera %1, al massimo %2 per persona."
+
+msgid "Für diese Sitzung nicht zugelassen."
+msgstr "Non ammesse per questa riunione."
+
+msgid "Für alle Sitzungen zugelassen, höchstens %1 je Person. Gilt ab Eröffnung der Sitzung."
+msgstr "Ammesse per tutte le riunioni, al massimo %1 per persona. Si applica dall'apertura."
+
+msgid "Über die Zulassung muss vor der ersten Abstimmung beschlossen werden."
+msgstr "L'ammissione va decisa prima della prima votazione."
+
+msgid "Übertragung widerrufen"
+msgstr "Revoca delega"
+
+msgid "Bereits abgegebene Stimmen bleiben bestehen. Ab jetzt kann die andere Person nicht mehr für diese Stimme abstimmen."
+msgstr "I voti già espressi restano. Da ora l'altra persona non può più votare con questo voto."
+
+msgid "Die Übertragung wurde widerrufen."
+msgstr "La delega è stata revocata."
+
+msgid "Meine Stimme übertragen"
+msgstr "Delega il mio voto"
+
+msgid "Stimme übertragen an"
+msgstr "Delega il voto a"
+
+msgid "Die Übertragung muss vor Eröffnung der Sitzung erklärt werden."
+msgstr "La delega va dichiarata prima dell'apertura della riunione."
+
+msgid "Höchstens %1 übertragene Stimmen je Person."
+msgstr "Al massimo %1 voti delegati per persona."
+
+msgid "Stimme übertragen"
+msgstr "Delega voto"
+
+msgid "Die Übertragung wurde erfasst."
+msgstr "La delega è stata registrata."
+
+msgid "Schriftliche Übertragung erfassen"
+msgstr "Registra una delega scritta"
+
+msgid "Übertragende Person"
+msgstr "Delegante"
+
+msgid "Stimme geht an"
+msgstr "Il voto va a"
+
+msgid "Schriftlich vorgelegt am"
+msgstr "Presentata per iscritto il"
+
+msgid "Über die Zulassung entscheiden"
+msgstr "Decidi sull'ammissione"
+
+msgid "Zugelassen"
+msgstr "Ammesse"
+
+msgid "Beschluss dieser Sitzung"
+msgstr "Delibera di questa riunione"
+
+msgid "Ohne eigenen Beschluss (nur bei \"Nicht zugelassen\")"
+msgstr "Senza delibera (solo per \"Non ammessa\")"
+
+msgid "Entscheidung speichern"
+msgstr "Salva decisione"
+
+msgid "Diese Entscheidung kann für diese Sitzung nicht mehr geändert werden."
+msgstr "Questa decisione non potrà più essere modificata per questa riunione."
+
+msgid "Die Entscheidung wurde gespeichert."
+msgstr "La decisione è stata salvata."
+
+msgid "Zustimmung aller"
+msgstr "Consenso di tutti"
+
+msgid "Alle stimmen ab, dann Mehrheit"
+msgstr "Tutti votano, poi maggioranza"
+
+msgid "Einfache Mehrheit"
+msgstr "Maggioranza semplice"
+
+msgid "Zweidrittelmehrheit"
+msgstr "Maggioranza dei due terzi"
+
+msgid "Dreiviertelmehrheit"
+msgstr "Maggioranza dei tre quarti"
+
+msgid "Nicht zustande gekommen"
+msgstr "Non raggiunta"
+
+msgid "Es gab ein Nein oder eine Enthaltung, obwohl die Zustimmung aller nötig ist."
+msgstr "C'è stato un no o un'astensione sebbene serva il consenso di tutti."
+
+msgid "Bei Ablauf der Frist fehlten Stimmen."
+msgstr "Alla scadenza mancavano dei voti."
+
+msgid "Der festgeschriebene Kreis hat sich geändert."
+msgstr "La cerchia fissata è cambiata."
+
+msgid "Zur Übersicht der Umlaufbeschlüsse"
+msgstr "Torna alle delibere scritte"
+
+msgid "Der Umlaufbeschluss konnte nicht geladen werden."
+msgstr "Impossibile caricare la delibera scritta."
+
+msgid "Noch keine Umlaufbeschlüsse. Ein Umlaufbeschluss ist möglich, wenn er beim Gremium eingeschaltet ist; starten können ihn Vorsitz, Stellvertretung, Schriftführung und Vorstand."
+msgstr "Ancora nessuna delibera scritta. È possibile se attivata per l'organo; possono avviarla presidenza, vicepresidenza, segreteria e consiglio direttivo."
+
+msgid "Umlaufbeschluss starten"
+msgstr "Avvia delibera scritta"
+
+msgid "Fehlt noch"
+msgstr "Manca ancora"
+
+msgid "Umlaufbeschluss öffnen"
+msgstr "Apri delibera scritta"
+
+msgid "Text, Regel und Frist können danach nicht mehr geändert werden."
+msgstr "Testo, regola e scadenza non potranno più essere modificati."
+
+msgid "Der Umlaufbeschluss wurde gestartet."
+msgstr "La delibera scritta è stata avviata."
+
+msgid "Festgeschriebener Kreis: %1"
+msgstr "Cerchia fissata: %1"
+
+msgid "Beteiligung: %1 von %2"
+msgstr "Partecipazione: %1 di %2"
+
+msgid "Ihre Stimme: %1"
+msgstr "Il suo voto: %1"
+
+msgid "Ja %1, Nein %2, Enthaltung %3, keine Stimme %4"
+msgstr "Sì %1, no %2, astensione %3, nessun voto %4"
+
+msgid "Beschlussnummer: %1"
+msgstr "Numero di delibera: %1"
+
+msgid "Niederschrift als PDF"
+msgstr "Verbale in PDF"
+
+msgid "Eine Enthaltung zählt hier wie ein Nein: Der Umlaufbeschluss kommt dann nicht zustande."
+msgstr "Qui un'astensione vale come un no: la delibera scritta non viene raggiunta."
+
+msgid "Stimmen Sie diesem Beschlusstext zu?"
+msgstr "Approva questo testo di delibera?"
+
+msgid "Stimme abgeben"
+msgstr "Esprimi voto"
+
+msgid "Nach der Abgabe kann Ihre Stimme nicht mehr geändert oder zurückgezogen werden."
+msgstr "Dopo l'invio il voto non può essere modificato né ritirato."
+
+msgid "Sie führen %1 übertragene Stimme."
+msgid_plural "Sie führen %1 übertragene Stimmen."
+msgstr[0] "Lei detiene %1 voto delegato."
+msgstr[1] "Lei detiene %1 voti delegati."
+
+msgid "Der Kreis wird jetzt festgeschrieben: %1 Mitglied."
+msgid_plural "Der Kreis wird jetzt festgeschrieben: %1 Mitglieder."
+msgstr[0] "La cerchia viene fissata ora: %1 membro."
+msgstr[1] "La cerchia viene fissata ora: %1 membri."
+
+msgid "davon %1 übertragene Stimme"
+msgid_plural "davon %1 übertragene Stimmen"
+msgstr[0] "di cui %1 voto delegato"
+msgstr[1] "di cui %1 voti delegati"

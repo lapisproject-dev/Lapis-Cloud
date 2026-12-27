@@ -1452,3 +1452,24 @@ dto:MyCashAuditGrantDto.signedOffAt	A	stamped by the server clock (DbClock/Serve
 dto:MyCashAuditGrantDto.validFrom	D	calendar date (LocalDate); never converted
 dto:MyCashAuditGrantDto.validUntil	D	calendar date (LocalDate); never converted
 dto:MyCollectiveReceiptDto.issuedAt	A	stamped by the server clock (DbClock/ServerClock) or derived from it; stored and sent as UTC
+dto:VotingProxyDto.declaredAt	A	stamped by the server clock (DbClock/ServerClock); stored and sent as UTC; V1.9.402
+dto:ProxyAdmissionDto.decidedAt	A	stamped by the server clock (DbClock/ServerClock); stored and sent as UTC; V1.9.402
+dto:WrittenResolutionSummaryDto.startedAt	A	stamped by the server clock (DbClock/ServerClock); stored and sent as UTC; V1.9.402
+dto:WrittenResolutionDto.startedAt	A	stamped by the server clock (DbClock/ServerClock); stored and sent as UTC; V1.9.402
+dto:WrittenResolutionDto.electorateFrozenAt	A	stamped by the server clock (DbClock/ServerClock); stored and sent as UTC; V1.9.402
+dto:WrittenResolutionDto.decidedAt	A	stamped by the server clock (DbClock/ServerClock); stored and sent as UTC; V1.9.402
+col:MeetingTable.proxyAdmissionDecidedAt	A	stamped by the server clock (DbClock/ServerClock); stored and sent as UTC; V1.9.402
+col:VotingProxyTable.declaredAt	A	stamped by the server clock (DbClock/ServerClock); stored and sent as UTC; V1.9.402
+col:VotingProxyTable.statusChangedAt	A	stamped by the server clock (DbClock/ServerClock); stored and sent as UTC; V1.9.402
+col:WrittenResolutionTable.startedAt	A	stamped by the server clock (DbClock/ServerClock); stored and sent as UTC; V1.9.402
+col:WrittenResolutionTable.electorateFrozenAt	A	stamped by the server clock (DbClock/ServerClock); stored and sent as UTC; V1.9.402
+col:WrittenResolutionTable.decidedAt	A	stamped by the server clock (DbClock/ServerClock); stored and sent as UTC; V1.9.402
+col:WrittenResolutionBallotTable.castAt	A	stamped by the server clock (DbClock/ServerClock); stored and sent as UTC; V1.9.402
+dto:VotingProxyDto.paperPresentedAt	B	wall-clock time of the organization typed in by a person, never converted; V1.9.402
+dto:PaperProxyInput.presentedAt	B	wall-clock time of the organization typed in by a person, never converted; V1.9.402
+dto:ProtocolProxyDto.paperPresentedAt	B	wall-clock time of the organization typed in by a person, never converted; V1.9.402
+dto:WrittenResolutionSummaryDto.closesAt	B	wall-clock time of the organization typed in by a person, never converted; V1.9.402
+dto:WrittenResolutionDto.closesAt	B	wall-clock time of the organization typed in by a person, never converted; V1.9.402
+dto:WrittenResolutionInput.closesAt	B	wall-clock time of the organization typed in by a person, never converted; V1.9.402
+col:VotingProxyTable.paperPresentedAt	B	wall-clock time of the organization typed in by a person, never converted; V1.9.402
+col:WrittenResolutionTable.closesAt	B	wall-clock time of the organization typed in by a person, never converted; V1.9.402

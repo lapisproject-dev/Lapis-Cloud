@@ -12,6 +12,8 @@ import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.generated.MotionTable
 import network.lapis.cloud.server.governance.deadline.DecisionDeadline
 import network.lapis.cloud.server.governance.deadline.DecisionKind
+import network.lapis.cloud.server.governance.proxy.VotingProxyLifecycle
+import network.lapis.cloud.server.governance.proxy.record
 import network.lapis.cloud.server.member.VotingRightPolicy
 import network.lapis.cloud.server.notice.DecisionNoticePlanner
 import network.lapis.cloud.server.security.CurrentMember
@@ -332,6 +334,8 @@ internal fun openVotingLocked(
             it[ElectionEligibleVoterTable.memberId] = mId
         }
     }
+    // V1.9.402: the first opened ballot of a meeting decides what happens to waiting voting proxies (election -> meeting -> proxy).
+    val proxyAudits = VotingProxyLifecycle.onFirstBallotOpened(meetingId)
     // Room lock happens HERE -- after the (potentially huge) snapshot insert above, and
     // directly before the status flip below -- see this method's own KDoc addition above
     // (Stolperfalle §9.7). Only acquired for a secret Election at all (D2/D5 -- the whole
@@ -359,5 +363,6 @@ internal fun openVotingLocked(
             actorRole = current.role,
         )
     }
+    proxyAudits.record(current)
     return OpenVotingPrep(meetingId = meetingId, secret = secret)
 }

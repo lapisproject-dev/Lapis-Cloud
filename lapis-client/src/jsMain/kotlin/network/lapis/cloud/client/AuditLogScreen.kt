@@ -486,6 +486,9 @@ fun decodeAuditSnapshot(
             AuditEntityType.CERTIFIED_REVERSAL_REJECTION -> null
             AuditEntityType.MEMBER_IMPORT -> null
             AuditEntityType.MEMBER_EXPORT -> null
+            // V1.9.402 -- ids, states and counts.
+            AuditEntityType.VOTING_PROXY -> null
+            AuditEntityType.WRITTEN_RESOLUTION -> null
             // V1.0 Videokonferenzen, Wave 3 "Externes Streaming" -- same "no dedicated snapshot
             // type yet" reasoning as CONFERENCE_RECORDING above; the streaming RPC/audit-write
             // step (a later wave step) may introduce one.
@@ -810,7 +813,7 @@ internal fun renderResolutionSnapshotBody(
     figuresWithheld: Boolean,
 ) {
     val details = panel.detailList()
-    details.labelValueRow(gettext("Sitzung (ID)"), snapshot.meetingId)
+    snapshot.meetingId?.let { details.labelValueRow(gettext("Sitzung (ID)"), it) }
     details.labelValueRow(gettext("Nummer"), snapshot.number)
     details.labelValueRow(gettext("Titel"), snapshot.title)
     details.labelValueRow(gettext("Text"), snapshot.text)

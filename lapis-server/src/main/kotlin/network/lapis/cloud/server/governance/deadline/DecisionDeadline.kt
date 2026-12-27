@@ -34,6 +34,17 @@ internal object DecisionDeadline {
         if (closesAt > wallNow.plusWall(MAX_AFTER_OPEN)) throw ConflictException("The deadline may be at most 90 days ahead")
     }
 
+    val MIN_WRITTEN_RESOLUTION: Duration = 24.hours
+
+    /** V1.9.402 -- a written resolution always has a deadline in `[wallNow + 24h, wallNow + 90d]`. */
+    fun requireValidForWrittenResolution(
+        closesAt: LocalDateTime,
+        wallNow: LocalDateTime,
+    ) {
+        if (closesAt < wallNow.plusWall(MIN_WRITTEN_RESOLUTION)) throw ConflictException("The deadline must be at least 24 hours ahead")
+        if (closesAt > wallNow.plusWall(MAX_AFTER_OPEN)) throw ConflictException("The deadline may be at most 90 days ahead")
+    }
+
     /** A running decision is only ever PROLONGED. A deadline that has already passed cannot be revived. */
     fun requireValidExtension(
         old: LocalDateTime,

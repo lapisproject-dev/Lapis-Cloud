@@ -17,6 +17,7 @@ import io.kvision.panel.hPanel
 import io.kvision.panel.vPanel
 import kotlinx.browser.document
 import kotlinx.browser.window
+import network.lapis.cloud.shared.domain.BallotSlotDto
 import network.lapis.cloud.shared.domain.ElectionAnswer
 import network.lapis.cloud.shared.domain.ElectionBallotInput
 import network.lapis.cloud.shared.domain.ElectionDto
@@ -86,9 +87,11 @@ internal fun renderElectionBooth(
     openBallotBanner: Boolean = false,
     onBusyChanged: (Boolean) -> Unit = {},
     ballotLock: BallotLockHook? = null,
+    // V1.9.402 -- set when the holder of a voting proxy casts the vote of another member (open elections only).
+    carried: BallotSlotDto? = null,
     onExit: (refresh: Boolean) -> Unit,
 ) {
-    ElectionBooth(panel, election, onExit, openBallotBanner, onBusyChanged, ballotLock).showSelect()
+    ElectionBooth(panel, election, onExit, openBallotBanner, onBusyChanged, ballotLock, carried).showSelect()
 }
 
 private class ElectionBooth(
@@ -98,6 +101,7 @@ private class ElectionBooth(
     private val openBallotBanner: Boolean,
     private val onBusyChanged: (Boolean) -> Unit,
     private val ballotLock: BallotLockHook?,
+    private val carried: BallotSlotDto?,
 ) {
     private var answer: ElectionAnswer? = null
     private var selectedIds: List<String> = emptyList()
@@ -135,6 +139,7 @@ private class ElectionBooth(
         val booth = fresh()
         booth.h2(tr("Stimmabgabe")) { addCssClass("h5") }
         booth.untrustedP(election.title, className = "fw-bold mb-0")
+        carriedBanner(booth)
         if (openBallotBanner && !election.secret) {
             booth.p(tr("Diese Abstimmung ist offen und wird namentlich gespeichert")) {
                 addCssClasses("alert alert-warning mb-0")
@@ -258,10 +263,19 @@ private class ElectionBooth(
         }
     }
 
+    private fun carriedBanner(booth: SimplePanel) {
+        val slot = carried ?: return
+        booth.div(sanitizeUntrustedI18nText(gettext("Stimme von %1 (übertragen)", slot.displayName))) {
+            addCssClasses("alert alert-warning mb-0")
+            setAttribute("role", "note")
+        }
+    }
+
     private fun showReview() {
         val booth = fresh()
         booth.h2(tr("Auswahl prüfen")) { addCssClass("h5") }
         booth.untrustedP(election.title, className = "fw-bold mb-0")
+        carriedBanner(booth)
         val lines =
             if (election.electionType == ElectionType.YES_NO) {
                 listOfNotNull(answer?.let { answerLabel(it) })
@@ -339,7 +353,13 @@ private class ElectionBooth(
         onBusyChanged(true)
         runGuardedAction(button) {
             try {
-                val input = ElectionBallotInput(electionId = election.id, answer = answer, selectedOptionIds = selectedIds)
+                val input =
+                    ElectionBallotInput(
+                        electionId = election.id,
+                        answer = answer,
+                        selectedOptionIds = selectedIds,
+                        onBehalfOfMemberId = carried?.memberId,
+                    )
                 val outcome = castBallotGuarded(input)
                 // A conflict inside the conference room usually means "the stream is not paused yet" (or a stream of ANOTHER room of the
                 // Sitzung): if the probe says the election is still open and the member has not voted, the selection is kept.
@@ -367,8 +387,10 @@ private class ElectionBooth(
                             tr("Keine Stimmberechtigung"),
                             tr("Sie stehen nicht im Wählerverzeichnis dieser Wahl und können nicht abstimmen."),
                         )
-                    CastOutcome.Conflict -> explainFailure(connectionLost = false, alreadyProbed = probed)
-                    CastOutcome.Failed -> explainFailure(connectionLost = true)
+                    // V1.9.402: the caller's own participation says nothing about a carried ballot, so no claim is made about it.
+                    CastOutcome.Conflict ->
+                        if (carried != null) showCarriedUnknown() else explainFailure(connectionLost = false, alreadyProbed = probed)
+                    CastOutcome.Failed -> if (carried != null) showCarriedUnknown() else explainFailure(connectionLost = true)
                 }
             } finally {
                 inFlight = false
@@ -424,6 +446,13 @@ private class ElectionBooth(
         }
     }
 
+    private fun showCarriedUnknown() =
+        showTerminal(
+            tr("Stimmabgabe gerade nicht möglich"),
+            tr("Die übertragene Stimme konnte nicht abgegeben werden. Die Liste Ihrer Stimmen zeigt den aktuellen Stand."),
+            alert = true,
+        )
+
     private fun showTerminal(
         title: String,
         text: String,
@@ -446,7 +475,13 @@ private class ElectionBooth(
     private fun showDone() {
         val booth = fresh()
         booth.h2(tr("Ihre Stimme wurde gezählt")) { addCssClass("h5") }
-        booth.p(tr("Vielen Dank. Ihre Stimme wurde mit Ihrem Namen gespeichert."))
+        booth.p(
+            if (carried == null) {
+                tr("Vielen Dank. Ihre Stimme wurde mit Ihrem Namen gespeichert.")
+            } else {
+                tr("Die übertragene Stimme wurde gespeichert, mit dem Namen der übertragenden Person und Ihrem Namen.")
+            },
+        )
         booth.button(tr("Fertig"), style = ButtonStyle.PRIMARY).onClick { exit(true) }
     }
 

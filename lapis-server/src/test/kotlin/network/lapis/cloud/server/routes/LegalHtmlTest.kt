@@ -424,6 +424,10 @@ class LegalHtmlTest :
                     // The privacy page is a legal text and was NOT changed without review: it SHOULD name notices and meeting answers
                     // before an operator switches the notices on.
                     "notifications",
+                    // V1.9.402: voting proxies and written resolutions are part of the organisation's own governance processing, covered by
+                    // the governance umbrella bullet; both functions are off by default. The privacy page is a legal text and was NOT
+                    // changed without review: if it should name them, add a keyword entry above instead.
+                    "decisionPaths",
                 )
 
             PersonalDataRegistry.contributors.forEach { contributor ->

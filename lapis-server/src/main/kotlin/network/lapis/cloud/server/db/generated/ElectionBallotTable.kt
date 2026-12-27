@@ -15,6 +15,9 @@ public object ElectionBallotTable : Table("election_ballot") {
     public val electionId: Column<Uuid> = reference("election_id", ElectionTable.id)
     public val memberId: Column<Uuid?> = optReference("member_id", MemberTable.id)
 
+    // V1.9.402 -- hand-edited (V207__voting_proxy.sql): the holder who cast a carried ballot, only on named ballots.
+    public val castByMemberId: Column<Uuid?> = optReference("cast_by_member_id", MemberTable.id)
+
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 
     // Note: 2 index(es) declared on this entity are not emitted —

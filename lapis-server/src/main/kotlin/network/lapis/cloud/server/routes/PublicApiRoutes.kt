@@ -177,12 +177,17 @@ fun Route.registerPublicApiRoutes(
             val (items, total) =
                 transaction {
                     GovernanceReads.listResolutions(
+                        meetingResolutionsOnly = true,
                         committeeId = committeeId,
                         meetingId = meetingId,
                         limit = page.limit,
                         offset = page.offset,
                     ) to
-                        GovernanceReads.countResolutions(committeeId = committeeId, meetingId = meetingId)
+                        GovernanceReads.countResolutions(
+                            committeeId = committeeId,
+                            meetingId = meetingId,
+                            meetingResolutionsOnly = true,
+                        )
                 }
             call.respondPublicApiJson(
                 serializer = PublicApiResolutionsPageDto.serializer(),
@@ -204,7 +209,8 @@ fun Route.registerPublicApiRoutes(
                 call.respondPublicApiBadRequest("Invalid resolution id.")
                 return@publicApiHandler
             }
-            val resolution = transaction { GovernanceReads.getResolution(id = id) }
+            // V1.9.402: written resolutions are not part of the public API (their meetingId would be null).
+            val resolution = transaction { GovernanceReads.getResolution(id = id)?.takeIf { it.meetingId != null } }
             if (resolution == null) {
                 call.respondPublicApiNotFound("Resolution not found.")
                 return@publicApiHandler
@@ -328,7 +334,7 @@ private fun CommitteeDto.toPublicApiDto(): PublicApiCommitteeDto =
 private fun ResolutionDto.toPublicApiDto(): PublicApiResolutionDto =
     PublicApiResolutionDto(
         id = id,
-        meetingId = meetingId,
+        meetingId = checkNotNull(meetingId),
         number = number,
         title = title,
         text = text,

@@ -372,11 +372,13 @@ internal object MeetingRewardPolicyOperations {
             ResolutionTable.selectAll().where { ResolutionTable.id eq resolutionId }.singleOrNull()
                 ?: throw ConflictException(RESOLUTION_INVALID)
         if (resolution[ResolutionTable.status] != ResolutionStatus.ADOPTED) throw ConflictException(RESOLUTION_INVALID)
+        // V1.9.402: a written resolution has no meeting and cannot be the basis of the policy.
+        val meetingId = resolution[ResolutionTable.meetingId] ?: throw ConflictException(RESOLUTION_INVALID)
         val committeeType =
             MeetingTable
                 .innerJoin(CommitteeTable)
                 .select(CommitteeTable.type)
-                .where { MeetingTable.id eq resolution[ResolutionTable.meetingId] }
+                .where { MeetingTable.id eq meetingId }
                 .singleOrNull()
                 ?.get(CommitteeTable.type)
         if (committeeType != CommitteeType.GENERAL_ASSEMBLY) throw ConflictException(RESOLUTION_INVALID)

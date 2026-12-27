@@ -211,6 +211,9 @@ class AuditLogSchemaDriftTest :
                             // V1.9.401 (V206)
                             "MEMBER_IMPORT",
                             "MEMBER_EXPORT",
+                            // V1.9.402 (V207/V208)
+                            "VOTING_PROXY",
+                            "WRITTEN_RESOLUTION",
                         ),
                     externalFqName = "network.lapis.cloud.shared.domain.AuditEntityType",
                 )

@@ -12,6 +12,8 @@ import network.lapis.cloud.server.db.isUniqueViolation
 import network.lapis.cloud.server.db.withSavepoint
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
 import network.lapis.cloud.server.governance.attachments.AgendaItemAttachmentStore
+import network.lapis.cloud.server.governance.proxy.VotingProxyLifecycle
+import network.lapis.cloud.server.governance.proxy.record
 import network.lapis.cloud.server.member.VotingRightPolicy
 import network.lapis.cloud.server.rpc.computeQuorum
 import network.lapis.cloud.server.security.CurrentMember
@@ -124,6 +126,7 @@ internal class MeetingSessionOperations(
                 it[openedAt] = DbClock.nowLocalDateTime()
                 it[currentAgendaItemId] = firstItem
             }
+            val proxyAudits = VotingProxyLifecycle.onMeetingOpened(ctx.meetingId)
             MeetingSessionAudit.record(
                 actor = current,
                 snapshot =
@@ -133,6 +136,7 @@ internal class MeetingSessionOperations(
                         toAgendaItemId = firstItem?.toString(),
                     ),
             )
+            proxyAudits.record(current)
         }
         return requireState(current = current, roomId = roomId)
     }

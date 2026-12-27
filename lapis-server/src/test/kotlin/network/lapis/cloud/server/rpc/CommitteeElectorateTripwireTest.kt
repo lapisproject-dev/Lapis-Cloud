@@ -46,6 +46,10 @@ class CommitteeElectorateTripwireTest :
                 "network/lapis/cloud/server/rpc/SystemicConsensusService.kt" to
                     (1 to "snapshotEligibility: the consensus' own snapshot is taken here"),
                 "network/lapis/cloud/server/db/StagingSeedGovernance.kt" to (1 to "staging seed: writes an election snapshot"),
+                "network/lapis/cloud/server/governance/proxy/VotingProxyOperations.kt" to
+                    (1 to "V1.9.402: the people who may be named as holder or grantor, a live list that decides nothing"),
+                "network/lapis/cloud/server/governance/written/WrittenResolutionOperations.kt" to
+                    (1 to "V1.9.402 currentElectorate: the written resolution's own snapshot and its R14 check"),
                 "network/lapis/cloud/server/governance/series/MeetingMinorityOperations.kt" to
                     (1 to "V1.9.375 minority request: N of the electorate is frozen into the request when it is created (the quorum base)"),
             )
@@ -86,6 +90,8 @@ class CommitteeElectorateTripwireTest :
                 mapOf(
                     "network/lapis/cloud/server/rpc/CommitteeEligibility.kt" to 1,
                     "network/lapis/cloud/server/rpc/VoteOwnParticipation.kt" to 1,
+                    // V1.9.402: grantor and holder of a voting proxy must be voters
+                    "network/lapis/cloud/server/governance/proxy/VotingProxyOperations.kt" to 1,
                     // V1.9.375: only a voter may create or support a minority request
                     "network/lapis/cloud/server/governance/series/MeetingMinorityOperations.kt" to 2,
                 )

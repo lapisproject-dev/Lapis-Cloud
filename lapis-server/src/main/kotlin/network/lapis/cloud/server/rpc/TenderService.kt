@@ -813,10 +813,12 @@ class TenderService(
         motion: ResultRow,
         excluded: Set<Uuid>,
     ): Int {
-        val meeting = MeetingTable.selectAll().where { MeetingTable.id eq resolution[ResolutionTable.meetingId] }.single()
+        // V1.9.402: an award resolution is always a meeting resolution (tenders are bound to motions, a written resolution has none).
+        val meetingId = requireNotNull(resolution[ResolutionTable.meetingId]) { "award resolution without a meeting" }
+        val meeting = MeetingTable.selectAll().where { MeetingTable.id eq meetingId }.single()
         return computeQuorum(
             policy = votingRightPolicy,
-            meetingId = resolution[ResolutionTable.meetingId],
+            meetingId = meetingId,
             committeeId = motion[MotionTable.targetCommitteeId],
             scheduledDate = meeting[MeetingTable.scheduledAt].date,
             voteId = resolution[ResolutionTable.voteId],

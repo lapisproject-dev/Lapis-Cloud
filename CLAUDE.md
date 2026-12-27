@@ -918,3 +918,16 @@ Details: Abschnitt "Stage 3 wave 7" in `docs/architecture/encounter-space.adoc`.
 - `ICashAuditService` and then `IDonationReceiptService` are registered LAST (Kilua route ids); new methods go to the end of the interface.
 - After the release, V205 changes only through a new migration.
 - Design: `docs/architecture/cash-audit-and-collective-receipts.adoc`.
+
+## Stimmrechtsübertragung und Umlaufbeschluss (V1.9.402, V207/V208)
+
+- `VotingProxyStore` is the only writer of `voting_proxy` (keeps `open_grantor_key` in step); `presentVotingRights` is the only count of
+  present voting rights. `DecisionPathsTripwireTest` pins both.
+- `onBehalfOfMemberId` / `cast_by_member_id` exist on the election path only, never for a secret election, a vote, consensus, poll or written
+  resolution.
+- Lock order: motion -> decision subject (election, vote, consensus, written_resolution) -> meeting -> voting_proxy -> attendance; audit last.
+- `resolution.meeting_id` is NULL for a written resolution. Handle it explicitly, never with `!!`.
+- `meeting.proxy_admission_resolution_id` and `written_resolution.resolution_id` have NO foreign key (cycles the backup cannot restore).
+- R14: a written resolution re-checks its frozen circle (unlike every other snapshot, see V1.9.298). Figures never leave the server before the
+  decision.
+- Both functions are off per committee by default; off means byte-identical quorum, Protokoll and PDF.

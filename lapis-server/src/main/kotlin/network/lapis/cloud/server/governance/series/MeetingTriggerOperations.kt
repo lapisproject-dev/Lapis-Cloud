@@ -12,6 +12,9 @@ import network.lapis.cloud.server.db.isUniqueViolation
 import network.lapis.cloud.server.db.withSavepoint
 import network.lapis.cloud.server.governance.agenda.AgendaOrdering
 import network.lapis.cloud.server.governance.meetingevent.MeetingEventLinkOperations
+import network.lapis.cloud.server.governance.proxy.PendingProxyAudit
+import network.lapis.cloud.server.governance.proxy.VotingProxyLifecycle
+import network.lapis.cloud.server.governance.proxy.record
 import network.lapis.cloud.server.governance.session.MeetingSessionAudit
 import network.lapis.cloud.server.governance.session.ProtocolApprovalItems
 import network.lapis.cloud.server.security.CurrentMember
@@ -137,11 +140,13 @@ internal object MeetingTriggerOperations {
         val series = source[MeetingTable.seriesId]?.let { lockSeries(it) }
 
         val cancelled = status == MeetingStatus.PLANNED
+        val proxyAudits = mutableListOf<PendingProxyAudit>()
         val approvalAudits = mutableListOf<network.lapis.cloud.shared.domain.MeetingSessionAuditSnapshot>()
         if (cancelled) {
             MeetingTable.update({ MeetingTable.id eq sourceId }) { it[MeetingTable.status] = MeetingStatus.CANCELLED }
             approvalAudits += ProtocolApprovalItems.onMeetingCancelled(sourceId)
             MeetingEventLinkOperations.Lifecycle.onMeetingCancelled(actor = actor, meetingId = sourceId)
+            proxyAudits += VotingProxyLifecycle.onMeetingClosedOrCancelled(meetingId = sourceId, cancelled = true)
         }
         val trigger = MeetingCreationTrigger.valueOf(reason.name)
         val relief = reason == MeetingReplacementReason.QUORUM_FAILED && series?.get(MeetingSeriesTable.quorumReliefOnRepeat) == true
@@ -179,6 +184,7 @@ internal object MeetingTriggerOperations {
         approvalAudits += ProtocolApprovalItems.onMeetingCreated(newId)
         // Audit LAST.
         approvalAudits.forEach { MeetingSessionAudit.record(actor = actor, snapshot = it) }
+        proxyAudits.record(actor)
         if (cancelled) {
             MeetingAudit.record(
                 actor = actor,

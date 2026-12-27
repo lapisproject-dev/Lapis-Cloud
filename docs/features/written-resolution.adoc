@@ -1,0 +1,43 @@
+= Written resolution (V1.9.402)
+:toc:
+
+Whether this procedure is admissible depends on your statutes and the law; Lapis Cloud does not assess it.
+
+== What it does
+
+A committee with the function switched on (off by default) can decide without a meeting. The chair, deputy chair, secretary or the board
+starts it with title, text, rule and a deadline of at least 24 hours and at most 90 days. The circle (electorate, active members) is frozen
+at the start. Text, rule and deadline never change; an answer cannot be changed or withdrawn; there are no proxies.
+
+== Decision
+
+[kuml, written-resolution-flow, svg]
+----
+stateDiagram(name = "Written resolution") {
+    val initial = initialState()
+    val open = state(name = "OPEN")
+    val adopted = state(name = "ADOPTED")
+    val rejected = state(name = "REJECTED")
+    val notReached = state(name = "NOT_REACHED")
+    transition(source = initial, target = open) { trigger = "start" }
+    transition(source = open, target = adopted) { trigger = "all consent / majority of Yes and No" }
+    transition(source = open, target = rejected) { trigger = "all answered without majority" }
+    transition(source = open, target = notReached) { trigger = "No or abstention, deadline, circle changed" }
+}
+----
+
+* Consent of all: one No or abstention ends it at once.
+* Everybody votes, then majority: only after every member answered. Abstentions do not count; a tie, or no Yes and No at all, rejects.
+* A member of the frozen circle who is no longer eligible (status, voting right, anonymisation, membership of the committee) ends it as
+  `NOT_REACHED`. This is checked on every answer, on reading it and by the deadline poller, so at the latest after 60 seconds. It is a
+  deliberate difference to elections and votes, whose snapshot is never recomputed.
+
+No interim result exists. The number of answers is visible to the starter, the chair of the committee and the board only.
+
+== Record
+
+`ADOPTED` and `REJECTED` write a resolution (mode `WRITTEN_RESOLUTION`, no meeting) into the committee's number series. `NOT_REACHED` writes
+none. A PDF is generated on download from the stored values (`/api/written-resolutions/{id}/protocol.pdf`), for the circle, the committee
+and the board. Written resolutions are not part of the public API, and no `resolution.adopted` webhook is sent for them.
+
+While open, and when not reached, only the circle, the starter, the committee and the board can read it.

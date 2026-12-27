@@ -1,0 +1,69 @@
+= Voting proxy (V1.9.402)
+:toc:
+
+Whether this procedure is admissible depends on your statutes and the law; Lapis Cloud does not assess it.
+
+== What it does
+
+A member of a committee's electorate can transfer their vote for one meeting to another member of the same electorate. The function is off
+by default and switched on per committee (BOARD/ADMIN, "Entscheidungswege").
+
+* Maximum number of proxies per holder: 1 to 10.
+* Admission: by a resolution in each meeting (`PER_MEETING`), or once for all meetings (`ALL_MEETINGS`). With `ALL_MEETINGS` there is no decision per meeting: a single meeting cannot override it, and a paper proxy recorded after the opening applies at once.
+* No chains, no self-proxy, one open proxy per grantor and meeting.
+* Proxies never apply to secret elections or written resolutions. LTR votes and consensus ratings are cast by the member themselves.
+
+The statutes of some organisations require secret elections for personnel decisions (for example § 13 (2) of the PdV statutes); such
+elections stay without proxies. The default has not been legally reviewed against § 32 (3) BGB.
+
+== Lifecycle
+
+[kuml, voting-proxy-states, svg]
+----
+stateDiagram(name = "Voting proxy") {
+    val initial = initialState()
+    val waiting = state(name = "WAITING")
+    val active = state(name = "ACTIVE")
+    val notAdmitted = state(name = "NOT_ADMITTED")
+    val revoked = state(name = "REVOKED")
+    val ended = state(name = "ENDED")
+    transition(source = initial, target = waiting) { trigger = "declare" }
+    transition(source = waiting, target = active) { trigger = "admitted" }
+    transition(source = waiting, target = notAdmitted) { trigger = "refused, lowered maximum, first ballot" }
+    transition(source = waiting, target = revoked) { trigger = "revoke" }
+    transition(source = active, target = revoked) { trigger = "revoke" }
+    transition(source = active, target = ended) { trigger = "meeting held or cancelled" }
+}
+----
+
+* A declaration is possible until the meeting is opened and no ballot of the meeting has been opened. A written proxy may be recorded later
+  by the chair or minute taker if it was presented before the opening, but only until the first ballot.
+* The admission is decided once, before the first ballot. Admitting needs an adopted headcount resolution of the same meeting.
+* The first opened vote, election or rating of a meeting refuses every waiting proxy of a `PER_MEETING` committee without a decision; for
+  `ALL_MEETINGS` it applies them (a meeting that is never opened in the conference room has no other moment).
+* If the maximum is exceeded, the proxy presented first wins (then declared first).
+
+== Choosing a person
+
+There is no list of the eligible members. The forms search by name: at least three characters, at most ten hits, rate limited together with
+the message search. A member who is neither chair nor minute taker does not find people who opted out of discovery or are blocked, and the
+hits do not tell who has already transferred a vote. The chair and the minute taker, who record written proxies, find every voting member.
+
+== Ballots
+
+An open election accepts `onBehalfOfMemberId`. The carried ballot is stored with the grantor as member and the holder in
+`cast_by_member_id`. It needs: proxy `ACTIVE`, grantor not present and not yet voted, both eligible, holder recorded present. While those
+hold, the grantor cannot vote themselves; as soon as one falls away, they can. A ballot already written stays.
+
+== Quorum
+
+With the function on, the quorum counts people present plus applying proxies; "represented" entries do not count. A headcount resolution may
+not hold more votes than that. With the function off nothing changes.
+
+== Locks
+
+`motion -> election | vote | consensus | written_resolution -> meeting -> voting_proxy -> attendance`, audit log last. A ballot locks the
+election and the proxy row, never the meeting. Declaring and revoking lock the meeting and proxy rows, never an election.
+
+Known limitation: the conference panel locks the meeting before the motion, so opening the same motion's election from the elections screen
+and from the panel at the same moment can end in a database deadlock on PostgreSQL ("server busy", retry).

@@ -566,6 +566,10 @@ classDiagram(name = "Election") {
         attribute(name = "castAt", type = "LocalDateTime") {
             stereotype("Column") { "columnName" to "cast_at" }
         }
+        attribute(name = "castByMemberId", type = "UUID") {
+            multiplicity = Multiplicity(0, 1)
+            stereotype("Column") { "columnName" to "cast_by_member_id" } // V1.9.402 (V207): holder of a carried named ballot
+        }
     }
 
     // election_ballot.election_id -> election (id): association-derived default matches.

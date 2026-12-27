@@ -24,6 +24,8 @@ import network.lapis.cloud.server.governance.deadline.DecisionCloseActor
 import network.lapis.cloud.server.governance.deadline.DecisionDeadline
 import network.lapis.cloud.server.governance.deadline.DecisionKind
 import network.lapis.cloud.server.governance.deadline.auditDeadlineChanged
+import network.lapis.cloud.server.governance.proxy.ProxyBallots
+import network.lapis.cloud.server.governance.proxy.ballotSlots
 import network.lapis.cloud.server.member.VotingRightPolicy
 import network.lapis.cloud.server.notice.DecisionNoticePlanner
 import network.lapis.cloud.server.security.CurrentMember
@@ -36,6 +38,7 @@ import network.lapis.cloud.server.security.requireGovernanceReader
 import network.lapis.cloud.server.security.resolveCurrentMember
 import network.lapis.cloud.server.time.OrganizationTimeZone
 import network.lapis.cloud.shared.domain.AccountRole
+import network.lapis.cloud.shared.domain.BallotSlotDto
 import network.lapis.cloud.shared.domain.CandidacyDto
 import network.lapis.cloud.shared.domain.CandidacyInput
 import network.lapis.cloud.shared.domain.CommitteeRole
@@ -336,6 +339,7 @@ class ElectionService(
         val current = resolveCurrentMember(call)
         current.requireGovernanceReader()
         val wId = input.electionId.toUuidOrNotFound("Election")
+        val onBehalfOf = input.onBehalfOfMemberId?.toUuidOrNotFound("Member")
         return transaction {
             // ANTRAG membership-gate audit (2026-07-30): closes the gap disclosed since V0.7.2 --
             // an APPLICATION applicant must not be able to cast a binding personnel/YES-NO vote before
@@ -372,6 +376,26 @@ class ElectionService(
                     .where { (ElectionEligibleVoterTable.electionId eq wId) and (ElectionEligibleVoterTable.memberId eq current.memberId) }
                     .count() > 0
             if (!eligible) throw ForbiddenException()
+
+            // V1.9.402: whose vote is written. Both checks throw BEFORE the try block below (which reads any database error as
+            // "already voted"). Lock order: election (held) -> voting_proxy.
+            val voterMemberId: Uuid
+            if (onBehalfOf != null) {
+                ProxyBallots.requireCarriedBallotAllowed(
+                    electionRow = electionRow,
+                    holderId = current.memberId,
+                    grantorId = onBehalfOf,
+                    policy = votingRightPolicy,
+                )
+                voterMemberId = onBehalfOf
+            } else {
+                if (ProxyBallots.ownBallotBlocked(electionRow = electionRow, memberId = current.memberId, policy = votingRightPolicy)) {
+                    throw ConflictException(
+                        "Sie haben Ihre Stimme für diese Sitzung übertragen. Solange die Übertragung gilt, stimmt die andere Person ab.",
+                    )
+                }
+                voterMemberId = current.memberId
+            }
 
             val electionType = electionRow[ElectionTable.electionType]
             val selectedOptionIds: List<Uuid> =
@@ -417,9 +441,10 @@ class ElectionService(
                 val written =
                     recordElectionBallotLocked(
                         electionRow = electionRow,
-                        voterMemberId = current.memberId,
+                        voterMemberId = voterMemberId,
                         selectedOptionIds = selectedOptionIds,
                         now = now,
+                        castByMemberId = if (onBehalfOf != null) current.memberId else null,
                     )
                 val secret = electionRow[ElectionTable.secret]
                 ElectionBallotCastResultDto(
@@ -434,9 +459,16 @@ class ElectionService(
                 // secret path, on election_ballot for the non-secret path) is the real backstop.
                 // A caught violation here always means "someone already voted" -- surface it as a
                 // ConflictException, letting the whole transaction roll back.
-                throw ConflictException("Member ${current.memberId} already voted in Election ${input.electionId}")
+                throw ConflictException("Member $voterMemberId already voted in Election ${input.electionId}")
             }
         }
+    }
+
+    override suspend fun getMyBallotSlots(electionId: String): List<BallotSlotDto> {
+        val current = resolveCurrentMember(call)
+        current.requireGovernanceReader()
+        val wId = electionId.toUuidOrNotFound("Election")
+        return transaction { ballotSlots(current = current, electionId = wId, policy = votingRightPolicy) }
     }
 
     override suspend fun closeVoting(electionId: String): ElectionDto {
@@ -1083,9 +1115,12 @@ internal fun recordElectionBallotLocked(
     voterMemberId: Uuid,
     selectedOptionIds: List<Uuid>,
     now: LocalDateTime,
+    castByMemberId: Uuid? = null,
 ): ElectionBallotWritten {
     val wId = electionRow[ElectionTable.id]
     val secret = electionRow[ElectionTable.secret]
+    // V1.9.402: defence in depth -- a secret ballot never records who cast it.
+    check(!secret || castByMemberId == null) { "a secret ballot cannot be carried" }
     // De-anonymization guard: election_participation.voted_at (carries member_id) and
     // election_ballot.cast_at (the anonymous ballot) must NOT be derived from the same
     // instant for a secret Election -- a bit-identical timestamp on both rows would let anyone
@@ -1134,6 +1169,7 @@ internal fun recordElectionBallotLocked(
         it[ElectionBallotTable.memberId] = if (secret) null else voterMemberId
         it[ElectionBallotTable.receiptCode] = receiptCode
         it[ElectionBallotTable.castAt] = castAt
+        it[ElectionBallotTable.castByMemberId] = castByMemberId
     }
     selectedOptionIds.forEach { optionId ->
         ElectionBallotSelectionTable.insert {

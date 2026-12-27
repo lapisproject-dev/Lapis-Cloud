@@ -15,6 +15,8 @@ import io.kvision.panel.hPanel
 import io.kvision.panel.vPanel
 import kotlinx.coroutines.launch
 import network.lapis.cloud.shared.domain.AccountRole
+import network.lapis.cloud.shared.domain.BallotSlotDto
+import network.lapis.cloud.shared.domain.BallotSlotState
 import network.lapis.cloud.shared.domain.CandidacyDto
 import network.lapis.cloud.shared.domain.CommitteeDto
 import network.lapis.cloud.shared.domain.CommitteeMembershipDto
@@ -133,6 +135,8 @@ internal class ElectionDetailData(
     val targetRoster: List<CommitteeMembershipDto>,
     val ballots: List<ElectionBallotDto>,
     val result: ElectionResultDto?,
+    /** V1.9.402 -- the caller's own vote plus the votes carried for others (open elections only). */
+    val ballotSlots: List<BallotSlotDto> = emptyList(),
 )
 
 private suspend fun loadElectionDetail(electionId: String): ElectionDetailData? {
@@ -162,7 +166,10 @@ private suspend fun loadElectionDetail(electionId: String): ElectionDetailData? 
     val ballots =
         if (electionBallotsListable(election)) guarded { elections.listElectionBallots(electionId) } ?: emptyList() else emptyList()
     val result = if (election.status == ElectionStatus.TALLIED) guarded { elections.getElectionResult(electionId) } else null
+    val ballotSlots =
+        if (election.status == ElectionStatus.OPEN) guarded { elections.getMyBallotSlots(electionId) } ?: emptyList() else emptyList()
     return ElectionDetailData(
+        ballotSlots = ballotSlots,
         election = election,
         participation = participation,
         board = board,
@@ -205,6 +212,7 @@ internal fun renderElectionDetail(
             renderElectionNoticeHint(panel, data.election.id)
         }
         renderElectionActions(panel, data, roles, reload)
+        renderBallotSlots(panel, data.election, data.ballotSlots, reload)
         renderElectionBoardSection(panel, data, roles, reload)
         if (isPersonnelElection(data.election.electionType)) renderCandidacySection(panel, data, roles, ctx.currentMemberId, reload)
         renderTallyProgress(panel, data)
@@ -289,7 +297,8 @@ private fun renderElectionActions(
     val openGate = canOpenVoting(e, p, roles)
     val releaseGate = canReleaseCandidateList(e, data.candidacies, roles)
     val tallyGate = canTally(e, p, roles)
-    val canBooth = canEnterBooth(e, p)
+    // V1.9.402: with carried or transferred votes the slot list offers the booth instead.
+    val canBooth = canEnterBooth(e, p) && !showsBallotSlots(data.ballotSlots)
     val canClose = canCloseVoting(e, roles)
     val canApprove = canApproveTally(e, p, roles)
     val canAbortNow = canAbort(e, roles)
@@ -504,3 +513,46 @@ private suspend fun <T> probeQuietly(block: suspend () -> T): T? =
     } catch (e: Throwable) {
         null
     }
+
+internal fun showsBallotSlots(slots: List<BallotSlotDto>): Boolean =
+    slots.size > 1 || slots.any { it.state == BallotSlotState.NOT_APPLICABLE }
+
+/** Set when a booth was left, so the focus lands on the next open row of the redrawn list. */
+private var focusNextBallotSlot = false
+
+/** V1.9.402 -- "Ihre Stimme | Stimme von %1 (übertragen)": one action per row, one ballot at a time. */
+internal fun renderBallotSlots(
+    panel: SimplePanel,
+    election: ElectionDto,
+    slots: List<BallotSlotDto>,
+    reload: () -> Unit,
+) {
+    if (!showsBallotSlots(slots)) return
+    panel.h2(tr("Ihre Stimmen")) { addCssClass("h5") }
+    var focusPending = focusNextBallotSlot
+    focusNextBallotSlot = false
+    slots.forEach { slot ->
+        val row = panel.hPanel(spacing = 8) { addCssClasses("align-items-center flex-wrap border-bottom py-1") }
+        val name =
+            if (slot.own) gettext("Ihre Stimme") else gettext("Stimme von %1 (übertragen)", slot.displayName)
+        row.div(sanitizeUntrustedI18nText(name)) { addCssClasses("flex-grow-1") }
+        when (slot.state) {
+            BallotSlotState.CAST -> row.statusBadge(tr("Abgegeben"), "success")
+            BallotSlotState.NOT_APPLICABLE ->
+                row.div(slot.reason?.let { proxyCarryReasonLabel(it) }.orEmpty()) { addCssClasses("text-muted small") }
+            BallotSlotState.OPEN -> {
+                val button = row.button(tr("Wählen"), style = ButtonStyle.PRIMARY)
+                button.onClick {
+                    renderElectionBooth(panel, election, carried = slot.takeIf { !it.own }) {
+                        focusNextBallotSlot = true
+                        reload()
+                    }
+                }
+                if (focusPending) {
+                    focusPending = false
+                    kotlinx.browser.window.setTimeout({ button.getElement()?.focus() }, 0)
+                }
+            }
+        }
+    }
+}

@@ -27,7 +27,10 @@ public object ResolutionTable : Table("resolution") {
     public val voteId: Column<Uuid?> = uuid("vote_id").nullable()
     public val electionId: Column<Uuid?> = uuid("election_id").nullable()
     public val systemicConsensusId: Column<Uuid?> = uuid("systemic_consensus_id").nullable()
-    public val meetingId: Column<Uuid> = reference("meeting_id", MeetingTable.id)
+    // V1.9.402 -- hand-edited (V207/V208): meeting_id is NULL exactly for a written resolution (CHECK chk_resolution_origin).
+    public val meetingId: Column<Uuid?> = optReference("meeting_id", MeetingTable.id)
+    public val writtenResolutionId: Column<Uuid?> = optReference("written_resolution_id", WrittenResolutionTable.id)
+    public val proxyVoteCount: Column<Int?> = integer("proxy_vote_count").nullable()
     public val agendaItemId: Column<Uuid?> = optReference("agenda_item_id", AgendaItemTable.id)
 
     override val primaryKey: PrimaryKey = PrimaryKey(id)

@@ -208,6 +208,14 @@ internal object PageIntros {
                             "Prüfen, terminieren und entscheiden können Vorstand, Administration und die Leitung des Gremiums.",
                     ),
                 )
+            Routes.WRITTEN_RESOLUTIONS ->
+                PageIntroDef(
+                    "written-resolutions",
+                    tr(
+                        "Ein Umlaufbeschluss wird ohne Sitzung gefasst: Alle Mitglieder des festgeschriebenen Kreises stimmen bis " +
+                            "zur Frist ab.",
+                    ),
+                )
             Routes.ELECTIONS ->
                 PageIntroDef(
                     "elections",
@@ -703,6 +711,7 @@ internal object PageIntros {
             Routes.COMMITTEES,
             Routes.MEETINGS,
             Routes.MOTIONS,
+            Routes.WRITTEN_RESOLUTIONS,
             Routes.ELECTIONS,
             Routes.CONSENSUS,
             Routes.POLLS,

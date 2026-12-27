@@ -12,6 +12,7 @@ import io.kvision.panel.SimplePanel
 import io.kvision.panel.simplePanel
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 
@@ -49,25 +50,48 @@ internal class DeadlineChoice(
     }
 }
 
-internal fun LapisForm.deadlineChoice(now: () -> LocalDateTime = ::organizationNow): DeadlineChoice {
+/**
+ * [allowNoDeadline] `false` removes "Ohne Frist" (a written resolution always has a deadline); [defaultDays] then preselects a preset and
+ * [minimumHours] refuses an own date that is too close. The defaults keep every earlier caller unchanged.
+ */
+internal fun LapisForm.deadlineChoice(
+    now: () -> LocalDateTime = ::organizationNow,
+    allowNoDeadline: Boolean = true,
+    minimumHours: Int = 0,
+    defaultDays: Int? = null,
+): DeadlineChoice {
     val options =
-        listOf(NO_DEADLINE to gettext("Ohne Frist")) +
+        (if (allowNoDeadline) listOf(NO_DEADLINE to gettext("Ohne Frist")) else emptyList()) +
             PRESET_DAYS.map { it.toString() to ngettext("%1 Tag", "%1 Tage", it, it) } +
             (CUSTOM_DEADLINE to gettext("Eigenes Datum"))
-    val radio = panel.radioGroup(options = options, value = NO_DEADLINE, label = tr("Frist"))
+    val initial = defaultDays?.toString() ?: NO_DEADLINE
+    val radio = panel.radioGroup(options = options, value = initial, label = tr("Frist"))
     register(control = radio, label = tr("Frist"), required = false)
     val custom = localDateTimeFields(label = gettext("Fristende"))
     val choice = DeadlineChoice(radio = radio, custom = custom, now = now)
     crossFieldRule(focusOn = radio) {
-        if (choice.isCustomIncomplete) {
-            FieldCheck.Invalid(gettext("Bitte Datum und Uhrzeit der Frist angeben."))
-        } else {
-            FieldCheck.Ok
+        val selected = choice.selected()
+        when {
+            choice.isCustomIncomplete -> FieldCheck.Invalid(gettext("Bitte Datum und Uhrzeit der Frist angeben."))
+            minimumHours > 0 && selected != null && selected < hoursAfter(now(), minimumHours) ->
+                FieldCheck.Invalid(gettext("Die Frist muss mindestens %1 Stunden in der Zukunft liegen.", minimumHours))
+            else -> FieldCheck.Ok
         }
     }
     choice.subscribe()
     return choice
 }
+
+/** Wall-clock [hours] after [now] (no zone arithmetic: the server decides exactly). */
+private fun hoursAfter(
+    now: LocalDateTime,
+    hours: Int,
+): LocalDateTime {
+    val total = now.hour + hours
+    return LocalDateTime(now.date.plus(total / HOURS_PER_DAY, DateTimeUnit.DAY), LocalTime(total % HOURS_PER_DAY, now.minute))
+}
+
+private const val HOURS_PER_DAY = 24
 
 /** "Frist: 3.1.2027, 18:00 (noch 5 Tage)", static: no ticking countdown. */
 internal fun deadlineText(

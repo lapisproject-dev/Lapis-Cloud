@@ -37322,3 +37322,309 @@ msgid "Export erstellt (%1 Eintrag)."
 msgid_plural "Export erstellt (%1 Einträge)."
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Entscheidungswege"
+msgstr ""
+
+msgid "Ob dieses Verfahren zulässig ist, richtet sich nach der Satzung und dem Gesetz."
+msgstr ""
+
+msgid "Stimmrechtsübertragung"
+msgstr ""
+
+msgid "Höchstzahl je Person"
+msgstr ""
+
+msgid "Zulassung"
+msgstr ""
+
+msgid "Je Sitzung durch Beschluss"
+msgstr ""
+
+msgid "Für alle Sitzungen"
+msgstr ""
+
+msgid "Bei geheimen Wahlen und im Umlaufbeschluss gibt es keine Stimmrechtsübertragung."
+msgstr ""
+
+msgid "Umlaufbeschluss"
+msgstr ""
+
+msgid "Standardregel"
+msgstr ""
+
+msgid "Mehrheit"
+msgstr ""
+
+msgid "Entscheidungswege speichern"
+msgstr ""
+
+msgid "Die Entscheidungswege wurden gespeichert."
+msgstr ""
+
+msgid "Die Frist muss mindestens %1 Stunden in der Zukunft liegen."
+msgstr ""
+
+msgid "Stimme von %1 (übertragen)"
+msgstr ""
+
+msgid "Die übertragene Stimme konnte nicht abgegeben werden. Die Liste Ihrer Stimmen zeigt den aktuellen Stand."
+msgstr ""
+
+msgid "Die übertragene Stimme wurde gespeichert, mit dem Namen der übertragenden Person und Ihrem Namen."
+msgstr ""
+
+msgid "Ihre Stimmen"
+msgstr ""
+
+msgid "Wählen"
+msgstr ""
+
+msgid "vertreten durch %1 (ohne Stimme)"
+msgstr ""
+
+msgid "%1 von %2 Stimmrechten vertreten: %3 anwesend, %4 übertragen (erforderlich: %5)."
+msgstr ""
+
+msgid "Einträge \"vertreten\" zählen hier nicht. Es zählen die Stimmrechtsübertragungen."
+msgstr ""
+
+msgid "Umlaufbeschlüsse"
+msgstr ""
+
+msgid "Ein Umlaufbeschluss wird ohne Sitzung gefasst: Alle Mitglieder des festgeschriebenen Kreises stimmen bis zur Frist ab."
+msgstr ""
+
+msgid "Wartet auf Zulassung"
+msgstr ""
+
+msgid "Gilt in dieser Sitzung"
+msgstr ""
+
+msgid "Nicht zugelassen"
+msgstr ""
+
+msgid "Die Höchstzahl je Person ist erreicht."
+msgstr ""
+
+msgid "Das Gremium hat Übertragungen nicht zugelassen."
+msgstr ""
+
+msgid "Vor der ersten Abstimmung wurde nicht über die Zulassung entschieden."
+msgstr ""
+
+msgid "Die Sitzung wurde abgesagt."
+msgstr ""
+
+msgid "Die Sitzung ist beendet."
+msgstr ""
+
+msgid "Von der übertragenden Person widerrufen."
+msgstr ""
+
+msgid "Von der Sitzungsleitung oder Protokollführung widerrufen."
+msgstr ""
+
+msgid "Im Portal"
+msgstr ""
+
+msgid "Schriftlich"
+msgstr ""
+
+msgid "Die übertragende Person ist anwesend und stimmt selbst ab."
+msgstr ""
+
+msgid "Für diese Person wurde schon abgestimmt."
+msgstr ""
+
+msgid "Die übertragende Person ist bei dieser Wahl nicht stimmberechtigt."
+msgstr ""
+
+msgid "Sie sind in der Anwesenheit nicht als anwesend eingetragen."
+msgstr ""
+
+msgid "Sie sind bei dieser Wahl nicht stimmberechtigt."
+msgstr ""
+
+msgid "Bei geheimen Wahlen gibt es keine Stimmrechtsübertragung."
+msgstr ""
+
+msgid "Die Übertragung gilt nicht."
+msgstr ""
+
+msgid "Sie haben Ihre Stimme für diese Sitzung übertragen."
+msgstr ""
+
+msgid "Stimmrechtsübertragungen"
+msgstr ""
+
+msgid "Für diese Sitzung wurde keine Stimme übertragen."
+msgstr ""
+
+msgid "Zugelassen mit Beschluss %1, höchstens %2 je Person."
+msgstr ""
+
+msgid "Für diese Sitzung nicht zugelassen."
+msgstr ""
+
+msgid "Für alle Sitzungen zugelassen, höchstens %1 je Person. Gilt ab Eröffnung der Sitzung."
+msgstr ""
+
+msgid "Über die Zulassung muss vor der ersten Abstimmung beschlossen werden."
+msgstr ""
+
+msgid "Übertragung widerrufen"
+msgstr ""
+
+msgid "Bereits abgegebene Stimmen bleiben bestehen. Ab jetzt kann die andere Person nicht mehr für diese Stimme abstimmen."
+msgstr ""
+
+msgid "Die Übertragung wurde widerrufen."
+msgstr ""
+
+msgid "Meine Stimme übertragen"
+msgstr ""
+
+msgid "Stimme übertragen an"
+msgstr ""
+
+msgid "Die Übertragung muss vor Eröffnung der Sitzung erklärt werden."
+msgstr ""
+
+msgid "Höchstens %1 übertragene Stimmen je Person."
+msgstr ""
+
+msgid "Stimme übertragen"
+msgstr ""
+
+msgid "Die Übertragung wurde erfasst."
+msgstr ""
+
+msgid "Schriftliche Übertragung erfassen"
+msgstr ""
+
+msgid "Übertragende Person"
+msgstr ""
+
+msgid "Stimme geht an"
+msgstr ""
+
+msgid "Schriftlich vorgelegt am"
+msgstr ""
+
+msgid "Über die Zulassung entscheiden"
+msgstr ""
+
+msgid "Zugelassen"
+msgstr ""
+
+msgid "Beschluss dieser Sitzung"
+msgstr ""
+
+msgid "Ohne eigenen Beschluss (nur bei \"Nicht zugelassen\")"
+msgstr ""
+
+msgid "Entscheidung speichern"
+msgstr ""
+
+msgid "Diese Entscheidung kann für diese Sitzung nicht mehr geändert werden."
+msgstr ""
+
+msgid "Die Entscheidung wurde gespeichert."
+msgstr ""
+
+msgid "Zustimmung aller"
+msgstr ""
+
+msgid "Alle stimmen ab, dann Mehrheit"
+msgstr ""
+
+msgid "Einfache Mehrheit"
+msgstr ""
+
+msgid "Zweidrittelmehrheit"
+msgstr ""
+
+msgid "Dreiviertelmehrheit"
+msgstr ""
+
+msgid "Nicht zustande gekommen"
+msgstr ""
+
+msgid "Es gab ein Nein oder eine Enthaltung, obwohl die Zustimmung aller nötig ist."
+msgstr ""
+
+msgid "Bei Ablauf der Frist fehlten Stimmen."
+msgstr ""
+
+msgid "Der festgeschriebene Kreis hat sich geändert."
+msgstr ""
+
+msgid "Zur Übersicht der Umlaufbeschlüsse"
+msgstr ""
+
+msgid "Der Umlaufbeschluss konnte nicht geladen werden."
+msgstr ""
+
+msgid "Noch keine Umlaufbeschlüsse. Ein Umlaufbeschluss ist möglich, wenn er beim Gremium eingeschaltet ist; starten können ihn Vorsitz, Stellvertretung, Schriftführung und Vorstand."
+msgstr ""
+
+msgid "Umlaufbeschluss starten"
+msgstr ""
+
+msgid "Fehlt noch"
+msgstr ""
+
+msgid "Umlaufbeschluss öffnen"
+msgstr ""
+
+msgid "Text, Regel und Frist können danach nicht mehr geändert werden."
+msgstr ""
+
+msgid "Der Umlaufbeschluss wurde gestartet."
+msgstr ""
+
+msgid "Festgeschriebener Kreis: %1"
+msgstr ""
+
+msgid "Beteiligung: %1 von %2"
+msgstr ""
+
+msgid "Ihre Stimme: %1"
+msgstr ""
+
+msgid "Ja %1, Nein %2, Enthaltung %3, keine Stimme %4"
+msgstr ""
+
+msgid "Beschlussnummer: %1"
+msgstr ""
+
+msgid "Niederschrift als PDF"
+msgstr ""
+
+msgid "Eine Enthaltung zählt hier wie ein Nein: Der Umlaufbeschluss kommt dann nicht zustande."
+msgstr ""
+
+msgid "Stimmen Sie diesem Beschlusstext zu?"
+msgstr ""
+
+msgid "Stimme abgeben"
+msgstr ""
+
+msgid "Nach der Abgabe kann Ihre Stimme nicht mehr geändert oder zurückgezogen werden."
+msgstr ""
+
+msgid "Sie führen %1 übertragene Stimme."
+msgid_plural "Sie führen %1 übertragene Stimmen."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Der Kreis wird jetzt festgeschrieben: %1 Mitglied."
+msgid_plural "Der Kreis wird jetzt festgeschrieben: %1 Mitglieder."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "davon %1 übertragene Stimme"
+msgid_plural "davon %1 übertragene Stimmen"
+msgstr[0] ""
+msgstr[1] ""

@@ -37950,3 +37950,309 @@ msgid "Export erstellt (%1 Eintrag)."
 msgid_plural "Export erstellt (%1 Einträge)."
 msgstr[0] "Export gemaakt (%1 vermelding)."
 msgstr[1] "Export gemaakt (%1 vermeldingen)."
+
+msgid "Entscheidungswege"
+msgstr "Besluitvormingswegen"
+
+msgid "Ob dieses Verfahren zulässig ist, richtet sich nach der Satzung und dem Gesetz."
+msgstr "Of deze procedure is toegestaan, hangt af van de statuten en de wet."
+
+msgid "Stimmrechtsübertragung"
+msgstr "Stemvolmacht"
+
+msgid "Höchstzahl je Person"
+msgstr "Maximum per persoon"
+
+msgid "Zulassung"
+msgstr "Toelating"
+
+msgid "Je Sitzung durch Beschluss"
+msgstr "Per vergadering bij besluit"
+
+msgid "Für alle Sitzungen"
+msgstr "Voor alle vergaderingen"
+
+msgid "Bei geheimen Wahlen und im Umlaufbeschluss gibt es keine Stimmrechtsübertragung."
+msgstr "Bij geheime verkiezingen en schriftelijke besluiten is er geen stemvolmacht."
+
+msgid "Umlaufbeschluss"
+msgstr "Schriftelijk besluit"
+
+msgid "Standardregel"
+msgstr "Standaardregel"
+
+msgid "Mehrheit"
+msgstr "Meerderheid"
+
+msgid "Entscheidungswege speichern"
+msgstr "Besluitvormingswegen opslaan"
+
+msgid "Die Entscheidungswege wurden gespeichert."
+msgstr "De besluitvormingswegen zijn opgeslagen."
+
+msgid "Die Frist muss mindestens %1 Stunden in der Zukunft liegen."
+msgstr "De termijn moet minstens %1 uur in de toekomst liggen."
+
+msgid "Stimme von %1 (übertragen)"
+msgstr "Stem van %1 (bij volmacht)"
+
+msgid "Die übertragene Stimme konnte nicht abgegeben werden. Die Liste Ihrer Stimmen zeigt den aktuellen Stand."
+msgstr "De volmachtstem kon niet worden uitgebracht. De lijst met uw stemmen toont de actuele stand."
+
+msgid "Die übertragene Stimme wurde gespeichert, mit dem Namen der übertragenden Person und Ihrem Namen."
+msgstr "De volmachtstem is opgeslagen met de naam van de volmachtgever en uw naam."
+
+msgid "Ihre Stimmen"
+msgstr "Uw stemmen"
+
+msgid "Wählen"
+msgstr "Stemmen"
+
+msgid "vertreten durch %1 (ohne Stimme)"
+msgstr "vertegenwoordigd door %1 (zonder stem)"
+
+msgid "%1 von %2 Stimmrechten vertreten: %3 anwesend, %4 übertragen (erforderlich: %5)."
+msgstr "%1 van %2 stemrechten vertegenwoordigd: %3 aanwezig, %4 bij volmacht (vereist: %5)."
+
+msgid "Einträge \"vertreten\" zählen hier nicht. Es zählen die Stimmrechtsübertragungen."
+msgstr "Vermeldingen \"vertegenwoordigd\" tellen hier niet. De stemvolmachten tellen."
+
+msgid "Umlaufbeschlüsse"
+msgstr "Schriftelijke besluiten"
+
+msgid "Ein Umlaufbeschluss wird ohne Sitzung gefasst: Alle Mitglieder des festgeschriebenen Kreises stimmen bis zur Frist ab."
+msgstr "Een schriftelijk besluit wordt zonder vergadering genomen: alle leden van de vastgelegde kring stemmen vóór de termijn."
+
+msgid "Wartet auf Zulassung"
+msgstr "Wacht op toelating"
+
+msgid "Gilt in dieser Sitzung"
+msgstr "Geldt voor deze vergadering"
+
+msgid "Nicht zugelassen"
+msgstr "Niet toegelaten"
+
+msgid "Die Höchstzahl je Person ist erreicht."
+msgstr "Het maximum per persoon is bereikt."
+
+msgid "Das Gremium hat Übertragungen nicht zugelassen."
+msgstr "Het orgaan heeft volmachten niet toegelaten."
+
+msgid "Vor der ersten Abstimmung wurde nicht über die Zulassung entschieden."
+msgstr "Vóór de eerste stemming is niet over de toelating besloten."
+
+msgid "Die Sitzung wurde abgesagt."
+msgstr "De vergadering is geannuleerd."
+
+msgid "Die Sitzung ist beendet."
+msgstr "De vergadering is afgelopen."
+
+msgid "Von der übertragenden Person widerrufen."
+msgstr "Ingetrokken door de volmachtgever."
+
+msgid "Von der Sitzungsleitung oder Protokollführung widerrufen."
+msgstr "Ingetrokken door de voorzitter of notulist."
+
+msgid "Im Portal"
+msgstr "In het portaal"
+
+msgid "Schriftlich"
+msgstr "Schriftelijk"
+
+msgid "Die übertragende Person ist anwesend und stimmt selbst ab."
+msgstr "De volmachtgever is aanwezig en stemt zelf."
+
+msgid "Für diese Person wurde schon abgestimmt."
+msgstr "Voor deze persoon is al gestemd."
+
+msgid "Die übertragende Person ist bei dieser Wahl nicht stimmberechtigt."
+msgstr "De volmachtgever is bij deze verkiezing niet stemgerechtigd."
+
+msgid "Sie sind in der Anwesenheit nicht als anwesend eingetragen."
+msgstr "U staat niet als aanwezig genoteerd."
+
+msgid "Sie sind bei dieser Wahl nicht stimmberechtigt."
+msgstr "U bent bij deze verkiezing niet stemgerechtigd."
+
+msgid "Bei geheimen Wahlen gibt es keine Stimmrechtsübertragung."
+msgstr "Bij geheime verkiezingen is er geen stemvolmacht."
+
+msgid "Die Übertragung gilt nicht."
+msgstr "De volmacht geldt niet."
+
+msgid "Sie haben Ihre Stimme für diese Sitzung übertragen."
+msgstr "U hebt uw stem voor deze vergadering overgedragen."
+
+msgid "Stimmrechtsübertragungen"
+msgstr "Stemvolmachten"
+
+msgid "Für diese Sitzung wurde keine Stimme übertragen."
+msgstr "Voor deze vergadering is geen stem overgedragen."
+
+msgid "Zugelassen mit Beschluss %1, höchstens %2 je Person."
+msgstr "Toegelaten bij besluit %1, hoogstens %2 per persoon."
+
+msgid "Für diese Sitzung nicht zugelassen."
+msgstr "Niet toegelaten voor deze vergadering."
+
+msgid "Für alle Sitzungen zugelassen, höchstens %1 je Person. Gilt ab Eröffnung der Sitzung."
+msgstr "Toegelaten voor alle vergaderingen, hoogstens %1 per persoon. Geldt vanaf de opening."
+
+msgid "Über die Zulassung muss vor der ersten Abstimmung beschlossen werden."
+msgstr "Over de toelating moet vóór de eerste stemming worden besloten."
+
+msgid "Übertragung widerrufen"
+msgstr "Volmacht intrekken"
+
+msgid "Bereits abgegebene Stimmen bleiben bestehen. Ab jetzt kann die andere Person nicht mehr für diese Stimme abstimmen."
+msgstr "Al uitgebrachte stemmen blijven. Vanaf nu kan de ander niet meer met deze stem stemmen."
+
+msgid "Die Übertragung wurde widerrufen."
+msgstr "De volmacht is ingetrokken."
+
+msgid "Meine Stimme übertragen"
+msgstr "Mijn stem overdragen"
+
+msgid "Stimme übertragen an"
+msgstr "Stem overdragen aan"
+
+msgid "Die Übertragung muss vor Eröffnung der Sitzung erklärt werden."
+msgstr "De volmacht moet vóór de opening van de vergadering worden verklaard."
+
+msgid "Höchstens %1 übertragene Stimmen je Person."
+msgstr "Hoogstens %1 volmachtstemmen per persoon."
+
+msgid "Stimme übertragen"
+msgstr "Stem overdragen"
+
+msgid "Die Übertragung wurde erfasst."
+msgstr "De volmacht is geregistreerd."
+
+msgid "Schriftliche Übertragung erfassen"
+msgstr "Schriftelijke volmacht registreren"
+
+msgid "Übertragende Person"
+msgstr "Volmachtgever"
+
+msgid "Stimme geht an"
+msgstr "Stem gaat naar"
+
+msgid "Schriftlich vorgelegt am"
+msgstr "Schriftelijk voorgelegd op"
+
+msgid "Über die Zulassung entscheiden"
+msgstr "Over toelating beslissen"
+
+msgid "Zugelassen"
+msgstr "Toegelaten"
+
+msgid "Beschluss dieser Sitzung"
+msgstr "Besluit van deze vergadering"
+
+msgid "Ohne eigenen Beschluss (nur bei \"Nicht zugelassen\")"
+msgstr "Zonder eigen besluit (alleen bij \"Niet toegelaten\")"
+
+msgid "Entscheidung speichern"
+msgstr "Beslissing opslaan"
+
+msgid "Diese Entscheidung kann für diese Sitzung nicht mehr geändert werden."
+msgstr "Deze beslissing kan voor deze vergadering niet meer worden gewijzigd."
+
+msgid "Die Entscheidung wurde gespeichert."
+msgstr "De beslissing is opgeslagen."
+
+msgid "Zustimmung aller"
+msgstr "Instemming van allen"
+
+msgid "Alle stimmen ab, dann Mehrheit"
+msgstr "Iedereen stemt, dan meerderheid"
+
+msgid "Einfache Mehrheit"
+msgstr "Gewone meerderheid"
+
+msgid "Zweidrittelmehrheit"
+msgstr "Tweederdemeerderheid"
+
+msgid "Dreiviertelmehrheit"
+msgstr "Driekwartmeerderheid"
+
+msgid "Nicht zustande gekommen"
+msgstr "Niet tot stand gekomen"
+
+msgid "Es gab ein Nein oder eine Enthaltung, obwohl die Zustimmung aller nötig ist."
+msgstr "Er was een nee of onthouding terwijl instemming van allen nodig is."
+
+msgid "Bei Ablauf der Frist fehlten Stimmen."
+msgstr "Bij het verstrijken van de termijn ontbraken stemmen."
+
+msgid "Der festgeschriebene Kreis hat sich geändert."
+msgstr "De vastgelegde kring is veranderd."
+
+msgid "Zur Übersicht der Umlaufbeschlüsse"
+msgstr "Terug naar schriftelijke besluiten"
+
+msgid "Der Umlaufbeschluss konnte nicht geladen werden."
+msgstr "Het schriftelijke besluit kon niet worden geladen."
+
+msgid "Noch keine Umlaufbeschlüsse. Ein Umlaufbeschluss ist möglich, wenn er beim Gremium eingeschaltet ist; starten können ihn Vorsitz, Stellvertretung, Schriftführung und Vorstand."
+msgstr "Nog geen schriftelijke besluiten. Dit kan als de functie voor het orgaan aan staat; voorzitter, vicevoorzitter, secretaris en bestuur kunnen er een starten."
+
+msgid "Umlaufbeschluss starten"
+msgstr "Schriftelijk besluit starten"
+
+msgid "Fehlt noch"
+msgstr "Ontbreekt nog"
+
+msgid "Umlaufbeschluss öffnen"
+msgstr "Schriftelijk besluit openen"
+
+msgid "Text, Regel und Frist können danach nicht mehr geändert werden."
+msgstr "Tekst, regel en termijn kunnen daarna niet meer worden gewijzigd."
+
+msgid "Der Umlaufbeschluss wurde gestartet."
+msgstr "Het schriftelijke besluit is gestart."
+
+msgid "Festgeschriebener Kreis: %1"
+msgstr "Vastgelegde kring: %1"
+
+msgid "Beteiligung: %1 von %2"
+msgstr "Deelname: %1 van %2"
+
+msgid "Ihre Stimme: %1"
+msgstr "Uw stem: %1"
+
+msgid "Ja %1, Nein %2, Enthaltung %3, keine Stimme %4"
+msgstr "Ja %1, nee %2, onthouding %3, geen stem %4"
+
+msgid "Beschlussnummer: %1"
+msgstr "Besluitnummer: %1"
+
+msgid "Niederschrift als PDF"
+msgstr "Verslag als PDF"
+
+msgid "Eine Enthaltung zählt hier wie ein Nein: Der Umlaufbeschluss kommt dann nicht zustande."
+msgstr "Een onthouding telt hier als nee: het schriftelijke besluit komt dan niet tot stand."
+
+msgid "Stimmen Sie diesem Beschlusstext zu?"
+msgstr "Stemt u in met deze besluittekst?"
+
+msgid "Stimme abgeben"
+msgstr "Stem uitbrengen"
+
+msgid "Nach der Abgabe kann Ihre Stimme nicht mehr geändert oder zurückgezogen werden."
+msgstr "Na het uitbrengen kan uw stem niet meer worden gewijzigd of ingetrokken."
+
+msgid "Sie führen %1 übertragene Stimme."
+msgid_plural "Sie führen %1 übertragene Stimmen."
+msgstr[0] "U hebt %1 volmachtstem."
+msgstr[1] "U hebt %1 volmachtstemmen."
+
+msgid "Der Kreis wird jetzt festgeschrieben: %1 Mitglied."
+msgid_plural "Der Kreis wird jetzt festgeschrieben: %1 Mitglieder."
+msgstr[0] "De kring wordt nu vastgelegd: %1 lid."
+msgstr[1] "De kring wordt nu vastgelegd: %1 leden."
+
+msgid "davon %1 übertragene Stimme"
+msgid_plural "davon %1 übertragene Stimmen"
+msgstr[0] "waarvan %1 volmachtstem"
+msgstr[1] "waarvan %1 volmachtstemmen"

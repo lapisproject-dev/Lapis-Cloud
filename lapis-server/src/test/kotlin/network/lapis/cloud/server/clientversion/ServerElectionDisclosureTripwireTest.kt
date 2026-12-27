@@ -41,6 +41,8 @@ private val BALLOT_TABLE_ALLOWLIST =
         "dsgvo/ElectionPersonalData.kt",
         // V1.9.396: reads ONLY the member id of a ballot, to leave participants out of the deadline reminder.
         "notice/DecisionNoticePlanner.kt",
+        // V1.9.402: whether a member has a NAMED ballot (R3a) and the number of carried ballots; never a selection, never a secret ballot.
+        "governance/proxy/ProxyBallots.kt",
     )
 
 private fun serverSources(): List<Pair<String, String>> =

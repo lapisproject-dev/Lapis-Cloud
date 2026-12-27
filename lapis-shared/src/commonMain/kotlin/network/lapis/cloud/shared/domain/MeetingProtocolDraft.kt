@@ -2,6 +2,8 @@ package network.lapis.cloud.shared.domain
 
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /**
@@ -44,6 +46,8 @@ data class MeetingProtocolDraftDto(
     val assignableMembers: List<ProtocolMemberRefDto> = emptyList(),
     val taskCount: Int,
     val serverNow: LocalDateTime,
+    /** V1.9.402 -- the voting proxies declared for the Sitzung. */
+    val proxies: List<ProtocolProxyDto> = emptyList(),
     /** V1.9.240 -- the newest finalised version of the Protokoll (`null` while none was finalised yet). */
     val latestVersionNo: Int? = null,
     val latestStatus: ProtocolVersionStatus? = null,
@@ -131,6 +135,10 @@ data class ProtocolResolutionDto(
     val secretBallot: Boolean,
     /** `true` when a secret vote had too few ballots: [yes]/[no]/[abstain] are then 0 and must not be shown. */
     val figuresWithheld: Boolean = false,
+    /** V1.9.402 -- "davon %1 übertragene Stimmen"; left out of the canonical snapshot JSON when unset, so older hashes stay. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val proxyVoteCount: Int? = null,
 )
 
 @Serializable

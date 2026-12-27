@@ -37810,3 +37810,312 @@ msgid_plural "Export erstellt (%1 Einträge)."
 msgstr[0] "Utworzono eksport (%1 pozycja)."
 msgstr[1] "Utworzono eksport (%1 pozycje)."
 msgstr[2] "Utworzono eksport (%1 pozycji)."
+
+msgid "Entscheidungswege"
+msgstr "Tryby podejmowania decyzji"
+
+msgid "Ob dieses Verfahren zulässig ist, richtet sich nach der Satzung und dem Gesetz."
+msgstr "To, czy ten tryb jest dopuszczalny, zależy od statutu i przepisów prawa."
+
+msgid "Stimmrechtsübertragung"
+msgstr "Pełnomocnictwo do głosowania"
+
+msgid "Höchstzahl je Person"
+msgstr "Maksymalna liczba na osobę"
+
+msgid "Zulassung"
+msgstr "Dopuszczenie"
+
+msgid "Je Sitzung durch Beschluss"
+msgstr "Uchwałą na każdym posiedzeniu"
+
+msgid "Für alle Sitzungen"
+msgstr "Na wszystkie posiedzenia"
+
+msgid "Bei geheimen Wahlen und im Umlaufbeschluss gibt es keine Stimmrechtsübertragung."
+msgstr "W wyborach tajnych i w trybie obiegowym nie ma pełnomocnictwa do głosowania."
+
+msgid "Umlaufbeschluss"
+msgstr "Uchwała w trybie obiegowym"
+
+msgid "Standardregel"
+msgstr "Reguła domyślna"
+
+msgid "Mehrheit"
+msgstr "Większość"
+
+msgid "Entscheidungswege speichern"
+msgstr "Zapisz tryby decyzji"
+
+msgid "Die Entscheidungswege wurden gespeichert."
+msgstr "Tryby decyzji zostały zapisane."
+
+msgid "Die Frist muss mindestens %1 Stunden in der Zukunft liegen."
+msgstr "Termin musi przypadać co najmniej za %1 godz."
+
+msgid "Stimme von %1 (übertragen)"
+msgstr "Głos osoby %1 (przekazany)"
+
+msgid "Die übertragene Stimme konnte nicht abgegeben werden. Die Liste Ihrer Stimmen zeigt den aktuellen Stand."
+msgstr "Nie udało się oddać przekazanego głosu. Lista Twoich głosów pokazuje aktualny stan."
+
+msgid "Die übertragene Stimme wurde gespeichert, mit dem Namen der übertragenden Person und Ihrem Namen."
+msgstr "Przekazany głos zapisano z nazwiskiem osoby przekazującej i Twoim."
+
+msgid "Ihre Stimmen"
+msgstr "Twoje głosy"
+
+msgid "Wählen"
+msgstr "Głosuj"
+
+msgid "vertreten durch %1 (ohne Stimme)"
+msgstr "reprezentowany przez %1 (bez głosu)"
+
+msgid "%1 von %2 Stimmrechten vertreten: %3 anwesend, %4 übertragen (erforderlich: %5)."
+msgstr "Reprezentowanych %1 z %2 głosów: %3 obecnych, %4 przekazanych (wymagane: %5)."
+
+msgid "Einträge \"vertreten\" zählen hier nicht. Es zählen die Stimmrechtsübertragungen."
+msgstr "Wpisy \"reprezentowany\" nie są tu liczone. Liczą się pełnomocnictwa."
+
+msgid "Umlaufbeschlüsse"
+msgstr "Uchwały w trybie obiegowym"
+
+msgid "Ein Umlaufbeschluss wird ohne Sitzung gefasst: Alle Mitglieder des festgeschriebenen Kreises stimmen bis zur Frist ab."
+msgstr "Uchwałę obiegową podejmuje się bez posiedzenia: wszyscy członkowie ustalonego kręgu głosują przed upływem terminu."
+
+msgid "Wartet auf Zulassung"
+msgstr "Czeka na dopuszczenie"
+
+msgid "Gilt in dieser Sitzung"
+msgstr "Ma zastosowanie na tym posiedzeniu"
+
+msgid "Nicht zugelassen"
+msgstr "Niedopuszczone"
+
+msgid "Die Höchstzahl je Person ist erreicht."
+msgstr "Osiągnięto maksymalną liczbę na osobę."
+
+msgid "Das Gremium hat Übertragungen nicht zugelassen."
+msgstr "Organ nie dopuścił pełnomocnictw."
+
+msgid "Vor der ersten Abstimmung wurde nicht über die Zulassung entschieden."
+msgstr "Przed pierwszym głosowaniem nie zdecydowano o dopuszczeniu."
+
+msgid "Die Sitzung wurde abgesagt."
+msgstr "Posiedzenie odwołano."
+
+msgid "Die Sitzung ist beendet."
+msgstr "Posiedzenie zakończone."
+
+msgid "Von der übertragenden Person widerrufen."
+msgstr "Odwołane przez osobę przekazującą."
+
+msgid "Von der Sitzungsleitung oder Protokollführung widerrufen."
+msgstr "Odwołane przez przewodniczącego lub protokolanta."
+
+msgid "Im Portal"
+msgstr "W portalu"
+
+msgid "Schriftlich"
+msgstr "Pisemnie"
+
+msgid "Die übertragende Person ist anwesend und stimmt selbst ab."
+msgstr "Osoba przekazująca jest obecna i głosuje sama."
+
+msgid "Für diese Person wurde schon abgestimmt."
+msgstr "Za tę osobę już zagłosowano."
+
+msgid "Die übertragende Person ist bei dieser Wahl nicht stimmberechtigt."
+msgstr "Osoba przekazująca nie ma prawa głosu w tych wyborach."
+
+msgid "Sie sind in der Anwesenheit nicht als anwesend eingetragen."
+msgstr "Nie figurujesz jako obecny."
+
+msgid "Sie sind bei dieser Wahl nicht stimmberechtigt."
+msgstr "Nie masz prawa głosu w tych wyborach."
+
+msgid "Bei geheimen Wahlen gibt es keine Stimmrechtsübertragung."
+msgstr "W wyborach tajnych nie ma pełnomocnictwa do głosowania."
+
+msgid "Die Übertragung gilt nicht."
+msgstr "Pełnomocnictwo nie ma zastosowania."
+
+msgid "Sie haben Ihre Stimme für diese Sitzung übertragen."
+msgstr "Przekazałeś swój głos na to posiedzenie."
+
+msgid "Stimmrechtsübertragungen"
+msgstr "Pełnomocnictwa do głosowania"
+
+msgid "Für diese Sitzung wurde keine Stimme übertragen."
+msgstr "Na to posiedzenie nie przekazano żadnego głosu."
+
+msgid "Zugelassen mit Beschluss %1, höchstens %2 je Person."
+msgstr "Dopuszczone uchwałą %1, najwyżej %2 na osobę."
+
+msgid "Für diese Sitzung nicht zugelassen."
+msgstr "Niedopuszczone na to posiedzenie."
+
+msgid "Für alle Sitzungen zugelassen, höchstens %1 je Person. Gilt ab Eröffnung der Sitzung."
+msgstr "Dopuszczone na wszystkie posiedzenia, najwyżej %1 na osobę. Obowiązuje od otwarcia."
+
+msgid "Über die Zulassung muss vor der ersten Abstimmung beschlossen werden."
+msgstr "O dopuszczeniu trzeba zdecydować przed pierwszym głosowaniem."
+
+msgid "Übertragung widerrufen"
+msgstr "Odwołaj pełnomocnictwo"
+
+msgid "Bereits abgegebene Stimmen bleiben bestehen. Ab jetzt kann die andere Person nicht mehr für diese Stimme abstimmen."
+msgstr "Oddane już głosy pozostają. Od teraz druga osoba nie może głosować tym głosem."
+
+msgid "Die Übertragung wurde widerrufen."
+msgstr "Pełnomocnictwo odwołano."
+
+msgid "Meine Stimme übertragen"
+msgstr "Przekaż mój głos"
+
+msgid "Stimme übertragen an"
+msgstr "Przekaż głos osobie"
+
+msgid "Die Übertragung muss vor Eröffnung der Sitzung erklärt werden."
+msgstr "Pełnomocnictwo trzeba zgłosić przed otwarciem posiedzenia."
+
+msgid "Höchstens %1 übertragene Stimmen je Person."
+msgstr "Najwyżej %1 przekazanych głosów na osobę."
+
+msgid "Stimme übertragen"
+msgstr "Przekaż głos"
+
+msgid "Die Übertragung wurde erfasst."
+msgstr "Pełnomocnictwo zapisano."
+
+msgid "Schriftliche Übertragung erfassen"
+msgstr "Zapisz pisemne pełnomocnictwo"
+
+msgid "Übertragende Person"
+msgstr "Osoba przekazująca"
+
+msgid "Stimme geht an"
+msgstr "Głos otrzymuje"
+
+msgid "Schriftlich vorgelegt am"
+msgstr "Przedłożono pisemnie dnia"
+
+msgid "Über die Zulassung entscheiden"
+msgstr "Zdecyduj o dopuszczeniu"
+
+msgid "Zugelassen"
+msgstr "Dopuszczone"
+
+msgid "Beschluss dieser Sitzung"
+msgstr "Uchwała z tego posiedzenia"
+
+msgid "Ohne eigenen Beschluss (nur bei \"Nicht zugelassen\")"
+msgstr "Bez osobnej uchwały (tylko przy \"Niedopuszczone\")"
+
+msgid "Entscheidung speichern"
+msgstr "Zapisz decyzję"
+
+msgid "Diese Entscheidung kann für diese Sitzung nicht mehr geändert werden."
+msgstr "Tej decyzji nie można już zmienić dla tego posiedzenia."
+
+msgid "Die Entscheidung wurde gespeichert."
+msgstr "Decyzję zapisano."
+
+msgid "Zustimmung aller"
+msgstr "Zgoda wszystkich"
+
+msgid "Alle stimmen ab, dann Mehrheit"
+msgstr "Wszyscy głosują, potem większość"
+
+msgid "Einfache Mehrheit"
+msgstr "Zwykła większość"
+
+msgid "Zweidrittelmehrheit"
+msgstr "Większość dwóch trzecich"
+
+msgid "Dreiviertelmehrheit"
+msgstr "Większość trzech czwartych"
+
+msgid "Nicht zustande gekommen"
+msgstr "Nie doszła do skutku"
+
+msgid "Es gab ein Nein oder eine Enthaltung, obwohl die Zustimmung aller nötig ist."
+msgstr "Był głos przeciw lub wstrzymujący, choć wymagana jest zgoda wszystkich."
+
+msgid "Bei Ablauf der Frist fehlten Stimmen."
+msgstr "Po upływie terminu brakowało głosów."
+
+msgid "Der festgeschriebene Kreis hat sich geändert."
+msgstr "Ustalony krąg uległ zmianie."
+
+msgid "Zur Übersicht der Umlaufbeschlüsse"
+msgstr "Wróć do uchwał obiegowych"
+
+msgid "Der Umlaufbeschluss konnte nicht geladen werden."
+msgstr "Nie udało się wczytać uchwały obiegowej."
+
+msgid "Noch keine Umlaufbeschlüsse. Ein Umlaufbeschluss ist möglich, wenn er beim Gremium eingeschaltet ist; starten können ihn Vorsitz, Stellvertretung, Schriftführung und Vorstand."
+msgstr "Brak uchwał obiegowych. Są możliwe, gdy funkcja jest włączona dla organu; mogą je rozpocząć przewodniczący, zastępca, sekretarz i zarząd."
+
+msgid "Umlaufbeschluss starten"
+msgstr "Rozpocznij uchwałę obiegową"
+
+msgid "Fehlt noch"
+msgstr "Brakuje"
+
+msgid "Umlaufbeschluss öffnen"
+msgstr "Otwórz uchwałę obiegową"
+
+msgid "Text, Regel und Frist können danach nicht mehr geändert werden."
+msgstr "Tekstu, reguły i terminu nie można później zmienić."
+
+msgid "Der Umlaufbeschluss wurde gestartet."
+msgstr "Rozpoczęto uchwałę obiegową."
+
+msgid "Festgeschriebener Kreis: %1"
+msgstr "Ustalony krąg: %1"
+
+msgid "Beteiligung: %1 von %2"
+msgstr "Udział: %1 z %2"
+
+msgid "Ihre Stimme: %1"
+msgstr "Twój głos: %1"
+
+msgid "Ja %1, Nein %2, Enthaltung %3, keine Stimme %4"
+msgstr "Za %1, przeciw %2, wstrzymało się %3, brak głosu %4"
+
+msgid "Beschlussnummer: %1"
+msgstr "Numer uchwały: %1"
+
+msgid "Niederschrift als PDF"
+msgstr "Protokół w PDF"
+
+msgid "Eine Enthaltung zählt hier wie ein Nein: Der Umlaufbeschluss kommt dann nicht zustande."
+msgstr "Wstrzymanie się liczy się tu jak głos przeciw: uchwała w trybie obiegowym nie dochodzi do skutku."
+
+msgid "Stimmen Sie diesem Beschlusstext zu?"
+msgstr "Czy zgadzasz się z tym tekstem uchwały?"
+
+msgid "Stimme abgeben"
+msgstr "Oddaj głos"
+
+msgid "Nach der Abgabe kann Ihre Stimme nicht mehr geändert oder zurückgezogen werden."
+msgstr "Po oddaniu głosu nie można go zmienić ani wycofać."
+
+msgid "Sie führen %1 übertragene Stimme."
+msgid_plural "Sie führen %1 übertragene Stimmen."
+msgstr[0] "Masz %1 przekazany głos."
+msgstr[1] "Masz %1 przekazane głosy."
+msgstr[2] "Masz %1 przekazanych głosów."
+
+msgid "Der Kreis wird jetzt festgeschrieben: %1 Mitglied."
+msgid_plural "Der Kreis wird jetzt festgeschrieben: %1 Mitglieder."
+msgstr[0] "Krąg zostaje teraz ustalony: %1 członek."
+msgstr[1] "Krąg zostaje teraz ustalony: %1 członków."
+msgstr[2] "Krąg zostaje teraz ustalony: %1 członków."
+
+msgid "davon %1 übertragene Stimme"
+msgid_plural "davon %1 übertragene Stimmen"
+msgstr[0] "w tym %1 przekazany głos"
+msgstr[1] "w tym %1 przekazane głosy"
+msgstr[2] "w tym %1 przekazanych głosów"

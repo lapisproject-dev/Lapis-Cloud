@@ -37802,3 +37802,312 @@ msgid_plural "Export erstellt (%1 Einträge)."
 msgstr[0] "Экспорт создан (%1 запись)."
 msgstr[1] "Экспорт создан (%1 записи)."
 msgstr[2] "Экспорт создан (%1 записей)."
+
+msgid "Entscheidungswege"
+msgstr "Способы принятия решений"
+
+msgid "Ob dieses Verfahren zulässig ist, richtet sich nach der Satzung und dem Gesetz."
+msgstr "Допустимость этой процедуры определяется уставом и законом."
+
+msgid "Stimmrechtsübertragung"
+msgstr "Передача голоса"
+
+msgid "Höchstzahl je Person"
+msgstr "Максимум на одного человека"
+
+msgid "Zulassung"
+msgstr "Допуск"
+
+msgid "Je Sitzung durch Beschluss"
+msgstr "Решением на каждом заседании"
+
+msgid "Für alle Sitzungen"
+msgstr "Для всех заседаний"
+
+msgid "Bei geheimen Wahlen und im Umlaufbeschluss gibt es keine Stimmrechtsübertragung."
+msgstr "При тайных выборах и заочном решении передача голоса не предусмотрена."
+
+msgid "Umlaufbeschluss"
+msgstr "Заочное решение"
+
+msgid "Standardregel"
+msgstr "Правило по умолчанию"
+
+msgid "Mehrheit"
+msgstr "Большинство"
+
+msgid "Entscheidungswege speichern"
+msgstr "Сохранить способы принятия решений"
+
+msgid "Die Entscheidungswege wurden gespeichert."
+msgstr "Способы принятия решений сохранены."
+
+msgid "Die Frist muss mindestens %1 Stunden in der Zukunft liegen."
+msgstr "Срок должен наступать не раньше чем через %1 ч."
+
+msgid "Stimme von %1 (übertragen)"
+msgstr "Голос участника %1 (передан)"
+
+msgid "Die übertragene Stimme konnte nicht abgegeben werden. Die Liste Ihrer Stimmen zeigt den aktuellen Stand."
+msgstr "Не удалось отдать переданный голос. Список ваших голосов показывает текущее состояние."
+
+msgid "Die übertragene Stimme wurde gespeichert, mit dem Namen der übertragenden Person und Ihrem Namen."
+msgstr "Переданный голос сохранён с именем передавшего и вашим именем."
+
+msgid "Ihre Stimmen"
+msgstr "Ваши голоса"
+
+msgid "Wählen"
+msgstr "Голосовать"
+
+msgid "vertreten durch %1 (ohne Stimme)"
+msgstr "представлен участником %1 (без голоса)"
+
+msgid "%1 von %2 Stimmrechten vertreten: %3 anwesend, %4 übertragen (erforderlich: %5)."
+msgstr "Представлено %1 из %2 голосов: %3 присутствуют, %4 переданы (требуется: %5)."
+
+msgid "Einträge \"vertreten\" zählen hier nicht. Es zählen die Stimmrechtsübertragungen."
+msgstr "Отметки \"представлен\" здесь не учитываются. Учитываются передачи голоса."
+
+msgid "Umlaufbeschlüsse"
+msgstr "Заочные решения"
+
+msgid "Ein Umlaufbeschluss wird ohne Sitzung gefasst: Alle Mitglieder des festgeschriebenen Kreises stimmen bis zur Frist ab."
+msgstr "Заочное решение принимается без заседания: все участники зафиксированного круга голосуют до истечения срока."
+
+msgid "Wartet auf Zulassung"
+msgstr "Ожидает допуска"
+
+msgid "Gilt in dieser Sitzung"
+msgstr "Действует на этом заседании"
+
+msgid "Nicht zugelassen"
+msgstr "Не допущено"
+
+msgid "Die Höchstzahl je Person ist erreicht."
+msgstr "Достигнут максимум на одного человека."
+
+msgid "Das Gremium hat Übertragungen nicht zugelassen."
+msgstr "Орган не допустил передачу голосов."
+
+msgid "Vor der ersten Abstimmung wurde nicht über die Zulassung entschieden."
+msgstr "До первого голосования решение о допуске не принято."
+
+msgid "Die Sitzung wurde abgesagt."
+msgstr "Заседание отменено."
+
+msgid "Die Sitzung ist beendet."
+msgstr "Заседание завершено."
+
+msgid "Von der übertragenden Person widerrufen."
+msgstr "Отозвано передавшим."
+
+msgid "Von der Sitzungsleitung oder Protokollführung widerrufen."
+msgstr "Отозвано председателем или секретарём заседания."
+
+msgid "Im Portal"
+msgstr "В портале"
+
+msgid "Schriftlich"
+msgstr "Письменно"
+
+msgid "Die übertragende Person ist anwesend und stimmt selbst ab."
+msgstr "Передавший присутствует и голосует сам."
+
+msgid "Für diese Person wurde schon abgestimmt."
+msgstr "За этого участника уже проголосовано."
+
+msgid "Die übertragende Person ist bei dieser Wahl nicht stimmberechtigt."
+msgstr "Передавший не имеет права голоса на этих выборах."
+
+msgid "Sie sind in der Anwesenheit nicht als anwesend eingetragen."
+msgstr "Вы не отмечены как присутствующий."
+
+msgid "Sie sind bei dieser Wahl nicht stimmberechtigt."
+msgstr "У вас нет права голоса на этих выборах."
+
+msgid "Bei geheimen Wahlen gibt es keine Stimmrechtsübertragung."
+msgstr "При тайных выборах передача голоса не предусмотрена."
+
+msgid "Die Übertragung gilt nicht."
+msgstr "Передача голоса не действует."
+
+msgid "Sie haben Ihre Stimme für diese Sitzung übertragen."
+msgstr "Вы передали свой голос на это заседание."
+
+msgid "Stimmrechtsübertragungen"
+msgstr "Передачи голосов"
+
+msgid "Für diese Sitzung wurde keine Stimme übertragen."
+msgstr "На это заседание голоса не передавались."
+
+msgid "Zugelassen mit Beschluss %1, höchstens %2 je Person."
+msgstr "Допущено решением %1, не более %2 на человека."
+
+msgid "Für diese Sitzung nicht zugelassen."
+msgstr "На это заседание не допущено."
+
+msgid "Für alle Sitzungen zugelassen, höchstens %1 je Person. Gilt ab Eröffnung der Sitzung."
+msgstr "Допущено для всех заседаний, не более %1 на человека. Действует с открытия заседания."
+
+msgid "Über die Zulassung muss vor der ersten Abstimmung beschlossen werden."
+msgstr "Решение о допуске нужно принять до первого голосования."
+
+msgid "Übertragung widerrufen"
+msgstr "Отозвать передачу"
+
+msgid "Bereits abgegebene Stimmen bleiben bestehen. Ab jetzt kann die andere Person nicht mehr für diese Stimme abstimmen."
+msgstr "Уже отданные голоса сохраняются. С этого момента другой участник не может голосовать этим голосом."
+
+msgid "Die Übertragung wurde widerrufen."
+msgstr "Передача голоса отозвана."
+
+msgid "Meine Stimme übertragen"
+msgstr "Передать мой голос"
+
+msgid "Stimme übertragen an"
+msgstr "Передать голос участнику"
+
+msgid "Die Übertragung muss vor Eröffnung der Sitzung erklärt werden."
+msgstr "Передачу голоса нужно заявить до открытия заседания."
+
+msgid "Höchstens %1 übertragene Stimmen je Person."
+msgstr "Не более %1 переданных голосов на человека."
+
+msgid "Stimme übertragen"
+msgstr "Передать голос"
+
+msgid "Die Übertragung wurde erfasst."
+msgstr "Передача голоса зарегистрирована."
+
+msgid "Schriftliche Übertragung erfassen"
+msgstr "Зарегистрировать письменную передачу"
+
+msgid "Übertragende Person"
+msgstr "Передающий"
+
+msgid "Stimme geht an"
+msgstr "Голос получает"
+
+msgid "Schriftlich vorgelegt am"
+msgstr "Письменно представлено"
+
+msgid "Über die Zulassung entscheiden"
+msgstr "Принять решение о допуске"
+
+msgid "Zugelassen"
+msgstr "Допущено"
+
+msgid "Beschluss dieser Sitzung"
+msgstr "Решение этого заседания"
+
+msgid "Ohne eigenen Beschluss (nur bei \"Nicht zugelassen\")"
+msgstr "Без отдельного решения (только при \"Не допущено\")"
+
+msgid "Entscheidung speichern"
+msgstr "Сохранить решение"
+
+msgid "Diese Entscheidung kann für diese Sitzung nicht mehr geändert werden."
+msgstr "Это решение для данного заседания изменить будет нельзя."
+
+msgid "Die Entscheidung wurde gespeichert."
+msgstr "Решение сохранено."
+
+msgid "Zustimmung aller"
+msgstr "Согласие всех"
+
+msgid "Alle stimmen ab, dann Mehrheit"
+msgstr "Голосуют все, затем большинство"
+
+msgid "Einfache Mehrheit"
+msgstr "Простое большинство"
+
+msgid "Zweidrittelmehrheit"
+msgstr "Большинство в две трети"
+
+msgid "Dreiviertelmehrheit"
+msgstr "Большинство в три четверти"
+
+msgid "Nicht zustande gekommen"
+msgstr "Не состоялось"
+
+msgid "Es gab ein Nein oder eine Enthaltung, obwohl die Zustimmung aller nötig ist."
+msgstr "Был голос против или воздержание, хотя требуется согласие всех."
+
+msgid "Bei Ablauf der Frist fehlten Stimmen."
+msgstr "К истечению срока не все проголосовали."
+
+msgid "Der festgeschriebene Kreis hat sich geändert."
+msgstr "Зафиксированный круг изменился."
+
+msgid "Zur Übersicht der Umlaufbeschlüsse"
+msgstr "К списку заочных решений"
+
+msgid "Der Umlaufbeschluss konnte nicht geladen werden."
+msgstr "Не удалось загрузить заочное решение."
+
+msgid "Noch keine Umlaufbeschlüsse. Ein Umlaufbeschluss ist möglich, wenn er beim Gremium eingeschaltet ist; starten können ihn Vorsitz, Stellvertretung, Schriftführung und Vorstand."
+msgstr "Заочных решений пока нет. Они возможны, если функция включена для органа; начать их могут председатель, заместитель, секретарь и правление."
+
+msgid "Umlaufbeschluss starten"
+msgstr "Начать заочное решение"
+
+msgid "Fehlt noch"
+msgstr "Ещё нет"
+
+msgid "Umlaufbeschluss öffnen"
+msgstr "Открыть заочное решение"
+
+msgid "Text, Regel und Frist können danach nicht mehr geändert werden."
+msgstr "Текст, правило и срок потом изменить нельзя."
+
+msgid "Der Umlaufbeschluss wurde gestartet."
+msgstr "Заочное решение начато."
+
+msgid "Festgeschriebener Kreis: %1"
+msgstr "Зафиксированный круг: %1"
+
+msgid "Beteiligung: %1 von %2"
+msgstr "Участие: %1 из %2"
+
+msgid "Ihre Stimme: %1"
+msgstr "Ваш голос: %1"
+
+msgid "Ja %1, Nein %2, Enthaltung %3, keine Stimme %4"
+msgstr "За %1, против %2, воздержались %3, не голосовали %4"
+
+msgid "Beschlussnummer: %1"
+msgstr "Номер решения: %1"
+
+msgid "Niederschrift als PDF"
+msgstr "Протокол в PDF"
+
+msgid "Eine Enthaltung zählt hier wie ein Nein: Der Umlaufbeschluss kommt dann nicht zustande."
+msgstr "Воздержание здесь равно голосу против: заочное решение тогда не состоится."
+
+msgid "Stimmen Sie diesem Beschlusstext zu?"
+msgstr "Вы согласны с этим текстом решения?"
+
+msgid "Stimme abgeben"
+msgstr "Отдать голос"
+
+msgid "Nach der Abgabe kann Ihre Stimme nicht mehr geändert oder zurückgezogen werden."
+msgstr "После подачи голос нельзя изменить или отозвать."
+
+msgid "Sie führen %1 übertragene Stimme."
+msgid_plural "Sie führen %1 übertragene Stimmen."
+msgstr[0] "У вас %1 переданный голос."
+msgstr[1] "У вас %1 переданных голоса."
+msgstr[2] "У вас %1 переданных голосов."
+
+msgid "Der Kreis wird jetzt festgeschrieben: %1 Mitglied."
+msgid_plural "Der Kreis wird jetzt festgeschrieben: %1 Mitglieder."
+msgstr[0] "Круг фиксируется сейчас: %1 участник."
+msgstr[1] "Круг фиксируется сейчас: %1 участника."
+msgstr[2] "Круг фиксируется сейчас: %1 участников."
+
+msgid "davon %1 übertragene Stimme"
+msgid_plural "davon %1 übertragene Stimmen"
+msgstr[0] "из них %1 переданный голос"
+msgstr[1] "из них %1 переданных голоса"
+msgstr[2] "из них %1 переданных голосов"

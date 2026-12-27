@@ -92,6 +92,10 @@ object Routes {
     const val ELECTION_DETAIL = "/elections/:id"
     const val MOTION_DETAIL = "/motions/:id"
 
+    /** V1.9.402 "Umlaufbeschlüsse": list and detail, same pattern as [ELECTIONS]; an answer never appears in a URL. */
+    const val WRITTEN_RESOLUTIONS = "/written-resolutions"
+    const val WRITTEN_RESOLUTION_DETAIL = "/written-resolutions/:id"
+
     /**
      * V1.9.202 "Ausschreibungen" (tenders): list and detail, `requireAuth` like [MEETINGS] -- the server decides what each status may see
      * (ACTIVE, FRIEND and GUEST read published tenders; BOARD/ADMIN manage). The id in the path is not a secret.
@@ -1156,6 +1160,21 @@ fun initRouting(pageContainer: SimplePanel) {
                 routing.navigate(Routes.ELECTIONS)
             } else {
                 show(Routes.ELECTION_DETAIL) { container -> renderElectionsScreen(container, id) }
+            }
+        }
+    }
+    routing.kvOn(Routes.WRITTEN_RESOLUTIONS) {
+        requireGovernanceAccess(routing, { show(Routes.WRITTEN_RESOLUTIONS, ::renderMembersOnlyNotice) }) {
+            show(Routes.WRITTEN_RESOLUTIONS) { container -> renderWrittenResolutionsScreen(container) }
+        }
+    }
+    routing.kvOn(Routes.WRITTEN_RESOLUTION_DETAIL) { params ->
+        val id = params.asDynamic().data.id as? String
+        requireGovernanceAccess(routing, { show(Routes.WRITTEN_RESOLUTION_DETAIL, ::renderMembersOnlyNotice) }) {
+            if (id.isNullOrBlank()) {
+                routing.navigate(Routes.WRITTEN_RESOLUTIONS)
+            } else {
+                show(Routes.WRITTEN_RESOLUTION_DETAIL) { container -> renderWrittenResolutionsScreen(container, id) }
             }
         }
     }

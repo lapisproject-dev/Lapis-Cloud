@@ -2,6 +2,9 @@
 
 package network.lapis.cloud.server.db.generated
 
+import network.lapis.cloud.shared.domain.WrittenResolutionRule
+import network.lapis.cloud.shared.domain.WrittenResolutionMajority
+import network.lapis.cloud.shared.domain.ProxyAdmissionMode
 import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDateTime
 import network.lapis.cloud.shared.domain.CommitteeMembershipMode
@@ -29,6 +32,14 @@ public object CommitteeTable : Table("committee") {
 
     /** V1.9.386 (V197): whether new Sitzungen of the committee get the "Sonstiges" item by default. */
     public val otherBusinessDefault: Column<Boolean> = bool("other_business_default").default(true)
+
+    // V1.9.402 -- hand-edited (V207__voting_proxy.sql, V208__written_resolution.sql), see 05-governance.kuml.kts.
+    public val proxyEnabled: Column<Boolean> = bool("proxy_enabled").default(false)
+    public val proxyMaxPerHolder: Column<Int> = integer("proxy_max_per_holder").default(1)
+    public val proxyAdmission: Column<ProxyAdmissionMode> = enumerationByName<ProxyAdmissionMode>("proxy_admission", 12).default(ProxyAdmissionMode.PER_MEETING)
+    public val writtenResolutionEnabled: Column<Boolean> = bool("written_resolution_enabled").default(false)
+    public val writtenResolutionDefaultRule: Column<WrittenResolutionRule> = enumerationByName<WrittenResolutionRule>("written_resolution_default_rule", 18).default(WrittenResolutionRule.UNANIMOUS_CONSENT)
+    public val writtenResolutionDefaultMajority: Column<WrittenResolutionMajority?> = enumerationByName<WrittenResolutionMajority>("written_resolution_default_majority", 14).nullable()
 
     override val primaryKey: PrimaryKey = PrimaryKey(id)
 

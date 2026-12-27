@@ -15,6 +15,7 @@ import io.kvision.i18n.tr
 import kotlinx.browser.window
 import kotlinx.coroutines.launch
 import network.lapis.cloud.shared.domain.CommitteeCandidateSearch
+import network.lapis.cloud.shared.domain.DirectMessageRules
 import network.lapis.cloud.shared.domain.MemberPickDto
 import network.lapis.cloud.shared.domain.MemberPickPageDto
 import network.lapis.cloud.shared.rpc.IGovernanceService
@@ -43,6 +44,7 @@ class RemoteMemberPicker(
     initial: MemberPickDto? = null,
     label: String? = null,
     private val debounceMs: Int = SEARCH_DEBOUNCE_MS,
+    private val minQueryLength: Int = CommitteeCandidateSearch.MIN_QUERY_LENGTH,
 ) : Text(type = InputType.TEXT, label = label) {
     // Text's constructor runs before these initialisers and may already assign `value`; the overridden setter must ignore that.
     private var constructed: Boolean = false
@@ -155,7 +157,7 @@ class RemoteMemberPicker(
         val field = input
         field.onEvent {
             focus = { field.selectDomInputText() }
-            click = { if (query.trim().length >= CommitteeCandidateSearch.MIN_QUERY_LENGTH) openList() }
+            click = { if (query.trim().length >= minQueryLength) openList() }
             this.input = { onTyped() }
             keydown = { event ->
                 when (event.key) {
@@ -248,7 +250,7 @@ class RemoteMemberPicker(
         results = emptyList()
         loadedPage = -1
         hasMore = false
-        if (query.trim().length < CommitteeCandidateSearch.MIN_QUERY_LENGTH) {
+        if (query.trim().length < minQueryLength) {
             renderList()
             openList()
             return
@@ -326,11 +328,12 @@ class RemoteMemberPicker(
         optionWidgets = widgets
         active = if (results.isEmpty()) -1 else active.coerceIn(0, results.lastIndex).takeIf { it >= 0 } ?: 0
         applyActive(scroll = false)
-        val tooShort = query.trim().length < CommitteeCandidateSearch.MIN_QUERY_LENGTH
+        val tooShort = query.trim().length < minQueryLength
         val atLastPage = loadedPage >= CommitteeCandidateSearch.MAX_PAGE
         if (hasMore && !atLastPage) moreButton.show() else moreButton.hide()
         hint.content =
             when {
+                tooShort && minQueryLength == DirectMessageRules.RECIPIENT_QUERY_MIN -> gettext("Mindestens 3 Zeichen")
                 tooShort -> gettext("Mindestens 2 Zeichen eingeben.")
                 results.isEmpty() && loadedPage >= 0 -> gettext("Keine Treffer.")
                 hasMore && atLastPage -> gettext("Bitte Suche verfeinern.")
@@ -394,9 +397,10 @@ fun Container.remoteMemberPicker(
     search: suspend (query: String, page: Int) -> MemberPickPageDto?,
     initial: MemberPickDto? = null,
     label: String? = null,
+    minQueryLength: Int = CommitteeCandidateSearch.MIN_QUERY_LENGTH,
     init: (RemoteMemberPicker.() -> Unit)? = null,
 ): RemoteMemberPicker {
-    val control = RemoteMemberPicker(search = search, initial = initial, label = label)
+    val control = RemoteMemberPicker(search = search, initial = initial, label = label, minQueryLength = minQueryLength)
     init?.invoke(control)
     add(control)
     return control

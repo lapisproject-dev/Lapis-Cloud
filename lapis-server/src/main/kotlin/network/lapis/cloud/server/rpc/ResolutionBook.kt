@@ -4,16 +4,17 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import network.lapis.cloud.server.audit.AuditLogRecorder
 import network.lapis.cloud.server.db.DbClock
-import network.lapis.cloud.server.db.generated.AttendanceTable
 import network.lapis.cloud.server.db.generated.CommitteeTable
 import network.lapis.cloud.server.db.generated.MeetingTable
 import network.lapis.cloud.server.db.generated.MemberTable
 import network.lapis.cloud.server.db.generated.MotionTable
 import network.lapis.cloud.server.db.generated.ResolutionTable
+import network.lapis.cloud.server.db.generated.WrittenResolutionTable
 import network.lapis.cloud.server.governance.agenda.AgendaOrdering
+import network.lapis.cloud.server.governance.proxy.ProxyBallots
+import network.lapis.cloud.server.governance.proxy.presentVotingRights
 import network.lapis.cloud.server.member.VotingRightPolicy
 import network.lapis.cloud.server.security.CurrentMember
-import network.lapis.cloud.shared.domain.AttendanceStatus
 import network.lapis.cloud.shared.domain.AuditAction
 import network.lapis.cloud.shared.domain.AuditEntityType
 import network.lapis.cloud.shared.domain.MotionStatus
@@ -22,13 +23,22 @@ import network.lapis.cloud.shared.domain.ResolutionDto
 import network.lapis.cloud.shared.domain.ResolutionInput
 import network.lapis.cloud.shared.domain.ResolutionMode
 import network.lapis.cloud.shared.domain.ResolutionSnapshot
+import network.lapis.cloud.shared.domain.ResolutionStatus
 import network.lapis.cloud.shared.rpc.ConflictException
+import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.inSubQuery
+import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.core.statements.StatementType
+import org.jetbrains.exposed.v1.core.vendors.PostgreSQLDialect
+import org.jetbrains.exposed.v1.core.vendors.currentDialect
 import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 import kotlin.math.ceil
 import kotlin.uuid.Uuid
 
@@ -113,24 +123,22 @@ internal fun computeQuorum(
     // V1.9.201: the bidders of a tender are excluded from BOTH sides of the quorum on the award motion of that tender (see TenderConflicts).
     // Subtracted from whatever electorate was chosen above; no new electorate lookup.
     val eligible = electorate.memberIds - excludedMemberIds
-    val presentCount =
-        AttendanceTable
-            .selectAll()
-            .where {
-                (AttendanceTable.meetingId eq meetingId) and
-                    (AttendanceTable.status inList listOf(AttendanceStatus.PRESENT, AttendanceStatus.REPRESENTED))
-            }.map { it[AttendanceTable.memberId] }
-            .count { it in eligible }
+    // V1.9.402: the ONE count of present voting rights (people, plus applying proxies when the committee has the function).
+    val proxyEnabled = committeeRow[CommitteeTable.proxyEnabled]
+    val present = presentVotingRights(meetingId = meetingId, eligible = eligible, proxyEnabled = proxyEnabled)
     val eligibleCount = eligible.size
     val requiredCount = requiredQuorumCount(eligibleCount = eligibleCount, quorumPercent = quorumPercent)
     return QuorumResultDto(
         meetingId = meetingId.toString(),
         eligibleMemberCount = eligibleCount,
-        presentCount = presentCount,
+        presentCount = present.total,
         requiredCount = requiredCount,
         quorumPercent = quorumPercent,
-        met = presentCount >= requiredCount,
+        met = present.total >= requiredCount,
         frozen = electorate.frozen,
+        proxyCount = present.proxies,
+        personsPresent = present.persons,
+        representedExcluded = present.representedIgnored,
     )
 }
 
@@ -140,24 +148,57 @@ internal fun requiredQuorumCount(
     quorumPercent: Int,
 ): Int = ceil(eligibleCount * quorumPercent / 100.0).toInt()
 
+/** V1.9.402 -- the resolutions of one committee: recorded in one of its meetings, or written resolutions of it. */
+internal fun resolutionOfCommittee(committeeId: Uuid): Op<Boolean> =
+    (ResolutionTable.meetingId inSubQuery MeetingTable.select(MeetingTable.id).where { MeetingTable.committeeId eq committeeId }) or
+        (
+            ResolutionTable.writtenResolutionId inSubQuery
+                WrittenResolutionTable.select(WrittenResolutionTable.id).where { WrittenResolutionTable.committeeId eq committeeId }
+        )
+
 /**
  * `"<CommitteeType>-<Jahr>-<laufendeNummer>"` (e.g. `"EXECUTIVE_BOARD-2026-03"`). The running number is
  * `count(resolution where committee = X and year(decidedAt) = Y) + 1`, computed by loading this
  * Committee's Resolution rows for the year and filtering in Kotlin rather than a DB-side
  * `EXTRACT(YEAR FROM ...)` -- no DB sequence needed at this scale, and avoids a date-function that
  * behaves slightly differently between H2 and Postgres.
+ *
+ * Takes [lockResolutionNumberSeries] first, so two decisions of one committee (meeting and/or written resolution) that commit at the same
+ * time cannot get the same number.
  */
 internal fun nextResolutionNumber(
     committeeId: Uuid,
     committeeTypeName: String,
     year: Int,
 ): String {
+    // V1.9.402: resolutions of the committee's meetings AND its written resolutions share one number series.
+    lockResolutionNumberSeries(committeeId)
     val countThisYear =
-        (ResolutionTable innerJoin MeetingTable)
+        ResolutionTable
             .selectAll()
-            .where { MeetingTable.committeeId eq committeeId }
+            .where { resolutionOfCommittee(committeeId) }
             .count { it[ResolutionTable.decidedAt].year == year }
     return "$committeeTypeName-$year-${(countThisYear + 1).toString().padStart(2, '0')}"
+}
+
+/**
+ * V1.9.402 -- the mutex of one committee's number series, held until commit. PostgreSQL: a transaction advisory lock, **not** the
+ * committee row -- a tally takes this lock and then locks members (seating), while `addMembership` locks a member and then the committee
+ * row, so a row lock here could deadlock. H2 (tests only) has no advisory lock and locks the committee row.
+ */
+private fun lockResolutionNumberSeries(committeeId: Uuid) {
+    if (currentDialect is PostgreSQLDialect) {
+        TransactionManager.current().exec(
+            stmt = "SELECT pg_advisory_xact_lock(hashtextextended('resolution-number:$committeeId', 0))",
+            explicitStatementType = StatementType.SELECT,
+        ) { it.next() }
+    } else {
+        CommitteeTable
+            .selectAll()
+            .where { CommitteeTable.id eq committeeId }
+            .forUpdate()
+            .single()
+    }
 }
 
 /**
@@ -205,6 +246,21 @@ internal fun insertResolutionRow(
             excludedMemberIds = excludedMemberIds,
         )
     val committeeRow = CommitteeTable.selectAll().where { CommitteeTable.id eq committeeId }.single()
+    val proxyEnabled = committeeRow[CommitteeTable.proxyEnabled]
+    // V1.9.402: with the proxy function a headcount resolution cannot hold more votes than there are voting rights present.
+    if (proxyEnabled &&
+        resolutionMode == ResolutionMode.COMMITTEE_QUORUM &&
+        input.votesYes + input.votesNo + input.votesAbstain > quorum.presentCount
+    ) {
+        throw ConflictException("Die Summe der Stimmen übersteigt die Zahl der anwesenden Stimmrechte (${quorum.presentCount}).")
+    }
+    val carriedVotes = electionId?.let(ProxyBallots::carriedBallotCount)
+    val proxyVotes: Int? =
+        when {
+            resolutionMode == ResolutionMode.DEMOCRATIC && (proxyEnabled || (carriedVotes ?: 0) > 0) -> carriedVotes ?: 0
+            resolutionMode == ResolutionMode.COMMITTEE_QUORUM && proxyEnabled -> quorum.proxyCount
+            else -> null
+        }
     val now = DbClock.nowLocalDateTime()
     val number =
         nextResolutionNumber(committeeId = committeeId, committeeTypeName = committeeRow[CommitteeTable.type].name, year = now.year)
@@ -212,6 +268,7 @@ internal fun insertResolutionRow(
     ResolutionTable.insert {
         it[ResolutionTable.id] = id
         it[ResolutionTable.meetingId] = sId
+        it[proxyVoteCount] = proxyVotes
         it[agendaItemId] = input.agendaItemId?.let(Uuid::parse)
         it[ResolutionTable.number] = number
         it[title] = input.title
@@ -227,6 +284,50 @@ internal fun insertResolutionRow(
         it[ResolutionTable.voteId] = voteId
         it[ResolutionTable.electionId] = electionId
         it[ResolutionTable.systemicConsensusId] = systemicConsensusId
+    }
+    return ResolutionTable
+        .selectAll()
+        .where { ResolutionTable.id eq id }
+        .single()
+        .toResolutionDto()
+}
+
+/**
+ * V1.9.402 -- the resolution of a decided written resolution. There is no meeting and therefore no headcount quorum: [quorumMet] says
+ * whether every member of the frozen circle answered.
+ */
+internal fun insertWrittenResolutionResolution(
+    writtenResolutionId: Uuid,
+    committeeId: Uuid,
+    committeeTypeName: String,
+    title: String,
+    text: String,
+    votesYes: Int,
+    votesNo: Int,
+    votesAbstain: Int,
+    quorumMet: Boolean,
+    status: ResolutionStatus,
+    recordedById: Uuid,
+): ResolutionDto {
+    val now = DbClock.nowLocalDateTime()
+    val id = Uuid.random()
+    val number = nextResolutionNumber(committeeId = committeeId, committeeTypeName = committeeTypeName, year = now.year)
+    ResolutionTable.insert {
+        it[ResolutionTable.id] = id
+        it[meetingId] = null
+        it[ResolutionTable.writtenResolutionId] = writtenResolutionId
+        it[agendaItemId] = null
+        it[ResolutionTable.number] = number
+        it[ResolutionTable.title] = title
+        it[ResolutionTable.text] = text
+        it[ResolutionTable.votesYes] = votesYes
+        it[ResolutionTable.votesNo] = votesNo
+        it[ResolutionTable.votesAbstain] = votesAbstain
+        it[ResolutionTable.quorumMet] = quorumMet
+        it[ResolutionTable.status] = status
+        it[decidedAt] = now
+        it[recordedBy] = recordedById
+        it[resolutionMode] = ResolutionMode.WRITTEN_RESOLUTION
     }
     return ResolutionTable
         .selectAll()
@@ -304,7 +405,9 @@ internal fun ResultRow.toResolutionDto(): ResolutionDto = listOf(this).toResolut
 private fun ResultRow.toRawResolutionDto(): ResolutionDto =
     ResolutionDto(
         id = this[ResolutionTable.id].toString(),
-        meetingId = this[ResolutionTable.meetingId].toString(),
+        meetingId = this[ResolutionTable.meetingId]?.toString(),
+        writtenResolutionId = this[ResolutionTable.writtenResolutionId]?.toString(),
+        proxyVoteCount = this[ResolutionTable.proxyVoteCount],
         agendaItemId = this[ResolutionTable.agendaItemId]?.toString(),
         number = this[ResolutionTable.number],
         title = this[ResolutionTable.title],

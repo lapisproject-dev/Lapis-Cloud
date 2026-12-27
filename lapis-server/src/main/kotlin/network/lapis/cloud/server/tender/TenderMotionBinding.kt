@@ -74,7 +74,7 @@ internal object TenderMotionBinding {
             return TenderMotionIneligibility.RESOLUTION_NOT_ADOPTED
         }
         val committeeId =
-            committeeOfMeeting(resolution[ResolutionTable.meetingId]) ?: return TenderMotionIneligibility.RESOLUTION_NOT_ADOPTED
+            resolution[ResolutionTable.meetingId]?.let(committeeOfMeeting) ?: return TenderMotionIneligibility.RESOLUTION_NOT_ADOPTED
         if (committeeId != motionRow[MotionTable.targetCommitteeId]) return TenderMotionIneligibility.WRONG_COMMITTEE
         return null
     }

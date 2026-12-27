@@ -16,6 +16,8 @@ import network.lapis.cloud.server.db.generated.ResolutionTable
 import network.lapis.cloud.server.db.isUniqueViolation
 import network.lapis.cloud.server.db.withSavepoint
 import network.lapis.cloud.server.federation.FederationInboxRateLimiter
+import network.lapis.cloud.server.governance.proxy.presentOrRepresentedRows
+import network.lapis.cloud.server.governance.proxy.protocolProxies
 import network.lapis.cloud.server.member.VotingRightPolicy
 import network.lapis.cloud.server.rpc.toResolutionDtos
 import network.lapis.cloud.server.security.CurrentMember
@@ -493,14 +495,7 @@ internal class MeetingProtocolDraftOperations(
         val meetingId = ctx.meetingId
         val people =
             if (ctx.committeeRow[CommitteeTable.type] == CommitteeType.GENERAL_ASSEMBLY) {
-                val ids =
-                    AttendanceTable
-                        .selectAll()
-                        .where {
-                            (AttendanceTable.meetingId eq meetingId) and
-                                (AttendanceTable.status inList listOf(AttendanceStatus.PRESENT, AttendanceStatus.REPRESENTED))
-                        }.map { it[AttendanceTable.memberId] }
-                        .toSet()
+                val ids = presentOrRepresentedRows(meetingId).toSet()
                 val names = displayNames(ids)
                 ids.map { RosterPerson(memberId = it, displayName = names[it].orEmpty()) }
             } else {
@@ -630,6 +625,7 @@ internal class MeetingProtocolDraftOperations(
                 quorumMet = row[ResolutionTable.quorumMet],
                 decidedAt = row[ResolutionTable.decidedAt],
                 secretBallot = row[ResolutionTable.electionId]?.let { it in secretElections } ?: false,
+                proxyVoteCount = row[ResolutionTable.proxyVoteCount]?.takeIf { it > 0 },
             )
         }
 
@@ -701,6 +697,7 @@ internal class MeetingProtocolDraftOperations(
                 },
             taskCount = taskRows.size,
             serverNow = DbClock.nowLocalDateTime(),
+            proxies = protocolProxies(meetingId),
         )
     }
 

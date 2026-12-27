@@ -70,6 +70,8 @@ A drift guard (`StagingSeedCoverageDocTest`) fails the build when a route of `Na
 | Sitzungen | `MEETINGS` (`/meetings`) | `meeting`, `agenda_item`, `attendance` | Initial seed (governance area), top-up part `governance` | filled | same seed (not verified on the instance). 
 | Anträge | `MOTIONS` (`/motions`) | `motion`, `resolution` | Initial seed (governance area), top-up part `governance` | filled | same seed (not verified on the instance). 
 | Wahlen | `ELECTIONS` (`/elections`) | `election` and its options, candidacies, voters | Initial seed (governance area) | filled | same seed (not verified on the instance). 
+| Umlaufbeschlüsse | `WRITTEN_RESOLUTIONS` (`/written-resolutions`) | `written_resolution` | Not written by any seed part | empty | open: V1.9.402 ships no seed rows (written resolutions and voting proxies).
+
 | Konsensieren | `CONSENSUS` (`/consensus`) | `systemic_consensus` | Not written by any seed part | empty | same seed (not verified on the instance). Polls are seeded, systemic consensus sessions are not.
 | Umfragen | `POLLS` (`/polls`) | `poll`, `poll_option`, `poll_response` | Initial seed (governance area) | filled | same seed (not verified on the instance). 
 | Aktionen | `ACTIVISM` (`/activism`) | `activism_action` and children | V1.9.296 top-up part `activism` | filled | same seed (not verified on the instance). Five actions: planned, running, completed, idea, withdrawn. A plain member sees idea and withdrawn actions only if responsible. No reports, no material.

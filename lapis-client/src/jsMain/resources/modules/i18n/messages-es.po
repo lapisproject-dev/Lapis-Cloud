@@ -37406,3 +37406,309 @@ msgid "Export erstellt (%1 Eintrag)."
 msgid_plural "Export erstellt (%1 Einträge)."
 msgstr[0] "Exportación creada (%1 entrada)."
 msgstr[1] "Exportación creada (%1 entradas)."
+
+msgid "Entscheidungswege"
+msgstr "Vías de decisión"
+
+msgid "Ob dieses Verfahren zulässig ist, richtet sich nach der Satzung und dem Gesetz."
+msgstr "La admisibilidad de este procedimiento depende de los estatutos y de la ley."
+
+msgid "Stimmrechtsübertragung"
+msgstr "Delegación de voto"
+
+msgid "Höchstzahl je Person"
+msgstr "Máximo por persona"
+
+msgid "Zulassung"
+msgstr "Admisión"
+
+msgid "Je Sitzung durch Beschluss"
+msgstr "Por acuerdo en cada reunión"
+
+msgid "Für alle Sitzungen"
+msgstr "Para todas las reuniones"
+
+msgid "Bei geheimen Wahlen und im Umlaufbeschluss gibt es keine Stimmrechtsübertragung."
+msgstr "No hay delegación de voto en elecciones secretas ni en acuerdos por escrito."
+
+msgid "Umlaufbeschluss"
+msgstr "Acuerdo por escrito"
+
+msgid "Standardregel"
+msgstr "Regla predeterminada"
+
+msgid "Mehrheit"
+msgstr "Mayoría"
+
+msgid "Entscheidungswege speichern"
+msgstr "Guardar vías de decisión"
+
+msgid "Die Entscheidungswege wurden gespeichert."
+msgstr "Se guardaron las vías de decisión."
+
+msgid "Die Frist muss mindestens %1 Stunden in der Zukunft liegen."
+msgstr "El plazo debe estar al menos %1 horas en el futuro."
+
+msgid "Stimme von %1 (übertragen)"
+msgstr "Voto de %1 (delegado)"
+
+msgid "Die übertragene Stimme konnte nicht abgegeben werden. Die Liste Ihrer Stimmen zeigt den aktuellen Stand."
+msgstr "No se pudo emitir el voto delegado. La lista de sus votos muestra el estado actual."
+
+msgid "Die übertragene Stimme wurde gespeichert, mit dem Namen der übertragenden Person und Ihrem Namen."
+msgstr "El voto delegado se guardó con el nombre de la persona que lo delegó y el suyo."
+
+msgid "Ihre Stimmen"
+msgstr "Sus votos"
+
+msgid "Wählen"
+msgstr "Votar"
+
+msgid "vertreten durch %1 (ohne Stimme)"
+msgstr "representado por %1 (sin voto)"
+
+msgid "%1 von %2 Stimmrechten vertreten: %3 anwesend, %4 übertragen (erforderlich: %5)."
+msgstr "%1 de %2 derechos de voto representados: %3 presentes, %4 delegados (se requieren: %5)."
+
+msgid "Einträge \"vertreten\" zählen hier nicht. Es zählen die Stimmrechtsübertragungen."
+msgstr "Las entradas \"representado\" no cuentan aquí. Cuentan las delegaciones de voto."
+
+msgid "Umlaufbeschlüsse"
+msgstr "Acuerdos por escrito"
+
+msgid "Ein Umlaufbeschluss wird ohne Sitzung gefasst: Alle Mitglieder des festgeschriebenen Kreises stimmen bis zur Frist ab."
+msgstr "Un acuerdo por escrito se adopta sin reunión: todos los miembros del círculo fijado votan antes del plazo."
+
+msgid "Wartet auf Zulassung"
+msgstr "Pendiente de admisión"
+
+msgid "Gilt in dieser Sitzung"
+msgstr "Se aplica en esta reunión"
+
+msgid "Nicht zugelassen"
+msgstr "No admitida"
+
+msgid "Die Höchstzahl je Person ist erreicht."
+msgstr "Se ha alcanzado el máximo por persona."
+
+msgid "Das Gremium hat Übertragungen nicht zugelassen."
+msgstr "El órgano no admitió delegaciones."
+
+msgid "Vor der ersten Abstimmung wurde nicht über die Zulassung entschieden."
+msgstr "No se decidió sobre la admisión antes de la primera votación."
+
+msgid "Die Sitzung wurde abgesagt."
+msgstr "La reunión fue cancelada."
+
+msgid "Die Sitzung ist beendet."
+msgstr "La reunión ha terminado."
+
+msgid "Von der übertragenden Person widerrufen."
+msgstr "Revocada por la persona que delegó."
+
+msgid "Von der Sitzungsleitung oder Protokollführung widerrufen."
+msgstr "Revocada por la presidencia o quien redacta el acta."
+
+msgid "Im Portal"
+msgstr "En el portal"
+
+msgid "Schriftlich"
+msgstr "Por escrito"
+
+msgid "Die übertragende Person ist anwesend und stimmt selbst ab."
+msgstr "La persona que delegó está presente y vota ella misma."
+
+msgid "Für diese Person wurde schon abgestimmt."
+msgstr "Ya se ha votado por esta persona."
+
+msgid "Die übertragende Person ist bei dieser Wahl nicht stimmberechtigt."
+msgstr "La persona que delegó no tiene derecho de voto en esta elección."
+
+msgid "Sie sind in der Anwesenheit nicht als anwesend eingetragen."
+msgstr "Usted no figura como presente."
+
+msgid "Sie sind bei dieser Wahl nicht stimmberechtigt."
+msgstr "Usted no tiene derecho de voto en esta elección."
+
+msgid "Bei geheimen Wahlen gibt es keine Stimmrechtsübertragung."
+msgstr "No hay delegación de voto en elecciones secretas."
+
+msgid "Die Übertragung gilt nicht."
+msgstr "La delegación no se aplica."
+
+msgid "Sie haben Ihre Stimme für diese Sitzung übertragen."
+msgstr "Ha delegado su voto para esta reunión."
+
+msgid "Stimmrechtsübertragungen"
+msgstr "Delegaciones de voto"
+
+msgid "Für diese Sitzung wurde keine Stimme übertragen."
+msgstr "No se ha delegado ningún voto para esta reunión."
+
+msgid "Zugelassen mit Beschluss %1, höchstens %2 je Person."
+msgstr "Admitidas por acuerdo %1, máximo %2 por persona."
+
+msgid "Für diese Sitzung nicht zugelassen."
+msgstr "No admitidas para esta reunión."
+
+msgid "Für alle Sitzungen zugelassen, höchstens %1 je Person. Gilt ab Eröffnung der Sitzung."
+msgstr "Admitidas para todas las reuniones, máximo %1 por persona. Se aplica desde la apertura."
+
+msgid "Über die Zulassung muss vor der ersten Abstimmung beschlossen werden."
+msgstr "La admisión debe decidirse antes de la primera votación."
+
+msgid "Übertragung widerrufen"
+msgstr "Revocar delegación"
+
+msgid "Bereits abgegebene Stimmen bleiben bestehen. Ab jetzt kann die andere Person nicht mehr für diese Stimme abstimmen."
+msgstr "Los votos ya emitidos se mantienen. Desde ahora la otra persona ya no puede votar con este voto."
+
+msgid "Die Übertragung wurde widerrufen."
+msgstr "La delegación fue revocada."
+
+msgid "Meine Stimme übertragen"
+msgstr "Delegar mi voto"
+
+msgid "Stimme übertragen an"
+msgstr "Delegar el voto en"
+
+msgid "Die Übertragung muss vor Eröffnung der Sitzung erklärt werden."
+msgstr "La delegación debe declararse antes de abrir la reunión."
+
+msgid "Höchstens %1 übertragene Stimmen je Person."
+msgstr "Máximo %1 votos delegados por persona."
+
+msgid "Stimme übertragen"
+msgstr "Delegar voto"
+
+msgid "Die Übertragung wurde erfasst."
+msgstr "La delegación quedó registrada."
+
+msgid "Schriftliche Übertragung erfassen"
+msgstr "Registrar delegación escrita"
+
+msgid "Übertragende Person"
+msgstr "Persona que delega"
+
+msgid "Stimme geht an"
+msgstr "El voto pasa a"
+
+msgid "Schriftlich vorgelegt am"
+msgstr "Presentada por escrito el"
+
+msgid "Über die Zulassung entscheiden"
+msgstr "Decidir sobre la admisión"
+
+msgid "Zugelassen"
+msgstr "Admitidas"
+
+msgid "Beschluss dieser Sitzung"
+msgstr "Acuerdo de esta reunión"
+
+msgid "Ohne eigenen Beschluss (nur bei \"Nicht zugelassen\")"
+msgstr "Sin acuerdo propio (solo para \"No admitida\")"
+
+msgid "Entscheidung speichern"
+msgstr "Guardar decisión"
+
+msgid "Diese Entscheidung kann für diese Sitzung nicht mehr geändert werden."
+msgstr "Esta decisión no podrá cambiarse para esta reunión."
+
+msgid "Die Entscheidung wurde gespeichert."
+msgstr "La decisión se guardó."
+
+msgid "Zustimmung aller"
+msgstr "Consentimiento de todos"
+
+msgid "Alle stimmen ab, dann Mehrheit"
+msgstr "Todos votan, luego mayoría"
+
+msgid "Einfache Mehrheit"
+msgstr "Mayoría simple"
+
+msgid "Zweidrittelmehrheit"
+msgstr "Mayoría de dos tercios"
+
+msgid "Dreiviertelmehrheit"
+msgstr "Mayoría de tres cuartos"
+
+msgid "Nicht zustande gekommen"
+msgstr "No adoptado"
+
+msgid "Es gab ein Nein oder eine Enthaltung, obwohl die Zustimmung aller nötig ist."
+msgstr "Hubo un no o una abstención aunque se requiere el consentimiento de todos."
+
+msgid "Bei Ablauf der Frist fehlten Stimmen."
+msgstr "Faltaban votos al vencer el plazo."
+
+msgid "Der festgeschriebene Kreis hat sich geändert."
+msgstr "El círculo fijado ha cambiado."
+
+msgid "Zur Übersicht der Umlaufbeschlüsse"
+msgstr "Volver a los acuerdos por escrito"
+
+msgid "Der Umlaufbeschluss konnte nicht geladen werden."
+msgstr "No se pudo cargar el acuerdo por escrito."
+
+msgid "Noch keine Umlaufbeschlüsse. Ein Umlaufbeschluss ist möglich, wenn er beim Gremium eingeschaltet ist; starten können ihn Vorsitz, Stellvertretung, Schriftführung und Vorstand."
+msgstr "Aún no hay acuerdos por escrito. Son posibles si están activados en el órgano; pueden iniciarlos la presidencia, la vicepresidencia, la secretaría y la junta directiva."
+
+msgid "Umlaufbeschluss starten"
+msgstr "Iniciar acuerdo por escrito"
+
+msgid "Fehlt noch"
+msgstr "Pendiente"
+
+msgid "Umlaufbeschluss öffnen"
+msgstr "Abrir acuerdo por escrito"
+
+msgid "Text, Regel und Frist können danach nicht mehr geändert werden."
+msgstr "El texto, la regla y el plazo no podrán cambiarse después."
+
+msgid "Der Umlaufbeschluss wurde gestartet."
+msgstr "Se inició el acuerdo por escrito."
+
+msgid "Festgeschriebener Kreis: %1"
+msgstr "Círculo fijado: %1"
+
+msgid "Beteiligung: %1 von %2"
+msgstr "Participación: %1 de %2"
+
+msgid "Ihre Stimme: %1"
+msgstr "Su voto: %1"
+
+msgid "Ja %1, Nein %2, Enthaltung %3, keine Stimme %4"
+msgstr "Sí %1, no %2, abstención %3, sin voto %4"
+
+msgid "Beschlussnummer: %1"
+msgstr "Número de acuerdo: %1"
+
+msgid "Niederschrift als PDF"
+msgstr "Acta en PDF"
+
+msgid "Eine Enthaltung zählt hier wie ein Nein: Der Umlaufbeschluss kommt dann nicht zustande."
+msgstr "Aquí una abstención cuenta como un no: el acuerdo por escrito no se adopta."
+
+msgid "Stimmen Sie diesem Beschlusstext zu?"
+msgstr "¿Aprueba este texto del acuerdo?"
+
+msgid "Stimme abgeben"
+msgstr "Emitir voto"
+
+msgid "Nach der Abgabe kann Ihre Stimme nicht mehr geändert oder zurückgezogen werden."
+msgstr "Una vez emitido, su voto no puede modificarse ni retirarse."
+
+msgid "Sie führen %1 übertragene Stimme."
+msgid_plural "Sie führen %1 übertragene Stimmen."
+msgstr[0] "Usted tiene %1 voto delegado."
+msgstr[1] "Usted tiene %1 votos delegados."
+
+msgid "Der Kreis wird jetzt festgeschrieben: %1 Mitglied."
+msgid_plural "Der Kreis wird jetzt festgeschrieben: %1 Mitglieder."
+msgstr[0] "El círculo se fija ahora: %1 miembro."
+msgstr[1] "El círculo se fija ahora: %1 miembros."
+
+msgid "davon %1 übertragene Stimme"
+msgid_plural "davon %1 übertragene Stimmen"
+msgstr[0] "de ellos %1 voto delegado"
+msgstr[1] "de ellos %1 votos delegados"

@@ -802,6 +802,12 @@ enum class AuditEntityType {
 
     /** V1.9.401 -- one member list CSV export. The snapshot holds row count, column names and filter shape, never a search text or an id. */
     MEMBER_EXPORT,
+
+    /** V1.9.402 -- a voting proxy was declared, recorded, revoked, admitted, refused or expired. */
+    VOTING_PROXY,
+
+    /** V1.9.402 -- a written resolution was started, answered (the fact only) or decided. */
+    WRITTEN_RESOLUTION,
 }
 
 /** V1.9.322 -- after-snapshot of an [AuditEntityType.AUCTION_FEDERATION_FEED] entry: numbers only, never a title, price or id. */
@@ -1016,7 +1022,7 @@ data class PostingSnapshot(
 /** Structured payload for an [AuditEntityType.RESOLUTION] audit entry -- CREATE only, see file header. */
 @Serializable
 data class ResolutionSnapshot(
-    val meetingId: String,
+    val meetingId: String?,
     val number: String,
     val title: String,
     val text: String,

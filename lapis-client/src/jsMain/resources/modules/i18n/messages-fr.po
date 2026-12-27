@@ -37824,3 +37824,309 @@ msgid "Export erstellt (%1 Eintrag)."
 msgid_plural "Export erstellt (%1 Einträge)."
 msgstr[0] "Exportation créée (%1 entrée)."
 msgstr[1] "Exportation créée (%1 entrées)."
+
+msgid "Entscheidungswege"
+msgstr "Modes de décision"
+
+msgid "Ob dieses Verfahren zulässig ist, richtet sich nach der Satzung und dem Gesetz."
+msgstr "La recevabilité de cette procédure dépend des statuts et de la loi."
+
+msgid "Stimmrechtsübertragung"
+msgstr "Procuration de vote"
+
+msgid "Höchstzahl je Person"
+msgstr "Maximum par personne"
+
+msgid "Zulassung"
+msgstr "Admission"
+
+msgid "Je Sitzung durch Beschluss"
+msgstr "Par résolution à chaque réunion"
+
+msgid "Für alle Sitzungen"
+msgstr "Pour toutes les réunions"
+
+msgid "Bei geheimen Wahlen und im Umlaufbeschluss gibt es keine Stimmrechtsübertragung."
+msgstr "Il n'y a pas de procuration lors d'élections secrètes ni de décisions écrites."
+
+msgid "Umlaufbeschluss"
+msgstr "Décision écrite"
+
+msgid "Standardregel"
+msgstr "Règle par défaut"
+
+msgid "Mehrheit"
+msgstr "Majorité"
+
+msgid "Entscheidungswege speichern"
+msgstr "Enregistrer les modes de décision"
+
+msgid "Die Entscheidungswege wurden gespeichert."
+msgstr "Les modes de décision ont été enregistrés."
+
+msgid "Die Frist muss mindestens %1 Stunden in der Zukunft liegen."
+msgstr "L'échéance doit être au moins %1 heures plus tard."
+
+msgid "Stimme von %1 (übertragen)"
+msgstr "Voix de %1 (par procuration)"
+
+msgid "Die übertragene Stimme konnte nicht abgegeben werden. Die Liste Ihrer Stimmen zeigt den aktuellen Stand."
+msgstr "Le vote par procuration n'a pas pu être émis. La liste de vos voix montre l'état actuel."
+
+msgid "Die übertragene Stimme wurde gespeichert, mit dem Namen der übertragenden Person und Ihrem Namen."
+msgstr "Le vote par procuration a été enregistré avec le nom de la personne mandante et le vôtre."
+
+msgid "Ihre Stimmen"
+msgstr "Vos voix"
+
+msgid "Wählen"
+msgstr "Voter"
+
+msgid "vertreten durch %1 (ohne Stimme)"
+msgstr "représenté par %1 (sans voix)"
+
+msgid "%1 von %2 Stimmrechten vertreten: %3 anwesend, %4 übertragen (erforderlich: %5)."
+msgstr "%1 droits de vote sur %2 représentés : %3 présents, %4 par procuration (requis : %5)."
+
+msgid "Einträge \"vertreten\" zählen hier nicht. Es zählen die Stimmrechtsübertragungen."
+msgstr "Les mentions \"représenté\" ne comptent pas ici. Ce sont les procurations qui comptent."
+
+msgid "Umlaufbeschlüsse"
+msgstr "Décisions écrites"
+
+msgid "Ein Umlaufbeschluss wird ohne Sitzung gefasst: Alle Mitglieder des festgeschriebenen Kreises stimmen bis zur Frist ab."
+msgstr "Une décision écrite est prise sans réunion : tous les membres du cercle arrêté votent avant l'échéance."
+
+msgid "Wartet auf Zulassung"
+msgstr "En attente d'admission"
+
+msgid "Gilt in dieser Sitzung"
+msgstr "S'applique à cette réunion"
+
+msgid "Nicht zugelassen"
+msgstr "Non admise"
+
+msgid "Die Höchstzahl je Person ist erreicht."
+msgstr "Le maximum par personne est atteint."
+
+msgid "Das Gremium hat Übertragungen nicht zugelassen."
+msgstr "L'organe n'a pas admis les procurations."
+
+msgid "Vor der ersten Abstimmung wurde nicht über die Zulassung entschieden."
+msgstr "L'admission n'a pas été décidée avant le premier vote."
+
+msgid "Die Sitzung wurde abgesagt."
+msgstr "La réunion a été annulée."
+
+msgid "Die Sitzung ist beendet."
+msgstr "La réunion est terminée."
+
+msgid "Von der übertragenden Person widerrufen."
+msgstr "Révoquée par la personne mandante."
+
+msgid "Von der Sitzungsleitung oder Protokollführung widerrufen."
+msgstr "Révoquée par la présidence ou le secrétariat de séance."
+
+msgid "Im Portal"
+msgstr "Dans le portail"
+
+msgid "Schriftlich"
+msgstr "Par écrit"
+
+msgid "Die übertragende Person ist anwesend und stimmt selbst ab."
+msgstr "La personne mandante est présente et vote elle-même."
+
+msgid "Für diese Person wurde schon abgestimmt."
+msgstr "Un vote a déjà été émis pour cette personne."
+
+msgid "Die übertragende Person ist bei dieser Wahl nicht stimmberechtigt."
+msgstr "La personne mandante n'a pas le droit de vote à cette élection."
+
+msgid "Sie sind in der Anwesenheit nicht als anwesend eingetragen."
+msgstr "Vous n'êtes pas noté comme présent."
+
+msgid "Sie sind bei dieser Wahl nicht stimmberechtigt."
+msgstr "Vous n'avez pas le droit de vote à cette élection."
+
+msgid "Bei geheimen Wahlen gibt es keine Stimmrechtsübertragung."
+msgstr "Il n'y a pas de procuration lors d'élections secrètes."
+
+msgid "Die Übertragung gilt nicht."
+msgstr "La procuration ne s'applique pas."
+
+msgid "Sie haben Ihre Stimme für diese Sitzung übertragen."
+msgstr "Vous avez délégué votre voix pour cette réunion."
+
+msgid "Stimmrechtsübertragungen"
+msgstr "Procurations de vote"
+
+msgid "Für diese Sitzung wurde keine Stimme übertragen."
+msgstr "Aucune voix n'a été déléguée pour cette réunion."
+
+msgid "Zugelassen mit Beschluss %1, höchstens %2 je Person."
+msgstr "Admises par la résolution %1, au plus %2 par personne."
+
+msgid "Für diese Sitzung nicht zugelassen."
+msgstr "Non admises pour cette réunion."
+
+msgid "Für alle Sitzungen zugelassen, höchstens %1 je Person. Gilt ab Eröffnung der Sitzung."
+msgstr "Admises pour toutes les réunions, au plus %1 par personne. S'applique dès l'ouverture."
+
+msgid "Über die Zulassung muss vor der ersten Abstimmung beschlossen werden."
+msgstr "L'admission doit être décidée avant le premier vote."
+
+msgid "Übertragung widerrufen"
+msgstr "Révoquer la procuration"
+
+msgid "Bereits abgegebene Stimmen bleiben bestehen. Ab jetzt kann die andere Person nicht mehr für diese Stimme abstimmen."
+msgstr "Les votes déjà émis restent. Désormais l'autre personne ne peut plus voter avec cette voix."
+
+msgid "Die Übertragung wurde widerrufen."
+msgstr "La procuration a été révoquée."
+
+msgid "Meine Stimme übertragen"
+msgstr "Déléguer ma voix"
+
+msgid "Stimme übertragen an"
+msgstr "Déléguer la voix à"
+
+msgid "Die Übertragung muss vor Eröffnung der Sitzung erklärt werden."
+msgstr "La procuration doit être déclarée avant l'ouverture de la réunion."
+
+msgid "Höchstens %1 übertragene Stimmen je Person."
+msgstr "Au plus %1 voix par procuration et par personne."
+
+msgid "Stimme übertragen"
+msgstr "Déléguer la voix"
+
+msgid "Die Übertragung wurde erfasst."
+msgstr "La procuration a été enregistrée."
+
+msgid "Schriftliche Übertragung erfassen"
+msgstr "Saisir une procuration écrite"
+
+msgid "Übertragende Person"
+msgstr "Personne mandante"
+
+msgid "Stimme geht an"
+msgstr "La voix va à"
+
+msgid "Schriftlich vorgelegt am"
+msgstr "Présentée par écrit le"
+
+msgid "Über die Zulassung entscheiden"
+msgstr "Décider de l'admission"
+
+msgid "Zugelassen"
+msgstr "Admises"
+
+msgid "Beschluss dieser Sitzung"
+msgstr "Résolution de cette réunion"
+
+msgid "Ohne eigenen Beschluss (nur bei \"Nicht zugelassen\")"
+msgstr "Sans résolution (seulement pour \"Non admise\")"
+
+msgid "Entscheidung speichern"
+msgstr "Enregistrer la décision"
+
+msgid "Diese Entscheidung kann für diese Sitzung nicht mehr geändert werden."
+msgstr "Cette décision ne pourra plus être modifiée pour cette réunion."
+
+msgid "Die Entscheidung wurde gespeichert."
+msgstr "La décision a été enregistrée."
+
+msgid "Zustimmung aller"
+msgstr "Accord de tous"
+
+msgid "Alle stimmen ab, dann Mehrheit"
+msgstr "Tous votent, puis majorité"
+
+msgid "Einfache Mehrheit"
+msgstr "Majorité simple"
+
+msgid "Zweidrittelmehrheit"
+msgstr "Majorité des deux tiers"
+
+msgid "Dreiviertelmehrheit"
+msgstr "Majorité des trois quarts"
+
+msgid "Nicht zustande gekommen"
+msgstr "Non abouti"
+
+msgid "Es gab ein Nein oder eine Enthaltung, obwohl die Zustimmung aller nötig ist."
+msgstr "Il y a eu un non ou une abstention alors que l'accord de tous est requis."
+
+msgid "Bei Ablauf der Frist fehlten Stimmen."
+msgstr "Des voix manquaient à l'échéance."
+
+msgid "Der festgeschriebene Kreis hat sich geändert."
+msgstr "Le cercle arrêté a changé."
+
+msgid "Zur Übersicht der Umlaufbeschlüsse"
+msgstr "Retour aux décisions écrites"
+
+msgid "Der Umlaufbeschluss konnte nicht geladen werden."
+msgstr "La décision écrite n'a pas pu être chargée."
+
+msgid "Noch keine Umlaufbeschlüsse. Ein Umlaufbeschluss ist möglich, wenn er beim Gremium eingeschaltet ist; starten können ihn Vorsitz, Stellvertretung, Schriftführung und Vorstand."
+msgstr "Pas encore de décisions écrites. Elles sont possibles si la fonction est activée pour l'organe ; la présidence, la vice-présidence, le secrétariat et le conseil d'administration peuvent les lancer."
+
+msgid "Umlaufbeschluss starten"
+msgstr "Lancer une décision écrite"
+
+msgid "Fehlt noch"
+msgstr "Manquante"
+
+msgid "Umlaufbeschluss öffnen"
+msgstr "Ouvrir la décision écrite"
+
+msgid "Text, Regel und Frist können danach nicht mehr geändert werden."
+msgstr "Le texte, la règle et l'échéance ne pourront plus être modifiés."
+
+msgid "Der Umlaufbeschluss wurde gestartet."
+msgstr "La décision écrite a été lancée."
+
+msgid "Festgeschriebener Kreis: %1"
+msgstr "Cercle arrêté : %1"
+
+msgid "Beteiligung: %1 von %2"
+msgstr "Participation : %1 sur %2"
+
+msgid "Ihre Stimme: %1"
+msgstr "Votre voix : %1"
+
+msgid "Ja %1, Nein %2, Enthaltung %3, keine Stimme %4"
+msgstr "Oui %1, non %2, abstention %3, sans vote %4"
+
+msgid "Beschlussnummer: %1"
+msgstr "Numéro de résolution : %1"
+
+msgid "Niederschrift als PDF"
+msgstr "Procès-verbal en PDF"
+
+msgid "Eine Enthaltung zählt hier wie ein Nein: Der Umlaufbeschluss kommt dann nicht zustande."
+msgstr "Ici une abstention compte comme un non : la décision écrite n'aboutit pas."
+
+msgid "Stimmen Sie diesem Beschlusstext zu?"
+msgstr "Approuvez-vous ce texte de résolution ?"
+
+msgid "Stimme abgeben"
+msgstr "Voter"
+
+msgid "Nach der Abgabe kann Ihre Stimme nicht mehr geändert oder zurückgezogen werden."
+msgstr "Après le vote, votre voix ne peut plus être modifiée ni retirée."
+
+msgid "Sie führen %1 übertragene Stimme."
+msgid_plural "Sie führen %1 übertragene Stimmen."
+msgstr[0] "Vous détenez %1 voix par procuration."
+msgstr[1] "Vous détenez %1 voix par procuration."
+
+msgid "Der Kreis wird jetzt festgeschrieben: %1 Mitglied."
+msgid_plural "Der Kreis wird jetzt festgeschrieben: %1 Mitglieder."
+msgstr[0] "Le cercle est arrêté maintenant : %1 membre."
+msgstr[1] "Le cercle est arrêté maintenant : %1 membres."
+
+msgid "davon %1 übertragene Stimme"
+msgid_plural "davon %1 übertragene Stimmen"
+msgstr[0] "dont %1 voix par procuration"
+msgstr[1] "dont %1 voix par procuration"

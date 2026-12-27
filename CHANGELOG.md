@@ -6,6 +6,40 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.402 Voting proxy and written resolution
+
+Audit wave 14 (F05). Migrations V207 and V208. Whether these procedures are admissible depends on the statutes and the law; Lapis Cloud does
+not assess it.
+
+Added:
+
+* Voting proxy per committee: declaration in the portal or recorded from paper, admission by resolution or for all meetings, carried ballots
+  in open elections, proxies in the quorum, the Protokoll and its PDF.
+* Written resolution per committee: frozen circle, deadline, consent of all or everybody-votes-then-majority, resolution book entry, PDF.
+* Committee setting "Entscheidungswege" (audited).
+* The proxy forms choose persons by name search (three characters, ten hits, rate limited); the list of eligible members is never
+  handed out.
+
+Changed:
+
+* A resolution may have no meeting (`ResolutionDto.meetingId` is nullable inside the application). Resolution numbers of a committee count
+  meeting and written resolutions together; numbering is serialised per committee.
+* The quorum of a held meeting keeps the proxies that applied when it was closed. With admission for all meetings there is no decision per
+  meeting.
+
+Operator notes:
+
+* Both functions are off by default; a committee without them behaves as before.
+* V207 and V208 add columns and tables; V208 makes `resolution.meeting_id` nullable and replaces the check on `resolution_mode`. No existing
+  row is changed.
+* The public API leaves out written resolutions (404 for their id); no `resolution.adopted` webhook is sent for them.
+* New audit entry types `VOTING_PROXY` and `WRITTEN_RESOLUTION`; the answer of a member is never written to the audit log.
+
+Not verified: the rendered screens (contrast, target sizes, focus order, both themes), Russian and Polish text lengths, a real meeting, a
+legal review.
+
+Not included: staging seed rows, a menu counter or dashboard signal for an open written resolution, any mail or push about it.
+
 ### V1.9.401 Member import and export
 
 Audit wave 13 (F04). Migration V206.

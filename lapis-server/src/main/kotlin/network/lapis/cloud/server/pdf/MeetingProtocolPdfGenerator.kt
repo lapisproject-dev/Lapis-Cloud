@@ -7,8 +7,11 @@ import network.lapis.cloud.server.governance.session.SnapshotItem
 import network.lapis.cloud.server.time.ServerClock
 import network.lapis.cloud.shared.domain.ProtocolApprovalResult
 import network.lapis.cloud.shared.domain.ProtocolConfirmationRole
+import network.lapis.cloud.shared.domain.ProtocolProxyDto
 import network.lapis.cloud.shared.domain.ProtocolResolutionDto
 import network.lapis.cloud.shared.domain.ResolutionStatus
+import network.lapis.cloud.shared.domain.VotingProxyChannel
+import network.lapis.cloud.shared.domain.VotingProxyStatus
 import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
 
@@ -114,6 +117,11 @@ internal object MeetingProtocolPdfGenerator {
             builder.paragraph("${t(ProtocolPdfTexts.QUORUM)}: ${it.present} / ${it.required} / ${it.eligible}$overridden")
         }
 
+        if (snapshot.proxies.isNotEmpty()) {
+            builder.subHeading(t(ProtocolPdfTexts.PROXIES))
+            snapshot.proxies.forEach { builder.paragraph(proxyLine(proxy = it, lang = lang)) }
+        }
+
         snapshot.items.forEach { item -> renderItem(builder = builder, item = item, lang = lang) }
         if (snapshot.unassignedResolutions.isNotEmpty()) {
             builder.gap()
@@ -143,6 +151,31 @@ internal object MeetingProtocolPdfGenerator {
             builder.paragraph(t(ProtocolPdfTexts.DISCLAIMER))
         }
         return builder.toByteArray()
+    }
+
+    private fun proxyLine(
+        proxy: ProtocolProxyDto,
+        lang: String,
+    ): String {
+        fun t(
+            key: String,
+            vararg args: String,
+        ) = ProtocolPdfTexts.text(key = key, lang = lang, args = args)
+        val channel =
+            when (proxy.channel) {
+                VotingProxyChannel.PORTAL -> t(ProtocolPdfTexts.PROXY_PORTAL)
+                VotingProxyChannel.PAPER ->
+                    t(ProtocolPdfTexts.PROXY_PAPER, proxy.paperPresentedAt?.let { formatGermanDate(it.date) }.orEmpty())
+            }
+        val status =
+            when (proxy.status) {
+                VotingProxyStatus.WAITING -> t(ProtocolPdfTexts.PROXY_WAITING)
+                VotingProxyStatus.ACTIVE -> t(ProtocolPdfTexts.PROXY_ACTIVE)
+                VotingProxyStatus.NOT_ADMITTED -> t(ProtocolPdfTexts.PROXY_NOT_ADMITTED)
+                VotingProxyStatus.REVOKED -> t(ProtocolPdfTexts.PROXY_REVOKED)
+                VotingProxyStatus.ENDED -> t(ProtocolPdfTexts.PROXY_ENDED)
+            }
+        return t(ProtocolPdfTexts.PROXY_LINE, proxy.grantorDisplayName, proxy.holderDisplayName, channel, status)
     }
 
     private fun renderItem(
@@ -209,6 +242,7 @@ internal object MeetingProtocolPdfGenerator {
             }
         val secret = if (resolution.secretBallot) " (${t(ProtocolPdfTexts.SECRET_BALLOT)})" else ""
         builder.paragraph(figures + secret)
+        resolution.proxyVoteCount?.takeIf { it > 0 }?.let { builder.paragraph(t(ProtocolPdfTexts.PROXY_VOTES, it.toString())) }
     }
 
     private fun renderConfirmations(
