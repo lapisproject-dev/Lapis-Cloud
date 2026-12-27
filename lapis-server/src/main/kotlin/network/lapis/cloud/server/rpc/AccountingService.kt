@@ -16,9 +16,9 @@ import network.lapis.cloud.server.accounting.journal.JournalRequestFingerprint
 import network.lapis.cloud.server.accounting.journal.JournalReversal
 import network.lapis.cloud.server.accounting.journal.PostingWrite
 import network.lapis.cloud.server.accounting.journal.ReversedPairs
-import network.lapis.cloud.server.accounting.receipts.LegacySingleReceiptDetector
 import network.lapis.cloud.server.accounting.receipts.CertifiedReversalRejections
 import network.lapis.cloud.server.accounting.receipts.DonationReceiptStatusLoader
+import network.lapis.cloud.server.accounting.receipts.LegacySingleReceiptDetector
 import network.lapis.cloud.server.audit.AuditLogRecorder
 import network.lapis.cloud.server.db.DbClock
 import network.lapis.cloud.server.db.forNonKeyUpdate

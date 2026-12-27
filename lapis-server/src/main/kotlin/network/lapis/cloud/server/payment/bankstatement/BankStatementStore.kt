@@ -60,6 +60,10 @@ private const val MAX_PAGE_SIZE = 200
 /** `journal_entry.voucher_reference` is VARCHAR(100); a longer treasurer note used to make the assignment fail. */
 private const val VOUCHER_MAX_LENGTH = 100
 
+/** V1.9.404: states a line can still be booked from, so a closed booking date matters. */
+private val OPEN_LINE_STATUSES =
+    setOf(BankStatementLineStatus.UNMATCHED, BankStatementLineStatus.SUGGESTED, BankStatementLineStatus.AMBIGUOUS)
+
 /**
  * Welle V1.4.5.1 "Kontoauszugs-Import". Reine Exposed-Datenzugriffs- UND Disposition-Schicht fuer
  * `bank_statement_import`/`bank_statement_line` -- oeffnet, wie jede `*Store` in diesem Codebase,
@@ -68,10 +72,6 @@ private const val VOUCHER_MAX_LENGTH = 100
  * wird, und die Disposition-Methoden -- anders als reine Lesezugriffe -- Mehrfach-Statement-
  * Transaktionen brauchen, deren Grenze hier, nicht beim Aufrufer, liegt).
  */
-/** V1.9.404: states a line can still be booked from, so a closed booking date matters. */
-private val OPEN_LINE_STATUSES =
-    setOf(BankStatementLineStatus.UNMATCHED, BankStatementLineStatus.SUGGESTED, BankStatementLineStatus.AMBIGUOUS)
-
 internal object BankStatementStore {
     fun listImports(
         limit: Int,
