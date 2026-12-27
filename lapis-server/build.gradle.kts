@@ -232,6 +232,19 @@ tasks.register<JavaExec>("importMembersFromCsv") {
 // Settings shared by `test` and `postgresTest` -- kept in ONE place so the two lanes cannot drift.
 fun Test.configureLapisTestJvm() {
     useJUnitPlatform()
+    // Specs create temporary files and mostly leave them behind, which filled /tmp. Each test task gets its own java.io.tmpdir under
+    // build/, emptied before the run and removed by the finalizer below (also after a failed run).
+    val testTmp =
+        project.layout.buildDirectory
+            .dir("test-tmp/$name")
+            .get()
+            .asFile
+    systemProperty("java.io.tmpdir", testTmp.absolutePath)
+    doFirst {
+        testTmp.deleteRecursively()
+        testTmp.mkdirs()
+    }
+    finalizedBy("${name}TmpCleanup")
     // Gradle's default test-worker heap is 512 MB. The suite (11k+ tests, one in-memory H2 per fork) outgrew it: the
     // PartgXlsxReaderHostileTest zip-bomb spec died with an OutOfMemoryError in the full run (V1.9.239) while it passed alone.
     // V1.9.386: 1 GB ran out again at about 13k tests (StagingSeedPartsTest died with an OutOfMemoryError in the full run, passing alone), so 2 GB.
@@ -261,6 +274,10 @@ fun Test.configureLapisTestJvm() {
         systemProperty("user.timezone", zoneId)
         environment("TZ", zoneId)
     }
+}
+
+listOf("test", "postgresTest", "postgresTestPart2").forEach { testTask ->
+    tasks.register<Delete>("${testTask}TmpCleanup") { delete(layout.buildDirectory.dir("test-tmp/$testTask")) }
 }
 
 tasks.test {
