@@ -4600,15 +4600,21 @@ msgstr "Questa riunione verrà trasmessa in streaming live da questo momento."
 msgid "Diese Besprechung wird für alle Teilnehmenden beendet. Fortfahren?"
 msgstr "Questa riunione verrà terminata per tutti i partecipanti. Continuare?"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:2329
-msgid ""
-"Diese Buchung wird nach dem Bestätigen unveränderlich und Teil der "
-"offiziellen Bücher. Es gibt keine Funktion zum nachträglichen Ändern oder "
-"Stornieren."
-msgstr ""
-"Dopo la conferma, questa scrittura diventerà non modificabile e parte "
-"integrante della contabilità ufficiale. Non esiste alcuna funzione per "
-"modificarla o stornarla successivamente."
+#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:2552
+msgid "Diese Buchung wird nach dem Bestätigen unveränderlich und Teil der offiziellen Bücher. Ändern oder löschen lässt sie sich nicht. Ein Fehler kann nur durch eine Stornobuchung korrigiert werden (Schatzmeister oder Administrator). Spenden lassen sich nicht mehr stornieren, sobald sie bescheinigt sind oder ihr Jahr abgeschlossen ist."
+msgstr "Dopo la conferma questa registrazione è immutabile e fa parte della contabilità ufficiale. Non può essere modificata né eliminata. Un errore può essere corretto solo con una registrazione di storno (tesoriere o amministratore). Le donazioni non possono più essere stornate dopo l'attestazione o quando il loro anno è chiuso."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1770
+msgid "Für Buchungen auf ein Kassenkonto (%1) ist eine Belegnummer erforderlich."
+msgstr "Per le registrazioni su un conto di cassa (%1) è richiesto un numero di riferimento."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1846
+msgid "Pflicht beim Buchen auf ein Kassenkonto."
+msgstr "Obbligatorio per registrare su un conto di cassa."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1531
+msgid "Entwürfe lassen sich nicht ändern: Duplizieren Sie diesen Entwurf und tragen Sie die Belegnummer in der Kopie ein."
+msgstr "Le bozze non possono essere modificate: duplichi questa bozza e inserisca il numero di riferimento nella copia."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/BackupScreen.kt:154
 msgid "Diese Datei passt nicht zum erwarteten Sicherungsformat: %1"

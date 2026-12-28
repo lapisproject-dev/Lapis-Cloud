@@ -4569,14 +4569,21 @@ msgstr "This meeting is being live-streamed from now on."
 msgid "Diese Besprechung wird für alle Teilnehmenden beendet. Fortfahren?"
 msgstr "This meeting will be ended for all participants. Continue?"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:2329
-msgid ""
-"Diese Buchung wird nach dem Bestätigen unveränderlich und Teil der "
-"offiziellen Bücher. Es gibt keine Funktion zum nachträglichen Ändern oder "
-"Stornieren."
-msgstr ""
-"Once confirmed, this entry becomes immutable and part of the official books. "
-"There is no function to change or cancel it afterward."
+#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:2552
+msgid "Diese Buchung wird nach dem Bestätigen unveränderlich und Teil der offiziellen Bücher. Ändern oder löschen lässt sie sich nicht. Ein Fehler kann nur durch eine Stornobuchung korrigiert werden (Schatzmeister oder Administrator). Spenden lassen sich nicht mehr stornieren, sobald sie bescheinigt sind oder ihr Jahr abgeschlossen ist."
+msgstr "Once confirmed, this entry is immutable and part of the official books. It cannot be changed or deleted. A mistake can only be corrected by a reversal entry (treasurer or administrator). Donations can no longer be reversed once they are certified or their year is closed."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1770
+msgid "Für Buchungen auf ein Kassenkonto (%1) ist eine Belegnummer erforderlich."
+msgstr "A reference number is required for postings to a cash account (%1)."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1846
+msgid "Pflicht beim Buchen auf ein Kassenkonto."
+msgstr "Required when posting to a cash account."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1531
+msgid "Entwürfe lassen sich nicht ändern: Duplizieren Sie diesen Entwurf und tragen Sie die Belegnummer in der Kopie ein."
+msgstr "Drafts cannot be changed: duplicate this draft and enter the reference number in the copy."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/BackupScreen.kt:154
 msgid "Diese Datei passt nicht zum erwarteten Sicherungsformat: %1"

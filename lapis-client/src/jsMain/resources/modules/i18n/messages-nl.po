@@ -4584,15 +4584,21 @@ msgstr "Deze vergadering wordt vanaf nu live uitgezonden."
 msgid "Diese Besprechung wird für alle Teilnehmenden beendet. Fortfahren?"
 msgstr "Deze vergadering wordt voor alle deelnemers beëindigd. Doorgaan?"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:2329
-msgid ""
-"Diese Buchung wird nach dem Bestätigen unveränderlich und Teil der "
-"offiziellen Bücher. Es gibt keine Funktion zum nachträglichen Ändern oder "
-"Stornieren."
-msgstr ""
-"Deze boeking wordt na bevestiging onveranderlijk en onderdeel van de "
-"officiële boeken. Er bestaat geen functie om deze achteraf te wijzigen of te "
-"storneren."
+#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:2552
+msgid "Diese Buchung wird nach dem Bestätigen unveränderlich und Teil der offiziellen Bücher. Ändern oder löschen lässt sie sich nicht. Ein Fehler kann nur durch eine Stornobuchung korrigiert werden (Schatzmeister oder Administrator). Spenden lassen sich nicht mehr stornieren, sobald sie bescheinigt sind oder ihr Jahr abgeschlossen ist."
+msgstr "Na bevestiging is deze boeking onveranderlijk en maakt ze deel uit van de officiële boekhouding. Ze kan niet worden gewijzigd of verwijderd. Een fout kan alleen met een tegenboeking worden gecorrigeerd (penningmeester of beheerder). Giften kunnen niet meer worden teruggedraaid zodra ze zijn bevestigd of hun jaar is afgesloten."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1770
+msgid "Für Buchungen auf ein Kassenkonto (%1) ist eine Belegnummer erforderlich."
+msgstr "Voor boekingen op een kasrekening (%1) is een referentienummer vereist."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1846
+msgid "Pflicht beim Buchen auf ein Kassenkonto."
+msgstr "Verplicht bij het boeken op een kasrekening."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1531
+msgid "Entwürfe lassen sich nicht ändern: Duplizieren Sie diesen Entwurf und tragen Sie die Belegnummer in der Kopie ein."
+msgstr "Concepten kunnen niet worden gewijzigd: dupliceer dit concept en vul het referentienummer in de kopie in."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/BackupScreen.kt:154
 msgid "Diese Datei passt nicht zum erwarteten Sicherungsformat: %1"

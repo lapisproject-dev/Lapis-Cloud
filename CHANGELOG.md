@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The confirmation dialog of a booking no longer says that there is no way to reverse a posted entry. It now names the reversal entry (treasurer or administrator) and that donations cannot be reversed once certified or their year is closed.
+- A booking on a cash-register account without a reference number is now explained at the field before the request, and posting such a draft explains that the draft has to be duplicated. Saving a draft without a reference number stays possible; the server rule is unchanged.
+- Checkboxes in filter rows ("Stornierte Buchungen und Stornos ausblenden", "Inaktive Konten anzeigen") were stretched to the height of a text field.
+
 ## [0.63.0] — 2026-12-28
 
 Feature, security and operations release on `0.62.0` (waves V1.9.384 to V1.9.405, database schema V209, thirteen new migrations V197 to V209). Group chat push, meeting chain and preparation notes, the fixes from the security, reliability and performance audit of 2026-12-24, notifications and voting deadlines for decisions, fiscal-year close and reversal, a cash audit grant and annual donation receipts, member import and export, voting proxy and written resolution, federation administration screens, and accessibility work. The wave notes below describe each state at the time of the wave; where a later wave changed it, the later one applies (for example the fiscal-year screens of V1.9.399 were built in V1.9.404).

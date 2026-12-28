@@ -1443,7 +1443,7 @@ private fun journalEntryColumns(
  * D1: the lifecycle caption states the irreversibility difference in plain text beneath the header
  * (the [statusBadge] pill itself stays terse, per that design decision).
  */
-private fun renderJournalEntryDetailBody(
+internal fun renderJournalEntryDetailBody(
     panel: SimplePanel,
     entry: JournalEntryDto,
     canManage: Boolean,
@@ -1488,7 +1488,10 @@ private fun renderJournalEntryDetailBody(
 
         val actionRow = panel.hPanel(spacing = 8)
         val postButton = actionRow.button(tr("Buchen"), style = ButtonStyle.PRIMARY)
-        postButton.onClick {
+        // Mounted empty: a live region that only appears together with its text is not announced.
+        val refusal = panel.vPanel(spacing = 4) { setAttribute("role", "alert") }
+
+        fun confirmPosting() {
             postingConfirmDialog(entry.entryDate, entry.description, entry.voucherReference, postingDtosToDisplay(entry.postings)) {
                 // The confirm modal hides on the first click of "Endgültig buchen" (one-shot, see [postingConfirmDialog]), which
                 // removes its backdrop and leaves this now-stale detail view's "Buchen" button clickable again while the RPC call
@@ -1500,6 +1503,35 @@ private fun renderJournalEntryDetailBody(
                         notifySuccess(tr("Buchung wurde gebucht."))
                         onChanged()
                     }
+                }
+            }
+        }
+        postButton.onClick {
+            if (!entry.voucherReference.isNullOrBlank()) {
+                confirmPosting()
+                return@onClick
+            }
+            // V0.63.1: a draft without voucher number on a cash account can never be posted, and drafts cannot be edited.
+            runGuardedAction(postButton) {
+                val accounts =
+                    guarded { rpcService<IAccountingService>().listLedgerAccounts(activeOnly = false) } ?: return@runGuardedAction
+                val problem =
+                    journalVoucherProblem(
+                        voucherReference = entry.voucherReference,
+                        postingAccountIds = entry.postings.map { it.ledgerAccountId },
+                        accounts = accounts,
+                    )
+                refusal.removeAll()
+                if (problem == null) {
+                    confirmPosting()
+                } else {
+                    refusal.div(problem) { addCssClasses("text-danger") }
+                    refusal.div(
+                        tr(
+                            "Entwürfe lassen sich nicht ändern: Duplizieren Sie diesen Entwurf und tragen Sie die " +
+                                "Belegnummer in der Kopie ein.",
+                        ),
+                    ) { addCssClasses("text-muted small") }
                 }
             }
         }
@@ -1721,6 +1753,26 @@ internal fun journalPostingBalanceProblem(postings: List<PostingInput>): String?
     return null
 }
 
+/**
+ * V0.63.1: the client mirror of the server's `CashRegisterGuard.requireVoucherForCashPostings` ("kein Buchen ohne Beleg"). `null` = fine.
+ * The server stays the authority; this only says at the field what the generic conflict toast cannot. Never applied to saving a draft.
+ */
+internal fun journalVoucherProblem(
+    voucherReference: String?,
+    postingAccountIds: List<String>,
+    accounts: List<LedgerAccountDto>,
+): String? {
+    if (!voucherReference.isNullOrBlank()) return null
+    val cashAccounts = accounts.filter { it.isCashRegister && it.id in postingAccountIds }
+    if (cashAccounts.isEmpty()) return null
+    return sanitizeUntrustedI18nText(
+        gettext(
+            "Für Buchungen auf ein Kassenkonto (%1) ist eine Belegnummer erforderlich.",
+            cashAccounts.joinToString(", ") { gettext("%1 · %2", it.accountNumber, it.name) },
+        ),
+    )
+}
+
 /** Die reine Kopie von `buildInput()` des Formulars (V1.4.30): erreichbar für Tests, ohne DOM. `null` bei ungültigem Datum/leerer Beschreibung. */
 internal fun buildJournalEntryInput(
     dateText: String,
@@ -1789,7 +1841,11 @@ internal fun renderNewEntryForm(
             rule = { FormRules.maxLength(it, MAX_JOURNAL_DESCRIPTION_LENGTH) },
         )
     val voucherField =
-        form.textField(label = tr("Belegnummer"), rule = { FormRules.maxLength(it, MAX_JOURNAL_VOUCHER_LENGTH) })
+        form.textField(
+            label = tr("Belegnummer"),
+            hint = if (accounts.any { it.isCashRegister }) tr("Pflicht beim Buchen auf ein Kassenkonto.") else null,
+            rule = { FormRules.maxLength(it, MAX_JOURNAL_VOUCHER_LENGTH) },
+        )
     val chapterOnly = ledgerChapterOnly()
     val unitOptions = ledgerUnitFormOptions(bookingUnits, chapterOnly)
     val unitField =
@@ -2106,6 +2162,19 @@ internal fun renderNewEntryForm(
         if (!form.validateAndReport()) return@onClick
         val built = buildInput() ?: return@onClick
         val input = built.copy(requestId = requestIds.forContent(built))
+        // V0.63.1: only for posting -- a draft may be saved without a voucher number.
+        val voucherProblem =
+            journalVoucherProblem(
+                voucherReference = input.voucherReference,
+                postingAccountIds = input.postings.map { it.ledgerAccountId },
+                accounts = accounts,
+            )
+        if (voucherProblem != null) {
+            voucherField.showError(voucherProblem)
+            voucherField.focus()
+            form.showFormError(voucherProblem)
+            return@onClick
+        }
         // Die drei Serverbedingungen, die `saveDraftEntry` nicht prüft, VOR dem Bestätigungsdialog: kein Dialog, kein RPC.
         val problem = journalPostingBalanceProblem(input.postings)
         if (problem != null) {
@@ -2480,8 +2549,10 @@ private fun postingConfirmDialog(
     val modal = Modal(caption = tr("Buchung buchen -- unveränderlich"))
     modal.div(
         tr(
-            "Diese Buchung wird nach dem Bestätigen unveränderlich und Teil der offiziellen Bücher. Es gibt keine " +
-                "Funktion zum nachträglichen Ändern oder Stornieren.",
+            "Diese Buchung wird nach dem Bestätigen unveränderlich und Teil der offiziellen Bücher. Ändern oder löschen " +
+                "lässt sie sich nicht. Ein Fehler kann nur durch eine Stornobuchung korrigiert werden (Schatzmeister oder " +
+                "Administrator). Spenden lassen sich nicht mehr stornieren, sobald sie bescheinigt sind oder ihr Jahr " +
+                "abgeschlossen ist.",
         ),
     ) { addCssClass("fw-bold") }
     val entrySummary =

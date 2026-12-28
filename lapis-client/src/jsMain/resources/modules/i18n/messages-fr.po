@@ -4614,15 +4614,21 @@ msgstr "Cette réunion est diffusée en direct à partir de maintenant."
 msgid "Diese Besprechung wird für alle Teilnehmenden beendet. Fortfahren?"
 msgstr "Cette réunion sera terminée pour tous les participants. Continuer ?"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:2329
-msgid ""
-"Diese Buchung wird nach dem Bestätigen unveränderlich und Teil der "
-"offiziellen Bücher. Es gibt keine Funktion zum nachträglichen Ändern oder "
-"Stornieren."
-msgstr ""
-"Après confirmation, cette écriture devient définitive et fait partie des "
-"livres officiels. Aucune fonction ne permet de la modifier ou de l'annuler "
-"ultérieurement."
+#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:2552
+msgid "Diese Buchung wird nach dem Bestätigen unveränderlich und Teil der offiziellen Bücher. Ändern oder löschen lässt sie sich nicht. Ein Fehler kann nur durch eine Stornobuchung korrigiert werden (Schatzmeister oder Administrator). Spenden lassen sich nicht mehr stornieren, sobald sie bescheinigt sind oder ihr Jahr abgeschlossen ist."
+msgstr "Après confirmation, cette écriture est immuable et fait partie de la comptabilité officielle. Elle ne peut être ni modifiée ni supprimée. Une erreur ne peut être corrigée que par une écriture de contrepassation (trésorier ou administrateur). Les dons ne peuvent plus être contrepassés dès qu'ils sont attestés ou que leur année est clôturée."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1770
+msgid "Für Buchungen auf ein Kassenkonto (%1) ist eine Belegnummer erforderlich."
+msgstr "Un numéro de pièce est requis pour les écritures sur un compte de caisse (%1)."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1846
+msgid "Pflicht beim Buchen auf ein Kassenkonto."
+msgstr "Obligatoire pour comptabiliser sur un compte de caisse."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1531
+msgid "Entwürfe lassen sich nicht ändern: Duplizieren Sie diesen Entwurf und tragen Sie die Belegnummer in der Kopie ein."
+msgstr "Les brouillons ne peuvent pas être modifiés : dupliquez ce brouillon et saisissez le numéro de pièce dans la copie."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/BackupScreen.kt:154
 msgid "Diese Datei passt nicht zum erwarteten Sicherungsformat: %1"

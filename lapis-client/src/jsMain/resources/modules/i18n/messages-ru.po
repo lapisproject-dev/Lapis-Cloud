@@ -4574,15 +4574,21 @@ msgstr "Эта встреча с этого момента транслируе�
 msgid "Diese Besprechung wird für alle Teilnehmenden beendet. Fortfahren?"
 msgstr "Эта встреча будет завершена для всех участников. Продолжить?"
 
-#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:2329
-msgid ""
-"Diese Buchung wird nach dem Bestätigen unveränderlich und Teil der "
-"offiziellen Bücher. Es gibt keine Funktion zum nachträglichen Ändern oder "
-"Stornieren."
-msgstr ""
-"После подтверждения эта проводка становится неизменной и частью официальных "
-"бухгалтерских книг. Функции последующего изменения или сторнирования не "
-"существует."
+#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:2552
+msgid "Diese Buchung wird nach dem Bestätigen unveränderlich und Teil der offiziellen Bücher. Ändern oder löschen lässt sie sich nicht. Ein Fehler kann nur durch eine Stornobuchung korrigiert werden (Schatzmeister oder Administrator). Spenden lassen sich nicht mehr stornieren, sobald sie bescheinigt sind oder ihr Jahr abgeschlossen ist."
+msgstr "После подтверждения эта проводка становится неизменяемой и частью официального учёта. Изменить или удалить её нельзя. Ошибку можно исправить только сторнирующей проводкой (казначей или администратор). Пожертвования нельзя сторнировать после того, как они подтверждены или их год закрыт."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1770
+msgid "Für Buchungen auf ein Kassenkonto (%1) ist eine Belegnummer erforderlich."
+msgstr "Для проводок по кассовому счёту (%1) требуется номер документа."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1846
+msgid "Pflicht beim Buchen auf ein Kassenkonto."
+msgstr "Обязательно при проведении по кассовому счёту."
+
+#: src/jsMain/kotlin/network/lapis/cloud/client/LedgerScreen.kt:1531
+msgid "Entwürfe lassen sich nicht ändern: Duplizieren Sie diesen Entwurf und tragen Sie die Belegnummer in der Kopie ein."
+msgstr "Черновики нельзя изменить: дублируйте этот черновик и укажите номер документа в копии."
 
 #: src/jsMain/kotlin/network/lapis/cloud/client/BackupScreen.kt:154
 msgid "Diese Datei passt nicht zum erwarteten Sicherungsformat: %1"

@@ -6453,10 +6453,12 @@ button.lapis-conference-timer {
 .lapis-inline-group .kv-mb-3 { display: flex; align-items: center; gap: .5rem; margin-bottom: 0; }
 .lapis-inline-row label,
 .lapis-inline-group label { white-space: nowrap; margin-bottom: 0; }
-.lapis-inline-row input,
+/* V0.63.1: the field height is for text-like inputs only; a checkbox or radio stretched to it renders as a tall white bar. `:where()`
+   keeps the specificity of a plain `input` rule. */
+.lapis-inline-row input:not(:where([type="checkbox"], [type="radio"])),
 .lapis-inline-row select,
 .lapis-inline-row .btn,
-.lapis-inline-group input,
+.lapis-inline-group input:not(:where([type="checkbox"], [type="radio"])),
 .lapis-inline-group select,
 .lapis-inline-group .btn { box-sizing: border-box; height: calc(1.5em + .75rem + 2px); }
 .lapis-inline-group { display: inline-flex; flex: 0 0 auto; flex-wrap: nowrap; align-items: center; gap: .5rem; }
@@ -8952,7 +8954,7 @@ html.lapis-has-dock .lapis-encounter-room:fullscreen .lapis-encounter-map-overla
 }
 
 @media (max-width: 575.98px) {
-  .lapis-inline-row input,
+  .lapis-inline-row input:not(:where([type="checkbox"], [type="radio"])),
   .lapis-inline-row select,
   .lapis-inline-row .btn {
     height: 2.75rem;
