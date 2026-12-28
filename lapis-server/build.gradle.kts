@@ -358,8 +358,9 @@ fun registerPostgresLane(
         val urlConfigured = providers.environmentVariable("LAPIS_TEST_POSTGRES_URL").isPresent
         onlyIf("LAPIS_TEST_POSTGRES_URL is set") { urlConfigured }
         if (part == 2) onlyIf("no -Plane.tests narrowing (a narrowed run is part 1 alone)") { narrowed == null }
-        // 45 minutes per part: on the shared CI runner (4 vCPU) one part alone needed more than 20 minutes (v0.49.0 Release image, three runs).
-        timeout.set(Duration.ofMinutes(45))
+        // 60 minutes per part: on the shared CI runner (4 vCPU) a passing part 1 took 34 to 44 minutes (2026-12-27), so 45 minutes aborted
+        // runs without a failing test.
+        timeout.set(Duration.ofMinutes(60))
     }
 
 val postgresTest = registerPostgresLane("postgresTest", 1)
