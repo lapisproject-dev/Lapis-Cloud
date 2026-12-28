@@ -12,7 +12,8 @@ Tests, fixes and a rendered check for the features of V1.9.397 to V1.9.404. No m
 
 Fixed:
 
-* GDPR export: a voting proxy a person ended (revoked or decided on) is now listed (`votingProxiesStatusChanged`); the admission decision about voting proxies is now listed and counted (`meetingProxyAdmissionsDecided`).
+* GDPR export: a voting proxy whose status the person set last (declared, revoked or decided on) is now listed (`votingProxiesStatusChanged`); the admission decision about voting proxies is now listed and counted (`meetingProxyAdmissionsDecided`).
+* GDPR export about somebody else: ballots cast for another member (V1.9.402) named who gave the proxy; only their number is shown now.
 * GDPR erasure report: ballots cast for somebody else are now counted as retained rows of `election_ballot`.
 * PDF documents: long headings (agenda item, title of a written resolution) and very long words wrap instead of running off the page.
 * Dark theme: the outline badge of the "dark" hue (for example the sphere "Ideeller Bereich") was invisible.

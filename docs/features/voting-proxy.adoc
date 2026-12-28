@@ -73,6 +73,7 @@ and from the panel at the same moment can end in a database deadlock on PostgreS
 Proxy rows, the admission decision of a Sitzung and carried ballots are decision records: erasure retains them and counts them, the member row
 they point to is pseudonymised.
 
-A person's own export lists every row that names them: the proxies they granted, held, recorded on paper or ended
-(`votingProxiesStatusChanged`), the admission decisions they took (`meetingProxyAdmissionsDecided`) and the ballots they cast for somebody else
-(`electionBallotsCastForOthers`). The export an administrator makes about somebody else holds counts only for the proxy sections.
+A person's own export lists every row that names them: the proxies they granted, held or recorded on paper, those whose status they set last,
+including by declaring them (`votingProxiesStatusChanged`), the admission decisions they took (`meetingProxyAdmissionsDecided`) and the ballots
+they cast for somebody else (`electionBallotsCastForOthers`). The export an administrator makes about somebody else holds only counts for the
+proxies and for the ballots cast for somebody else.

@@ -2,6 +2,7 @@ package network.lapis.cloud.server.dsgvo
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -197,6 +198,26 @@ class DecisionPathsPersonalDataTest :
                 row[WrittenResolutionTable.title] shouldBe "Umlauf Titel"
                 row[WrittenResolutionTable.text] shouldBe "Umlauf Text"
             }
+        }
+
+        test("a third-party export of the elections section never names who gave a proxy") {
+            val h = members.getValue("H")
+            val g = members.getValue("G")
+            val (meeting, _) = fx.newMeeting(committee = committee)
+            transaction {
+                val (motion, election) = seedOpenElection(committeeId = committee, meetingId = meeting, submitter = members.getValue("X"))
+                fx.motionIds += motion
+                seedCarriedBallot(electionId = election, voter = g, castBy = h)
+            }
+
+            val own = transaction { ElectionPersonalData.exportMember(h).jsonObject }
+            own.getValue("electionBallotsCastForOthers").jsonArray.size shouldBe 1
+            own.toString() shouldContain g.toString()
+
+            val json = transaction { ElectionPersonalData.exportMemberForThirdParty(h).jsonObject }
+            json.containsKey("electionBallotsCastForOthers") shouldBe false
+            json.getValue("electionBallotsCastForOthersCount").jsonPrimitive.content shouldBe "1"
+            json.toString() shouldNotContain g.toString()
         }
 
         test("a third-party export holds counts only, no id and no title") {

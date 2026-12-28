@@ -1,5 +1,7 @@
 package network.lapis.cloud.server.dsgvo
 
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -190,6 +192,16 @@ object ElectionPersonalData : MemberPersonalDataContributor {
                     }
             }
         }
+
+    /** V1.9.405 -- third-party access: a ballot cast for somebody else names who gave the proxy, so only the number is shown. */
+    override fun exportMemberForThirdParty(memberId: Uuid) =
+        JsonObject(
+            exportMember(memberId) - "electionBallotsCastForOthers" +
+                (
+                    "electionBallotsCastForOthersCount" to
+                        JsonPrimitive(ElectionBallotTable.selectAll().where { ElectionBallotTable.castByMemberId eq memberId }.count())
+                ),
+        )
 
     override fun eraseMember(
         memberId: Uuid,

@@ -46,7 +46,7 @@ object DecisionPathsPersonalData : MemberPersonalDataContributor {
             proxies("votingProxiesGranted", VotingProxyTable.grantorMemberId eq memberId)
             proxies("votingProxiesHeld", VotingProxyTable.holderMemberId eq memberId)
             proxies("votingProxiesRecorded", VotingProxyTable.recordedBy eq memberId)
-            // V1.9.405 -- own action, own date: a proxy this person ended (revoked or decided on) names them too (Art. 15).
+            // V1.9.405 -- own action, own date: a proxy whose status this person set last (declared, revoked or decided on) names them (Art. 15).
             putJsonArray("votingProxiesStatusChanged") {
                 VotingProxyTable.selectAll().where { VotingProxyTable.statusChangedBy eq memberId }.forEach { row ->
                     add(
