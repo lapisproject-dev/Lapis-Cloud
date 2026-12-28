@@ -133,7 +133,7 @@ PROD_HOST {
 Verify with `curl -sI https://HOST/app | grep -i strict-transport`.
 * Content-Security-Policy of the SPA shell: by default only `frame-ancestors 'none'; base-uri 'none'; object-src 'none'` is enforced and the full policy is sent as
   `Content-Security-Policy-Report-Only`. Open the client on staging, use the video conference, the background effects and the noise suppression, and read the browser console for
-  violations. Then set `LAPIS_CSP_ENFORCE=true` and restart. No report endpoint exists on purpose.
+  violations. Then set `LAPIS_CSP_ENFORCE=true` in `.env` and run `docker compose up -d lapis-server`. No report endpoint exists on purpose.
 * Access log of the proxy: the proxy writes the full request URI including the query (ticket, cancellation and member-card codes, OIDC `code`/`state`). Remove the query from the
   logged URI:
 +
@@ -208,11 +208,11 @@ still wrong.
 (`git clone --branch v<version>`), and set `LAPIS_IMAGE_TAG` to that same version without the `v`. Do not combine the template of the
 `master` branch with a released image: `master` is ahead of the newest image and may already expect things that image does not have. For
 example, the `/healthz` health check of `lapis-server` in `docker-compose.yml` (V1.9.390) and the origin check behind `LAPIS_PUBLIC_BASE_URL`
-(V1.9.389) are in the image only from the first release after `v0.62.0` on; with the `master` template and the image `0.62.0`, the health check
-asks for a route that image does not have, so Docker reports the server container as `unhealthy` although it runs (derived from the
-compose file and the source at `v0.62.0`, not observed on a host). The same holds for this README, with one exception: the README at the tag `v0.62.0` still carries the old, incomplete quick start. For
-`v0.62.0` use the quick start below together with the files of that tag; from the first release after `v0.62.0` on, read the README at
-the tag you deploy.
+(V1.9.389) are in the image from `v0.63.0` on; with a newer template and the image `0.62.0`, the health check asks for a route that image
+does not have, so Docker reports the server container as `unhealthy` although it runs (derived from the compose file and the source at
+`v0.62.0`, not observed on a host). The same holds for this README, with one exception: the README at the tag `v0.62.0` still carries the old,
+incomplete quick start. For `v0.62.0` use the quick start below, with that tag and version, together with the files of that tag; from `v0.63.0`
+on, read the README at the tag you deploy.
 ====
 
 The commands below start only the server and the database. Video conferencing does not work until the rest of the stack is set up
@@ -220,7 +220,7 @@ The commands below start only the server and the database. Video conferencing do
 
 [source,bash]
 ----
-git clone --branch v0.62.0 --depth 1 https://github.com/lapisproject-dev/Lapis-Cloud.git   # the tag of the release you run
+git clone --branch v0.63.0 --depth 1 https://github.com/lapisproject-dev/Lapis-Cloud.git   # the tag of the release you run
 cd Lapis-Cloud/deploy/example
 cp .env.example .env   # then fill in the required values listed below
 docker compose pull postgres lapis-server
@@ -234,7 +234,7 @@ docker compose logs -f lapis-server
 [cols="2,5", options="header"]
 |===
 | Variable | Value
-| `LAPIS_IMAGE_TAG` | The exact release version without the leading `v` (e.g. `0.62.0`), the same release as the cloned tag. There is no `latest`.
+| `LAPIS_IMAGE_TAG` | The exact release version without the leading `v` (e.g. `0.63.0`), the same release as the cloned tag. There is no `latest`.
 | `LAPIS_DB_USER` | Already filled in by `.env.example` (`lapiscloud`); leave it.
 | `LAPIS_DB_PASSWORD` | A database password of your choice, e.g. `openssl rand -base64 24`.
 | `LAPIS_PUBLIC_BASE_URL` | The public origin of the instance exactly as the browser shows it (scheme, host, port), e.g. `https://PROD_HOST`. See "Browser headers, the public origin and the access log" above.
@@ -489,7 +489,7 @@ on 2026-10-10 (the tag `v0.31.0` has no image: its first build ran out of heap, 
 (GitHub package settings; an organisation must allow public packages first). Check
 `docker buildx imagetools inspect ghcr.io/lapisproject-dev/lapis-cloud:0.31.1` before switching an instance; an instance on the old server-side build
 keeps working until it is switched (see "Switching a real instance from server-side builds to the published image" below). Example:
-`LAPIS_IMAGE_TAG=0.62.0` (no `v`; the git tag is `v0.62.0`, the image tag is `0.62.0`).
+`LAPIS_IMAGE_TAG=0.63.0` (no `v`; the git tag is `v0.63.0`, the image tag is `0.63.0`).
 ====
 
 Since V1.9.93 the server is **not built on the host any more**: CI builds the image once per release tag and publishes it, the host sets
@@ -508,6 +508,8 @@ any instance: that wave edited 16 already-applied Flyway migration files in plac
 to run at all on any of these three already-migrated instances until `flywayRepair` has run against
 each of them -- see the CHANGELOG "Operator notes" entry for this wave for the full mechanism and
 the exact command. Run it once per instance before rebuilding that instance below.
+
+Upgrading from `v0.62.0` to `v0.63.0` adds **thirteen migrations** (`V197` to `V209`; the schema goes from `V196` to `V209`) and needs no `flywayRepair`. Before updating, check that `LAPIS_PUBLIC_BASE_URL` equals the origin shown in the browser, set `LAPIS_BACKUP_CONTENT_KEY` and take a database dump; then take the `docker-compose.yml` of tag `v0.63.0` (or copy its changes into your own file; the health check comes with it), set `LAPIS_IMAGE_TAG=0.63.0`, `docker compose pull lapis-server`, rebuild `egress-template` if you run it, and `docker compose up -d`. Afterwards take a new backup, because backups made with `v0.62.0` or earlier cannot be restored. Federation over Tailscale or CGNAT addresses is refused. The full list is in the upgrade notes of `CHANGELOG.md` `[0.63.0]`. Not tried on a real host.
 
 Upgrading from `v0.60.0` to `v0.61.0` adds **no migration** (the schema stays `V188`) and needs no `flywayRepair`. It adds one **new service**, `egress-template`, which serves a fork of the LiveKit egress template so that the `SPEAKER` stream layout no longer crops the speaker's picture (details: `deploy/egress-template/README.adoc`). Per instance: back up, set `LAPIS_IMAGE_TAG=0.61.0`, check that port `7990` (or your own `LAPIS_EGRESS_TEMPLATE_PORT`) is free on the host (`ss -ltn | grep 7990`; instances that share a host need different ports), re-run `./render-secrets.sh` (it writes `template_base` into `egress.yaml`), then `docker compose pull lapis-server`, `docker compose up -d --build egress-template egress lapis-server`. **Recreating `egress` ends running streams and recordings: do it between conferences.** If you run your own compose and `egress.yaml` (an operations repository), copy the new service and the `template_base` line over first. The service is a new single point of failure for `GRID` and `SPEAKER` streams (they cannot start while it is down; `SINGLE_PARTICIPANT` and recordings are unaffected); fallback: remove the `template_base` line and recreate `egress`. Not verified: the cropping fix was not seen with real participants against a running egress, and it applies only with at least three people with a camera (with fewer, the stock template draws a bare video). The image of `egress-template` is built on the host from `deploy/egress-template/` (no published image), so that whole directory must be present there. No new environment variable is required (`LAPIS_EGRESS_TEMPLATE_PORT` is optional).
 

@@ -6,6 +6,33 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.63.0] — 2026-12-28
+
+Feature, security and operations release on `0.62.0` (waves V1.9.384 to V1.9.405, database schema V209, thirteen new migrations V197 to V209). Group chat push, meeting chain and preparation notes, the fixes from the security, reliability and performance audit of 2026-12-24, notifications and voting deadlines for decisions, fiscal-year close and reversal, a cash audit grant and annual donation receipts, member import and export, voting proxy and written resolution, federation administration screens, and accessibility work. The wave notes below describe each state at the time of the wave; where a later wave changed it, the later one applies (for example the fiscal-year screens of V1.9.399 were built in V1.9.404).
+
+### Upgrade notes
+
+Read this before you update an instance from `0.62.0`.
+
+1. **Set `LAPIS_PUBLIC_BASE_URL` to exactly the origin shown in the browser** (scheme, host including `www.`, port; no path beyond `/`). Every write under `/api/**` and `/rpc/**` whose `Origin` header differs from it is refused with `403 CROSS_ORIGIN_REFUSED`; if the value is not a plain http(s) origin, every browser write that sends `Origin` is refused. Payment provider webhooks and the two embed endpoints are exempt; requests of the mobile app (Bearer only) pass.
+2. **Set `LAPIS_BACKUP_CONTENT_KEY`** (`openssl rand -base64 32`, keep it apart from the backup files). Without it, new backups are written **without** the texts of direct messages, the attachments of direct messages, the texts of group chats and the preparation notes. A value that is set but invalid stops the start. With your own compose file, pass the variable to the server container.
+3. **Back up right after updating.** A restore compares the schema checksum of the backup with that of the running database, and V197 to V209 change the schema: every backup made with `0.62.0` or earlier is refused by `0.63.0`. Where a wave note below says that older bundles stay restorable, it speaks about the bundle format only. Export and restore now ask for the administrator's password; neither is available to an account without a local password, nor to any account while Keycloak sign-in is on without the emergency login. A backup exported by `0.63.0` cannot be restored by `0.62.0`; to roll back, use the database dump. Before updating, take a database dump: running an older image against the migrated database was not tested.
+4. **Run `docker compose up -d`** with the new `deploy/example/docker-compose.yml` (or copy its changes into your own file): the `healthcheck` on `/healthz`, `stop_grace_period` and the new environment variables take effect only when the container is recreated. `unhealthy` is reported, but plain Docker Compose does not restart the container. Template and image must be of the same release. If you run the stream template (`egress-template`), rebuild it (`docker compose build egress-template`, then `up -d`).
+5. **No `flywayRepair` is needed** (no applied migration was edited). On PostgreSQL, V201 leaves the new rule `posting.amount > 0` unvalidated if old rows violate it, and logs their number.
+6. **Federation with peers on Tailscale or CGNAT addresses (`100.64.0.0/10`) is refused** from this release on. The same address rules apply to OIDC back-channel logout and inbound `keyId` fetches. Addresses entered by an administrator must use a host name and port 443.
+7. **Off by default:** voting proxy and written resolution (per committee); notifications for decisions and appointment reminders (two instance switches; have the privacy page reviewed first, it does not name them or the meeting answers); annual collective donation receipts (have the wording checked by a tax advisor first);  enforcement of the Content-Security-Policy (`LAPIS_CSP_ENFORCE`, report-only otherwise). Group chat push has no switch of its own: it is off as long as group chats or push are off, but an instance that already runs both sends push for group messages at once after the update.
+8. **Applies to everyone at once:** the same-origin check and new security headers; reads of meetings, motions, votes and elections only for members (also for an administrator account that is not a member); a data export about another person contains counts instead of private content; the password step for backups and consequential federation actions; meeting answers ("I come / I do not come / maybe"), optional voting deadlines, own notification settings, preparation notes, the meeting chain; "Sonstiges" preselected in the web form for new meetings (committee setting, default on); new functions for the roles that are entitled to them without a switch (member import and export, fiscal-year close and reversal, cash audit grant, federation page); accessibility and layout changes.
+9. Browser tabs opened before the update should be reloaded (signing out fails there with `415`). Scripts that call the authentication endpoints must send `Content-Type: application/json`.
+
+### Not verified
+
+* No test against a real instance, with production data or under production load; no restore of a real production backup; no real federation with a second server.
+* No real mail, letter or push delivery, no real device.
+* Screens were rendered, where at all, in headless Chrome on Linux only: no Safari, no Firefox, no touch device, no screen reader, no independent design review.
+* Translations are model-written and not checked by native speakers.
+* No legal or tax review (voting proxy, written resolution, meeting chain, collective receipts, erasure, group chat push).
+* PDF documents are German and cannot print Cyrillic text (it prints as `?`).
+
 ### V1.9.405 Release preparation
 
 Tests, fixes and a rendered check for the features of V1.9.397 to V1.9.404. No migration.
@@ -493,6 +520,14 @@ No migration (`muted`, `left_at`, `dissolved_at`, `direct_message_block`, `push_
 Muting a group works through the RPC `setGroupMuted` only; the web client has no control for it yet.
 
 Not verified: no real push service or device (fakes only); no legal review (Art. 9 group names, push providers as third parties); a crash between commit and enqueue loses the notification, not the message.
+
+### Build, tests and CI
+
+No behaviour change for operators.
+
+* Each server test task gets its own temporary directory under `build/` and removes it afterwards.
+* A race in `MailDispatcherDrainTest` is fixed.
+* CI: the time limit of the PostgreSQL lane is raised from 45 to 60 minutes per part and of the job from 100 to 140 minutes.
 
 ## [0.62.0] — 2026-12-23
 
