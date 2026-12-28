@@ -6,6 +6,10 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.63.1] — 2026-12-28
+
+Patch release on `0.63.0`: three defects found while testing it on staging. Client only; no migration (the schema stays V209), no new setting, backups made with `0.63.0` stay restorable. Tested by client DOM tests and rendered screenshots in the light theme; not checked on a phone width or in the dark theme. Update: set `LAPIS_IMAGE_TAG=0.63.1`, `docker compose pull lapis-server`, `docker compose up -d lapis-server`. The upgrade notes of `[0.63.0]` still apply to anyone coming from `0.62.0` or earlier.
+
 ### Fixed
 
 - The confirmation dialog of a booking no longer says that there is no way to reverse a posted entry. It now names the reversal entry (treasurer or administrator) and that donations cannot be reversed once certified or their year is closed.
