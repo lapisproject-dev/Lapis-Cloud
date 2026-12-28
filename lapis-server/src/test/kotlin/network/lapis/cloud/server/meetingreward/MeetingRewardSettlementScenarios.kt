@@ -13,11 +13,14 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.json.Json
+import network.lapis.cloud.server.db.generated.AttendanceTable
 import network.lapis.cloud.server.db.generated.AuditLogEntryTable
 import network.lapis.cloud.server.db.generated.LtrLedgerEntryTable
 import network.lapis.cloud.server.db.generated.MeetingRewardLineTable
 import network.lapis.cloud.server.db.generated.MeetingRewardSettlementTable
 import network.lapis.cloud.server.db.generated.MemberTable
+import network.lapis.cloud.server.db.generated.VotingProxyTable
+import network.lapis.cloud.server.dsgvo.seedProxy
 import network.lapis.cloud.server.tender.TenderApp
 import network.lapis.cloud.server.tender.TenderFixtures
 import network.lapis.cloud.server.tender.tenderTestApplication
@@ -38,12 +41,16 @@ import network.lapis.cloud.shared.domain.MeetingRewardSettlementViewDto
 import network.lapis.cloud.shared.domain.MeetingRewardUnavailableReason
 import network.lapis.cloud.shared.domain.MeetingStatus
 import network.lapis.cloud.shared.domain.MemberStatus
+import network.lapis.cloud.shared.domain.VotingProxyStatus
+import network.lapis.cloud.shared.domain.VotingProxyStatusReason
 import network.lapis.cloud.shared.rpc.ConflictException
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.sum
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -192,6 +199,51 @@ abstract class MeetingRewardSettlementScenarios(
                         )
                     }
             }
+
+        // V1.9.405 -- voting proxies do not change who is recognised: the grantor is represented (nothing), the holder once.
+        listOf(1, 2).forEach { held ->
+            test(
+                "a holder of $held proxies gets exactly one recognition, the grantors get zero with REPRESENTED, closing changes nothing",
+            ) {
+                tenderTestApplication {
+                    val w = world(protocol = false)
+                    val grantors = listOf(w.represented) + if (held == 2) listOf(w.excused) else emptyList()
+                    grantors.forEach { grantor ->
+                        setAttendance(meeting = w.meeting, member = grantor, status = AttendanceStatus.REPRESENTED)
+                        transaction {
+                            AttendanceTable.update({
+                                (AttendanceTable.meetingId eq w.meeting) and (AttendanceTable.memberId eq grantor)
+                            }) { it[representedByMemberId] = w.plain }
+                        }
+                    }
+                    val proxyIds = transaction { grantors.map { seedProxy(meetingId = w.meeting, grantor = it, holder = w.plain) } }
+                    try {
+                        confirmProtocol(meeting = w.meeting, by = w.adminA)
+                        // the Sitzung is closed: the proxies end, the attendance rows stay
+                        transaction {
+                            VotingProxyTable.update({ VotingProxyTable.id inList proxyIds }) {
+                                it[status] = VotingProxyStatus.ENDED
+                                it[statusReason] = VotingProxyStatusReason.MEETING_CLOSED
+                                it[openGrantorKey] = null
+                            }
+                        }
+                        val view = reward(member = w.adminA) { previewMeetingRewardSettlement(w.meeting.toString()) }
+                        view.unavailable shouldBe null
+                        view.lines.filter { it.memberId == w.plain.toString() }.size shouldBe 1
+                        view.line(w.plain).amount.compareTo(amount("10.00")) shouldBe 0
+                        grantors.forEach {
+                            view.line(it).amount.compareTo(BigDecimal.ZERO) shouldBe 0
+                            view.line(it).reason shouldBe MeetingRewardLineReason.REPRESENTED
+                        }
+                        prepareAndRelease(w)
+                        ledgerRows(w.meeting).filter { it[LtrLedgerEntryTable.memberId] == w.plain }.size shouldBe 1
+                        grantors.forEach { balance(it).compareTo(BigDecimal.ZERO) shouldBe 0 }
+                    } finally {
+                        transaction { VotingProxyTable.deleteWhere { VotingProxyTable.id inList proxyIds } }
+                    }
+                }
+            }
+        }
 
         test("the preview lists every attendee with the amount or the reason, and totals the figures") {
             tenderTestApplication {

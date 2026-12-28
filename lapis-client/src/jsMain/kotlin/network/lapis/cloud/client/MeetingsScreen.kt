@@ -1595,7 +1595,8 @@ fun renderResolutionRow(
     resolution: ResolutionDto,
 ) {
     val row = panel.vPanel(spacing = 4) { addCssClasses("border rounded p-2") }
-    val headerRow = row.hPanel(spacing = 8) { addCssClasses("align-items-center") }
+    // V1.9.405: wraps, so the two badges stay on the screen on a phone.
+    val headerRow = row.hPanel(spacing = 8) { addCssClasses("align-items-center flex-wrap") }
     // Security audit follow-up (untrusted-text sanitization gaps): resolution.title is member-authored free
     // text (resolution.number is a server-generated "<CommitteeType>-<year>-<running number>" identifier, not
     // free text -- see nextResolutionNumber in ResolutionBook.kt -- but sanitizing the whole composed result is
@@ -1716,7 +1717,7 @@ private fun renderProtocolSection(
     }
     // V1.9.240: finalise / confirm / correct and the PDF -- also here, because the second confirmation and the reading happen after the room ended
     renderProtocolFinalSection(parent = panel, meetingId = meetingId)
-    val actionRow = panel.hPanel(spacing = 8) { addCssClasses("align-items-center") }
+    val actionRow = panel.hPanel(spacing = 8) { addCssClasses("align-items-center flex-wrap") }
     val generateButton = actionRow.button(tr("Protokollentwurf erzeugen"), style = ButtonStyle.OUTLINESECONDARY)
     actionRow.div(
         tr("Die Anwesenheit und der Protokollentwurf sind nur für die Mitglieder des Gremiums sichtbar."),

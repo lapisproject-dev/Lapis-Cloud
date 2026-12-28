@@ -41,3 +41,12 @@ none. A PDF is generated on download from the stored values (`/api/written-resol
 and the board. Written resolutions are not part of the public API, and no `resolution.adopted` webhook is sent for them.
 
 While open, and when not reached, only the circle, the starter, the committee and the board can read it.
+
+== Personal data (GDPR)
+
+Eligibility, answers and the resolution are decision records: erasure retains them and counts them, so the recorded figures do not change.
+The title and text of a written resolution are the text of the decision and stay as written. A person's own export holds the ones they started,
+their eligibility and their own answers; the export an administrator makes about somebody else holds counts only.
+
+The PDF uses the standard PDF fonts (WinAnsi): characters outside that set, for example Cyrillic, are printed as `?`. The same holds for the
+Protokoll PDF. PDF texts are German.

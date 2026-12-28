@@ -46,6 +46,22 @@ object DecisionPathsPersonalData : MemberPersonalDataContributor {
             proxies("votingProxiesGranted", VotingProxyTable.grantorMemberId eq memberId)
             proxies("votingProxiesHeld", VotingProxyTable.holderMemberId eq memberId)
             proxies("votingProxiesRecorded", VotingProxyTable.recordedBy eq memberId)
+            // V1.9.405 -- own action, own date: a proxy this person ended (revoked or decided on) names them too (Art. 15).
+            putJsonArray("votingProxiesStatusChanged") {
+                VotingProxyTable.selectAll().where { VotingProxyTable.statusChangedBy eq memberId }.forEach { row ->
+                    add(
+                        buildJsonObject {
+                            put("id", row[VotingProxyTable.id].toString())
+                            put("meetingId", row[VotingProxyTable.meetingId].toString())
+                            put("status", row[VotingProxyTable.status].name)
+                            put("channel", row[VotingProxyTable.channel].name)
+                            put("declaredAt", row[VotingProxyTable.declaredAt].toString())
+                            put("statusReason", row[VotingProxyTable.statusReason]?.name)
+                            put("statusChangedAt", row[VotingProxyTable.statusChangedAt].toString())
+                        },
+                    )
+                }
+            }
             putJsonArray("writtenResolutionsStarted") {
                 WrittenResolutionTable.selectAll().where { WrittenResolutionTable.startedBy eq memberId }.forEach { row ->
                     add(

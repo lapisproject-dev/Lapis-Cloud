@@ -13,6 +13,7 @@ import network.lapis.cloud.server.db.generated.ElectionTable
 import network.lapis.cloud.server.db.generated.ElectionTallyApprovalTable
 import network.lapis.cloud.shared.domain.ErasureMode
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import kotlin.uuid.Uuid
 
@@ -210,7 +211,12 @@ object ElectionPersonalData : MemberPersonalDataContributor {
 
         val tallyApprovalCount = ElectionTallyApprovalTable.selectAll().where { ElectionTallyApprovalTable.memberId eq memberId }.count()
 
-        val ballotCount = ElectionBallotTable.selectAll().where { ElectionBallotTable.memberId eq memberId }.count()
+        // V1.9.405: also the carried ballots this person cast for somebody else (exported as `electionBallotsCastForOthers`).
+        val ballotCount =
+            ElectionBallotTable
+                .selectAll()
+                .where { (ElectionBallotTable.memberId eq memberId) or (ElectionBallotTable.castByMemberId eq memberId) }
+                .count()
 
         val seatOutcomeCount = ElectionSeatOutcomeTable.selectAll().where { ElectionSeatOutcomeTable.memberId eq memberId }.count()
 

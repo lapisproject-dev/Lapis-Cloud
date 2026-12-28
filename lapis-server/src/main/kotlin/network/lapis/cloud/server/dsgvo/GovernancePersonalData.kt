@@ -1,5 +1,7 @@
 package network.lapis.cloud.server.dsgvo
 
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -211,6 +213,23 @@ object GovernancePersonalData : MemberPersonalDataContributor {
                     .where { MeetingTable.invitationConfirmedBy eq memberId }
                     .forEach { row -> add(meetingSummaryJson(row)) }
             }
+            // V1.9.405 -- the person's own admission decision about voting proxies (V1.9.402).
+            putJsonArray("meetingProxyAdmissionsDecided") {
+                MeetingTable
+                    .selectAll()
+                    .where { MeetingTable.proxyAdmissionDecidedBy eq memberId }
+                    .forEach { row ->
+                        add(
+                            JsonObject(
+                                meetingSummaryJson(row) +
+                                    mapOf(
+                                        "proxyAdmissionDecision" to JsonPrimitive(row[MeetingTable.proxyAdmissionDecision]?.name),
+                                        "proxyAdmissionDecidedAt" to JsonPrimitive(row[MeetingTable.proxyAdmissionDecidedAt]?.toString()),
+                                    ),
+                            ),
+                        )
+                    }
+            }
             // V1.9.374 -- ids and states only: no subject, no address.
             putJsonArray("meetingInvitationMailsReceived") {
                 MeetingInvitationDeliveryTable
@@ -396,11 +415,13 @@ object GovernancePersonalData : MemberPersonalDataContributor {
                     (MeetingTable.calledBy eq memberId) or
                         (MeetingTable.chairMemberId eq memberId) or
                         (MeetingTable.minuteTakerMemberId eq memberId) or
-                        (MeetingTable.invitationConfirmedBy eq memberId)
+                        (MeetingTable.invitationConfirmedBy eq memberId) or
+                        (MeetingTable.proxyAdmissionDecidedBy eq memberId)
                 }.count()
 
         // V1.9.372 -- the series defaults name a person as the future chair / minute taker: that is a forward-looking default, not a record, so it is
-        // cleared. `created_by` and `meeting.invitation_confirmed_by` stay as part of the committee's records (counted like `called_by`).
+        // cleared. `created_by`, `meeting.invitation_confirmed_by` and
+        // `meeting.proxy_admission_decided_by` stay as part of the committee's records (counted like `called_by`).
         val seriesDefaultCondition =
             (MeetingSeriesTable.defaultChairMemberId eq memberId) or (MeetingSeriesTable.defaultMinuteTakerMemberId eq memberId)
         val seriesDefaultCount = MeetingSeriesTable.selectAll().where { seriesDefaultCondition }.count()

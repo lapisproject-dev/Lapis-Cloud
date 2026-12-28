@@ -1045,6 +1045,12 @@ html:root {
   --lapis-warning-text-rgb: 255, 218, 106;
 }
 
+/* V1.9.405: the outline badge of the "dark" hue (e.g. "Ideeller Bereich") is dark text on the dark surface, invisible. */
+:root[data-theme="dark"] .badge.border-dark.text-dark {
+  color: var(--bs-body-color) !important;
+  border-color: var(--bs-body-color) !important;
+}
+
 .btn-primary {
   background-color: var(--lapis-accent);
   border-color: var(--lapis-accent);

@@ -6,6 +6,24 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### V1.9.405 Release preparation
+
+Tests, fixes and a rendered check for the features of V1.9.397 to V1.9.404. No migration.
+
+Fixed:
+
+* GDPR export: a voting proxy a person ended (revoked or decided on) is now listed (`votingProxiesStatusChanged`); the admission decision about voting proxies is now listed and counted (`meetingProxyAdmissionsDecided`).
+* GDPR erasure report: ballots cast for somebody else are now counted as retained rows of `election_ballot`.
+* PDF documents: long headings (agenda item, title of a written resolution) and very long words wrap instead of running off the page.
+* Dark theme: the outline badge of the "dark" hue (for example the sphere "Ideeller Bereich") was invisible.
+* Phone layout of the meeting page: the badges of a resolution and the button for the Protokoll draft no longer overflow.
+
+Tests added: GDPR export and erasure for the decision paths, backup and restore of voting proxies and written resolutions (including an overdue one), Protokoll and written-resolution PDF, meeting recognition with proxies, six concurrency cases on H2 and PostgreSQL.
+
+Known and not changed: PDF texts are German and use WinAnsi fonts (Cyrillic user text prints as `?`). In the dark theme the white text of primary buttons (3.2:1) and some outline badges (3.1:1 to 4.0:1) stay below WCAG AA.
+
+Not verified: no test against a real instance; rendering only with headless Chrome 159 on Linux (no Safari, Firefox or real touch device) and without an independent design review; translations not checked by native speakers; legal questions about erasure and written resolutions are open.
+
 ### V1.9.404 Fiscal-year close and reversal screens
 
 Audit wave 12A, rest (F06). No migration.

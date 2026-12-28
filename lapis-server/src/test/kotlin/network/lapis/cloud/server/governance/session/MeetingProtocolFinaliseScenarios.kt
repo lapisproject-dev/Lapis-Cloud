@@ -12,8 +12,14 @@ import network.lapis.cloud.server.db.generated.DocumentTable
 import network.lapis.cloud.server.db.generated.MeetingTable
 import network.lapis.cloud.server.db.generated.ProtocolDraftTable
 import network.lapis.cloud.server.db.generated.ProtocolVersionTable
+import network.lapis.cloud.server.governance.proxy.VotingProxyLifecycle
+import network.lapis.cloud.server.governance.proxy.VotingProxyOperations
+import network.lapis.cloud.server.governance.proxy.adminOf
+import network.lapis.cloud.server.governance.proxy.enableDecisionPaths
+import network.lapis.cloud.server.member.VotingRightPolicy
 import network.lapis.cloud.server.testdb.TestDatabase
 import network.lapis.cloud.server.testdb.installLaneGuards
+import network.lapis.cloud.shared.domain.MeetingStatus
 import network.lapis.cloud.shared.domain.ProtocolApprovalResult
 import network.lapis.cloud.shared.domain.ProtocolConfirmOutcome
 import network.lapis.cloud.shared.domain.ProtocolConfirmationRole
@@ -21,6 +27,8 @@ import network.lapis.cloud.shared.domain.ProtocolDraftPhase
 import network.lapis.cloud.shared.domain.ProtocolFinaliseOutcome
 import network.lapis.cloud.shared.domain.ProtocolTaskInput
 import network.lapis.cloud.shared.domain.ProtocolVersionStatus
+import network.lapis.cloud.shared.domain.ProxyAdmissionMode
+import network.lapis.cloud.shared.domain.VotingProxyStatus
 import network.lapis.cloud.shared.rpc.BadRequestException
 import network.lapis.cloud.shared.rpc.ConflictException
 import network.lapis.cloud.shared.rpc.ForbiddenException
@@ -325,6 +333,46 @@ abstract class MeetingProtocolFinaliseScenarios(
             read.attendance.present.size shouldBe 0 // the snapshot, not the live attendance
             read.items[0].body shouldBe "MSX unveraenderlich"
             read.editable shouldBe false
+        }
+
+        // V1.9.405 -- the proxies of a finalised Protokoll are a snapshot: ending them with the Sitzung changes nothing that is stored.
+        test("closing the Sitzung after finalising ends the proxies but leaves version, hash, proxies and PDF byte for byte") {
+            val s = fx.scene(peers = 5)
+            enableDecisionPaths(admin = adminOf(fx), committee = s.committee, max = 2, admission = ProxyAdmissionMode.ALL_MEETINGS)
+            val proxies = VotingProxyOperations(VotingRightPolicy.LEGACY)
+            proxies.declare(current = s.peers[0], meetingId = s.meetingId, holderId = s.peers[1].memberId)
+            proxies.declare(current = s.peers[2], meetingId = s.meetingId, holderId = s.peers[1].memberId)
+            val f = finalOps()
+            s.openAndWrite(final = f)
+            val versionId = s.finaliseAs(final = f, who = s.lead).version!!.versionId
+            f.confirm(current = s.minutes, meetingId = s.id(), versionId = versionId).outcome shouldBe
+                ProtocolConfirmOutcome.FULLY_CONFIRMED
+
+            fun stored() =
+                versionRows(s.meetingId).single().let {
+                    it[ProtocolVersionTable.contentJson] to
+                        it[ProtocolVersionTable.contentSha256]
+                }
+
+            fun pdf() = storage.resolve(f.pdfLocation(current = s.participant, versionId = versionId)!!.storageKey).readBytes().toList()
+            val before = stored()
+            val pdfBefore = pdf()
+            ProtocolSnapshots.parse(before.first).proxies.map { it.status } shouldBe
+                listOf(VotingProxyStatus.ACTIVE, VotingProxyStatus.ACTIVE)
+
+            transaction {
+                VotingProxyLifecycle.onMeetingClosedOrCancelled(meetingId = s.meetingId, cancelled = false)
+            }
+            fx.setStatus(meetingId = s.meetingId, status = MeetingStatus.HELD)
+            proxies
+                .overview(current = s.lead, meetingId = s.meetingId)
+                .proxies
+                .map { it.status }
+                .toSet() shouldBe
+                setOf(VotingProxyStatus.ENDED)
+
+            stored() shouldBe before
+            pdf() shouldBe pdfBefore
         }
 
         test("a correction starts from the newest version; its note and number are kept; version 1 stays") {

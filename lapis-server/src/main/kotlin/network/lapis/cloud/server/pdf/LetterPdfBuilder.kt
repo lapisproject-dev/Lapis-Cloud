@@ -123,7 +123,7 @@ internal class LetterPdfBuilder(
     /** Bold heading, e.g. the letter/document title. */
     fun heading(text: String) {
         ensureSpace(LINE_HEIGHT * 2)
-        writeLine(text = sanitizeForFont(text = text, font = boldFont), font = boldFont, size = HEADING_FONT_SIZE)
+        writeWrapped(text = text, font = boldFont, size = HEADING_FONT_SIZE)
         cursorY -= LINE_HEIGHT / 2
     }
 
@@ -249,7 +249,7 @@ internal class LetterPdfBuilder(
     /** V1.9.240 -- a body-size heading (bold, [BODY_FONT_SIZE]) for the sub-sections of a long document. */
     fun subHeading(text: String) {
         ensureSpace(LINE_HEIGHT * 2)
-        writeLine(text = sanitizeForFont(text = text, font = boldFont), font = boldFont, size = BODY_FONT_SIZE)
+        writeWrapped(text = text, font = boldFont, size = BODY_FONT_SIZE)
     }
 
     /** V1.9.240 -- one fixed-width line (Courier), for a hash. Not wrapped: the caller keeps it within the line. */
@@ -294,6 +294,18 @@ internal class LetterPdfBuilder(
         checkDeadline()
         if (cursorY - requiredHeight < MARGIN_BOTTOM) {
             newPage()
+        }
+    }
+
+    /** V1.9.405 -- a heading of user-supplied length (agenda item, written-resolution title) wraps instead of running off the page. */
+    private fun writeWrapped(
+        text: String,
+        font: PDFont,
+        size: Float,
+    ) {
+        wrapLines(text = sanitizeForFont(text = text, font = font), font = font, size = size, maxWidth = CONTENT_WIDTH).forEach { line ->
+            ensureSpace(LINE_HEIGHT)
+            writeLine(text = line, font = font, size = size)
         }
     }
 
@@ -357,7 +369,7 @@ internal class LetterPdfBuilder(
         val words = text.trim().split(Regex("\\s+"))
         val lines = mutableListOf<String>()
         var current = StringBuilder()
-        for (word in words) {
+        for (word in words.flatMap { breakLongWord(word = it, font = font, size = size, maxWidth = maxWidth) }) {
             val candidate = if (current.isEmpty()) word else "$current $word"
             if (textWidth(text = candidate, font = font, size = size) > maxWidth && current.isNotEmpty()) {
                 lines += current.toString()
@@ -368,6 +380,27 @@ internal class LetterPdfBuilder(
         }
         if (current.isNotEmpty()) lines += current.toString()
         return lines
+    }
+
+    /** A single word wider than a line is cut into pieces that fit; every other word is returned as it is. */
+    private fun breakLongWord(
+        word: String,
+        font: PDFont,
+        size: Float,
+        maxWidth: Float,
+    ): List<String> {
+        if (textWidth(text = word, font = font, size = size) <= maxWidth) return listOf(word)
+        val pieces = mutableListOf<String>()
+        var current = StringBuilder()
+        for (ch in word) {
+            if (current.isNotEmpty() && textWidth(text = "$current$ch", font = font, size = size) > maxWidth) {
+                pieces += current.toString()
+                current = StringBuilder()
+            }
+            current.append(ch)
+        }
+        pieces += current.toString()
+        return pieces
     }
 }
 

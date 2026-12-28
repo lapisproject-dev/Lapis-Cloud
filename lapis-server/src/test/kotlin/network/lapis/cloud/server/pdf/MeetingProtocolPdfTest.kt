@@ -2,6 +2,7 @@ package network.lapis.cloud.server.pdf
 
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.floats.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -18,10 +19,14 @@ import network.lapis.cloud.shared.domain.ProtocolAttendanceDto
 import network.lapis.cloud.shared.domain.ProtocolConfirmationRole
 import network.lapis.cloud.shared.domain.ProtocolHeaderDto
 import network.lapis.cloud.shared.domain.ProtocolPersonDto
+import network.lapis.cloud.shared.domain.ProtocolProxyDto
 import network.lapis.cloud.shared.domain.ProtocolResolutionDto
 import network.lapis.cloud.shared.domain.ResolutionStatus
+import network.lapis.cloud.shared.domain.VotingProxyChannel
+import network.lapis.cloud.shared.domain.VotingProxyStatus
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.pdmodel.PDDocument
+import org.apache.pdfbox.pdmodel.common.PDRectangle
 import org.apache.pdfbox.pdmodel.interactive.digitalsignature.PDSignature
 import org.apache.pdfbox.pdmodel.interactive.digitalsignature.SignatureInterface
 import org.apache.pdfbox.text.PDFTextStripper
@@ -205,5 +210,69 @@ class MeetingProtocolPdfTest :
             val withPage = Loader.loadPDF(render(snapshot(), page = true)).use(PDDocument::getNumberOfPages)
             val without = Loader.loadPDF(render(snapshot(), page = false)).use(PDDocument::getNumberOfPages)
             withPage shouldBe without + 1
+        }
+
+        fun proxy(
+            grantor: String,
+            holder: String,
+            status: VotingProxyStatus,
+            paperPresentedAt: LocalDateTime? = null,
+        ) = ProtocolProxyDto(
+            grantorDisplayName = grantor,
+            holderDisplayName = holder,
+            channel = if (paperPresentedAt == null) VotingProxyChannel.PORTAL else VotingProxyChannel.PAPER,
+            paperPresentedAt = paperPresentedAt,
+            status = status,
+        )
+
+        fun proxies() =
+            listOf(
+                proxy(grantor = "Anna Geber", holder = "Bernd Nehmer", status = VotingProxyStatus.WAITING),
+                proxy(grantor = "Carla Geber", holder = "Bernd Nehmer", status = VotingProxyStatus.ACTIVE),
+                proxy(
+                    grantor = "Dora Geber",
+                    holder = "Emil Nehmer",
+                    status = VotingProxyStatus.NOT_ADMITTED,
+                    paperPresentedAt = LocalDateTime(2030, 5, 2, 10, 0),
+                ),
+                proxy(grantor = "Fritz Geber", holder = "Emil Nehmer", status = VotingProxyStatus.REVOKED),
+                proxy(
+                    grantor = "Gerda Geber",
+                    holder = "Hans Nehmer",
+                    status = VotingProxyStatus.ENDED,
+                    paperPresentedAt = LocalDateTime(2030, 5, 3, 10, 0),
+                ),
+            )
+
+        test("every proxy status and both channels have exactly their line, in German for any language") {
+            val lines =
+                listOf(
+                    "Anna Geber an Bernd Nehmer (im Portal, noch nicht zugelassen)",
+                    "Carla Geber an Bernd Nehmer (im Portal, gilt in dieser Sitzung)",
+                    "Dora Geber an Emil Nehmer (schriftlich, vorgelegt am 02.05.2030, nicht zugelassen)",
+                    "Fritz Geber an Emil Nehmer (im Portal, widerrufen)",
+                    "Gerda Geber an Hans Nehmer (schriftlich, vorgelegt am 03.05.2030, mit der Sitzung beendet)",
+                )
+            listOf("de", "ru").forEach { lang ->
+                val bytes =
+                    MeetingProtocolPdfGenerator.generate(
+                        snapshot = snapshot().copy(proxies = proxies()),
+                        contentSha256 = hash,
+                        confirmations = confirmations,
+                        organizationName = "Testverein",
+                        organizationAddressLines = listOf("Weg 1"),
+                        zone = TimeZone.of("Europe/Berlin"),
+                        includeConfirmationPage = true,
+                        lang = lang,
+                    )
+                val text = pdfText(bytes)
+                text shouldContain "Stimmrechtsübertragungen " + lines.joinToString(" ")
+                text shouldNotContain "protocol.proxy"
+            }
+        }
+
+        test("a long agenda item title wraps and stays on the page") {
+            val long = snapshot().let { s -> s.copy(items = s.items.map { it.copy(title = "Haushaltsberatung ".repeat(12)) }) }
+            pdfRightmostGlyphEdge(render(long)) shouldBeLessThanOrEqual PDRectangle.A4.width - 56f
         }
     })

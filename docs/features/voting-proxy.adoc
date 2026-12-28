@@ -67,3 +67,12 @@ election and the proxy row, never the meeting. Declaring and revoking lock the m
 
 Known limitation: the conference panel locks the meeting before the motion, so opening the same motion's election from the elections screen
 and from the panel at the same moment can end in a database deadlock on PostgreSQL ("server busy", retry).
+
+== Personal data (GDPR)
+
+Proxy rows, the admission decision of a Sitzung and carried ballots are decision records: erasure retains them and counts them, the member row
+they point to is pseudonymised.
+
+A person's own export lists every row that names them: the proxies they granted, held, recorded on paper or ended
+(`votingProxiesStatusChanged`), the admission decisions they took (`meetingProxyAdmissionsDecided`) and the ballots they cast for somebody else
+(`electionBallotsCastForOthers`). The export an administrator makes about somebody else holds counts only for the proxy sections.
