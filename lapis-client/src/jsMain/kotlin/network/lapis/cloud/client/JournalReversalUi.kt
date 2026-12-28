@@ -6,6 +6,7 @@ import io.kvision.html.button
 import io.kvision.html.div
 import io.kvision.i18n.gettext
 import io.kvision.i18n.tr
+import io.kvision.modal.ModalSize
 import io.kvision.panel.SimplePanel
 import io.kvision.panel.hPanel
 import kotlinx.coroutines.launch
@@ -141,6 +142,8 @@ private fun openReversalDialog(
                 host.add(mirrored)
                 renderPostingsTable(mirrored, mirroredPostings(entry.postings))
             },
+            // V1.9.405: two six-column posting tables -- the default 500 px dialog cut them off; below 1200 px they scroll sideways.
+            size = ModalSize.XLARGE,
             onReload = onChanged,
         ) { values ->
             val date = values.dates.getValue(DATE_FIELD)

@@ -669,7 +669,8 @@ private fun renderMemberRoster(
             options = listOf("" to tr("Alle"), "yes" to tr("Nur Gründungsmitglieder")),
             value = "",
         )
-    val chipsRow = root.hPanel(spacing = 6)
+    // V1.9.405: the chips wrap onto a second line on a phone instead of shrinking until their labels overlap.
+    val chipsRow = root.hPanel(spacing = 6) { addCssClasses("flex-wrap") }
 
     lateinit var section: DataSection
     lateinit var chipButtons: Map<MemberStatus?, Button>

@@ -394,6 +394,9 @@ The check above needs a term that is a distinct whole word. These terms are fixe
 |===
 | German | Rendering
 
+| Übertragung widerrufen (button) / Widerrufen (status)
+| Revoke proxy / Revoked (en), Revocar delegación / Revocado (es), Révoquer la procuration / Révoqué (fr), Revoca delega / Revocato (it), Volmacht intrekken / Ingetrokken (nl), Odwołaj pełnomocnictwo / Odwołano (pl), Отозвать передачу / Отозван (ru) -- V1.9.405. On a voting proxy row the button names the action and the badge the state; the bare msgid "Widerrufen" is translated as the STATE in every catalog, so it is never the label of the revoke button.
+
 | Soll / Haben
 | Debit / Credit (en), Debe / Haber (es), Débit / Crédit (fr), Dare / Avere (it), Debet / Credit (nl), Winien / Ma (pl), Дебет / Кредит (ru). "Soll" and "Haben" are also ordinary verbs, so a whole-word check would fire on prose.
 
@@ -462,4 +465,7 @@ The check above needs a term that is a distinct whole word. These terms are fixe
 * The homonym "Stornieren": in the accounting screens it means to reverse a posting; in the event screens it stands for cancelling a
   registration or a shift. The catalog carries ONE msgid for both. Resolving it needs a new msgid for the event meaning
   ("Veranstaltung absagen" and the like already have their own); the remaining event occurrences are not split in W5.
+* The homonym "Widerrufen": the catalog renders it as the status ("Revoked", "Odwołano", "Отозван"), but several screens still use the
+  bare word as a button or confirm label (API keys, SEPA mandates, federation keys, invitation consent, PartG reviewer access, MCP
+  connections, article bylines). Only the voting proxy row has its own action msgid so far (V1.9.405, "Übertragung widerrufen").
 * Only whole words are checked. Compounds ("Beitragssatz", "Spendenquittung") and plural forms that are not listed are not covered.

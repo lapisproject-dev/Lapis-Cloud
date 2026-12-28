@@ -18,8 +18,12 @@ Fixed:
 * PDF documents: long headings (agenda item, title of a written resolution) and very long words wrap instead of running off the page.
 * Dark theme: the outline badge of the "dark" hue (for example the sphere "Ideeller Bereich") was invisible.
 * Phone layout of the meeting page: the badges of a resolution and the button for the Protokoll draft no longer overflow.
+* Voting proxy rows: the revoke button read "Widerrufen", the same word as the status badge of a revoked proxy, and in the catalogs that word is the state ("Revoked", "Odwołano", "Отозван"). The button and its confirmation now say "Übertragung widerrufen" (en "Revoke proxy", pl "Odwołaj pełnomocnictwo", ru "Отозвать передачу"). Other screens that still use the bare word as a button are listed as a known gap in the i18n glossary.
+* Meeting page: the three proxy links ("Meine Stimme übertragen", "Schriftliche Übertragung erfassen", "Über die Zulassung entscheiden") ran together without a gap; each is now a line of its own with a full-width target.
+* Member list: the status filter chips overlapped and were cut off at 375 px; they now wrap onto a second line.
+* Reversal dialog: the two posting tables were cut off in the 500 px dialog; the dialog is now extra wide on desktop (1140 px at 1440 px, all six columns visible). On a phone the tables of the dialog and of the entry page were not changed: they already scroll sideways in their own frame with the account column fixed (checked in the render; headless Chrome hides the scrollbar, which made them look cut off).
 
-Tests added: GDPR export and erasure for the decision paths, backup and restore of voting proxies and written resolutions (including an overdue one), Protokoll and written-resolution PDF, meeting recognition with proxies, six concurrency cases on H2 and PostgreSQL.
+Tests added: GDPR export and erasure for the decision paths, backup and restore of voting proxies and written resolutions (including an overdue one), Protokoll and written-resolution PDF, meeting recognition with proxies, six concurrency cases on H2 and PostgreSQL, the revoke label and the disclosure toggles of the voting proxy section (DOM).
 
 Known and not changed: PDF texts are German and use WinAnsi fonts (Cyrillic user text prints as `?`). In the dark theme the white text of primary buttons (3.2:1) and some outline badges (3.1:1 to 4.0:1) stay below WCAG AA.
 

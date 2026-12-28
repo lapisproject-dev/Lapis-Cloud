@@ -6,6 +6,7 @@ import io.kvision.html.div
 import io.kvision.i18n.gettext
 import io.kvision.i18n.tr
 import io.kvision.modal.Modal
+import io.kvision.modal.ModalSize
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.LocalDate
 import network.lapis.cloud.shared.rpc.FiscalYearStateChangedException
@@ -74,10 +75,11 @@ internal fun reasonFormDialog(
     initialReason: String? = null,
     initialError: String? = null,
     content: (Container) -> Unit = {},
+    size: ModalSize? = null,
     onReload: () -> Unit = {},
     onSubmit: suspend (ReasonFormValues) -> ReasonFormOutcome,
 ) {
-    val modal = Modal(caption = title)
+    val modal = Modal(caption = title, size = size)
     modal.div(body)
     dangerNote?.let { modal.div(it) { addCssClasses("fw-bold text-danger") } }
     content(modal)

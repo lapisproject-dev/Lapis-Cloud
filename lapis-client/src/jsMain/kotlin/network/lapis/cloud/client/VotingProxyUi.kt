@@ -70,6 +70,7 @@ internal fun SimplePanel.renderVotingProxies(
             ),
         ) { addCssClasses("fw-bold") }
     }
+    // V1.9.405: each disclosure toggle sits on its own line -- side by side the three links ran together without a gap.
     if (overview.canDeclare) declareForm(overview, reload)
     if (overview.canRecordPaper) paperForm(overview, reload)
     if (overview.canDecideAdmission) admissionForm(overview, reload)
@@ -102,7 +103,8 @@ private fun SimplePanel.proxyRow(
     row.div(votingProxyChannelLabel(proxy.channel)) { addCssClasses("text-muted small") }
     proxy.statusReason?.let { reason -> row.div(votingProxyReasonLabel(reason)) { addCssClasses("text-muted small") } }
     if (!proxy.canRevoke) return
-    val revoke = row.actionButton(ActionIcon.REMOVE, tr("Widerrufen"), style = ButtonStyle.OUTLINEDANGER)
+    // V1.9.405: the button names the action, never the bare status word "Widerrufen" (a state in every catalog: "Revoked", "Odwołano").
+    val revoke = row.actionButton(ActionIcon.REMOVE, tr("Übertragung widerrufen"), style = ButtonStyle.OUTLINEDANGER)
     revoke.onClick {
         confirmDialog(
             title = tr("Übertragung widerrufen"),
@@ -110,7 +112,7 @@ private fun SimplePanel.proxyRow(
                 tr(
                     "Bereits abgegebene Stimmen bleiben bestehen. Ab jetzt kann die andere Person nicht mehr für diese Stimme abstimmen.",
                 ),
-            confirmLabel = tr("Widerrufen"),
+            confirmLabel = tr("Übertragung widerrufen"),
             focusCancel = true,
         ) {
             runGuardedAction(revoke) {
@@ -121,6 +123,15 @@ private fun SimplePanel.proxyRow(
             }
         }
     }
+}
+
+/** A [disclosure] whose toggle is a line of its own with a full-width target (V1.9.405). */
+private fun SimplePanel.proxyDisclosure(
+    label: String,
+    bodyId: String,
+    build: SimplePanel.() -> Unit,
+) {
+    disclosure(label, bodyId, build = build).addCssClasses("d-block text-start")
 }
 
 /** A person picker that searches on the server: the electorate is never loaded into the browser. */
@@ -140,7 +151,7 @@ private fun SimplePanel.declareForm(
     overview: VotingProxyOverviewDto,
     reload: () -> Unit,
 ) {
-    disclosure(tr("Meine Stimme übertragen"), "lapis-declare-proxy") {
+    proxyDisclosure(tr("Meine Stimme übertragen"), "lapis-declare-proxy") {
         val form = lapisForm()
         val holder = form.proxyPersonField(tr("Stimme übertragen an"), overview.meetingId, ProxyCandidateRole.HOLDER)
         form.panel.div(tr("Die Übertragung muss vor Eröffnung der Sitzung erklärt werden.")) { addCssClasses("text-muted small") }
@@ -164,7 +175,7 @@ private fun SimplePanel.paperForm(
     overview: VotingProxyOverviewDto,
     reload: () -> Unit,
 ) {
-    disclosure(tr("Schriftliche Übertragung erfassen"), "lapis-paper-proxy") {
+    proxyDisclosure(tr("Schriftliche Übertragung erfassen"), "lapis-paper-proxy") {
         val form = lapisForm()
         val grantor = form.proxyPersonField(tr("Übertragende Person"), overview.meetingId, ProxyCandidateRole.GRANTOR)
         val holder = form.proxyPersonField(tr("Stimme geht an"), overview.meetingId, ProxyCandidateRole.HOLDER)
@@ -196,7 +207,7 @@ private fun SimplePanel.admissionForm(
     overview: VotingProxyOverviewDto,
     reload: () -> Unit,
 ) {
-    disclosure(tr("Über die Zulassung entscheiden"), "lapis-proxy-admission") {
+    proxyDisclosure(tr("Über die Zulassung entscheiden"), "lapis-proxy-admission") {
         val form = lapisForm()
         val decision =
             form.selectField(
